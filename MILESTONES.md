@@ -4,6 +4,13 @@
 > **Source of truth**: research in `docs/` (market research, build plan, design review, plan/ 0–7).
 > **Status**: Milestone 0 not started. Documents are DRAFT awaiting review.
 
+## GitHub tracking
+
+- **Milestones**: M0–M8 created as GitHub milestones #1–#9 (each task is an issue assigned to its milestone).
+- **Project board**: [Mimoto Build](https://github.com/users/VinodAtwal/projects/2) tracks all task issues with status.
+- Issue titles use the `M<x>.<n>` id from the tables below (e.g. `M0.1 Go workspace…`).
+- Labels: `Task` on every issue; category labels (`SPI/Extension`, `Events`, `DB/Migrations`, `Security/PII`, `CI/DX`) on relevant items.
+
 Build order is M0 → M8. Later milestones may revisit earlier code but never change contracts
 without a versioned event/subject change. Every milestone ships something runnable and
 demo-able and ends with: **docs updated, tests green, Makefile target runs cleanly.**
