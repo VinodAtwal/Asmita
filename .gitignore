@@ -1,0 +1,19 @@
+# Cloned reference repos used for research only — not part of this project
+research/repos/
+
+# Build artifacts
+services/**/bin/
+services/**/dist/
+deployments/**/data/
+**/*.exe
+
+# Local dev
+*.local
+.env
+.env.*
+!.env.example
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
