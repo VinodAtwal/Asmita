@@ -68,7 +68,7 @@ plug-and-play engine skeleton (`libs/spi`, `libs/engine`, `libs/iam`).
 | 0.0 | Structure & extensibility blueprint: directory layout, libs inventory (every dep justified), SPI seams, conventions → `docs/STRUCTURE.md` | — | `docs/STRUCTURE.md` written and **user-approved** (D001 + D002 approved 2026-10-06); matches `pramanik-structure` | [x] |
 | 0.1 | Go workspace: `go.work` + `cmd/pramanik` + `libs/evbus` (one `go.mod` per module) | 0.0 | every module `go build ./...` + `go vet ./...` clean; `libs/evbus` `Event`/`NewEvent` test green; `cmd/` compiles; `make check` runs build+vet+test | [x] |
 | 0.2 | Lint/format/pre-commit CI **+ module-boundary test (`go list` import-graph guard)** | 0.1 | golangci-lint + gofmt + boundary test run in CI; violations fail the build | [x] |
-| 0.3 | OpenAPI contract for FormDefinition CRUD (minimum) | 0.1 | `docs/openapi/form-definition.yaml` validates; CRUD + schemas defined | [ ] |
+| 0.3 | OpenAPI contract for FormDefinition CRUD (minimum) | 0.1 | `docs/openapi/form-definition.yaml` validates; CRUD + schemas defined | [x] |
 | 0.4 | Gateway skeleton (chi): routing, corr-id injection, health checks | 0.1 | gateway starts; `/healthz` + `/readyz`; `X-Request-ID` injected, echoed, in every log line | [ ] |
 | 0.5 | Postgres 16 + golang-migrate (embedded) + docker-compose dev env (Postgres + NATS JetStream) | 0.1 | `make dev` brings env up; migrate up → down → up reproducible per schema | [ ] |
 | 0.6 | Distributed IDs (UUIDv7), correlation middleware, `slog` JSON logging, OTel export stub | 0.4, 0.5 | every log line carries uuidv7 + corr-id; OTel stub emits a span visible in the local collector | [ ] |

@@ -111,6 +111,7 @@ behind build tag `sample`; the core never imports it.
 | `google/uuid` | M0.1 | UUIDv7 for the event envelope (`libs/evbus`) + later IDs (RFC 9562, avoids hand-rolling) |
 | `go.opentelemetry.io/otel` | M0.6 | traces/OTLP; hand-writing spans/metrics exporters is not our product |
 | `google/jsonschema-go` | M1/M2 | draft-2020-12 validation, stdlib-only (market research §4.6) |
+| `getkin/kin-openapi` | M0.3 | OpenAPI spec validation test in CI — stdlib has no OpenAPI parser (test-only, no runtime surface) |
 | `authzed/connect-go` + gRPC | M4 | SpiceDB client (plan tooling §10) — ADR at 4.1 |
 | `open-policy-agent/opa/v1` | M4 | in-process Rego evaluation, bundles — ADR at 4.1 |
 | `oapi-codegen` (tool) | M7 | client SDKs from OpenAPI (M7.4) |
