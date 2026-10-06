@@ -1,0 +1,122 @@
+{
+  "_comment": "Baseline pins for go-ultimate's donor sources. Used by scripts/check-source-versions.sh to detect upstream drift. Update a pin whenever you fold a change from that donor back into the skill (and bump SKILL.md version). Pin types: commit_sha = last commit touching a GitHub path (kind: github-path); tag = latest stable release/tag (kind: github-tag); manual-review = not auto-checked, records last_reviewed date (kind: manual-review).",
+  "_updated": "2026-08-28",
+  "sources": {
+    "teetsh-review": {
+      "kind": "github-path",
+      "repo": "teetsh-org/claude-skills",
+      "path": "code-review/skills/golang-code-review/SKILL.md",
+      "commit_sha": "1de671898f79",
+      "doc_ref": "references/code-review.md"
+    },
+    "jetbrains-modern-go": {
+      "kind": "github-path",
+      "repo": "JetBrains/go-modern-guidelines",
+      "path": "internal/guidelines/guidelines.json",
+      "commit_sha": "937827b86eef",
+      "condensed_from_sha": "3a7f3eecd29f",
+      "license": "Apache-2.0",
+      "old_path": "claude/modern-go-guidelines/skills/use-modern-go/SKILL.md",
+      "previous_path": "plugin/skills/use-modern-go/SKILL.md",
+      "reviewed_through": "Go 1.27 guidelines (54 entries)",
+      "_note": "Upstream restructured on 2026-08-11: the skill moved from old_path to previous_path AND was rewritten from a static per-version markdown catalog into a thin wrapper around a Modern Go Guidelines CLI (list/explain). Correction to the earlier note here: the catalog did not disappear, it changed format — it lives at internal/guidelines/guidelines.json (54 records: id, since_version, guideline, details, examples) and the repo is Apache-2.0, so it stays diffable, just not readable as prose. The pin therefore tracks guidelines.json rather than the wrapper SKILL.md: drift now fires when the guidelines change and stays quiet on plugin version bumps (the 2026-08-19 bump to 1.1.1 was pure noise under the old pin). references/modern-go.md still owns its catalog and is checked against this file by since_version; entries are adopted only after verifying them against a real toolchain. Reviewed 2026-08-28: diffed all 54 entries, found six Go 1.27 guidelines absent from modern-go.md (generic methods, encoding/json/v2, promoted field literals, strings/bytes.CutLast, stdlib uuid, url Clone) — all six verified by compiling against go1.27.0 and folded in.",
+      "doc_ref": "references/modern-go.md"
+    },
+    "powerman-bch": {
+      "kind": "github-path",
+      "repo": "powerman/skills",
+      "path": "go-bounded-context-hexagonal/SKILL.md",
+      "version": "0.6.0",
+      "commit_sha": "6b1eb5d658a7",
+      "doc_ref": "references/architecture.md"
+    },
+    "powerman-engpol": {
+      "kind": "github-path",
+      "repo": "powerman/skills",
+      "path": "go-engineering-policy/SKILL.md",
+      "version": "0.0.5",
+      "commit_sha": "ffff76e2b739",
+      "doc_ref": "references/engineering-policy.md"
+    },
+    "eino": {
+      "kind": "github-tag",
+      "repo": "cloudwego/eino",
+      "_note": "Design docs live off-repo on cloudwego.io. Pinned to the tag commit; ADK/orchestration pattern drift detected via tag/release changes. 'adk-0.1' is an in-repo package, not a recoverable tag. Reviewed v0.9.13..v0.9.15 on 2026-08-19: the delta is three ADK-level changes (nil-ctx fix in the summarization middleware #1157, PatchedToolResultGenerator #1168, out-of-range read-offset reporting #1191). references/agents.md teaches orchestration principles — type-aligned composition, read-only input, state-externalism, ReAct, topology archetypes — not eino's API surface, so nothing needed folding in. Pin refreshed to clear the signal. Reviewed v0.9.15..v0.9.17 on 2026-08-28: two internal compose-package bugfixes for nested-stream and boundary checkpoint converters (#1225, #1226). agents.md teaches the Interrupt/Resume principle (a small pluggable store, decoupled from the agent), not eino's checkpoint stream internals, so again nothing to fold in.",
+      "tag": "v0.9.17",
+      "commit_sha": "0e01b2a4e305",
+      "reviewed_through": "v0.9.17",
+      "doc_ref": "references/agents.md"
+    },
+    "go-sdk": {
+      "kind": "github-tag",
+      "repo": "modelcontextprotocol/go-sdk",
+      "tag": "v1.7.0",
+      "_note": "v1.7.0 (2026-07-28) shipped the finalised 2026-07-28 protocol revision: stateless model, server/discover replacing the initialize handshake, multi-round-trip requests replacing server-initiated calls, subscriptions/listen replacing free-floating change notifications, cacheable list results, HTTP header standardisation, and formal deprecation of roots/sampling/logging (SEP-2577, functional for at least twelve months). Backward compatibility with 2025-11-25 is preserved and negotiated at connect time. Reviewed 2026-08-19: the typed-handler API the skill teaches (mcp.AddTool, ToolHandlerFor, two-channel errors) is unchanged — assets/mcp-server/ builds, vets and tests clean against v1.7.0 with no source edits. references/mcp-server.md updated for the logging deprecation, the subscription model change, cacheable list results, and the StreamableHTTPOptions.Stateless requirement.",
+      "doc_ref": "references/mcp-server.md, assets/mcp-server/"
+    },
+    "philschmid-mcp-best-practices": {
+      "kind": "manual-review",
+      "url": "https://www.philschmid.de/mcp-best-practices",
+      "last_reviewed": "2026-08-06",
+      "_note": "Published 2026-01-21 per Open Graph metadata; no update marker. Not auto-checked: full-body HTTP hashes were permanently noisy, so this source is reviewed by hand on a schedule. Update last_reviewed after each review.",
+      "doc_ref": "references/mcp-server.md"
+    },
+    "modelcontextprotocol-info-best-practices": {
+      "kind": "manual-review",
+      "url": "https://modelcontextprotocol.info/docs/best-practices/",
+      "last_reviewed": "2026-08-06",
+      "_note": "Page is undated. Not auto-checked (see philschmid entry). Update last_reviewed after each review.",
+      "doc_ref": "references/mcp-server.md"
+    },
+    "google-styleguide-go": {
+      "kind": "github-path",
+      "repo": "google/styleguide",
+      "path": "go",
+      "commit_sha": "c098353acb6d",
+      "license": "CC-BY-3.0",
+      "_note": "Google Go Style Guide + Decisions + Best Practices. Rules folded into engineering-policy (naming form, Least Mechanism, declarations, %w-vs-%v), testing (test-double naming, runnable examples) and libraries (documentation duties). Not vendored verbatim; attribution required by CC-BY.",
+      "doc_ref": "references/engineering-policy.md, references/testing.md, references/libraries.md, references/code-review.md"
+    },
+    "uber-go-guide": {
+      "kind": "github-path",
+      "repo": "uber-go/guide",
+      "path": "style.md",
+      "commit_sha": "37c45b52bf9a",
+      "license": "Apache-2.0",
+      "_note": "Uber Go Style Guide. Rules folded into engineering-policy (comma-ok, channel sizing, init() restrictions, no mutable globals, slice/map copying, mutex discipline) and libraries (compile-time interface assertion, no interface pointers). Deliberately NOT adopted: the `_` prefix for unexported top-level vars, go.uber.org/atomic (superseded by typed sync/atomic), and the 99-char soft line limit (Google's refactor-instead-of-wrap rule wins).",
+      "doc_ref": "references/engineering-policy.md, references/libraries.md, references/code-review.md"
+    },
+    "metalagman-senior-developer": {
+      "kind": "github-path",
+      "repo": "metalagman/agent-skills",
+      "path": "go-senior-developer/SKILL.md",
+      "commit_sha": "c4c55848a628",
+      "license": "NONE — see _license_note",
+      "_note": "Source for references/production-readiness.md (retries/idempotency, API error contract, health endpoints, observability signals, 12-factor selection, migrations/outbox, runbook, profiling) plus bounded concurrency and build stamping. Deliberately NOT adopted: pkg/ for external consumption, uber-go/fx as the DI default, options-gen as the config pattern, Gitflow — all conflict with this skill's mandates.",
+      "doc_ref": "references/production-readiness.md, references/repo-and-ci.md, references/engineering-policy.md, references/testing.md"
+    },
+    "metalagman-oss-maintainer": {
+      "kind": "github-path",
+      "repo": "metalagman/agent-skills",
+      "path": "go-oss-maintainer/SKILL.md",
+      "commit_sha": "4eda551d7bb7",
+      "license": "NONE — see _license_note",
+      "_note": "Source for references/repo-and-ci.md (required-file set, ignore baselines, merge-don't-overwrite rule, go-version-file: go.mod, go tool invocation policy) and assets/ci/.",
+      "doc_ref": "references/repo-and-ci.md, assets/ci/"
+    },
+    "metalagman-golangci-strict": {
+      "kind": "github-path",
+      "repo": "metalagman/agent-skills",
+      "path": "golangci-lint-strict/SKILL.md",
+      "commit_sha": "7dd5ad3c011a",
+      "license": "NONE — see _license_note",
+      "_note": "Source for the opt-in strict-config section of references/repo-and-ci.md (exact-version pinning, do-not-edit-upstream, ask-before-overwrite). The skill's default remains its own explicit linter list, not the strict config.",
+      "doc_ref": "references/repo-and-ci.md"
+    }
+  },
+  "_license_note": "metalagman/agent-skills ships no LICENSE file, so its text is all-rights-reserved by default. Nothing is copied verbatim: rules were extracted and rewritten in this skill's voice, with the donor credited in each affected reference. Its bulk style-guide documents are derivatives of google/styleguide (CC-BY-3.0) and uber-go/guide (Apache-2.0), which this skill pins and attributes directly from upstream instead. If metalagman adds a permissive licence, this note can be simplified.",
+  "no_longer_tracked": {
+    "danicat-best-practices": "Deleted upstream 2026-07-21 (commit 201fa420). Content folded into references/engineering-policy.md + references/code-review.md.",
+    "danicat-project-setup": "Deleted upstream 2026-07-21 (commit 201fa420). Boilerplates now owned by this skill under assets/."
+  }
+}
