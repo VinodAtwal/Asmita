@@ -36,6 +36,8 @@ Pramanik/
 │   ├── engine/                # M1/M2 definition model, rule DSL, render contract
 │   └── iam/                   # M4    claims/tenant-context helpers
 ├── plugins/sample/            # M0.8  demo SPI plugin — own go.mod, imported only by cmd (build tag)
+├── scripts/
+│   └── check-boundaries.sh    # boundary test (§6): go list import-graph guard, run by `make boundary`
 ├── deployments/compose/       # dev env: Postgres 16 + NATS JetStream
 ├── docs/
 │   ├── STRUCTURE.md           # this file
@@ -45,6 +47,8 @@ Pramanik/
 │   ├── operations/            # runbooks, drills (M8)
 │   └── research/              # dated research reports produced by the deep-research skill
 ├── research/                  # READ-ONLY source material: market research, plan docs 00-07
+├── .github/workflows/ci.yml   # CI: `make check` on push/PR (fmt, build, vet, lint, boundary, test)
+├── .githooks/                 # pre-commit (fmt+boundary+build); enable: git config core.hooksPath .githooks
 ├── testdata/                  # shared fixtures only (module-specific fixtures stay in-module)
 └── .opencode/                 # agents, skills, commands for multi-agent work
 ```
@@ -119,8 +123,12 @@ dep — required in CI from M0.2).
 ## 6. Conventions
 
 - Go **1.26**, module path `github.com/VinodAtwal/Pramanik/...`, `gofmt` + golangci-lint in CI.
-- Boundary test in CI (M0.2): `go list` import-graph guard — no module imports another
-  module's `internal/` or non-`contract` packages; only `cmd/` imports all modules.
+- Boundary test in CI (M0.2): `scripts/check-boundaries.sh` (`make boundary`) — no module
+  imports another module's code except its `contract/` package; libs import no modules;
+  only `cmd/` imports all modules. Covers test files (`go list -deps -test`).
+- CI: `.github/workflows/ci.yml` runs `make check`; local pre-commit runs
+  fmt+boundary+build — enable once per clone with `git config core.hooksPath .githooks`.
+  Build artifacts go to `/dev/null`; binaries are never committed (`.gitignore`).
 - Config & secrets: **env only** (`os.Getenv`), never in repo or images; PII only where
   classified (M3.4).
 - Logging: `log/slog` JSON; every line carries `uuidv7` + `request_id` (correlation from

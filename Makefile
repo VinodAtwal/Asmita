@@ -1,14 +1,26 @@
 MODULES := $(shell go list -m -f '{{.Dir}}')
 
-.PHONY: build vet test check
+.PHONY: fmt build vet lint boundary test check
+
+fmt:
+	@out=$$(gofmt -l $(MODULES)); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
 
 build:
-	@for d in $(MODULES); do echo "==> build $$d"; (cd "$$d" && go build ./...) || exit 1; done
+	@for d in $(MODULES); do echo "==> build $$d"; (cd "$$d" && go build -o /dev/null ./...) || exit 1; done
 
 vet:
 	@for d in $(MODULES); do echo "==> vet $$d"; (cd "$$d" && go vet ./...) || exit 1; done
 
+lint:
+	@golangci-lint --version >/dev/null 2>&1 || { \
+		echo "golangci-lint not installed: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0"; \
+		exit 1; }
+	@for d in $(MODULES); do echo "==> lint $$d"; (cd "$$d" && golangci-lint run ./...) || exit 1; done
+
+boundary:
+	@./scripts/check-boundaries.sh
+
 test:
 	@for d in $(MODULES); do echo "==> test $$d"; (cd "$$d" && go test ./...) || exit 1; done
 
-check: build vet test
+check: fmt build vet lint boundary test

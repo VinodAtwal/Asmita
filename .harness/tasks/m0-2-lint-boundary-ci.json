@@ -1,0 +1,24 @@
+{
+  "task_id": "m0-2-lint-boundary-ci",
+  "title": "M0.2 Lint/format/pre-commit CI + module-boundary test",
+  "description": "Add repo-wide code hygiene: golangci-lint config, gofmt gate, module-boundary test (go list import-graph guard per docs/STRUCTURE.md §6), a git pre-commit hook, and a GitHub Actions workflow that runs make check. Violations must fail CI.",
+  "acceptance": [
+    "make fmt fails when any workspace module has unformatted files",
+    "make lint runs golangci-lint across every workspace module and passes",
+    "make boundary fails on a cross-module import outside contract/ (negative test proven), passes on clean tree",
+    "make check runs fmt + build + vet + lint + boundary + test",
+    ".github/workflows/ci.yml runs make check on push/PR",
+    "pre-commit hook available via git config core.hooksPath .githooks"
+  ],
+  "stack": "go",
+  "target_files": [
+    ".golangci.yml",
+    "scripts/check-boundaries.sh",
+    ".githooks/pre-commit",
+    ".github/workflows/ci.yml",
+    "Makefile"
+  ],
+  "tests": [
+    "scripts/check-boundaries.sh (negative test with a deliberate violation)"
+  ]
+}
