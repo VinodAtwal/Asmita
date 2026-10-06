@@ -1,4 +1,4 @@
-# Mimoto — Form Building Platform for IAM
+# Pramanik — Form Building Platform for IAM
 
 Enterprise form-building platform for IAM (identity & access management): admins author forms
 declaratively (JSON), end users complete them, and the outcome produces identity attributes,
