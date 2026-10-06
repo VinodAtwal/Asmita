@@ -4,8 +4,8 @@
 > **Sources of truth**: this file for tasks/status · `research/docs/` for plan/design (docs 00–07)
 > · `docs/designs/` for approved design proposals (status field must be `APPROVED` before build)
 > · `docs/STRUCTURE.md` for layout & libs (M0.0) · `.harness/tasks/*.json` per-task acceptance.
-> **Status**: M0 not started. D001 approved; D002 (structure blueprint) DRAFT awaiting review.
-> **Design approvals**: **D001 (modular design) — `APPROVED` 2026-10-06** (`docs/designs/00-global/`). Engine design lands at the M0.0/M1 gate.
+> **Status**: M0.0 **done** (2026-10-06, GH #59). D001 + D002 `APPROVED`. Next: M0.1 scaffold.
+> **Design approvals**: **D001 (modular design)** and **D002 (structure blueprint)** — `APPROVED` 2026-10-06. Engine design lands at the M0.0/M1 gate.
 
 ## GitHub tracking
 
@@ -42,7 +42,7 @@ before its build tasks start.
 
 | Stage | Part | Milestones | Goal (user story) | Proof gate (demo) | Retires risk | Design gate |
 | --- | --- | --- | --- | --- | --- | --- |
-| **A. Foundation** | 1 — Skeleton & e2e proof | M0 | As a dev: `make demo` shows create → event → audit, traced; engine seams pluggable | traced curl create → publish → audited row; sample plugin runs | workspace, event backbone, SPI seam, ops loop | D001 ✓ (`APPROVED`), `docs/STRUCTURE.md` |
+| **A. Foundation** | 1 — Skeleton & e2e proof | M0 | As a dev: `make demo` shows create → event → audit, traced; engine seams pluggable | traced curl create → publish → audited row; sample plugin runs | workspace, event backbone, SPI seam, ops loop | D001 ✓ + D002 ✓, STRUCTURE.md ✓ |
 | **B. Authoring core** | 2 — Author & version | M1 | As an admin: author, publish, version forms; published blobs immutable | byte-identical version fetch + audit of every mutation | data model, immutability, metaschema | definition-model doc + **human review gate before Part 3** |
 | | 3 — Validate & render | M2 | As an admin: preview a conditional form server-side | preview endpoint renders rules-driven visibility/required correctly | validation & render contract | render-contract doc |
 | **C. Capture & governance** | 4 — Submit & consent | M3 | As a user: submit/resume with PII + consent; tenants isolated | two tenants submit; reject returns per-field errors; PII in audit | PII/consent semantics, tenant isolation | PII & consent doc |
@@ -65,8 +65,8 @@ plug-and-play engine skeleton (`libs/spi`, `libs/engine`, `libs/iam`).
 
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
-| 0.0 | Structure & extensibility blueprint: directory layout, libs inventory (every dep justified), SPI seams, conventions → `docs/STRUCTURE.md` | — | `docs/STRUCTURE.md` written and **user-approved** (D001 approved); matches `pramanik-structure` | [ ] |
-| 0.1 | Go workspace: `go.work` + `cmd/`, modules, `contracts/`, `deployments/`, `docs/` (one `go.mod` per module + shared `libs`) | 0.0 | every module `go build ./...` + `go vet ./...` clean; `libs/evbus` `Event`/`NewEvent` test green; `cmd/` compiles | [ ] |
+| 0.0 | Structure & extensibility blueprint: directory layout, libs inventory (every dep justified), SPI seams, conventions → `docs/STRUCTURE.md` | — | `docs/STRUCTURE.md` written and **user-approved** (D001 + D002 approved 2026-10-06); matches `pramanik-structure` | [x] |
+| 0.1 | Go workspace: `go.work` + `cmd/pramanik` + `libs/evbus` (one `go.mod` per module) | 0.0 | every module `go build ./...` + `go vet ./...` clean; `libs/evbus` `Event`/`NewEvent` test green; `cmd/` compiles; `make check` runs build+vet+test | [x] |
 | 0.2 | Lint/format/pre-commit CI **+ module-boundary test (`go list` import-graph guard)** | 0.1 | golangci-lint + gofmt + boundary test run in CI; violations fail the build | [ ] |
 | 0.3 | OpenAPI contract for FormDefinition CRUD (minimum) | 0.1 | `docs/openapi/form-definition.yaml` validates; CRUD + schemas defined | [ ] |
 | 0.4 | Gateway skeleton (chi): routing, corr-id injection, health checks | 0.1 | gateway starts; `/healthz` + `/readyz`; `X-Request-ID` injected, echoed, in every log line | [ ] |

@@ -104,7 +104,7 @@ behind build tag `sample`; the core never imports it.
 | `jackc/pgx/v5` | M0.5 | Postgres driver: batch, notifications, stdlib interop; `database/sql` wrapper alone lacks these |
 | `golang-migrate/migrate/v4` | M0.5 | embedded, versioned, up/down migrations (plan 06); hand-rolled runners lack checksum safety |
 | `nats-io/nats.go` | M0.5 | JetStream client behind `libs/evbus.Bus` interface — no other official client |
-| `google/uuid` | M0.6 | UUIDv7 generation + parsing (canonical, avoids hand-rolling RFC 9562) |
+| `google/uuid` | M0.1 | UUIDv7 for the event envelope (`libs/evbus`) + later IDs (RFC 9562, avoids hand-rolling) |
 | `go.opentelemetry.io/otel` | M0.6 | traces/OTLP; hand-writing spans/metrics exporters is not our product |
 | `google/jsonschema-go` | M1/M2 | draft-2020-12 validation, stdlib-only (market research §4.6) |
 | `authzed/connect-go` + gRPC | M4 | SpiceDB client (plan tooling §10) — ADR at 4.1 |
