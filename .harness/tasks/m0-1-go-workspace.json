@@ -1,20 +1,20 @@
 {
   "task_id": "m0-1-go-workspace",
-  "title": "M0.1 Go workspace: go.work + per-service modules",
-  "description": "Create the Go workspace skeleton for Mimoto. A root go.work ties together one go.mod per service under services/ and a shared libs module. Every module must build and vet cleanly, and libs/evbus must have a tested event envelope type.",
+  "title": "M0.1 Go workspace: go.work + cmd/pramanik + libs/evbus",
+  "description": "Create the Go workspace skeleton for Pramanik per docs/STRUCTURE.md (approved D002): a root go.work tying together cmd/pramanik (the composition root) and shared libs. Every module must build and vet cleanly, libs/evbus must have a tested event envelope type, and the Makefile must discover modules via go list.",
   "acceptance": [
     "go build ./... succeeds for every module in the workspace",
     "go vet ./... reports no findings for every module",
     "libs/evbus has an Event struct with NewEvent that is covered by a passing test",
-    "each service has a main package that compiles"
+    "cmd/pramanik has a main package that compiles",
+    "make check runs build + vet + test across all modules"
   ],
   "stack": "go",
   "target_files": [
     "go.work",
-    "services/gateway/go.mod",
-    "services/gateway/main.go",
-    "services/audit/go.mod",
-    "services/audit/main.go",
+    "Makefile",
+    "cmd/pramanik/go.mod",
+    "cmd/pramanik/main.go",
     "libs/evbus/go.mod",
     "libs/evbus/event.go",
     "libs/evbus/event_test.go"

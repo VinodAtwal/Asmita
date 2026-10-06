@@ -2,10 +2,10 @@
 
 | | |
 | --- | --- |
-| **Status** | `DRAFT` <!-- DRAFT · IN REVIEW · APPROVED · IMPLEMENTED · SUPERSEDED · REJECTED --> |
+| **Status** | `APPROVED` <!-- DRAFT · IN REVIEW · APPROVED · IMPLEMENTED · SUPERSEDED · REJECTED --> |
 | **Task** | M0.0 — blueprint artifact is `docs/STRUCTURE.md` |
 | **Author / date** | opencode, 2026-10-06 |
-| **Approved by / date** | — (user only) |
+| **Approved by / date** | user, 2026-10-06 |
 | **Supersedes / superseded by** | amends `pramanik-structure` skill (skill says STRUCTURE.md wins); consistent with D001 |
 
 ## 1. Proposal (restate)
@@ -86,7 +86,7 @@ than locked now, (c) sqlc/testcontainers/testify explicitly deferred (§2.7, STR
 
 | Date | Who | Decision | Evidence |
 | --- | --- | --- | --- |
-| | user | | |
+| 2026-10-06 | user | **APPROVED** — layout, module catalog, contract-as-package, SPI seams, dep inventory, conventions accepted | this conversation |
 
 ## 8. Consequences & rollback
 
