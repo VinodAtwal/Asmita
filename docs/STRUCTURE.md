@@ -104,7 +104,7 @@ behind build tag `sample`; the core never imports it.
 
 | Dependency | First needed | Why stdlib is not enough |
 | --- | --- | --- |
-| `go-chi/chi/v5` | M0.4 | plan-endorsed router; method/path pattern + middleware idioms (stdlib mux acceptable fallback — decide in M0.4 design) |
+| `go-chi/chi/v5` | M0.4 | **chosen** (D004 §2.1): gateway router — method/path patterns + middleware chain; stdlib mux fallback rejected |
 | `jackc/pgx/v5` | M0.5 | Postgres driver: batch, notifications, stdlib interop; `database/sql` wrapper alone lacks these |
 | `golang-migrate/migrate/v4` | M0.5 | embedded, versioned, up/down migrations (plan 06); hand-rolled runners lack checksum safety |
 | `nats-io/nats.go` | M0.5 | JetStream client behind `libs/evbus.Bus` interface — no other official client |

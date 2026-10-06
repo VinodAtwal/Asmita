@@ -1,0 +1,158 @@
+package gateway_test
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/google/uuid"
+
+	"github.com/VinodAtwal/Pramanik/modules/gateway"
+	"github.com/VinodAtwal/Pramanik/modules/gateway/contract"
+	"github.com/VinodAtwal/Pramanik/modules/gateway/internal/middleware"
+)
+
+type fakeChecker struct {
+	name     string
+	critical bool
+	res      contract.Result
+}
+
+func (f fakeChecker) Name() string                          { return f.name }
+func (f fakeChecker) Kind() contract.Kind                   { return contract.KindDependency }
+func (f fakeChecker) Critical() bool                        { return f.critical }
+func (f fakeChecker) Check(context.Context) contract.Result { return f.res }
+
+func newRouter(t *testing.T, checkers ...contract.Checker) http.Handler {
+	t.Helper()
+	reg := contract.NewRegistry()
+	reg.Register(gateway.SelfCheck())
+	for _, c := range checkers {
+		reg.Register(c)
+	}
+	return gateway.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), reg)
+}
+
+func do(t *testing.T, h http.Handler, header, path string) *httptest.ResponseRecorder {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, path, nil)
+	if header != "" {
+		req.Header.Set(middleware.RequestIDHeader, header)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+func TestCorrelationGeneratesID(t *testing.T) {
+	rec := do(t, newRouter(t), "", "/healthz")
+	id := rec.Header().Get(middleware.RequestIDHeader)
+	if _, err := uuid.Parse(id); err != nil {
+		t.Fatalf("generated id %q not a UUID: %v", id, err)
+	}
+}
+
+func TestCorrelationPreservesValidID(t *testing.T) {
+	rec := do(t, newRouter(t), "abc-123", "/healthz")
+	if got := rec.Header().Get(middleware.RequestIDHeader); got != "abc-123" {
+		t.Errorf("id = %q, want abc-123", got)
+	}
+}
+
+func TestCorrelationReplacesInvalidID(t *testing.T) {
+	long := strings.Repeat("a", 200)
+	rec := do(t, newRouter(t), long, "/healthz")
+	got := rec.Header().Get(middleware.RequestIDHeader)
+	if got == long || got == "" {
+		t.Errorf("invalid id not replaced: %q", got)
+	}
+}
+
+func TestHealthz(t *testing.T) {
+	rec := do(t, newRouter(t), "", "/healthz")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	var body map[string]string
+	if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
+		t.Fatal(err)
+	}
+	if body["status"] != "ok" {
+		t.Errorf("status = %q, want ok", body["status"])
+	}
+}
+
+func TestReadyzAndDetailsHealthy(t *testing.T) {
+	h := newRouter(t)
+	rec := do(t, h, "", "/readyz")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("readyz status = %d, want 200", rec.Code)
+	}
+
+	rec = do(t, h, "", "/health/details")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("details status = %d, want 200", rec.Code)
+	}
+	var report contract.Report
+	if err := json.NewDecoder(rec.Body).Decode(&report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Status != contract.StatusOK {
+		t.Errorf("overall = %q, want ok", report.Status)
+	}
+	if len(report.Checks) != 1 || report.Checks[0].Name != "gateway.http" {
+		t.Errorf("checks = %+v, want gateway.http", report.Checks)
+	}
+	if report.Checks[0].Kind != contract.KindSubsystem || !report.Checks[0].Critical {
+		t.Errorf("gateway check metadata wrong: %+v", report.Checks[0])
+	}
+}
+
+func TestCriticalFailureDegradesReadyz(t *testing.T) {
+	h := newRouter(t, fakeChecker{name: "postgres", critical: true, res: contract.Result{Status: contract.StatusFail, Detail: "conn refused"}})
+	if rec := do(t, h, "", "/readyz"); rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("readyz status = %d, want 503", rec.Code)
+	}
+	rec := do(t, h, "", "/health/details")
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("details status = %d, want 503", rec.Code)
+	}
+	var report contract.Report
+	if err := json.NewDecoder(rec.Body).Decode(&report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Status != contract.StatusDown {
+		t.Errorf("overall = %q, want down", report.Status)
+	}
+	if len(report.Checks) != 2 {
+		t.Fatalf("checks = %d, want 2", len(report.Checks))
+	}
+	dep := report.Checks[1]
+	if dep.Kind != contract.KindDependency || dep.Status != contract.StatusFail || dep.Detail != "conn refused" {
+		t.Errorf("dependency check row wrong: %+v", dep)
+	}
+}
+
+func TestNonCriticalFailureIsDegraded(t *testing.T) {
+	h := newRouter(t, fakeChecker{name: "nats", critical: false, res: contract.Result{Status: contract.StatusDegraded}})
+	rec := do(t, h, "", "/readyz")
+	if rec.Code != http.StatusOK {
+		t.Errorf("readyz status = %d, want 200 (non-critical)", rec.Code)
+	}
+	rec = do(t, h, "", "/health/details")
+	if rec.Code != http.StatusOK {
+		t.Errorf("details status = %d, want 200", rec.Code)
+	}
+	var report contract.Report
+	if err := json.NewDecoder(rec.Body).Decode(&report); err != nil {
+		t.Fatal(err)
+	}
+	if report.Status != contract.StatusDegraded {
+		t.Errorf("overall = %q, want degraded", report.Status)
+	}
+}

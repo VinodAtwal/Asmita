@@ -31,7 +31,7 @@ for dir in $(go list -m -f '{{.Dir}}'); do
 	for p in $pkgs; do
 		case "$p" in "$PREFIX"*) ;; *) continue ;; esac
 		case "$p" in
-		"$mod" | "$mod"/* | "$mod.test") continue ;;
+			"$mod" | "$mod"/* | "$mod.test" | "$mod"_test) continue ;;
 		esac
 
 		owner=""

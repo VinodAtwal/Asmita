@@ -1,0 +1,70 @@
+# modules/gateway
+
+> Dossier per `docs/TEMPLATE`-style module README. Owner: platform.
+> Layout/rules: `docs/STRUCTURE.md`. Design: `docs/designs/M0-foundation/004-gateway-module.md` (D004).
+
+## Role (one line)
+
+HTTP edge of the single `cmd/pramanik` binary: chi router, correlation
+(`X-Request-ID`), health/readiness surface, later tenant resolution + PEP.
+
+## Responsibilities
+
+- Route registration (health now; domain handlers mounted by `cmd/` from M1 on).
+- Correlation middleware: validate/accept `X-Request-ID` (≤128 printable ASCII) or
+  generate UUIDv7; echo header; attach request-scoped `slog` logger; one log line per request.
+- Health endpoints:
+  | Endpoint | Semantics | Auth |
+  | --- | --- | --- |
+  | `GET /healthz` | liveness, always 200 while process runs | none (M4 re-decision) |
+  | `GET /readyz` | aggregates critical checks → 200/503, `{status}` | none (M4 re-decision) |
+  | `GET /health/details` | full check matrix + `uptimeSeconds` → 200 (ok/degraded) / 503 (down) | none (M4 re-decision; production must gate — D004 Q4) |
+
+## Non-goals
+
+- No domain/data routes, no auth enforcement, no proxying, no DB, no events.
+
+## Schema / DB
+
+None — deliberate shape exception (no `migrations/`), per D004 §2.3.
+
+## Contracts
+
+- **Exposes** (`modules/gateway/contract`, the only import surface for other modules):
+  - `Checker` interface (`Name`, `Kind` subsystem|dependency, `Critical`, `Check`),
+    `Registry` (`Register`, `Run` → `Report{Status ok|degraded|down, UptimeSeconds, Checks[]}`),
+    `Result`/`CheckResult`/`Status`/`Kind` types.
+  - `gateway.NewRouter(log, registry) http.Handler` + `gateway.SelfCheck()` (consumed by `cmd/`).
+- **Consumes**: nothing.
+- Checkers register from `cmd/`: gateway self now; `postgres`+`nats` (M0.5), outbox lag
+  (M0.7), PDP reachability (M4).
+
+## Events
+
+None.
+
+## Config (env-only)
+
+| Var | Default | Meaning |
+| --- | --- | --- |
+| `HTTP_ADDR` | `:8080` | listen address |
+
+## Dependencies
+
+`go-chi/chi/v5` (D004 §2.1), `google/uuid` (UUIDv7 request ids) — inventory: `STRUCTURE.md` §5.
+
+## Invariants
+
+1. Every response carries `X-Request-ID` (echoed or generated).
+2. `readyz`/`details` status is derived only from the checker registry — critical fail ⇒ `down` ⇒ 503; non-critical fail ⇒ `degraded` ⇒ 200.
+3. Health checks are side-effect-free and finish within 1s each (registry timeout).
+4. No request ever reaches a handler without a request id in context.
+
+## Paths
+
+`/healthz`, `/readyz`, `/health/details` (root-level, not under `/v1` — ops endpoints).
+
+## Milestones touched
+
+M0.4 (this module), M0.6 (correlation conventions), M1.0+ (definition routes mount here),
+M0.5/M0.7 (dependency checkers join registry).
