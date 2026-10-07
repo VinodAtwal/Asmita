@@ -5,11 +5,13 @@
 > architecture: `docs/research/2026-10-07-technical-iam-rearchitecture.md`, dated 2026-10-07)
 > · `docs/designs/` for approved design proposals (status field must be `APPROVED` before build)
 > · `docs/STRUCTURE.md` for layout & libs · `.harness/tasks/*.json` per-task acceptance.
-> **Status**: M0.1–0.3 **done** (2026-10-06/07). M0.0 `[~]` — STRUCTURE rewrite awaits user
-> approval. M0.4–0.7 foundation tasks open. D007 (architecture) is the design gate for M1.
-> **Design approvals**: D004 (gateway) `APPROVED` 2026-10-06. Form-premise docs (D001/D002/D003,
-> plan/00–07, M1/M3/M7 folders) **removed** 2026-10-07 by user decision — re-architecture
-> supersedes them, per the research report.
+> **Status**: M0.1–0.3 **done** (2026-10-06/07). M0.0 **done** — STRUCTURE re-alignment
+> user-approved via D007 (2026-10-07). M0.4–0.5 foundation tasks **done** (M0.5 via D005 approvals +
+> live Jaeger proof). M0.6–0.7 foundation tasks open. D007 (architecture)
+> is the APPROVED design gate for M1; counter-questions Q1–Q10 answered by user (2026-10-07).
+> **Design approvals**: D004 (gateway) `APPROVED` 2026-10-06 · **D005 (observability/IDs)
+> `APPROVED` 2026-10-07** (two-id model, OTel stub, postgres checker) · **D007 (architecture)
+> `APPROVED` 2026-10-07** after counter-question rewrite (Q1–Q10 all answered in §8).
 
 ## GitHub tracking
 
@@ -21,9 +23,13 @@
 ## How to work a task (skills & agents)
 
 1. **Read** — task row (*Depends* → *Done when*) + the part's proof gate (+ `.harness/tasks/<id>.json` if present).
-2. **Design** — grill with **`design-grill`** (or `design-critic`), write/update the proposal in
-   `docs/designs/<part-folder>/NNN-*.md`, present the verdict and **wait for the user's approval**
-   (status → `APPROVED`). Tech/market/unknowns → **`deep-research`** first (report → `docs/research/`).
+2. **Design — grills run 2 times, then you review.** Draft the proposal in
+   `docs/designs/<part-folder>/NNN-*.md`, then **grill it twice**:
+   round 1 = self-grill with **`design-grill`** (answers 1–16), round 2 = independent critic
+   (**`design-critic`**, generator ≠ evaluator, every finding quote-backed). Apply corrections,
+   then **present the doc + both verdicts and wait — answer your questions until you are
+   satisfied**, and only the user flips status → `APPROVED`. Tech/market/unknowns →
+   **`deep-research`** first (report → `docs/research/`).
 3. **Build** — `scaffolder` agent implements only the agreed scope, per **`pramanik-structure`** +
    `docs/STRUCTURE.md`, minimal code; Go quality via **`go-ultimate`** / **`golang-*`**;
    architecture via **`software-architecture`** / **`microservices-architect`**.
@@ -67,12 +73,12 @@ and the component skeleton the architecture (**D007**) fills in.
 
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
-| 0.0 | Structure & extensibility blueprint re-aligned to the IAM platform: directory layout, dependency inventory (**small-libs policy**), SPI seams, conventions → `docs/STRUCTURE.md` | — | `docs/STRUCTURE.md` rewritten + **user-approved**; matches `pramanik-structure` skill | [~] |
+| 0.0 | Structure & extensibility blueprint re-aligned to the IAM platform: directory layout, dependency inventory (**small-libs policy**), SPI seams, conventions → `docs/STRUCTURE.md` | — | `docs/STRUCTURE.md` rewritten + **user-approved**; matches `pramanik-structure` skill | [x] |
 | 0.1 | Go workspace: `go.work` + `cmd/pramanik` + `libs/evbus` (one `go.mod` per module) | 0.0 | every module `go build ./...` + `go vet ./...` clean; `libs/evbus` `Event`/`NewEvent` test green; `make check` runs build+vet+lint+boundary+test | [x] |
 | 0.2 | Lint/format/pre-commit CI **+ module-boundary test (`go list` import-graph guard)** | 0.1 | golangci-lint + gofmt + boundary test run in CI; violations fail the build | [x] |
 | 0.3 | Gateway skeleton (chi): routing, corr-id injection, health checks (incl. extended matrix) | 0.1 | gateway starts; `/healthz` + `/readyz` + `/health/details`; `X-Request-ID` injected, echoed, in every log line | [x] |
-| 0.4 | Dev env: Postgres 16 + golang-migrate (embedded) + docker compose; per-schema migrations | 0.1 | `make dev` brings env up; migrate up → down → up reproducible per schema (**NATS out of compose** — added only when a consumer exists) | [ ] |
-| 0.5 | Distributed IDs (UUIDv7), correlation middleware, `slog` JSON logging, OTel export stub | 0.3, 0.4 | every log line carries uuidv7 + corr-id; OTel stub emits a span visible in the local collector | [ ] |
+| 0.4 | Dev env: Postgres 16 + golang-migrate (embedded) + docker compose; per-schema migrations | 0.1 | `make dev` brings env up; migrate up → down → up reproducible per schema (**NATS out of compose** — added only when a consumer exists) | [x] |
+| 0.5 | Distributed IDs (UUIDv7), correlation middleware, `slog` JSON logging, OTel export stub | 0.3, 0.4 | every log line carries uuidv7 + corr-id; OTel stub emits a span visible in the local collector | [x] |
 | 0.6 | Outbox table + append-only audit in one module (proof): business write + outbox + audit row in ONE tx | 0.4, 0.5 | relay stub publishes with **`Nats-Msg-Id` = `event_id`** (or just inbox when no broker); redelivery deduped on `event_id`; audit row never mutated | [ ] |
 | 0.7 | Makefile dev loop + integration test proving traced request → outbox → audit row | 0.5, 0.6 | `make demo`: curl request → audited row, request traced; test green in CI | [ ] |
 | 0.8 | Rename repository to **Asmita** (plain ASCII — searchable; GitHub slug + every path/module reference) | 0.1 | repo shows Asmita; module-path decision (keep legacy import paths vs rename repo-wide) implemented; docs/scripts/remote/CI references updated; `make check` green; run **standalone** (no other in-flight tasks) | [ ] |

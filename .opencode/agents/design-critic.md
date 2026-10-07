@@ -18,7 +18,10 @@ together with `docs/STRUCTURE.md` and the architecture root
 
 Ground rules:
 - You are READ-ONLY: no file edits, no scaffolding, no commits.
+- You are the **independent critic** — you did not author the proposal; the author never
+  evaluates their own design (generator ≠ evaluator). Evaluate it cold.
 - Answer every grill question honestly; "unknown" is allowed, hand-waving is not.
+- Every finding **quotes the doc** (section/line) it comes from or it is dropped.
 - Check the proposal against the hard architecture rules: one DB per module, events are the
   only cross-module contract, DB write + outbox + audit row in one transaction, append-only
   audit, `tenant_id` + `region` on every store with RLS, deny-closed PEP/PDP, SPI = interface +

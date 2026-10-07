@@ -1,6 +1,8 @@
 MODULES := $(shell go list -m -f '{{.Dir}}')
 
-.PHONY: fmt build vet lint boundary test check
+COMPOSE := deployments/compose/compose.yaml
+
+.PHONY: fmt build vet lint boundary test check dev dev-otel dev-down migrate
 
 fmt:
 	@out=$$(gofmt -l $(MODULES)); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
@@ -24,3 +26,18 @@ test:
 	@for d in $(MODULES); do echo "==> test $$d"; (cd "$$d" && go test ./...) || exit 1; done
 
 check: fmt build vet lint boundary test
+
+dev:
+	docker compose -f $(COMPOSE) up -d --wait
+
+dev-otel:
+	docker compose -f $(COMPOSE) --profile otel up -d --wait
+
+dev-down:
+	docker compose -f $(COMPOSE) down
+
+migrate:
+	@test -n "$(schema)" || (echo "usage: make migrate schema=<name> dir=<migrations-dir> [dsn=<DATABASE_URL>]" && exit 1)
+	@test -n "$(dir)" || (echo "usage: make migrate schema=<name> dir=<migrations-dir>" && exit 1)
+	@DATABASE_URL=$(if $(dsn),$(dsn),postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable) \
+		go run ./cmd/pramanik migrate -schema $(schema) -dir $(dir) up

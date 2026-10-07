@@ -6,13 +6,16 @@
 ## Role (one line)
 
 HTTP edge of the single `cmd/pramanik` binary: chi router, correlation
-(`X-Request-ID`), health/readiness surface, later tenant resolution + PEP.
+(`X-Request-ID`), health/readiness surface, OTel `http.request` root span, later tenant
+resolution + PEP.
 
 ## Responsibilities
 
 - Route registration (health now; domain handlers mounted by `cmd/` from M1 on).
-- Correlation middleware: validate/accept `X-Request-ID` (≤128 printable ASCII) or
-  generate UUIDv7; echo header; attach request-scoped `slog` logger; one log line per request.
+- Correlation middleware: validate/accept `X-Request-ID` (≤128 printable ASCII, via
+  `libs/ids.Valid`) or mint UUIDv7 (via `libs/ids.New`); echo header; attach request-scoped
+  `slog` logger carrying `uuidv7` + `request_id`; emit one `http.request` OTel root span per
+  request (span/status/duration, attrs linked to log ids); one log line per request.
 - Health endpoints:
   | Endpoint | Semantics | Auth |
   | --- | --- | --- |
@@ -51,7 +54,8 @@ None.
 
 ## Dependencies
 
-`go-chi/chi/v5` (D004 §2.1), `google/uuid` (UUIDv7 request ids) — inventory: `STRUCTURE.md` §5.
+`go-chi/chi/v5` (D004 §2.1), `google/uuid` (wrapped by `libs/ids`), `go.opentelemetry.io/otel`
+(tracing API for the root span) — inventory: `STRUCTURE.md` §5.
 
 ## Invariants
 
@@ -59,6 +63,8 @@ None.
 2. `readyz`/`details` status is derived only from the checker registry — critical fail ⇒ `down` ⇒ 503; non-critical fail ⇒ `degraded` ⇒ 200.
 3. Health checks are side-effect-free and finish within 1s each (registry timeout).
 4. No request ever reaches a handler without a request id in context.
+5. Every request log line carries `uuidv7` + `request_id`; every request emits one
+   `http.request` OTel span (no-op tracer unless export endpoint configured).
 
 ## Paths
 
@@ -66,5 +72,5 @@ None.
 
 ## Milestones touched
 
-M0.4 (this module), M0.6 (correlation conventions), M1.0+ (definition routes mount here),
-M0.5/M0.7 (dependency checkers join registry).
+M0.4 (this module), M0.5 (uuidv7+corr-id log attrs, OTel root span), M1.0+ (definition
+routes mount here), M0.7 (outbox-lag checker joins registry).

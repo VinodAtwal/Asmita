@@ -1,0 +1,31 @@
+name: asmita-dev
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-asmita}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-asmita}
+      POSTGRES_DB: ${POSTGRES_DB:-asmita}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-asmita} -d ${POSTGRES_DB:-asmita}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Dev-only trace collector for M0.5+ proof (make dev-otel); never in prod.
+  jaeger:
+    image: jaegertracing/all-in-one:1.76.0
+    profiles: ["otel"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "4318:4318"
+      - "16686:16686"
+
+volumes:
+  postgres-data:

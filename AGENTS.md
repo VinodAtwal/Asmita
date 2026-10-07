@@ -20,16 +20,33 @@ this file. Humans own approvals; agents never flip a design's `Status`.
 
 ## Workflow (every task — also in `MILESTONES.md`)
 
+Every piece of work follows this gate, in order. No step is skipped for convenience.
+
 ```
-read task → design/grill → USER APPROVES design (status → APPROVED)
+read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
+→ GRILL #1 self (design-grill answers 1–16 against the doc)
+→ GRILL #2 independent critic (design-critic agent, quote-backed findings, generator ≠ evaluator)
+→ apply corrections → come back to the USER for review
+→ answer the user's questions (one at a time, recommended answer each, codebase-first)
+→ USER SATISFIED → user flips Status → APPROVED
 → build minimal scope → verify (make check + Done-when proof) → close (tick row, GH issue, log corrections)
 ```
 
 - **No code before explicit user approval of the design.** Never scaffold in the same turn
   as presenting a design.
+- **Grilling runs 2 times** for every design (self-grill + independent critic). A grill pass is
+  the decision tree done dependency-first: one question at a time, every question carries a
+  recommended answer, resolve from the codebase/docs before asking the human, and every
+  finding must quote the doc or be dropped. Stop when two consecutive rounds surface nothing
+  new; leftover unknowns go to §8 as open questions for the user.
+- **The user review is the gate.** Present the doc + both grill verdicts; answer the user's
+  questions until they are satisfied; record question/answer/resulting-change in the design
+  doc §8. Only the user may move a design to `APPROVED`.
 - One task at a time unless the user says otherwise; respect the *Depends* column
   (`—` = parallel-safe).
-- Counter-questions and corrections go into the design doc (§8), not just chat.
+- **The user's counter-questions and decisions are recorded in the design doc §8** (git-tracked,
+  so they survive the session). The agent never plants its own confirmation questions into
+  docs: if the agent needs confirmation of anything, **ask the user directly in chat**.
 
 ## Where things are (one line each)
 
@@ -49,12 +66,15 @@ read task → design/grill → USER APPROVES design (status → APPROVED)
 
 1. One `go.mod` per module/lib; glue with `go.work`; only `cmd/pramanik` wires modules.
 2. One owner per data store (schema-per-module); cross-module = contract interfaces + events.
-3. DB write + outbox in ONE tx; `Nats-Msg-Id` = `event_id`; consumers dedupe on `event_id`.
-4. Published form definitions immutable; every row `tenant_id` + `region`.
+3. DB write + outbox + audit row in ONE tx; `Nats-Msg-Id` = `event_id` (only when a broker
+   exists); consumers dedupe on `event_id`; audit is append-only.
+4. Every store carries `tenant_id` + `region`; pooled Postgres + RLS (FORCE/NOBYPASSRLS);
+   tenant context only from the verified session/token — never request input.
 5. SPI seams = narrow interface + registry + default; core never hard-codes a seam.
-6. Minimal diff; no speculative code; no comments unless asked; stdlib-first deps
+6. Minimal diff; no speculative code; no comments unless asked; **small-libs policy** —
+   stdlib-first, small focused libraries only, no product-scale/framework deps
    (new dep → justify in `STRUCTURE.md` §5 same change).
-7. Env-only config/secrets; PII only where classified; deny-closed PEP/PDP.
+7. Env-only config/secrets; PII only where classified; deny-closed PEP/PDP (down/timeout ⇒ deny).
 
 ## Commands
 
@@ -62,11 +82,11 @@ read task → design/grill → USER APPROVES design (status → APPROVED)
 | --- | --- | --- |
 | `make check` | build + vet + lint + boundary test + unit tests (all modules) | M0.1/M0.2 |
 | `make test` | unit tests | M0.1 |
-| `make dev` | dev env up (Postgres 16 + NATS JetStream) | M0.5 |
-| `make demo` | end-to-end traced proof | M0.9 |
+| `make dev` | dev env up (Postgres 16) — compose | M0.4 |
+| `make demo` | end-to-end traced proof (request → outbox → audit) | M0.7 |
 
-Until the Makefile lands (M0.1): per-module `go build ./... && go vet ./...` discovered via
-`go list -m -f '{{.Dir}}'` from the workspace root.
+Per-module `go build ./... && go vet ./...` via `go list -m -f '{{.Dir}}'` until a Makefile
+target exists for the build step.
 
 - Never do
 

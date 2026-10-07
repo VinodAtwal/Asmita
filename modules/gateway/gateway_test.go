@@ -1,6 +1,7 @@
 package gateway_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"io"
@@ -84,6 +85,33 @@ func TestHealthz(t *testing.T) {
 	}
 	if body["status"] != "ok" {
 		t.Errorf("status = %q, want ok", body["status"])
+	}
+}
+
+func TestRequestLogCarriesUUIDv7AndCorrID(t *testing.T) {
+	var buf bytes.Buffer
+	reg := contract.NewRegistry()
+	reg.Register(gateway.SelfCheck())
+	h := gateway.NewRouter(slog.New(slog.NewJSONHandler(&buf, nil)), reg)
+
+	rec := do(t, h, "client-sent-id", "/healthz")
+	headerID := rec.Header().Get(middleware.RequestIDHeader)
+	if headerID != "client-sent-id" {
+		t.Fatalf("header id = %q, want client-sent-id", headerID)
+	}
+
+	var line map[string]any
+	if err := json.NewDecoder(&buf).Decode(&line); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := uuid.Parse(line["uuidv7"].(string)); err != nil {
+		t.Errorf("uuidv7 = %v, not a UUID: %v", line["uuidv7"], err)
+	}
+	if line["request_id"] != "client-sent-id" {
+		t.Errorf("request_id = %v, want client-sent-id", line["request_id"])
+	}
+	if line["msg"] != "request" {
+		t.Errorf("msg = %v, want request", line["msg"])
 	}
 }
 

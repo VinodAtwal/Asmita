@@ -6,7 +6,12 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/google/uuid"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
+
+	"github.com/VinodAtwal/Pramanik/libs/ids"
 )
 
 const RequestIDHeader = "X-Request-ID"
@@ -28,40 +33,63 @@ func Logger(ctx context.Context) *slog.Logger {
 
 type loggerKey struct{}
 
-func validRequestID(id string) bool {
-	if len(id) == 0 || len(id) > 128 {
-		return false
-	}
-	for _, r := range id {
-		if r < 0x21 || r > 0x7e {
-			return false
-		}
-	}
-	return true
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *statusWriter) WriteHeader(code int) {
+	w.status = code
+	w.ResponseWriter.WriteHeader(code)
 }
 
 func Correlation(base *slog.Logger) func(http.Handler) http.Handler {
+	tracer := otel.Tracer("gateway")
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			id := r.Header.Get(RequestIDHeader)
-			if !validRequestID(id) {
-				u, err := uuid.NewV7()
-				if err != nil {
-					http.Error(w, "id generation failed", http.StatusInternalServerError)
-					return
-				}
-				id = u.String()
+			opID, err := ids.New()
+			if err != nil {
+				http.Error(w, "id generation failed", http.StatusInternalServerError)
+				return
 			}
-			w.Header().Set(RequestIDHeader, id)
-			log := base.With("request_id", id)
-			ctx := context.WithValue(r.Context(), ctxKey{}, id)
+			corrID := r.Header.Get(RequestIDHeader)
+			if !ids.Valid(corrID) {
+				corrID = opID
+			}
+			w.Header().Set(RequestIDHeader, corrID)
+
+			log := base.With("uuidv7", opID, "request_id", corrID)
+			ctx := context.WithValue(r.Context(), ctxKey{}, corrID)
 			ctx = context.WithValue(ctx, loggerKey{}, log)
+
+			ctx, span := tracer.Start(ctx, "http.request",
+				trace.WithAttributes(
+					attribute.String("uuidv7", opID),
+					attribute.String("request_id", corrID),
+					attribute.String("http.request.method", r.Method),
+					attribute.String("url.path", r.URL.Path),
+				),
+			)
+			defer span.End()
+
+			sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 			start := time.Now()
-			next.ServeHTTP(w, r.WithContext(ctx))
+			next.ServeHTTP(sw, r.WithContext(ctx))
+			duration := time.Since(start)
+
+			span.SetAttributes(
+				attribute.Int("http.response.status_code", sw.status),
+				attribute.Int64("duration_ms", duration.Milliseconds()),
+			)
+			if sw.status >= 500 {
+				span.SetStatus(codes.Error, "http >= 500")
+			}
+
 			log.Info("request",
 				"method", r.Method,
 				"path", r.URL.Path,
-				"duration_ms", time.Since(start).Milliseconds(),
+				"status", sw.status,
+				"duration_ms", duration.Milliseconds(),
 			)
 		})
 	}

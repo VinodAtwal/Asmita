@@ -25,6 +25,21 @@ If it cannot be said in 5 lines, it is not understood well enough yet.
 
 ### 2. Grill — answer every question, "unknown" is an answer
 
+**Grills run exactly 2 times for every proposal**, before the user sees it:
+
+- **Round 1 — self-grill** (this skill, answers 1–16 against the draft doc).
+- **Round 2 — independent critic** (`design-critic` agent): quote-backed findings only,
+  generator ≠ evaluator; the person who wrote the proposal never also evaluates it.
+
+**Method (both rounds)** — the decision tree is resolved dependency-first:
+- Ask/answer **one question at a time**; never batch across a dependency.
+- Every question carries a **recommended answer**.
+- **Codebase-first**: resolve anything answerable from the repo (STRUCTURE.md, designs,
+  research, code) before asking the human; ask the human only for true open decisions.
+- Every finding **quotes the doc it comes from** or it is dropped.
+- Exit when **two consecutive rounds surface nothing new**; leftover unknowns go to
+  the design doc §8 as open questions for the user — never silently left open.
+
 **Shape**
 1. What is the simplest version that ships this milestone's exit criteria? What can be deleted?
 2. What are at least two alternative designs, and why is this one better? (Cost of the rejected one must be stated.)
@@ -64,10 +79,14 @@ Produce exactly one:
 
 ### 4. User gate (mandatory)
 
-Present the proposal, the grill answers, and the verdict to the user and **stop**.
-Do not scaffold, edit, or generate implementation code in the same turn.
-Only after the user replies with explicit approval does development start —
-and then only the agreed scope, with `MILESTONES.md` status updated at the end.
+Present the proposal, **both grill rounds' verdicts**, and the open §8 questions to the user and
+**stop**. Answer the user's questions, one at a time, each with a recommended answer,
+codebase-first. Do not scaffold, edit, or generate implementation code in the same turn.
+Record the **user's** counter-questions/answers/resulting changes in the design doc §8
+(git-tracked doc is the memory) — but never file the agent's own confirmation questions into
+the doc: if the agent needs confirmation of anything, **ask the user directly in chat**. Only
+after the user replies with explicit approval does development start — and then only the agreed
+scope, with `MILESTONES.md` status updated at the end.
 
 ## Output template
 

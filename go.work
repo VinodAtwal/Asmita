@@ -3,5 +3,6 @@ go 1.26.3
 use (
 	./cmd/pramanik
 	./libs/evbus
+	./libs/ids
 	./modules/gateway
 )

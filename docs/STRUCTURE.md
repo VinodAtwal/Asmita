@@ -29,6 +29,7 @@ Asmita/
 │       └── migrations/        #   golang-migrate SQL, embedded, owned by this module
 ├── libs/                      # shared modules — pure logic, no DB/network side effects at init
 │   ├── evbus/                 # M0.1  event envelope, Bus interface, outbox types
+│   ├── ids/                   # M0.5  UUIDv7 minting + corr-id validation (D005)
 │   └── spi/                   # M0.6  seam interfaces + registries (defaults live in modules)
 ├── scripts/
 │   └── check-boundaries.sh    # boundary test (§6): go list import-graph guard, run by `make boundary`
@@ -107,16 +108,16 @@ enough to lock the architecture in goes through a D007 design decision first.
 | Dependency | First needed | Why stdlib is not enough | Status |
 | --- | --- | --- | --- |
 | `go-chi/chi/v5` | M0.3 | **chosen** (D004 §2.1): gateway router — method/path patterns + middleware chain; stdlib mux fallback rejected | adopted |
-| `jackc/pgx/v5` | M0.4 | Postgres driver: batch, notifications; `database/sql` wrapper alone lacks these | adopted |
-| `golang-migrate/migrate/v4` | M0.4 | embedded, versioned, up/down migrations; hand-rolled runners lack checksum safety | adopted |
-| `google/uuid` | M0.1 | UUIDv7 for IDs/events (RFC 9562, avoids hand-rolling) | adopted |
-| `go.opentelemetry.io/otel` | M0.5 | traces/OTLP; hand-writing span/metrics exporters is not our product | adopted |
+| `jackc/pgx/v5` | M0.4 | Postgres driver: batch, notifications; `database/sql` wrapper alone lacks these | **chosen** (M0.4) |
+| `golang-migrate/migrate/v4` | M0.4 | embedded, versioned, up/down migrations; hand-rolled runners lack checksum safety | **chosen** (M0.4) |
+| `google/uuid` | M0.1 | UUIDv7 for IDs/events (RFC 9562, avoids hand-rolling) | **chosen** (D005) — wrapped by `libs/ids` (`New`/`Valid`) |
+| `go.opentelemetry.io/otel` + SDK + OTLP/trace (HTTP) | M0.5 | traces/OTLP; hand-writing span/metrics exporters is not our product; stub wired in `cmd/pramanik/internal/otelx` (no-op default; dev collector = compose `otel` profile) | **chosen** (D005) |
 | `golang.org/x/crypto` (argon2id) | M1.4 | password hashing; stdlib has no argon2 | adopted |
-| `zitadel/oidc` | M2.1 | OIDC OP — certified, single-purpose (small-libs candidate; **D007/ADR to confirm**) | decision at D007 |
-| `go-webauthn` | M2.3 | passkeys/WebAuthn (small-libs candidate; ADR at M2) | decision at D007 |
-| `pquerna/otp` | M2.4 | TOTP/HOTP (small-libs candidate; ADR at M2) | decision at D007 |
-| `crewjam/saml` | M2.6 | SAML-SP (patch vigilance required; ADR at M2) | decision at D007 |
-| `go-ldap` | M2.x | directory/LDAP federation (ADR at M2) | decision at D007 |
+| `zitadel/oidc` | M2.1 | OIDC OP — certified, single-purpose; verified flexible for custom auth flows (login excluded by design; flows owned via `op.Storage`/`authenticate` seam) — **chosen (D007 §8 Q2)** | chosen (D007) |
+| `go-webauthn` | M2.3 | passkeys/WebAuthn (small-libs candidate; ADR at M2) | chosen (D007) |
+| `pquerna/otp` | M2.4 | TOTP/HOTP (small-libs candidate; ADR at M2) | chosen (D007) |
+| `crewjam/saml` | M2.6 | SAML-SP — ships in v1 (D007 §8 Q3); patch vigilance required; ADR at M2 covers patch-monitoring + swap criteria | chosen (D007) |
+| `go-ldap` | M2.x | directory/LDAP federation (ADR at M2) | deferred (M2 ADR) |
 | `oapi-codegen` (tool) | M5.2 | client SDKs from OpenAPI | adopted |
 | `nats-io/nats.go` | — | deferred: **no broker until a consumer exists** (research: NATS optional fan-out only) | deferred (~M0.6/M5.3) |
 | `sqlc` | — | revisit when query volume justifies codegen | not adopted (revisit M1+) |
@@ -135,8 +136,10 @@ enough to lock the architecture in goes through a D007 design decision first.
   Build artifacts go to `/dev/null`; binaries are never committed (`.gitignore`).
 - Config & secrets: **env only** (`os.Getenv`), never in repo or images; PII only where
   classified (M1.3 sensitivity).
-- Logging: `log/slog` JSON; every line carries `uuidv7` + `request_id` (correlation from
-  gateway); authN events never carry token material.
+- Logging: `log/slog` JSON; every request-scoped line carries `uuidv7` (server operation id,
+  minted by `libs/ids`) + `request_id` (propagated corr-id, gateway middleware); lifecycle
+  logs carry neither; OTel root `http.request` span links by attribute (D005); authN events
+  never carry token material.
 - Errors: stdlib `errors`/`fmt.Errorf %w` + sentinel/typed errors; no error-handling dep.
 - Tests: stdlib `testing`, table-driven; integration tests behind `-tags=integration`
   against `deployments/compose`; fixtures in `testdata/`.

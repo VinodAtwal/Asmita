@@ -3,7 +3,7 @@ package evbus
 import (
 	"time"
 
-	"github.com/google/uuid"
+	"github.com/VinodAtwal/Pramanik/libs/ids"
 )
 
 type Event struct {
@@ -18,12 +18,12 @@ type Event struct {
 }
 
 func NewEvent(eventType, source string) (Event, error) {
-	id, err := uuid.NewV7()
+	id, err := ids.New()
 	if err != nil {
 		return Event{}, err
 	}
 	return Event{
-		ID:     id.String(),
+		ID:     id,
 		Type:   eventType,
 		Source: source,
 		Time:   time.Now().UTC(),
