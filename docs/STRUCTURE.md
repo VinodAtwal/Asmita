@@ -70,6 +70,11 @@ Asmita/
 10. **Minimal code**: smallest diff that meets the acceptance criteria. No speculative code,
     no comments unless asked, no abstraction with a single implementation yet
     (extract at the second real use).
+11. **Every SQL statement is idempotent**: migrations and any ad-hoc SQL re-run safely —
+    `CREATE [OR REPLACE] ... IF [NOT] EXISTS`, `DROP ... IF EXISTS`, drop-then-create for
+    objects without `CREATE OR REPLACE` (e.g. triggers). No partial-reapply dependency on
+    migration-runner bookkeeping (golang-migrate tracks versions; the SQL itself must not
+    assume it is the only safety net).
 
 ## 3. Where does X go?
 

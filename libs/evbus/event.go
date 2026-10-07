@@ -12,6 +12,7 @@ type Event struct {
 	Source   string
 	Time     time.Time
 	CorrID   string
+	OpID     string
 	TenantID string
 	Region   string
 	Payload  []byte

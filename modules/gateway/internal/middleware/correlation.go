@@ -12,15 +12,16 @@ import (
 	"go.opentelemetry.io/otel/trace"
 
 	"github.com/VinodAtwal/Pramanik/libs/ids"
+	"github.com/VinodAtwal/Pramanik/modules/gateway/contract"
 )
 
 const RequestIDHeader = "X-Request-ID"
 
-type ctxKey struct{}
-
+// RequestID reports the correlation id for a request seen by this middleware.
+// The value lives in the gateway contract context (seeded by Correlation);
+// kept here as a convenience accessor.
 func RequestID(ctx context.Context) string {
-	id, _ := ctx.Value(ctxKey{}).(string)
-	return id
+	return contract.RequestID(ctx)
 }
 
 func Logger(ctx context.Context) *slog.Logger {
@@ -59,7 +60,7 @@ func Correlation(base *slog.Logger) func(http.Handler) http.Handler {
 			w.Header().Set(RequestIDHeader, corrID)
 
 			log := base.With("uuidv7", opID, "request_id", corrID)
-			ctx := context.WithValue(r.Context(), ctxKey{}, corrID)
+			ctx := contract.WithRequestIDs(r.Context(), corrID, opID)
 			ctx = context.WithValue(ctx, loggerKey{}, log)
 
 			ctx, span := tracer.Start(ctx, "http.request",

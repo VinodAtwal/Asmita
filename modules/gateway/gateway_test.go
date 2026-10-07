@@ -58,6 +58,34 @@ func TestCorrelationGeneratesID(t *testing.T) {
 	}
 }
 
+func TestRouteMountingExposesContractIDs(t *testing.T) {
+	var gotID, gotOp string
+	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotID = contract.RequestID(r.Context())
+		gotOp = contract.OpID(r.Context())
+		w.WriteHeader(http.StatusTeapot)
+	})
+	reg := contract.NewRegistry()
+	reg.Register(gateway.SelfCheck())
+	rtr := gateway.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), reg,
+		contract.Route{Method: http.MethodPost, Path: "/v1/demo/probe", Handler: h})
+
+	req := httptest.NewRequest(http.MethodPost, "/v1/demo/probe", nil)
+	req.Header.Set(middleware.RequestIDHeader, "client-id-1")
+	rec := httptest.NewRecorder()
+	rtr.ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusTeapot {
+		t.Fatalf("status = %d, want 418", rec.Code)
+	}
+	if gotID != "client-id-1" {
+		t.Errorf("contract.RequestID = %q, want client-id-1", gotID)
+	}
+	if _, err := uuid.Parse(gotOp); err != nil {
+		t.Errorf("contract.OpID = %q, not a UUID: %v", gotOp, err)
+	}
+}
+
 func TestCorrelationPreservesValidID(t *testing.T) {
 	rec := do(t, newRouter(t), "abc-123", "/healthz")
 	if got := rec.Header().Get(middleware.RequestIDHeader); got != "abc-123" {

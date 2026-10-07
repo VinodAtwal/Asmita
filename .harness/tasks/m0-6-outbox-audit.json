@@ -1,0 +1,33 @@
+{
+  "task_id": "m0-6-outbox-audit",
+  "title": "M0.6 modules/audit: one-tx outbox + append-only audit + relay stub (SPI) + demo probe route",
+  "description": "modules/audit owns schema audit: business write (demo_probes) + outbox + audit_log written in ONE caller-supplied tx; append-only enforced by trigger audit_deny_mutation; relay drains outbox via libs/spi.Publisher (default = audit.inbox, ON CONFLICT DO NOTHING dedupe on event_id); gateway variadic contract.Route mounting + contract.RequestID/OpID ctx accessors; audit.outbox.lag health checker; cmd/pramanik wires store, relay goroutine, demo route (AUDIT_TENANT_ID/AUDIT_REGION/AUDIT_POLL env), migrate runner upgraded to server-side multi-statement (simple protocol) so $$ trigger bodies run.",
+  "acceptance": [
+    "integration test proves business write + outbox + audit_log land or nothing lands (one tx, event_id collides on redelivery)",
+    "audit_log rejects UPDATE/DELETE (append-only); outbox relay marks published_at; inbox dedupes on event_id",
+    "audit.outbox.lag checker (non-critical, KindSubsystem) reports pass when outbox drained; detail when pending",
+    "gateway mounts POST /v1/demo/probe variadic route; handler sees corr-id + op-id via contract.RequestID/OpID",
+    "libs/spi override test proves a replacement Publisher swaps via registry without touching the relay (STRUCTURE line-33 proof)",
+    "make check green across all 6 workspace modules; isolation: no new third-party deps (pgx + google/uuid already §5)"
+  ],
+  "stack": "go",
+  "target_files": [
+    "modules/audit/",
+    "libs/spi/",
+    "modules/gateway/gateway.go",
+    "modules/gateway/gateway_test.go",
+    "modules/gateway/internal/middleware/correlation.go",
+    "modules/gateway/contract/request.go",
+    "modules/gateway/contract/route.go",
+    "libs/evbus/event.go",
+    "cmd/pramanik/internal/migrate/migrate.go",
+    "cmd/pramanik/main.go",
+    "go.work",
+    "docs/designs/M0-foundation/006-outbox-audit-demo.md"
+  ],
+  "tests": [
+    "modules/audit/store_integration_test.go",
+    "libs/spi/publisher_test.go",
+    "modules/gateway/gateway_test.go (TestRouteMountingExposesContractIDs)"
+  ]
+}

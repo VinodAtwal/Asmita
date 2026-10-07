@@ -11,11 +11,16 @@ resolution + PEP.
 
 ## Responsibilities
 
-- Route registration (health now; domain handlers mounted by `cmd/` from M1 on).
+- Route registration: `gateway.NewRouter(log, registry, routes ...contract.Route)` mounts
+  registered handlers via chi's `r.Method`; health routes are built-in. Domain routes are
+  mounted by `cmd/` from M0.6 (demo probe) and M1+ on.
 - Correlation middleware: validate/accept `X-Request-ID` (≤128 printable ASCII, via
   `libs/ids.Valid`) or mint UUIDv7 (via `libs/ids.New`); echo header; attach request-scoped
-  `slog` logger carrying `uuidv7` + `request_id`; emit one `http.request` OTel root span per
-  request (span/status/duration, attrs linked to log ids); one log line per request.
+  `slog` logger carrying `uuidv7` + `request_id`; seed the request context with both the
+  correlation id and the operation id (uuidv7) via `contract.WithRequestIDs`, readable by
+  any handler with `contract.RequestID(ctx)` / `contract.OpID(ctx)`; emit one `http.request`
+  OTel root span per request (span/status/duration, attrs linked to log ids); one log line
+  per request.
 - Health endpoints:
   | Endpoint | Semantics | Auth |
   | --- | --- | --- |
@@ -37,7 +42,11 @@ None — deliberate shape exception (no `migrations/`), per D004 §2.3.
   - `Checker` interface (`Name`, `Kind` subsystem|dependency, `Critical`, `Check`),
     `Registry` (`Register`, `Run` → `Report{Status ok|degraded|down, UptimeSeconds, Checks[]}`),
     `Result`/`CheckResult`/`Status`/`Kind` types.
-  - `gateway.NewRouter(log, registry) http.Handler` + `gateway.SelfCheck()` (consumed by `cmd/`).
+  - `gateway.NewRouter(log, registry, routes ...contract.Route) http.Handler` +
+    `gateway.SelfCheck()` (consumed by `cmd/`).
+  - `contract.Route{Method, Path, Handler}` (variadic mount argument) and the context
+    accessors `contract.RequestID(ctx)` / `contract.OpID(ctx)` (consumed by audit demo
+    handler at M0.6, domain handlers at M1+).
 - **Consumes**: nothing.
 - Checkers register from `cmd/`: gateway self now; `postgres`+`nats` (M0.5), outbox lag
   (M0.7), PDP reachability (M4).
@@ -62,7 +71,9 @@ None.
 1. Every response carries `X-Request-ID` (echoed or generated).
 2. `readyz`/`details` status is derived only from the checker registry — critical fail ⇒ `down` ⇒ 503; non-critical fail ⇒ `degraded` ⇒ 200.
 3. Health checks are side-effect-free and finish within 1s each (registry timeout).
-4. No request ever reaches a handler without a request id in context.
+4. No request ever reaches a handler without a request id in context (`contract.WithRequestIDs`
+   seeds both ids in the middleware); `contract.RequestID`/`OpID` return "" only when the
+   context was forged (documented contract caveat).
 5. Every request log line carries `uuidv7` + `request_id`; every request emits one
    `http.request` OTel span (no-op tracer unless export endpoint configured).
 
@@ -72,5 +83,6 @@ None.
 
 ## Milestones touched
 
-M0.4 (this module), M0.5 (uuidv7+corr-id log attrs, OTel root span), M1.0+ (definition
-routes mount here), M0.7 (outbox-lag checker joins registry).
+M0.4 (this module), M0.5 (uuidv7+corr-id log attrs, OTel root span), M0.6 (variadic
+`contract.Route` mounting + corr-id/op-id context accessors for the demo probe),
+M1.0+ (definition routes mount here), M0.7 (outbox-lag checker joins registry).

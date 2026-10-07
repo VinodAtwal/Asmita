@@ -75,6 +75,8 @@ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
    stdlib-first, small focused libraries only, no product-scale/framework deps
    (new dep → justify in `STRUCTURE.md` §5 same change).
 7. Env-only config/secrets; PII only where classified; deny-closed PEP/PDP (down/timeout ⇒ deny).
+8. Every SQL statement is idempotent — `CREATE IF NOT EXISTS` / `CREATE OR REPLACE` /
+   `DROP ... IF EXISTS` (drop-then-create for triggers); never rely on runner bookkeeping alone.
 
 ## Commands
 

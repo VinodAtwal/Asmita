@@ -1,0 +1,29 @@
+{
+  "task_id": "m0-7-make-demo",
+  "title": "M0.7 make demo: live traced proof (request -> outbox -> audit -> inbox) + CI postgres",
+  "description": "make demo runs scripts/demo.sh: migrate audit schema up, start cmd/pramanik against Postgres, curl POST /v1/demo/probe, run pramanik demo-prove <event_id> asserting demo_probes=audit_log=outbox=inbox=1 and outbox_pending=0 and trace=corr/op; Makefile demo + test-integration targets; CI adds postgres:16 service + make test-integration step; integration suite proves atomicity, append-only, relay dedupe + mark-published, concurrent relays with no double delivery.",
+  "acceptance": [
+    "make demo prints demo_probes=1 audit_log=1 outbox=1 inbox=1 outbox_pending=0 trace=demo-trace/<op-id> then OK",
+    "make demo works without psql client (verification via pramanik demo-prove, pgx)",
+    "make test-integration migrates + runs -tags=integration suites with DATABASE_URL; skips cleanly when unset",
+    "CI runs make check AND make test-integration against postgres:16 service; both green",
+    "MILESTONES 0.6/0.7 rows ticked; harness tasks m0-6/m0-7 present; demo_* removal tracked for M1 (GH issue)"
+  ],
+  "stack": "go",
+  "target_files": [
+    "scripts/demo.sh",
+    "Makefile",
+    "cmd/pramanik/main.go (demo-prove)",
+    "cmd/pramanik/internal/migrate/migrate_test.go",
+    ".github/workflows/ci.yml",
+    "modules/audit/store_integration_test.go",
+    "MILESTONES.md",
+    "modules/audit/README.md",
+    "libs/spi/README.md"
+  ],
+  "tests": [
+    "make demo (live against make dev Postgres)",
+    "make test-integration",
+    "make check"
+  ]
+}

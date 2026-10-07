@@ -79,8 +79,8 @@ and the component skeleton the architecture (**D007**) fills in.
 | 0.3 | Gateway skeleton (chi): routing, corr-id injection, health checks (incl. extended matrix) | 0.1 | gateway starts; `/healthz` + `/readyz` + `/health/details`; `X-Request-ID` injected, echoed, in every log line | [x] |
 | 0.4 | Dev env: Postgres 16 + golang-migrate (embedded) + docker compose; per-schema migrations | 0.1 | `make dev` brings env up; migrate up → down → up reproducible per schema (**NATS out of compose** — added only when a consumer exists) | [x] |
 | 0.5 | Distributed IDs (UUIDv7), correlation middleware, `slog` JSON logging, OTel export stub | 0.3, 0.4 | every log line carries uuidv7 + corr-id; OTel stub emits a span visible in the local collector | [x] |
-| 0.6 | Outbox table + append-only audit in one module (proof): business write + outbox + audit row in ONE tx | 0.4, 0.5 | relay stub publishes with **`Nats-Msg-Id` = `event_id`** (or just inbox when no broker); redelivery deduped on `event_id`; audit row never mutated | [ ] |
-| 0.7 | Makefile dev loop + integration test proving traced request → outbox → audit row | 0.5, 0.6 | `make demo`: curl request → audited row, request traced; test green in CI | [ ] |
+| 0.6 | Outbox table + append-only audit in one module (proof): business write + outbox + audit row in ONE tx | 0.4, 0.5 | relay stub publishes with **`Nats-Msg-Id` = `event_id`** (or just inbox when no broker); redelivery deduped on `event_id`; audit row never mutated | [x] |
+| 0.7 | Makefile dev loop + integration test proving traced request → outbox → audit row | 0.5, 0.6 | `make demo`: curl request → audited row, request traced; test green in CI | [x] |
 | 0.8 | Rename repository to **Asmita** (plain ASCII — searchable; GitHub slug + every path/module reference) | 0.1 | repo shows Asmita; module-path decision (keep legacy import paths vs rename repo-wide) implemented; docs/scripts/remote/CI references updated; `make check` green; run **standalone** (no other in-flight tasks) | [ ] |
 
 **Proof gate**: curl request logged → outbox → audited row, traced; env reproducible; `make check` green.

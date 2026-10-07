@@ -12,7 +12,7 @@ func TestScopedDSN(t *testing.T) {
 	for _, want := range []string{
 		"pgx5://u:p@localhost:5432/db",
 		"search_path=audit",
-		"x-multi-statement=true",
+		"default_query_exec_mode=simple_protocol",
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("scopedDSN missing %q: %s", want, got)

@@ -8,6 +8,20 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: asmita
+          POSTGRES_PASSWORD: asmita
+          POSTGRES_DB: asmita
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U asmita -d asmita"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -17,3 +31,5 @@ jobs:
         run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
       - name: make check
         run: make check
+      - name: make test-integration
+        run: make test-integration

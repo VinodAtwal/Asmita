@@ -4,5 +4,7 @@ use (
 	./cmd/pramanik
 	./libs/evbus
 	./libs/ids
+	./libs/spi
+	./modules/audit
 	./modules/gateway
 )

@@ -96,7 +96,10 @@ func ensureSchema(ctx context.Context, baseDSN, schema string) error {
 }
 
 // scopedDSN rewrites the golang-migrate URL to the pgx5 driver, pins search_path
-// to the schema, and enables multi-statement files (default off for the pgx driver).
+// to the schema, and runs multi-statement files server-side via the simple
+// protocol (STRUCTURE §2.6 requires per-module SQL files; golang-migrate's own
+// client-side ';' splitter cannot parse $$ function bodies, and extended-protocol
+// Exec rejects multiple statements).
 func scopedDSN(baseDSN, schema string) string {
 	u, err := url.Parse(baseDSN)
 	dsn := baseDSN
@@ -104,7 +107,7 @@ func scopedDSN(baseDSN, schema string) string {
 		u.Scheme = "pgx5"
 		q := u.Query()
 		q.Set("search_path", schema)
-		q.Set("x-multi-statement", "true")
+		q.Set("default_query_exec_mode", "simple_protocol")
 		u.RawQuery = q.Encode()
 		dsn = u.String()
 	} else {
@@ -112,7 +115,7 @@ func scopedDSN(baseDSN, schema string) string {
 		if strings.Contains(dsn, "?") {
 			sep = "&"
 		}
-		dsn += sep + "search_path=" + url.QueryEscape(schema) + "&x-multi-statement=true"
+		dsn += sep + "search_path=" + url.QueryEscape(schema) + "&default_query_exec_mode=simple_protocol"
 	}
 	return dsn
 }

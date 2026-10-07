@@ -26,10 +26,13 @@ func (selfChecker) Check(context.Context) contract.Result {
 
 func SelfCheck() contract.Checker { return selfChecker{} }
 
-func NewRouter(log *slog.Logger, checks *contract.Registry) http.Handler {
+func NewRouter(log *slog.Logger, checks *contract.Registry, routes ...contract.Route) http.Handler {
 	start := time.Now()
 	r := chi.NewRouter()
 	r.Use(middleware.Correlation(log))
+	for _, rt := range routes {
+		r.Method(rt.Method, rt.Path, rt.Handler)
+	}
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 	})

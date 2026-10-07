@@ -2,7 +2,7 @@ MODULES := $(shell go list -m -f '{{.Dir}}')
 
 COMPOSE := deployments/compose/compose.yaml
 
-.PHONY: fmt build vet lint boundary test check dev dev-otel dev-down migrate
+.PHONY: fmt build vet lint boundary test check test-integration demo dev dev-otel dev-down migrate
 
 fmt:
 	@out=$$(gofmt -l $(MODULES)); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
@@ -26,6 +26,18 @@ test:
 	@for d in $(MODULES); do echo "==> test $$d"; (cd "$$d" && go test ./...) || exit 1; done
 
 check: fmt build vet lint boundary test
+
+# Integration tests: need a Postgres (make dev) — run schema migrations then
+# the `integration`-tagged tests. Skips cleanly when DATABASE_URL is unset.
+test-integration:
+	@DATABASE_URL=$${DATABASE_URL:-postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable} \
+		go run ./cmd/pramanik migrate -schema audit -dir modules/audit/migrations up
+	@for d in $(MODULES); do echo "==> test-integration $$d"; (cd "$$d" && go test -tags=integration ./...) || exit 1; done
+
+# M0.7 end-to-end traced proof: request -> outbox -> audit -> inbox (D006).
+demo:
+	@DATABASE_URL=$${DATABASE_URL:-postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable} \
+		./scripts/demo.sh
 
 dev:
 	docker compose -f $(COMPOSE) up -d --wait
