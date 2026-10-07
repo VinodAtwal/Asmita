@@ -6,12 +6,8 @@
   ],
   "references": {
     "plan": {
-      "path": "research/docs/plan",
-      "description": "Pramanik architecture/plan docs 00-07: goals, roadmap, architecture, flows, engine design, cross-cutting rules, open decisions"
-    },
-    "research": {
-      "path": "research/docs",
-      "description": "Market research, distributed build plan, and design review for the Pramanik IAM form platform"
+      "path": "docs/research",
+      "description": "Dated research reports for the Asmita IAM platform (architecture root: 2026-10-07-technical-iam-rearchitecture.md)"
     }
   }
 }

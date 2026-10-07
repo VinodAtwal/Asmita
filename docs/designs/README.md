@@ -28,16 +28,14 @@ plus `00-global/` for cross-cutting decisions that outlive one milestone):
 docs/designs/
   README.md                 ← this file
   TEMPLATE.md               ← copy for every new design
-  00-global/                ← cross-cutting (M0.0+): 001-modular-design.md
+  00-global/                ← cross-cutting (M0.0+): 007-iam-platform-architecture.md (D007)
   M0-foundation/            ← Part 1  (M0)
-  M1-definition-engine/     ← Part 2  (M1)
-  M2-validation-render/     ← Part 3  (M2)
-  M3-submissions/           ← Part 4  (M3)
-  M4-policy-plane/          ← Part 5  (M4)
-  M5-multi-tenancy/         ← Part 6  (M5)
-  M6-scim-migration/        ← Part 7  (M6)
-  M7-builder-sdk/           ← Part 8  (M7)
-  M8-hardening/             ← Part 9  (M8)
+  M1-identity-directory/    ← Part 2  (M1)
+  M2-authentication/        ← Part 3  (M2)
+  M3-authorization/         ← Part 4  (M3)
+  M4-interoperability/      ← Part 5  (M4)
+  M5-console-api/           ← Part 6  (M5)
+  M6-assurance/             ← Part 7  (M6)
 ```
 
 ## Naming & sync

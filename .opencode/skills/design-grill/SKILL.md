@@ -32,14 +32,15 @@ If it cannot be said in 5 lines, it is not understood well enough yet.
 
 **Contracts & versioning**
 4. Does it change an event subject (`domain.vN.event`), envelope, or OpenAPI contract? If yes, what is the version bump and the compatibility story?
-5. Is anything published becoming non-byte-identical? (Published form definitions are immutable — never break this.)
+5. Is anything recorded becoming non-immutable or non-append-only? (Audit rows and identity
+   lifecycle are immutable — never break this.)
 
 **Multi-tenancy & security**
 6. Does every new row/table carry `tenant_id` + `region`?
 7. Where is the PEP, and what does the PDP decide? Deny-closed: what happens on PDP timeout/error?
 8. New secrets or PII paths? Secrets live in env only; PII needs classification.
 
-**Architecture rules (from `research/docs/plan/`)**
+**Architecture rules (from `docs/STRUCTURE.md`)**
 9. Does it touch another service's DB? (Hard no — events are the only contract.)
 10. Does the DB write and outbox insert share ONE local transaction?
 11. One `go.mod` per service, shared `libs` module, `go.work` glue — does the layout hold?

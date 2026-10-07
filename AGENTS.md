@@ -16,7 +16,7 @@ this file. Humans own approvals; agents never flip a design's `Status`.
    update it in the same change if behavior/contracts/events change.
 6. Skill for the action (`design-grill`, `pramanik-structure`, `milestone-workflow`,
    `deep-research`, Go skills) — see `.opencode/skills/README.md`.
-7. `research/docs/` + `research/docs/plan/` — background, **read-only**.
+7. `docs/research/` (dated reports, incl. the architecture root `2026-10-07-technical-iam-rearchitecture.md`) — background, **read-only**.
 
 ## Workflow (every task — also in `MILESTONES.md`)
 
@@ -41,8 +41,7 @@ read task → design/grill → USER APPROVES design (status → APPROVED)
 | One-page ADRs | `docs/decisions/NNN-<slug>.md` |
 | Module dossiers | `modules/<name>/README.md` (template: `docs/templates/module-readme.md`) |
 | Edge contracts | `docs/openapi/<module>.yaml` |
-| Plan & market background | `research/docs/` (read-only) |
-| Research reports (dated) | `docs/research/` |
+| Research reports (dated) | `docs/research/` (incl. architecture root 2026-10-07) |
 | Skills provenance/precedence | `.opencode/skills/README.md` |
 | Agents | `.opencode/agents/` (`design-critic`, `scaffolder`) |
 
@@ -69,9 +68,9 @@ read task → design/grill → USER APPROVES design (status → APPROVED)
 Until the Makefile lands (M0.1): per-module `go build ./... && go vet ./...` discovered via
 `go list -m -f '{{.Dir}}'` from the workspace root.
 
-## Never do
+- Never do
 
-- Edit `research/` (read-only) · flip a design `Status` (user only) · scaffold before design
-  approval · read/write another module's schema or `internal/` · add a dep not in
+- Flip a design `Status` (user only) · scaffold before design approval
+  · read/write another module's schema or `internal/` · add a dep not in
   `STRUCTURE.md` §5 · create empty milestone folders/dirs speculatively (only on the task
   that needs them) · put secrets anywhere but env.

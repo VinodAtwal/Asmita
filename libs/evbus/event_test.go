@@ -6,17 +6,17 @@ import (
 )
 
 func TestNewEvent(t *testing.T) {
-	e, err := NewEvent("forms.v1.definition.published", "definitions")
+	e, err := NewEvent("iam.v1.user.created", "directory")
 	if err != nil {
 		t.Fatalf("NewEvent returned error: %v", err)
 	}
 	if e.ID == "" {
 		t.Error("ID is empty")
 	}
-	if e.Type != "forms.v1.definition.published" {
+	if e.Type != "iam.v1.user.created" {
 		t.Errorf("Type = %q", e.Type)
 	}
-	if e.Source != "definitions" {
+	if e.Source != "directory" {
 		t.Errorf("Source = %q", e.Source)
 	}
 	if e.Time.IsZero() {
@@ -29,7 +29,7 @@ func TestNewEvent(t *testing.T) {
 		t.Error("NewEvent must leave caller-set envelope fields empty")
 	}
 
-	e2, err := NewEvent("forms.v1.definition.published", "definitions")
+	e2, err := NewEvent("iam.v1.user.created", "directory")
 	if err != nil {
 		t.Fatalf("second NewEvent returned error: %v", err)
 	}

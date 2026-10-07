@@ -30,7 +30,9 @@ Goal, non-goal, and the shape of the thing (interfaces/contracts, not implementa
 
 Why this design is right: design principles applied (simplicity, reversibility, symmetry,
 deny-closed, determinism, "events are the contract"), code-volume trade-off, what was
-intentionally left out. Cite the plan docs (`research/docs/plan/…`) it derives from.
+intentionally left out. Cite the architecture root
+(`docs/research/2026-10-07-technical-iam-rearchitecture.md`) and rule sections of
+`docs/STRUCTURE.md` it derives from.
 
 ## 5. Standards adherence
 

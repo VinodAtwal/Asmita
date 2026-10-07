@@ -39,14 +39,15 @@ Pramanik/
 2. One owner per data store: schema-per-module (own DB on extraction, D001); **never**
    read/write another module's schema; no cross-schema FK/JOIN. Events only.
 3. DB write + outbox insert happen in ONE local transaction; relay publishes with
-   `Nats-Msg-Id` = `event_id`; consumers dedupe on `event_id`.
+   `Nats-Msg-Id` = `event_id` **when a broker exists**; consumers dedupe on `event_id`.
 4. Events are the contract: subject `domain.vN.event`, envelope in `libs/evbus`;
    synchronous cross-module calls go through `contract/` interfaces only.
 5. Shared, side-effect-free logic goes in `libs/`; domain logic lives in
    `modules/<name>/internal/`.
 6. Extensibility points = interface + registry (SPI) with a shipped default. Core never
-   hard-codes a seam implementation. IAM engine is plug-and-play behind these seams.
-7. Published form definitions are immutable; every row carries `tenant_id` + `region`.
+   hard-codes a seam implementation. IAM engines are plug-and-play behind these seams.
+7. Audit is append-only (written in-tx, never updated); every store carries
+   `tenant_id` + `region` with RLS.
 8. Minimal code: the smallest diff that meets the task's acceptance criteria. No speculative
    code, no comments unless asked, no abstractions with a single implementation yet.
 
