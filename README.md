@@ -4,7 +4,7 @@ Asmita is an enterprise identity & access management platform in Go: **OIDC-Prov
 sign-on with passkey-first MFA, a directory of users/groups/attributes, policy-driven
 authorization, SCIM provisioning — plus a declarative, per-tenant **user-profile attribute
 schema** (registration/account collection points), not a form-builder product. **Modular
-monolith** in Go: one binary (`cmd/pramanik`), bounded-context modules, one shared store rule,
+monolith** in Go: one binary (`cmd/asmita`), bounded-context modules, one shared store rule,
 audit append-only in-tx. Multi-tenant from day one (pooled Postgres + RLS), extensible via SPI
 without forking core — built on **small, focused libraries only** (no product-scale deps).
 
@@ -20,7 +20,7 @@ Root architecture: `docs/research/2026-10-07-technical-iam-rearchitecture.md`.
 | `docs/designs/` | Design proposals per part (`00-global/`, `M0…M6/`), approved before code |
 | `docs/decisions/` | One-page ADRs · `docs/openapi/` edge contracts · `docs/templates/` doc templates |
 | `docs/research/` | Dated research reports (deep-research skill output) |
-| `cmd/pramanik/` | Composition root — the only deployable (wires all modules) |
+| `cmd/asmita/` | Composition root — the only deployable (wires all modules) |
 | `modules/` | Bounded contexts: `gateway`, `audit` (M0.3/M0.6); M1–M4 module names per D007 |
 | `libs/` | Shared modules: `evbus`, `spi` (pure logic, no side effects) |
 | `plugins/` | SPI override demos (own `go.mod`; blank-imported by `cmd/`) only when a seam needs proving |
@@ -34,7 +34,7 @@ demo-able proof gate. See `MILESTONES.md` for tasks, dependencies, and exit crit
 
 ## Key architectural rules
 
-1. One `go.mod` per module/lib, glued by `go.work`; only `cmd/pramanik` wires modules.
+1. One `go.mod` per module/lib, glued by `go.work`; only `cmd/asmita` wires modules.
 2. One owner per data store: schema-per-module (own DB on extraction); events are the only
    cross-module contract — never touch another module's schema.
 3. Every business change + outbox insert + audit row happens in ONE local transaction;

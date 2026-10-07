@@ -1,11 +1,11 @@
 ---
 name: design-grill
-description: Use BEFORE writing any code for a new service, lib, SPI seam, event contract, schema, or architecture change in Pramanik. Grills the proposed design with hard questions, forces alternatives, and produces a verdict that the user must approve before development starts.
+description: Use BEFORE writing any code for a new service, lib, SPI seam, event contract, schema, or architecture change in Asmita. Grills the proposed design with hard questions, forces alternatives, and produces a verdict that the user must approve before development starts.
 ---
 
-# Design Grill — Pramanik
+# Design Grill — Asmita
 
-Pramanik is built step-by-step under direct user observation. **Architecture and design are
+Asmita is built step-by-step under direct user observation. **Architecture and design are
 discussed with the user first; no code is written until the user explicitly approves.**
 This skill defines how a proposal is grilled before it earns that approval.
 

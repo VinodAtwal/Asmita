@@ -49,7 +49,7 @@
    and `evbus.NewEvent` both call `uuid.NewV7` today) — second-use extraction per STRUCTURE
    rule 10 is satisfied *now*, so the convention gets exactly one source. Wraps `google/uuid`
    (already adopted, §5 row flips **chosen (D005)**); no new external dep.
-3. **OTel stub lives in `cmd/pramanik/internal/otelx`** — single consumer (composition root),
+3. **OTel stub lives in `cmd/asmita/internal/otelx`** — single consumer (composition root),
    so no `libs/` module yet (rule 10: extract at second consumer, e.g. when the M0.7 demo or
    a module needs its own tracer). It exposes `otelx.New(env) (*sdktrace.TracerProvider, error)`
    (+ shutdown func): endpoint from `OTEL_EXPORTER_OTLP_ENDPOINT`
@@ -62,7 +62,7 @@
    provider is a no-op, this path is negligible and produces no network writes. Span id and
    log ids are linked **by attribute**, not by forcing the OTel trace id to equal uuidv7
    (vendor-neutral, keeps ids readable in logs).
-5. **Health: Postgres dependency checker.** `cmd/pramanik` creates a long-lived
+5. **Health: Postgres dependency checker.** `cmd/asmita` creates a long-lived
    `pgxpool.Pool` from `DATABASE_URL` (same env the M0.4 migrate command uses; closed on
    shutdown) and registers a checker that calls `Pool.Ping` as a `contract.Checker`
    (kind `dependency`, critical, name `postgres`) in the existing registry (D004 §2.5 promised
@@ -161,7 +161,7 @@ of D004's inbound rule). → applied in §2/§5 above.
 
 **Round 2 (independent critic, 2026-10-07):** `APPROVED WITH CHANGES` — findings quote-backed;
 no hard-rule violations. Should-fixes applied: (a) Postgres checker uses a long-lived pool
-created once in `cmd/pramanik`, closed on shutdown — no per-probe pool (#F5);
+created once in `cmd/asmita`, closed on shutdown — no per-probe pool (#F5);
 (b) "every log line" exit criterion tightened to **request-scoped** log lines; lifecycle logs
 carry neither (#F7). Nits confirmed as-is: two-id model preserves D004 semantics (#F1);
 `libs/ids` extraction valid at second real use (#F2); OTel placement in `cmd/internal`

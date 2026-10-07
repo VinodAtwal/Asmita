@@ -1,13 +1,13 @@
 #!/bin/sh
 # Module boundary test — docs/STRUCTURE.md §6.
 # Rules:
-#   cmd/pramanik may import anything in the workspace (it is the composition root)
+#   cmd/asmita may import anything in the workspace (it is the composition root)
 #   libs/*       may import only other libs
 #   modules/<a>  may import other modules ONLY via modules/<b>/contract
 #   plugins/*    may import libs and modules/<b>/contract only
 set -eu
 cd "$(git rev-parse --show-toplevel)"
-PREFIX="github.com/VinodAtwal/Pramanik/"
+PREFIX="github.com/VinodAtwal/Asmita/"
 violations=0
 
 note() {

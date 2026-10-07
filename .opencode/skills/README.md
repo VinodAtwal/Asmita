@@ -1,4 +1,4 @@
-# Pramanik opencode skills
+# Asmita opencode skills
 
 Source & license for vendored skills. Claude Code-specific frontmatter keys
 (`allowed-tools`, `user-invocable`, `paths`) were stripped for opencode compatibility;
@@ -7,7 +7,7 @@ content otherwise unmodified.
 ## Precedence (on any conflict)
 
 1. `design-grill`, `milestone-workflow` — project process (design → user approval → code)
-2. `pramanik-structure` — Pramanik layout and hard rules
+2. `asmita-structure` — Asmita layout and hard rules
 3. `go-ultimate`, `golang-*` — generic Go/architecture guidance
 4. Everything else
 
@@ -16,7 +16,7 @@ content otherwise unmodified.
 | Skill | Purpose |
 | --- | --- |
 | `design-grill` | Grill a design before code; APPROVED / REWORK verdict, user gate |
-| `pramanik-structure` | Repo layout, module rules, SPI seams, where code goes |
+| `asmita-structure` | Repo layout, module rules, SPI seams, where code goes |
 | `milestone-workflow` | Task loop from `MILESTONES.md` through verification and closeout |
 
 ## Vendored — Go (MIT, [samber/cc-skills-golang](https://github.com/samber/cc-skills-golang))

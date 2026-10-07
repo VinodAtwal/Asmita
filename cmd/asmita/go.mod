@@ -1,4 +1,4 @@
-module github.com/VinodAtwal/Pramanik/cmd/pramanik
+module github.com/VinodAtwal/Asmita/cmd/asmita
 
 go 1.26.0
 

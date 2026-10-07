@@ -1,7 +1,7 @@
 # Asmita — Structure blueprint (`docs/STRUCTURE.md`)
 
 Source of truth for **where code lives and what rules it obeys**. Created by task **M0.0**,
-governs every later task (the `pramanik-structure` skill defers to this file).
+governs every later task (the `asmita-structure` skill defers to this file).
 Build shape per the architecture (**D007**, `docs/designs/00-global/007-*.md`, approval pending);
 foundation shape per the research report
 (`docs/research/2026-10-07-technical-iam-rearchitecture.md`).
@@ -16,13 +16,13 @@ Asmita/
 ├── go.work                    # glues every module (go 1.26) — committed, architectural
 ├── Makefile                   # check / test / demo / dev entry points (module discovery via go list)
 ├── cmd/
-│   └── pramanik/              # THE composition root — the only deployable
+│   └── asmita/               # THE composition root — the only deployable
 │       └── main.go            # wires modules; zero domain logic; only code importing all modules
 ├── modules/                   # bounded contexts (names for M1–M4 per D007) — one go.mod each
 │   ├── gateway/               # M0.3  HTTP edge: routing, corr-id, health, tenant resolution (no DB)
 │   ├── audit/                 # M0.6  append-only audit trail + outbox proof  [schema: audit]
 │   └── <name>/                # every module has the same shape:
-│       ├── go.mod             #   module github.com/VinodAtwal/Pramanik/modules/<name>
+│       ├── go.mod             #   module github.com/VinodAtwal/Asmita/modules/<name>
 │       ├── README.md          #   module dossier for agents (docs/templates/module-readme.md)
 │       ├── contract/          #   ONLY public surface others may import: interfaces + DTOs, zero deps
 │       ├── internal/          #   private — CI boundary test forbids any cross-module import
@@ -58,7 +58,7 @@ Asmita/
 4. **Events are the contract**: subject `domain.vN.event`, envelope in `libs/evbus`;
    synchronous cross-module calls go through `contract/` interfaces only.
 5. Shared, side-effect-free logic goes in `libs/`; domain logic lives in
-   `modules/<name>/internal/`. Only `cmd/pramanik` wires modules together.
+   `modules/<name>/internal/`. Only `cmd/asmita` wires modules together.
 6. **Extensibility = interface + registry (SPI) with a shipped default.** Core never
    hard-codes a seam implementation; overriding must not require forking core.
 7. **Audit is append-only** (audit row written in the same tx as the mutation, never updated);
@@ -84,7 +84,7 @@ Asmita/
 | Domain logic with its own schema | `modules/<name>/internal/` |
 | Interfaces/DTOs another module must consume | `modules/<name>/contract/` (zero deps) |
 | Authorization policies / Check seam | authZ module (`contract/Check` interface; D007/M3) |
-| Wiring, lifecycle (errgroup/Supervisor), build tags | `cmd/pramanik/` |
+| Wiring, lifecycle (errgroup/Supervisor), build tags | `cmd/asmita/` |
 | Reusable pure logic (envelope, registries, hashing helpers) | `libs/<name>/` |
 | DB migration | `modules/<name>/migrations/` (embedded; run at deploy, not bootstrap) |
 | SPI seam interface + default registry | `libs/spi/`; default impl with its module |
@@ -116,7 +116,7 @@ enough to lock the architecture in goes through a D007 design decision first.
 | `jackc/pgx/v5` | M0.4 | Postgres driver: batch, notifications; `database/sql` wrapper alone lacks these | **chosen** (M0.4) |
 | `golang-migrate/migrate/v4` | M0.4 | embedded, versioned, up/down migrations; hand-rolled runners lack checksum safety | **chosen** (M0.4) |
 | `google/uuid` | M0.1 | UUIDv7 for IDs/events (RFC 9562, avoids hand-rolling) | **chosen** (D005) — wrapped by `libs/ids` (`New`/`Valid`) |
-| `go.opentelemetry.io/otel` + SDK + OTLP/trace (HTTP) | M0.5 | traces/OTLP; hand-writing span/metrics exporters is not our product; stub wired in `cmd/pramanik/internal/otelx` (no-op default; dev collector = compose `otel` profile) | **chosen** (D005) |
+| `go.opentelemetry.io/otel` + SDK + OTLP/trace (HTTP) | M0.5 | traces/OTLP; hand-writing span/metrics exporters is not our product; stub wired in `cmd/asmita/internal/otelx` (no-op default; dev collector = compose `otel` profile) | **chosen** (D005) |
 | `golang.org/x/crypto` (argon2id) | M1.4 | password hashing; stdlib has no argon2 | adopted |
 | `zitadel/oidc` | M2.1 | OIDC OP — certified, single-purpose; verified flexible for custom auth flows (login excluded by design; flows owned via `op.Storage`/`authenticate` seam) — **chosen (D007 §8 Q2)** | chosen (D007) |
 | `go-webauthn` | M2.3 | passkeys/WebAuthn (small-libs candidate; ADR at M2) | chosen (D007) |
@@ -132,7 +132,7 @@ enough to lock the architecture in goes through a D007 design decision first.
 
 ## 6. Conventions
 
-- Go **1.26**, module path `github.com/VinodAtwal/Pramanik/...`, `gofmt` + golangci-lint in CI.
+- Go **1.26**, module path `github.com/VinodAtwal/Asmita/...`, `gofmt` + golangci-lint in CI.
 - Boundary test in CI (M0.2): `scripts/check-boundaries.sh` (`make boundary`) — no module
   imports another module's code except its `contract/` package; libs import no modules;
   only `cmd/` imports all modules. Covers test files (`go list -deps -test`).
@@ -158,7 +158,7 @@ enough to lock the architecture in goes through a D007 design decision first.
 2) `modules/<name>/{go.mod,README.md,contract/,internal/,migrations/}` — README from
 `docs/templates/module-readme.md`, filled in (not a stub) · 3) add to `go.work` +
 Makefile discovery · 4) schema owned exclusively, outbox if it publishes events ·
-5) wire in `cmd/pramanik` only · 6) `make check` green; update this file + `MILESTONES.md`
+5) wire in `cmd/asmita` only · 6) `make check` green; update this file + `MILESTONES.md`
 + README layout table + GitHub issue · 7) every later change to the module updates its
 README in the same change.
 

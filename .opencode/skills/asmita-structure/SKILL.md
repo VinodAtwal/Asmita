@@ -1,9 +1,9 @@
 ---
-name: pramanik-structure
-description: Use when creating or moving anything in the Pramanik repo — new module, lib, SPI seam, migration, config, docs, or opencode agents/skills. Decides the correct directory/module and enforces the structural rules. Source of truth: docs/STRUCTURE.md.
+name: asmita-structure
+description: Use when creating or moving anything in the Asmita repo — new module, lib, SPI seam, migration, config, docs, or opencode agents/skills. Decides the correct directory/module and enforces the structural rules. Source of truth: docs/STRUCTURE.md.
 ---
 
-# Pramanik Structure
+# Asmita Structure
 
 Source of truth: **`docs/STRUCTURE.md`** (approved D002, 2026-10-06). If this skill and
 `docs/STRUCTURE.md` disagree, `docs/STRUCTURE.md` wins — update the skill.
@@ -14,11 +14,11 @@ conflict about layout, module boundaries, or project conventions (see `.opencode
 ## Layout
 
 ```
-Pramanik/
+Asmita/
 ├── AGENTS.md              # agent workflow (read-first order, task loop, rules digest)
 ├── go.work                # glues every module (go 1.26)
 ├── Makefile               # check / test / dev / demo entry points
-├── cmd/pramanik/          # THE composition root — the only deployable (D001)
+├── cmd/asmita/          # THE composition root — the only deployable (D001)
 ├── modules/<name>/        # one bounded context per directory, own go.mod + schema
 │   ├── README.md          # module dossier for agents (docs/templates/module-readme.md)
 │   ├── contract/          # interfaces + DTOs others may import (zero deps)
@@ -35,7 +35,7 @@ Pramanik/
 ## Hard rules
 
 1. One `go.mod` per module + one per lib; glue with `go.work` — never a mega-module.
-   Only `cmd/pramanik` wires modules together; CI boundary test enforces it.
+   Only `cmd/asmita` wires modules together; CI boundary test enforces it.
 2. One owner per data store: schema-per-module (own DB on extraction, D001); **never**
    read/write another module's schema; no cross-schema FK/JOIN. Events only.
 3. DB write + outbox insert happen in ONE local transaction; relay publishes with
@@ -58,7 +58,7 @@ Pramanik/
 | HTTP routing / correlation / tenant resolution | `modules/gateway` |
 | Domain logic with its own schema | `modules/<name>/internal/` |
 | Interfaces/DTOs another module consumes | `modules/<name>/contract/` |
-| Module wiring / lifecycle / build tags | `cmd/pramanik/` |
+| Module wiring / lifecycle / build tags | `cmd/asmita/` |
 | Reusable pure logic (engine, envelope, SPI registry) | `libs/<name>/` |
 | DB migration | `modules/<name>/migrations/` (embedded) |
 | Demo/override plugin | `plugins/<name>/` |
@@ -78,9 +78,9 @@ Overriding a seam must not require forking core. A sample plugin is an M0 exit c
 
 1. Grill the design first (`design-grill` skill) and get user approval.
 2. `mkdir modules/<name>`: `go.mod`
-   (`github.com/VinodAtwal/Pramanik/modules/<name>`), filled-in `README.md`
+   (`github.com/VinodAtwal/Asmita/modules/<name>`), filled-in `README.md`
    (from `docs/templates/module-readme.md`), `contract/`, `internal/`, `migrations/`.
-3. Add to `go.work`; wire into `Makefile` module discovery; wire into `cmd/pramanik`.
+3. Add to `go.work`; wire into `Makefile` module discovery; wire into `cmd/asmita`.
 4. Own schema only; outbox table from day one if it publishes events.
 5. `make check` green; update `docs/STRUCTURE.md` + `MILESTONES.md` + README layout table.
 6. Every later change to the module updates its `README.md` in the same change.

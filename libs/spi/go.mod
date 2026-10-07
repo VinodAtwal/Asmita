@@ -1,3 +1,3 @@
-module github.com/VinodAtwal/Pramanik/libs/spi
+module github.com/VinodAtwal/Asmita/libs/spi
 
 go 1.26.3

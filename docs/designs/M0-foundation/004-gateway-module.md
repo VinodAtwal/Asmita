@@ -13,7 +13,7 @@
 - **Goal**: new module `modules/gateway` — chi router exposing `/healthz` + `/readyz`
   **plus extended health `/health/details`** (per-subsystem/dependency check matrix),
   correlation middleware (`X-Request-ID` in → context + echoed out → present in every gateway
-  log line), wired into `cmd/pramanik` which owns the listener + graceful shutdown on `:8080`
+  log line), wired into `cmd/asmita` which owns the listener + graceful shutdown on `:8080`
   (env `HTTP_ADDR`).
 - **Non-goal**: no domain endpoints (definitions routes mount in M1 via their module's
   handler), no auth enforcement (M4), no rate limit/proxying, no DB.
@@ -25,7 +25,7 @@
 1. **Router: `go-chi/chi/v5`** (STRUCTURE §5 left this open) — plan/03-aligned, middleware
    idioms, tiny; stdlib `net/http` mux would work but buys nothing here.
 2. **Gateway is a library module, not a `main`**: it exports
-   `gateway.NewRouter(log *slog.Logger) http.Handler`; **`cmd/pramanik` owns the process**
+   `gateway.NewRouter(log *slog.Logger) http.Handler`; **`cmd/asmita` owns the process**
    (listener, `errgroup`, graceful shutdown on SIGINT/SIGTERM). Keeps D001's single binary —
    no `services/gateway` main ever exists.
 3. **Shape deviation, deliberate**: no `contract/` (nothing consumes the gateway — it is the
@@ -56,7 +56,7 @@
    M0.6 later adds the OTel export stub + shared logging/ID conventions — no extraction or
    rework of M0.4 (gateway stays the owner of its middleware).
 7. **Future mounting**: from M1, `modules/definitions` exposes its handler through its
-   `contract/` and `cmd/pramanik` mounts it on the gateway router — decided now so the
+   `contract/` and `cmd/asmita` mounts it on the gateway router — decided now so the
    router API (`Mount`) is right; nothing implemented until M1.
 
 ## 3. Alternatives considered
@@ -64,7 +64,7 @@
 | Alternative | Why rejected |
 | --- | --- |
 | stdlib `net/http` mux | viable (Go 1.26 patterns) — but chi is plan-endorsed, one small dep, middleware chain is the point of this task |
-| `main.go` inside `modules/gateway` | contradicts D001: exactly one deployable in `cmd/pramanik` |
+| `main.go` inside `modules/gateway` | contradicts D001: exactly one deployable in `cmd/asmita` |
 | Proxy to internal services (sidecar/edge pattern) | no other processes exist (D001) — mounting in-process is the whole idea |
 | Reuse a shared `libs/httpx` middleware package now | one consumer; extract at second use (STRUCTURE rule 8) |
 | Fold detail into `/readyz` (one endpoint, richer body) | probes need a cheap, stable answer; mixing detail in breaks k8s-style semantics and couples probe cost to matrix depth — three endpoints, one registry |
@@ -90,7 +90,7 @@
 14. **Minimal diff**: router + 1 middleware + 3 handlers + checker registry + tests + README
     + go.work entry. The registry ships with exactly one checker (gateway self) and the two
     consumers that need it — no speculative code.
-15. **Proof**: `make check` green + live smoke: run `cmd/pramanik`; `curl /healthz` + `/readyz`
+15. **Proof**: `make check` green + live smoke: run `cmd/asmita`; `curl /healthz` + `/readyz`
     → 200; `curl /health/details` → matrix with `gateway` check passing; request id echoed;
     rollback = revert (module not yet imported elsewhere).
 16. **Serves**: M0.4 *Done when* exactly; unblocks M0.6 correlation conventions and M1 handler mounting. ✓

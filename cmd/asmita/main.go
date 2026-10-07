@@ -15,12 +15,12 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/VinodAtwal/Pramanik/cmd/pramanik/internal/migrate"
-	"github.com/VinodAtwal/Pramanik/cmd/pramanik/internal/otelx"
-	"github.com/VinodAtwal/Pramanik/libs/spi"
-	"github.com/VinodAtwal/Pramanik/modules/audit"
-	"github.com/VinodAtwal/Pramanik/modules/gateway"
-	"github.com/VinodAtwal/Pramanik/modules/gateway/contract"
+	"github.com/VinodAtwal/Asmita/cmd/asmita/internal/migrate"
+	"github.com/VinodAtwal/Asmita/cmd/asmita/internal/otelx"
+	"github.com/VinodAtwal/Asmita/libs/spi"
+	"github.com/VinodAtwal/Asmita/modules/audit"
+	"github.com/VinodAtwal/Asmita/modules/gateway"
+	"github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
 
 func main() {
@@ -49,7 +49,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	tp, err := otelx.Setup("pramanik")
+	tp, err := otelx.Setup("asmita")
 	if err != nil {
 		log.Error("otel setup failed", "err", err)
 		os.Exit(1)
@@ -172,12 +172,12 @@ func envInt(k string, dflt int) int {
 	return n
 }
 
-// runDemoProve implements "pramanik demo-prove <event_id>": the M0.7 end-to-end
+// runDemoProve implements "asmita demo-prove <event_id>": the M0.7 end-to-end
 // proof. Verifies the lineage shows one row in demo_probes, audit_log, outbox
 // and inbox for the probe's event_id, and that the outbox was drained.
 func runDemoProve(args []string) error {
 	if len(args) != 1 {
-		return errors.New("usage: pramanik demo-prove <event_id>")
+		return errors.New("usage: asmita demo-prove <event_id>")
 	}
 	eventID := args[0]
 	dsn := os.Getenv("DATABASE_URL")
@@ -231,7 +231,7 @@ func runDemoProve(args []string) error {
 	return nil
 }
 
-// runMigrate implements "pramanik migrate <schema> <up|down>" against the
+// runMigrate implements "asmita migrate <schema> <up|down>" against the
 // default DSN. It is a deploy-time tool; the app never migrates on bootstrap.
 func runMigrate(args []string) error {
 	fs := flag.NewFlagSet("migrate", flag.ExitOnError)
@@ -245,7 +245,7 @@ func runMigrate(args []string) error {
 	}
 	rest := fs.Args()
 	if len(rest) != 1 || (rest[0] != "up" && rest[0] != "down") {
-		return errors.New("usage: pramanik migrate -schema <name> -dir <path> <up|down>")
+		return errors.New("usage: asmita migrate -schema <name> -dir <path> <up|down>")
 	}
 
 	dsn := os.Getenv("DATABASE_URL")

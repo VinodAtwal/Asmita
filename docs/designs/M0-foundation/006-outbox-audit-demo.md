@@ -40,7 +40,7 @@ designed-and-unproven here** — labeled as such; it is proven when M1.5 lands.
   decision (2026-10-07, §8 Q2): the full path is adopted** — add a `postgres:16` service
   container to `ci.yml` and a `make test-integration` target (`go test -tags=integration` with
   `DATABASE_URL`), wired into `check`/CI — mirroring the M0.4 integration pattern
-  (`cmd/pramanik/internal/migrate/migrate_integration_test.go`). The stripped alternative
+  (`cmd/asmita/internal/migrate/migrate_integration_test.go`). The stripped alternative
   (unit tests only in CI) was rejected by the user; the part DoD ("unit + integration
   (`make check`)", `MILESTONES.md:232`) holds in full.
 - **The `modules/audit` row already exists in `STRUCTURE.md` §1**: `audit/ # M0.6 append-only
@@ -48,7 +48,7 @@ designed-and-unproven here** — labeled as such; it is proven when M1.5 lands.
   (defaults live in modules)`. This doc fills both rows.
 - Gateway gains the M1 mount affordance **now** (needed to serve the demo route): D004 §2.7
   decided the mounting API shape ("from M1, modules expose handlers through their `contract/`,
-  `cmd/pramanik` mounts them on the gateway router"). D006 pulls **part** of that decision
+  `cmd/asmita` mounts them on the gateway router"). D006 pulls **part** of that decision
   forward as an explicit override of an APPROVED doc: D004 §2.7 also says "nothing implemented
   until M1" and names a `Mount` method — D006 instead ships a minimal **variadic `routes`
   argument** to `NewRouter` so `make demo` has a real HTTP surface. No product routes; the
@@ -183,7 +183,7 @@ Output of `design-grill` round 1 (self) — answers 1–16 against this draft:
 10. **Write + outbox + audit in ONE tx?** Yes — the store's `Record(ctx, tx, ...)` runs all
     three inserts on the caller's tx; forced-error integration test proves rollback of all three.
 11. **Layout holds?** new `modules/audit` + `libs/spi` with own go.mod, added to `go.work`;
-    `cmd/pramanik` wires everything; boundary test passes (audit imports only libs + gateway
+    `cmd/asmita` wires everything; boundary test passes (audit imports only libs + gateway
     `contract/`).
 12. **SPI seam where extensible?** relay publishes via `spi.Publisher` (interface + registry +
     default); overriding requires no core change (STRUCTURE **rule 6**). **Rule-10 tension kept
@@ -252,14 +252,14 @@ harness links (§10); R7 M1.5 cross-schema case labeled unproven (Non-goal); R8 
   - M0.7 Done-when: `make demo` output — `demo_probes=1 audit_log=1 outbox=1 inbox=1
     outbox_pending=0 trace=demo-trace/<op-id>` then `OK` (live against compose Postgres).
   - `make check` green (fmt/build/vet/lint/boundary/test) across all 6 workspace modules
-    (cmd/pramanik, libs+spi+evbus+ids, modules+audit+gateway).
+    (cmd/asmita, libs+spi+evbus+ids, modules+audit+gateway).
   - CI (`.github/workflows/ci.yml`) now runs `make check` + `make test-integration` against a
     postgres:16 service.
   - Harness task files `.harness/tasks/m0-6-outbox-audit.json` / `m0-7-make-demo.json` created.
   - **Deviations logged for build decisions (thin out again if they don't prove out):**
-    1. `pramanik demo-prove <event_id>` subcommand added in `cmd/pramanik` so `make demo`
+    1. `asmita demo-prove <event_id>` subcommand added in `cmd/asmita` so `make demo`
        needs no `psql` client (pgx already a dep).
-    2. `cmd/pramanik/internal/migrate` switched from golang-migrate's client-side `;` splitter
+    2. `cmd/asmita/internal/migrate` switched from golang-migrate's client-side `;` splitter
        (`x-multi-statement=true`, cannot parse `$$` bodies) to server-side multi-statement via
        `default_query_exec_mode=simple_protocol`; `migrate_test.go` updated to match.
     3. `libs/spi` accessor named `Default()` (not `Publisher()`) to avoid a Go name collision
@@ -306,7 +306,7 @@ Because they commit together, we never audit an event that didn't happen, and we
 a recorded event on a crash — worst case the relay redelivers, and the inbox's
 `event_id` primary key makes redelivery a harmless no-op (at-least-once delivery).
 
-Layering (boundary-tested): `cmd/pramanik` (wiring only) → `modules/audit` (owns schema
+Layering (boundary-tested): `cmd/asmita` (wiring only) → `modules/audit` (owns schema
 `audit`) → `libs/spi` (seam, no DB) and `libs/evbus` (event envelope). `modules/audit`
 imports the gateway `contract/` DTOs (RequestID/OpID accessors) but never another module's
 `internal/` or schema.
@@ -355,7 +355,7 @@ and `RequestID(ctx)`/`OpID(ctx)` accessors (op-id minted once per request by the
 routes ...contract.Route)` mounts demos next to built-ins; middleware `correlation.go` seeds
 both ids and keeps them in the logger.
 
-**`cmd/pramanik/`** (composition root): `main.go` `wireAudit` builds the store, registers the
+**`cmd/asmita/`** (composition root): `main.go` `wireAudit` builds the store, registers the
 lag checker + `spi.DefaultPublisher`, starts the relay goroutine, returns the demo route;
 `migrate` subcommand (and `internal/migrate/migrate.go`) applies per-schema migrations with
 server-side multi-statement parsing (`default_query_exec_mode=simple_protocol` — golang-migrate's

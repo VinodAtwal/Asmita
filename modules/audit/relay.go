@@ -6,14 +6,14 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/VinodAtwal/Pramanik/libs/evbus"
-	"github.com/VinodAtwal/Pramanik/libs/spi"
+	"github.com/VinodAtwal/Asmita/libs/evbus"
+	"github.com/VinodAtwal/Asmita/libs/spi"
 )
 
 // Relay drains audit.outbox and delivers events via the spi.Publisher seam
 // (D006 §4). With no broker the default destination is the inbox table; the
 // inbox UNIQUE(event_id) + ON CONFLICT DO NOTHING is the broker-less dedupe
-// (consumer-side, at-least-once). Started by cmd/pramanik (composition root
+// (consumer-side, at-least-once). Started by cmd/asmita (composition root
 // owns lifecycle); poll interval + batch set via env in cmd.
 type Relay struct {
 	store     *Store

@@ -1,4 +1,4 @@
-module github.com/VinodAtwal/Pramanik/modules/audit
+module github.com/VinodAtwal/Asmita/modules/audit
 
 go 1.26.3
 

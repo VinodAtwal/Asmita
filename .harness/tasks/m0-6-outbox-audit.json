@@ -1,7 +1,7 @@
 {
   "task_id": "m0-6-outbox-audit",
   "title": "M0.6 modules/audit: one-tx outbox + append-only audit + relay stub (SPI) + demo probe route",
-  "description": "modules/audit owns schema audit: business write (demo_probes) + outbox + audit_log written in ONE caller-supplied tx; append-only enforced by trigger audit_deny_mutation; relay drains outbox via libs/spi.Publisher (default = audit.inbox, ON CONFLICT DO NOTHING dedupe on event_id); gateway variadic contract.Route mounting + contract.RequestID/OpID ctx accessors; audit.outbox.lag health checker; cmd/pramanik wires store, relay goroutine, demo route (AUDIT_TENANT_ID/AUDIT_REGION/AUDIT_POLL env), migrate runner upgraded to server-side multi-statement (simple protocol) so $$ trigger bodies run.",
+  "description": "modules/audit owns schema audit: business write (demo_probes) + outbox + audit_log written in ONE caller-supplied tx; append-only enforced by trigger audit_deny_mutation; relay drains outbox via libs/spi.Publisher (default = audit.inbox, ON CONFLICT DO NOTHING dedupe on event_id); gateway variadic contract.Route mounting + contract.RequestID/OpID ctx accessors; audit.outbox.lag health checker; cmd/asmita wires store, relay goroutine, demo route (AUDIT_TENANT_ID/AUDIT_REGION/AUDIT_POLL env), migrate runner upgraded to server-side multi-statement (simple protocol) so $$ trigger bodies run.",
   "acceptance": [
     "integration test proves business write + outbox + audit_log land or nothing lands (one tx, event_id collides on redelivery)",
     "audit_log rejects UPDATE/DELETE (append-only); outbox relay marks published_at; inbox dedupes on event_id",
@@ -20,8 +20,8 @@
     "modules/gateway/contract/request.go",
     "modules/gateway/contract/route.go",
     "libs/evbus/event.go",
-    "cmd/pramanik/internal/migrate/migrate.go",
-    "cmd/pramanik/main.go",
+    "cmd/asmita/internal/migrate/migrate.go",
+    "cmd/asmita/main.go",
     "go.work",
     "docs/designs/M0-foundation/006-outbox-audit-demo.md"
   ],

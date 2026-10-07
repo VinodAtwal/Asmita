@@ -31,7 +31,7 @@ check: fmt build vet lint boundary test
 # the `integration`-tagged tests. Skips cleanly when DATABASE_URL is unset.
 test-integration:
 	@DATABASE_URL=$${DATABASE_URL:-postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable} \
-		go run ./cmd/pramanik migrate -schema audit -dir modules/audit/migrations up
+		go run ./cmd/asmita migrate -schema audit -dir modules/audit/migrations up
 	@for d in $(MODULES); do echo "==> test-integration $$d"; (cd "$$d" && go test -tags=integration ./...) || exit 1; done
 
 # M0.7 end-to-end traced proof: request -> outbox -> audit -> inbox (D006).
@@ -52,4 +52,4 @@ migrate:
 	@test -n "$(schema)" || (echo "usage: make migrate schema=<name> dir=<migrations-dir> [dsn=<DATABASE_URL>]" && exit 1)
 	@test -n "$(dir)" || (echo "usage: make migrate schema=<name> dir=<migrations-dir>" && exit 1)
 	@DATABASE_URL=$(if $(dsn),$(dsn),postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable) \
-		go run ./cmd/pramanik migrate -schema $(schema) -dir $(dir) up
+		go run ./cmd/asmita migrate -schema $(schema) -dir $(dir) up

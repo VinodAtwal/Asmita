@@ -6,10 +6,10 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/VinodAtwal/Pramanik/libs/evbus"
-	"github.com/VinodAtwal/Pramanik/libs/ids"
-	auditcontract "github.com/VinodAtwal/Pramanik/modules/audit/contract"
-	gatewaycontract "github.com/VinodAtwal/Pramanik/modules/gateway/contract"
+	"github.com/VinodAtwal/Asmita/libs/evbus"
+	"github.com/VinodAtwal/Asmita/libs/ids"
+	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
+	gatewaycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
 
 // DemoConfig is the M0 pre-session tenant stand-in (D006 §2): tenant_id+region

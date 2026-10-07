@@ -1,7 +1,7 @@
 {
   "task_id": "m0-5-observability-ids",
   "title": "M0.5 Distributed IDs (UUIDv7) + correlation + slog JSON + OTel export stub + postgres health checker",
-  "description": "Two-id convention (uuidv7 operation id + request_id corr-id) via libs/ids; gateway middleware emits one http.request OTel root span per request; OTel export stub in cmd/pramanik/internal/otelx (no-op default, OTLP/HTTP to compose 'otel' profile Jaeger); postgres dependency checker in the health registry.",
+  "description": "Two-id convention (uuidv7 operation id + request_id corr-id) via libs/ids; gateway middleware emits one http.request OTel root span per request; OTel export stub in cmd/asmita/internal/otelx (no-op default, OTLP/HTTP to compose 'otel' profile Jaeger); postgres dependency checker in the health registry.",
   "acceptance": [
     "every request-scoped log line carries uuidv7 + request_id (gateway test asserts both + valid v7)",
     "OTel stub emits a span visible in the local collector: make dev-otel + OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 -> one http.request per request in Jaeger (:16686) with uuidv7/request_id/status attrs",
@@ -16,8 +16,8 @@
     "libs/evbus/event.go",
     "modules/gateway/internal/middleware/correlation.go",
     "modules/gateway/gateway_test.go",
-    "cmd/pramanik/internal/otelx/",
-    "cmd/pramanik/main.go",
+    "cmd/asmita/internal/otelx/",
+    "cmd/asmita/main.go",
     "deployments/compose/compose.yaml",
     "Makefile",
     "docs/STRUCTURE.md",
@@ -27,6 +27,6 @@
   "tests": [
     "libs/ids/ids_test.go",
     "modules/gateway/gateway_test.go (TestRequestLogCarriesUUIDv7AndCorrID)",
-    "cmd/pramanik/internal/otelx/otelx_test.go"
+    "cmd/asmita/internal/otelx/otelx_test.go"
   ]
 }

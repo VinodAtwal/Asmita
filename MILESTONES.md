@@ -5,9 +5,9 @@
 > architecture: `docs/research/2026-10-07-technical-iam-rearchitecture.md`, dated 2026-10-07)
 > · `docs/designs/` for approved design proposals (status field must be `APPROVED` before build)
 > · `docs/STRUCTURE.md` for layout & libs · `.harness/tasks/*.json` per-task acceptance.
-> **Status**: M0.1–0.3 **done** (2026-10-06/07). M0.0 **done** — STRUCTURE re-alignment
-> user-approved via D007 (2026-10-07). M0.4–0.5 foundation tasks **done** (M0.5 via D005 approvals +
-> live Jaeger proof). M0.6–0.7 foundation tasks open. D007 (architecture)
+> **Status**: M0.1–0.8 foundation tasks **done** (M0.4–0.5 via D004/D005 approvals + live Jaeger
+> proof; M0.6–0.7 via D006 approval + live `make demo` proof; M0.8 repo rename to **Asmita**
+> via issue #69, pushed after close). D007 (architecture)
 > is the APPROVED design gate for M1; counter-questions Q1–Q10 answered by user (2026-10-07).
 > **Design approvals**: D004 (gateway) `APPROVED` 2026-10-06 · **D005 (observability/IDs)
 > `APPROVED` 2026-10-07** (two-id model, OTel stub, postgres checker) · **D007 (architecture)
@@ -16,7 +16,7 @@
 ## GitHub tracking
 
 - **Milestones**: M0–M6 = GitHub milestones; every task is an issue in its milestone.
-- **Project board**: [Pramanik Build](https://github.com/users/VinodAtwal/projects/2).
+- **Project board**: [Mimoto Build](https://github.com/users/VinodAtwal/projects/2) — board title; issues carry milestone by table id.
 - Issue title = table id (`M0.1 Go workspace…`) — **table id, issue title and harness task id stay in sync**.
 - Labels: `Task` always; category labels (`SPI/Extension`, `Events`, `DB/Migrations`, `Security/PII`, `CI/DX`) where relevant.
 
@@ -30,7 +30,7 @@
    then **present the doc + both verdicts and wait — answer your questions until you are
    satisfied**, and only the user flips status → `APPROVED`. Tech/market/unknowns →
    **`deep-research`** first (report → `docs/research/`).
-3. **Build** — `scaffolder` agent implements only the agreed scope, per **`pramanik-structure`** +
+3. **Build** — `scaffolder` agent implements only the agreed scope, per **`asmita-structure`** +
    `docs/STRUCTURE.md`, minimal code; Go quality via **`go-ultimate`** / **`golang-*`**;
    architecture via **`software-architecture`** / **`microservices-architect`**.
 4. **Verify** — `make check` green **and** the row's *Done when* proof demonstrated.
@@ -73,15 +73,15 @@ and the component skeleton the architecture (**D007**) fills in.
 
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
-| 0.0 | Structure & extensibility blueprint re-aligned to the IAM platform: directory layout, dependency inventory (**small-libs policy**), SPI seams, conventions → `docs/STRUCTURE.md` | — | `docs/STRUCTURE.md` rewritten + **user-approved**; matches `pramanik-structure` skill | [x] |
-| 0.1 | Go workspace: `go.work` + `cmd/pramanik` + `libs/evbus` (one `go.mod` per module) | 0.0 | every module `go build ./...` + `go vet ./...` clean; `libs/evbus` `Event`/`NewEvent` test green; `make check` runs build+vet+lint+boundary+test | [x] |
+| 0.0 | Structure & extensibility blueprint re-aligned to the IAM platform: directory layout, dependency inventory (**small-libs policy**), SPI seams, conventions → `docs/STRUCTURE.md` | — | `docs/STRUCTURE.md` rewritten + **user-approved**; matches `asmita-structure` skill | [x] |
+| 0.1 | Go workspace: `go.work` + `cmd/asmita` + `libs/evbus` (one `go.mod` per module) | 0.0 | every module `go build ./...` + `go vet ./...` clean; `libs/evbus` `Event`/`NewEvent` test green; `make check` runs build+vet+lint+boundary+test | [x] |
 | 0.2 | Lint/format/pre-commit CI **+ module-boundary test (`go list` import-graph guard)** | 0.1 | golangci-lint + gofmt + boundary test run in CI; violations fail the build | [x] |
 | 0.3 | Gateway skeleton (chi): routing, corr-id injection, health checks (incl. extended matrix) | 0.1 | gateway starts; `/healthz` + `/readyz` + `/health/details`; `X-Request-ID` injected, echoed, in every log line | [x] |
 | 0.4 | Dev env: Postgres 16 + golang-migrate (embedded) + docker compose; per-schema migrations | 0.1 | `make dev` brings env up; migrate up → down → up reproducible per schema (**NATS out of compose** — added only when a consumer exists) | [x] |
 | 0.5 | Distributed IDs (UUIDv7), correlation middleware, `slog` JSON logging, OTel export stub | 0.3, 0.4 | every log line carries uuidv7 + corr-id; OTel stub emits a span visible in the local collector | [x] |
 | 0.6 | Outbox table + append-only audit in one module (proof): business write + outbox + audit row in ONE tx | 0.4, 0.5 | relay stub publishes with **`Nats-Msg-Id` = `event_id`** (or just inbox when no broker); redelivery deduped on `event_id`; audit row never mutated | [x] |
 | 0.7 | Makefile dev loop + integration test proving traced request → outbox → audit row | 0.5, 0.6 | `make demo`: curl request → audited row, request traced; test green in CI | [x] |
-| 0.8 | Rename repository to **Asmita** (plain ASCII — searchable; GitHub slug + every path/module reference) | 0.1 | repo shows Asmita; module-path decision (keep legacy import paths vs rename repo-wide) implemented; docs/scripts/remote/CI references updated; `make check` green; run **standalone** (no other in-flight tasks) | [ ] |
+| 0.8 | Rename repository to **Asmita** (plain ASCII — searchable; GitHub slug + every path/module reference) | 0.1 | repo shows Asmita; module-path decision (keep legacy import paths vs rename repo-wide) implemented; docs/scripts/remote/CI references updated; `make check` green; run **standalone** (no other in-flight tasks) | [x] |
 
 **Proof gate**: curl request logged → outbox → audited row, traced; env reproducible; `make check` green.
 **Parallel-safe**: {0.2, 0.3, 0.4, 0.5} after 0.1; {0.6, 0.7} in sequence after 0.5; 0.8 standalone.
@@ -207,7 +207,7 @@ under load; assessment-ready evidence bundle produced.
 
 ## Sequencing & delivery rules
 
-Enforced by the `pramanik-structure` skill and checked at every task closeout:
+Enforced by the `asmita-structure` skill and checked at every task closeout:
 
 - One `go.mod` per bounded-context module + per shared lib, glued by `go.work` (`go.work` is a
   committed architectural artifact, not a convenience).

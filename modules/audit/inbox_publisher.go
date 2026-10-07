@@ -3,7 +3,7 @@ package audit
 import (
 	"context"
 
-	"github.com/VinodAtwal/Pramanik/libs/evbus"
+	"github.com/VinodAtwal/Asmita/libs/evbus"
 )
 
 // InboxPublisher is the default spi.Publisher: inserts the event into the

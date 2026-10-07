@@ -1,5 +1,5 @@
 ---
-description: Grills a proposed Pramanik design/architecture change before any code is written and returns an APPROVED / APPROVED WITH CHANGES / REWORK verdict. Read-only — never edits files.
+description: Grills a proposed Asmita design/architecture change before any code is written and returns an APPROVED / APPROVED WITH CHANGES / REWORK verdict. Read-only — never edits files.
 mode: subagent
 permission:
   edit: deny

@@ -3,7 +3,7 @@ package evbus
 import (
 	"time"
 
-	"github.com/VinodAtwal/Pramanik/libs/ids"
+	"github.com/VinodAtwal/Asmita/libs/ids"
 )
 
 type Event struct {

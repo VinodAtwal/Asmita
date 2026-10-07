@@ -2,7 +2,7 @@
 
 Audience: opencode agents (and any coding agent). Read this **before touching anything**.
 Precedence on conflict: user instruction in chat > process skills (`design-grill`,
-`milestone-workflow`) > `pramanik-structure` + `docs/STRUCTURE.md` > vendored Go skills >
+`milestone-workflow`) > `asmita-structure` + `docs/STRUCTURE.md` > vendored Go skills >
 this file. Humans own approvals; agents never flip a design's `Status`.
 
 ## Read-first order (before any edit)
@@ -14,7 +14,7 @@ this file. Humans own approvals; agents never flip a design's `Status`.
    (`00-global/` for cross-cutting). Status must be `APPROVED` before code exists.
 5. **`modules/<name>/README.md`** — the module dossier before editing that module;
    update it in the same change if behavior/contracts/events change.
-6. Skill for the action (`design-grill`, `pramanik-structure`, `milestone-workflow`,
+6. Skill for the action (`design-grill`, `asmita-structure`, `milestone-workflow`,
    `deep-research`, Go skills) — see `.opencode/skills/README.md`.
 7. `docs/research/` (dated reports, incl. the architecture root `2026-10-07-technical-iam-rearchitecture.md`) — background, **read-only**.
 
@@ -64,7 +64,7 @@ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
 
 ## Rules digest (full text: `docs/STRUCTURE.md` §2)
 
-1. One `go.mod` per module/lib; glue with `go.work`; only `cmd/pramanik` wires modules.
+1. One `go.mod` per module/lib; glue with `go.work`; only `cmd/asmita` wires modules.
 2. One owner per data store (schema-per-module); cross-module = contract interfaces + events.
 3. DB write + outbox + audit row in ONE tx; `Nats-Msg-Id` = `event_id` (only when a broker
    exists); consumers dedupe on `event_id`; audit is append-only.

@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/VinodAtwal/Pramanik/libs/evbus"
+	"github.com/VinodAtwal/Asmita/libs/evbus"
 )
 
 type recordingPublisher struct {

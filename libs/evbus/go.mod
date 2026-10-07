@@ -1,3 +1,3 @@
-module github.com/VinodAtwal/Pramanik/libs/evbus
+module github.com/VinodAtwal/Asmita/libs/evbus
 
 go 1.26.3

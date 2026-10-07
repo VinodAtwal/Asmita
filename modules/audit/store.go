@@ -8,8 +8,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/VinodAtwal/Pramanik/libs/evbus"
-	"github.com/VinodAtwal/Pramanik/modules/audit/contract"
+	"github.com/VinodAtwal/Asmita/libs/evbus"
+	"github.com/VinodAtwal/Asmita/modules/audit/contract"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

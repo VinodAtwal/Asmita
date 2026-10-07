@@ -9,8 +9,8 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
-	"github.com/VinodAtwal/Pramanik/modules/gateway/contract"
-	"github.com/VinodAtwal/Pramanik/modules/gateway/internal/middleware"
+	"github.com/VinodAtwal/Asmita/modules/gateway/contract"
+	"github.com/VinodAtwal/Asmita/modules/gateway/internal/middleware"
 )
 
 const readyTimeout = 2 * time.Second

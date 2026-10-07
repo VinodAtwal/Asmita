@@ -1,11 +1,11 @@
 {
   "task_id": "m0-4-dev-env",
   "title": "M0.4 Dev env: Postgres 16 + golang-migrate (embedded) + docker compose; per-schema migrations",
-  "description": "Reproducible dev environment: a docker compose Postgres 16 server and a deploy-time per-schema migration runner (golang-migrate, embedded source) wired into cmd/pramanik and the Makefile. NATS intentionally NOT in compose until a consumer exists.",
+  "description": "Reproducible dev environment: a docker compose Postgres 16 server and a deploy-time per-schema migration runner (golang-migrate, embedded source) wired into cmd/asmita and the Makefile. NATS intentionally NOT in compose until a consumer exists.",
   "acceptance": [
     "make dev brings Postgres 16 up (compose) and waits for readiness",
     "make dev-down tears the env down",
-    "pramanik migrate -schema X -dir Y up applies Y into schema X only (search_path-scoped)",
+    "asmita migrate -schema X -dir Y up applies Y into schema X only (search_path-scoped)",
     "migrate up -> down -> up is reproducible per schema (integration test, -tags=integration)",
     "opposite: migration runner is never called on app bootstrap (deploy-time only)",
     "STRUCTURE.md §5 statuses for pgx + golang-migrate moved from adopted to chosen (M0.4)"
@@ -13,13 +13,13 @@
   "stack": "go",
   "target_files": [
     "deployments/compose/compose.yaml",
-    "cmd/pramanik/main.go",
-    "cmd/pramanik/internal/migrate/migrate.go",
-    "cmd/pramanik/internal/migrate/migrate_integration_test.go",
+    "cmd/asmita/main.go",
+    "cmd/asmita/internal/migrate/migrate.go",
+    "cmd/asmita/internal/migrate/migrate_integration_test.go",
     "Makefile",
     "docs/STRUCTURE.md"
   ],
   "tests": [
-    "cmd/pramanik/internal/migrate/migrate_integration_test.go (-tags=integration, needs DATABASE_URL from make dev)"
+    "cmd/asmita/internal/migrate/migrate_integration_test.go (-tags=integration, needs DATABASE_URL from make dev)"
   ]
 }

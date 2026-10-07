@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/VinodAtwal/Pramanik/libs/evbus"
+	"github.com/VinodAtwal/Asmita/libs/evbus"
 )
 
 // Publisher delivers one event to a destination. The relay (modules/audit)

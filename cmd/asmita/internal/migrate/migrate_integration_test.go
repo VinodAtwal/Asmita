@@ -9,7 +9,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/VinodAtwal/Pramanik/cmd/pramanik/internal/migrate"
+	"github.com/VinodAtwal/Asmita/cmd/asmita/internal/migrate"
 	"github.com/jackc/pgx/v5"
 )
 

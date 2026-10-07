@@ -53,7 +53,7 @@
 
 ## Dependencies
 
-`github.com/jackc/pgx/v5` (pool/tx) — already inventoried in `STRUCTURE.md` §5. All Pramanik
+`github.com/jackc/pgx/v5` (pool/tx) — already inventoried in `STRUCTURE.md` §5. All Asmita
 intra-workspace deps (`evbus`, `ids`, `spi`, `gateway/contract`) resolve via `go.work` and
 are not `require`d. No new third-party deps.
 
@@ -67,7 +67,7 @@ are not `require`d. No new third-party deps.
   (consumer-side, at-least-once). Relay mark-published is fire-and-forget; a crash between
   publish and mark just redelivers (inbox swallows the duplicate).
 - **Migration runner gotcha**: golang-migrate's own `;` splitter cannot parse `$$` function
-  bodies, so `cmd/pramanik/internal/migrate` runs files server-side via
+  bodies, so `cmd/asmita/internal/migrate` runs files server-side via
   `default_query_exec_mode=simple_protocol`. Keep `;` out of `--` comment lines regardless.
 - **No comments in code unless asked**; `payload` insert must be non-NULL `[]byte("{}")`
   (column is `NOT NULL`).

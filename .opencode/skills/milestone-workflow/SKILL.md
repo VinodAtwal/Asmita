@@ -1,9 +1,9 @@
 ---
 name: milestone-workflow
-description: Use when starting any build task in Pramanik. Defines the loop: pick a task from MILESTONES.md, grill and get design approval, implement minimal code, verify with make check, update status. Keeps MILESTONES.md and GitHub issues in sync.
+description: Use when starting any build task in Asmita. Defines the loop: pick a task from MILESTONES.md, grill and get design approval, implement minimal code, verify with make check, update status. Keeps MILESTONES.md and GitHub issues in sync.
 ---
 
-# Milestone Workflow — Pramanik
+# Milestone Workflow — Asmita
 
 ## Loop
 

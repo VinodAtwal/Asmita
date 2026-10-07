@@ -2,11 +2,11 @@
 
 > Per docs/templates/module-readme.md. Small cross-cutting lib: no `migrations/`, no events.
 > Rule: core code depends on interfaces in `libs/spi`, never on a concrete implementation;
-> defaults live in owning modules; `cmd/pramanik` wires the registry.
+> defaults live in owning modules; `cmd/asmita` wires the registry.
 
 ## Role (one line)
 
-Where the Pramanik SPI seams live: a narrow interface + a named registry + a default, so a
+Where the Asmita SPI seams live: a narrow interface + a named registry + a default, so a
 module (or `cmd/`) can swap an implementation without touching its consumers.
 
 ## Responsibilities
@@ -38,7 +38,7 @@ None.
 
 ## Dependencies
 
-None (Pramanik-only; `evbus` via go.work). Inventory: `STRUCTURE.md` §5.
+None (Asmita-only; `evbus` via go.work). Inventory: `STRUCTURE.md` §5.
 
 ## Invariants
 

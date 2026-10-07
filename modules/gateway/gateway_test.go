@@ -13,9 +13,9 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/VinodAtwal/Pramanik/modules/gateway"
-	"github.com/VinodAtwal/Pramanik/modules/gateway/contract"
-	"github.com/VinodAtwal/Pramanik/modules/gateway/internal/middleware"
+	"github.com/VinodAtwal/Asmita/modules/gateway"
+	"github.com/VinodAtwal/Asmita/modules/gateway/contract"
+	"github.com/VinodAtwal/Asmita/modules/gateway/internal/middleware"
 )
 
 type fakeChecker struct {

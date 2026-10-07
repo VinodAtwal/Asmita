@@ -1,7 +1,7 @@
 go 1.26.3
 
 use (
-	./cmd/pramanik
+	./cmd/asmita
 	./libs/evbus
 	./libs/ids
 	./libs/spi

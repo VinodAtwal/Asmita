@@ -1,0 +1,40 @@
+{
+  "task_id": "m0-8-rename-asmita",
+  "title": "M0.8 Rename repository to Asmita (plain ASCII; slug + every path/module reference)",
+  "description": "Repo renamed VinodAtwal/Pramanik -> VinodAtwal/Asmita (gh repo rename, remote updated); module path decision = rename repo-wide (github.com/VinodAtwal/Asmita/...) applied to 6 go.mods + all Go imports; cmd/pramanik -> cmd/asmita (composition-root binary, Makefile/scripts/CI/.gitignore follow); pramanik-structure skill -> asmita-structure (agents/skills manifest + AGENTS.md/MILESTONES.md refs); docs/STRUCTURE.md/README/designs/harness tasks updated; research/ left read-only per rules; make check + test-integration + demo green under new paths.",
+  "acceptance": [
+    "GitHub repo shows Asmita; git remote origin points at VinodAtwal/Asmita",
+    "No github.com/VinodAtwal/Pramanik path or bare 'Pramanik' reference remains outside docs/research/ (dated, read-only)",
+    "cmd/asmita is the only deployable; Makefile/scripts/CI/.gitignore reference cmd/asmita and binary name asmita",
+    "asmita-structure skill renamed with agents/skills manifest + AGENTS.md/MILESTONES.md precedence updated",
+    "make check (incl. boundary: 6 workspace modules) green under Asmita paths",
+    "make test-integration green with DATABASE_URL; make demo still prints ...trace=demo-trace/<op-id> OK",
+    "MILESTONES 0.8 row ticked; GH issue #69 closed with evidence"
+  ],
+  "stack": "go",
+  "target_files": [
+    "go.work",
+    "cmd/asmita/go.mod",
+    "libs/{ids,spi,evbus}/go.mod",
+    "modules/{audit,gateway}/go.mod",
+    "cmd/asmita/main.go",
+    "scripts/{check-boundaries,demo}.sh",
+    "Makefile",
+    ".github/workflows/ci.yml",
+    ".gitignore",
+    ".opencode/skills/asmita-structure/SKILL.md",
+    ".opencode/skills/README.md",
+    ".opencode/agents/{design-critic,scaffolder}.md",
+    "AGENTS.md",
+    "MILESTONES.md",
+    "README.md",
+    "docs/STRUCTURE.md",
+    "docs/designs/M0-foundation/00{4,5,6}-*.md",
+    ".harness/tasks/*.json"
+  ],
+  "tests": [
+    "make check",
+    "make test-integration",
+    "make demo (live against make dev Postgres)"
+  ]
+}

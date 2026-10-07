@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/VinodAtwal/Pramanik/modules/gateway/contract"
+	"github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
 
 // OutboxLagChecker reports whether the relay has drained outbox (D006 §1,

@@ -5,7 +5,7 @@
 
 ## Role (one line)
 
-HTTP edge of the single `cmd/pramanik` binary: chi router, correlation
+HTTP edge of the single `cmd/asmita` binary: chi router, correlation
 (`X-Request-ID`), health/readiness surface, OTel `http.request` root span, later tenant
 resolution + PEP.
 

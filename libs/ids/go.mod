@@ -1,4 +1,4 @@
-module github.com/VinodAtwal/Pramanik/libs/ids
+module github.com/VinodAtwal/Asmita/libs/ids
 
 go 1.26.3
 

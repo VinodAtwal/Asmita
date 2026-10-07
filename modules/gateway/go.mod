@@ -1,4 +1,4 @@
-module github.com/VinodAtwal/Pramanik/modules/gateway
+module github.com/VinodAtwal/Asmita/modules/gateway
 
 go 1.26.3
 

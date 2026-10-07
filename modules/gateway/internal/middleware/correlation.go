@@ -11,8 +11,8 @@ import (
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 
-	"github.com/VinodAtwal/Pramanik/libs/ids"
-	"github.com/VinodAtwal/Pramanik/modules/gateway/contract"
+	"github.com/VinodAtwal/Asmita/libs/ids"
+	"github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
 
 const RequestIDHeader = "X-Request-ID"
