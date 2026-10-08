@@ -15,8 +15,8 @@ content otherwise unmodified.
 
 | Skill | Purpose |
 | --- | --- |
-| `design-grill` | Grill a design before code; APPROVED / REWORK verdict, user gate |
-| `asmita-structure` | Repo layout, module rules, SPI seams, where code goes |
+| `design-grill` | Grill a design before code; APPROVED / REWORK verdict, user gate; **§0 extensibility filter** — every proposal states its seams (interface+registry+default), shipped defaults, and deliberately-sealed surfaces (enterprise open source) |
+| `asmita-structure` | Repo layout, module rules, SPI seams, where code goes; **extension filter** in the SPI-seams section |
 | `milestone-workflow` | Task loop from `MILESTONES.md` through verification and closeout |
 
 ## Vendored — Go (MIT, [samber/cc-skills-golang](https://github.com/samber/cc-skills-golang))

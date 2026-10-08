@@ -18,10 +18,35 @@ This skill defines how a proposal is grilled before it earns that approval.
 
 ## Process
 
+### 0. Design-for-extensibility filter (run FIRST, applies to every proposal)
+
+Asmita is an **enterprise open-source platform**: different kinds of organizations (varied
+tenancy, compliance, and KDF/engine preferences) ship it and extend it. Every proposal must
+answer, up front, *how will someone extend this without forking core?*
+
+Ask and record (in the design doc):
+- **Seam check**: which parts of this design are extension points (a thing another org would
+  swap: credential hasher, authz `Check`, OIDC/SAML wrapper, Mapper, attribute validator)? Each
+  one must be an **interface + registry + shipped default** (`libs/spi/` pattern, STRUCTURE
+  rule 6) or be *explicitly* sealed with the reason.
+- **Default check**: for every seam, what ships as the default and when is it *proved* by an
+  override test / `plugins/` demo?
+- **Swappable-libs check**: libraries are small and focused; a swapped library stays contained
+  behind a seam (no core change) — small-libs policy.
+- **Contract check**: the extension surface (events `domain.vN.event`, `contract/` interfaces)
+  is versioned and stable; a new subject/version is a deliberate bump.
+- **When NOT to build a seam**: only one implementer today and no plausible second consumer
+  (rule 10 — extract at second use). State that explicitly; do not silently skip.
+
+This filter is *in addition to* the 16 grill questions below; a proposal that fails the
+seam/default/contract checks without an explicit "sealed because…" reason is `REWORK`.
+
 ### 1. Restate (≤5 lines)
 
 Write the proposal as: goal, non-goal, main interface/contract, what it touches.
 If it cannot be said in 5 lines, it is not understood well enough yet.
+Also state the **extension surface** in one line: *who extends this, through which seam(s),
+with what defaults shipped.*
 
 ### 2. Grill — answer every question, "unknown" is an answer
 
@@ -60,6 +85,8 @@ If it cannot be said in 5 lines, it is not understood well enough yet.
 10. Does the DB write and outbox insert share ONE local transaction?
 11. One `go.mod` per service, shared `libs` module, `go.work` glue — does the layout hold?
 12. Is it an interface + registry (SPI seam) where the plan says extensible, with a default impl?
+    Plus the **extension filter from §0**: which seams exist, what default ships, when is the
+    override/plugin proof, and which parts are explicitly sealed (and why)?
 
 **Dependencies & code volume**
 13. Every dependency justified (stdlib-first, boring Go)? Name it and why stdlib is not enough.
@@ -94,6 +121,7 @@ scope, with `MILESTONES.md` status updated at the end.
 ## Proposal: <name>  (task M<x>.<n>)
 **Goal / non-goal**: ...
 **Contract impact**: events: none|<subject> · openapi: none|<file> · db: <tables>
+**Extends through**: <seam (interface + registry + default) or "explicitly sealed — <why>">
 **Alternatives considered**: 1) ... 2) ...
 **Grill answers**: 1–16 (compact, honest)
 **Risks / rollback**: ...

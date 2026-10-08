@@ -70,9 +70,20 @@ Asmita/
 
 ## SPI seams (plug-and-play engine)
 
+Every module that exposes something a *different kind of organization* might swap ships it as an
+**interface + registry + a shipped default** (`libs/spi/`) — the enterprise-open-source extension
+surface. Candidates: credential hasher, authN OIDC/SAML wrapper, authZ `Check`, provisioning
+Mapper, attribute validators, event handlers.
+
 `FieldDefiner`, `Validator`, `ValueTransformer`, `PolicyGate`, `Mapper`, `Notifier`,
 `RenderHook`, event handlers — each is an interface + registry (`libs/spi/`) with a default.
 Overriding a seam must not require forking core. A sample plugin is an M0 exit criterion.
+
+**When creating a module or seam, answer the extension filter (see `design-grill` §0):**
+1. What can an outside org swap without touching core? → seam (interface + registry + default).
+2. What is the shipped default, and when is the `plugins/` override proof / override test?
+3. What is deliberately sealed, and why? (No silent skips — rule 10: extract at second use.)
+4. Is the extension surface versioned (events `domain.vN.event`, `contract/` stable)?
 
 ## Adding a module (checklist)
 

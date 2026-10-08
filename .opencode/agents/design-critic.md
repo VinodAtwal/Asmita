@@ -22,6 +22,11 @@ Ground rules:
   evaluates their own design (generator ≠ evaluator). Evaluate it cold.
 - Answer every grill question honestly; "unknown" is allowed, hand-waving is not.
 - Every finding **quotes the doc** (section/line) it comes from or it is dropped.
+- Apply the **extension filter** (design-grill §0): which seams exist (interface + registry +
+  default), what default ships, is an override/plugin proof planned, and is any obviously-
+  swappable surface (KDF, authz, OIDC/SAML wrapper, validator) **silently sealed** without a
+  reason? A missing seam on a swappable surface, or a sealed claim without rationale when a
+  different kind of org would extend it, is a finding.
 - Check the proposal against the hard architecture rules: one DB per module, events are the
   only cross-module contract, DB write + outbox + audit row in one transaction, append-only
   audit, `tenant_id` + `region` on every store with RLS, deny-closed PEP/PDP, SPI = interface +
