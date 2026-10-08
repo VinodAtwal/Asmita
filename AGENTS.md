@@ -39,6 +39,12 @@ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
   recommended answer, resolve from the codebase/docs before asking the human, and every
   finding must quote the doc or be dropped. Stop when two consecutive rounds surface nothing
   new; leftover unknowns go to §8 as open questions for the user.
+- **Deep research before every design.** Draft a design doc only after a research pass on the
+  task's open questions (deep-research skill; primary sources = upstream codebases/docs/web).
+  Tech/domain/market unknowns land in a dated `docs/research/` report first and feed the design.
+- **Designs are presented as options, not directives.** Every design decision carries 2+
+  alternatives with reasoning (trade-offs, evidence, sources) and a recommendation; the user
+  picks. No single prescribed answer without the option set behind it.
 - **The user review is the gate.** Present the doc + both grill verdicts; answer the user's
   questions until they are satisfied; record question/answer/resulting-change in the design
   doc §8. Only the user may move a design to `APPROVED`.

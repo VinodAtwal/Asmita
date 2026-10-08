@@ -14,6 +14,10 @@
 > 2026-10-08). **M1.1 `[x]` 2026-10-08** — pooled+RLS foundation: `tenant_app`/`system_batch`
 > role matrix, `SET LOCAL` `TenantCtx` wrapper, `tenants` namespace root, RLS proof (misused
 > pooler `SET` overridden) + schema-per-tenant escalation ADR (`docs/decisions/001`).
+> **D009 (directory data model, M1.2) `APPROVED` + M1.2 `[x]` 2026-10-08** — approved after
+> deep-research (ORY Kratos + Keycloak) + 2 grill rounds + option decisions A4/B1/C1/D2/E1/F3/G3;
+> migration `000002` (users/groups/memberships) with up/down/up replay + two-tenant
+> schema-conformance proof, email uniqueness code-enforced (decision A).
 > **Design approvals**: D004 (gateway) `APPROVED` 2026-10-06 · **D005 (observability/IDs)
 > `APPROVED` 2026-10-07** (two-id model, OTel stub, postgres checker) · **D007 (architecture)
 > `APPROVED` 2026-10-07** after counter-question rewrite (Q1–Q10 all answered in §8).
@@ -100,7 +104,7 @@ and the component skeleton the architecture (**D007**) fills in.
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
 | 1.1 | Tenancy & isolation foundation: pooled `tenant_id`+`region` + Postgres RLS (`SET LOCAL`/`FORCE`/`NOBYPASSRLS`), schema-per-tenant escalation path (ADR in `docs/decisions/`) | M0.7 | RLS enforced even after a misused pooler `SET`; escalation design documented | [x] |
-| 1.2 | Directory data model: users, groups, memberships, account lifecycle/status; migrations schema v1 | 1.1 | schema migrates up/down/up; model matches identity directory doc | [ ] |
+| 1.2 | Directory data model: users, groups, memberships, account lifecycle/status; migrations schema v1 | 1.1 | schema migrates up/down/up; model matches identity directory doc | [x] |
 | 1.3 | Attribute schema: per-tenant declarative user-profile schema (validation, requiredness, sensitivity, read-only; `user_metadata` vs `app_metadata` trust split), versioned | 1.2 | schema versioned; listing + validation handled server-side as the only authority | [ ] |
 | 1.4 | Credentials: password hashing (argon2id via `golang.org/x/crypto`), never stored/logged in plaintext; per-tenant password policy | 1.2 | hash+verify tests; policy enforced; plaintext never in memory/logs beyond entry | [ ] |
 | 1.5 | Admin CRUD APIs (users/groups/attributes) through the gateway + contract interface; idempotency; audit on every mutation (in-tx) | 1.3, 1.4 | CRUD round-trip; replayed idempotency key returns same result; audit row per mutation | [ ] |

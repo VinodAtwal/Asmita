@@ -51,7 +51,9 @@ dev-down:
 	docker compose -f $(COMPOSE) down
 
 migrate:
-	@test -n "$(schema)" || (echo "usage: make migrate schema=<name> dir=<migrations-dir> [dsn=<DATABASE_URL>]" && exit 1)
-	@test -n "$(dir)" || (echo "usage: make migrate schema=<name> dir=<migrations-dir>" && exit 1)
+	@test -n "$(schema)" || (echo "usage: make migrate schema=<name> dir=<migrations-dir> [direction=up|down] [dsn=<DATABASE_URL>]" && exit 1)
+	@test -n "$(dir)" || (echo "usage: make migrate schema=<name> dir=<migrations-dir> [direction=up|down]" && exit 1)
+	@test "$(direction)" = "up" -o "$(direction)" = "down" -o -z "$(direction)" \
+		|| (echo "direction must be up or down" && exit 1)
 	@DATABASE_URL=$(if $(dsn),$(dsn),postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable) \
-		go run ./cmd/asmita migrate -schema $(schema) -dir $(dir) up
+		go run ./cmd/asmita migrate -schema $(schema) -dir $(dir) $(if $(direction),$(direction),up)

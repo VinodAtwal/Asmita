@@ -68,3 +68,66 @@ func TestMigrateUpDownUp(t *testing.T) {
 		t.Fatal("table absent after second up")
 	}
 }
+
+// TestDirectoryMigrationUpDownUp is the M1.2 done-when proof (009 §7.2#15,
+// round-2 F3): the REAL directory migrations replay up -> down -> up inside
+// make test-integration. mirror of TestMigrateUpDownUp against
+// modules/directory/migrations (the directory module cannot import this
+// internal package, so the replay runs here).
+func TestDirectoryMigrationUpDownUp(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set (start with: make dev)")
+	}
+
+	// Run from make test-integration the cwd is cmd/asmita/internal/migrate;
+	// the real migrations live four levels up (repo root).
+	s := migrate.Schema{
+		Name: "directory",
+		FS:   os.DirFS("../../../../modules/directory/migrations"),
+		Dir:  ".",
+	}
+
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	defer func() { _ = conn.Close(ctx) }()
+
+	// The schema and 000001 are prerequisites (make test-integration migrated
+	// up first). Down reverts ONE step: 000002. Leave the cluster UP at the
+	// end so sibling tests see the populated schema.
+	tableExists := func(name string) bool {
+		var n int
+		err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM information_schema.tables WHERE table_schema='directory' AND table_name=$1",
+			name).Scan(&n)
+		if err != nil {
+			t.Fatalf("query: %v", err)
+		}
+		return n == 1
+	}
+	allTables := func() bool {
+		for _, name := range []string{"users", "groups", "memberships"} {
+			if !tableExists(name) {
+				return false
+			}
+		}
+		return true
+	}
+
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down #1: %v", err)
+	}
+	if allTables() {
+		t.Fatal("data-model tables still present after down")
+	}
+
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	if !allTables() {
+		t.Fatal("data-model tables absent after re-up")
+	}
+}
