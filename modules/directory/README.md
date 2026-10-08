@@ -1,6 +1,6 @@
 # `directory` — module dossier
 
-- **Milestone tasks** (MILESTONES.md): `M1.1` (tenancy & isolation foundation), `M1.2` (data model), `M1.3`, `M1.4`, `M1.5` · **Status**: schema at M1.2 (users, groups, memberships); DTOs/events land at M1.5/M1.7
+- **Milestone tasks** (MILESTONES.md): `M1.1` (tenancy & isolation foundation), `M1.2` (data model), `M1.3`, `M1.4`, `M1.5` · **Status**: schema at M1.3 (users, groups, memberships, attribute schema `schema_versions`/`schema_config`); validator + store sealed at M1.3; DTOs/events land at M1.5/M1.7
 - **Owner/domain**: the identity directory for Asmita — tenants, users, groups, memberships, per-tenant attribute schema, credentials; the namespace root of tenancy.
 
 ## Responsibilities & non-goals
@@ -13,7 +13,7 @@
 | | |
 | --- | --- |
 | Schema name | `directory` (one owner: this module; see D001) |
-| Tables | `tenants` (namespace root: id, name, region, status — the documented NO-tenant_id exception, D008 §3); `users`, `groups`, `memberships` (every row carries `tenant_id` + `region`) added at M1.2 (009) |
+| Tables | `tenants` (namespace root: id, name, region, status — the documented NO-tenant_id exception, D008 §3); `users`, `groups`, `memberships` (every row carries `tenant_id` + `region`) added at M1.2 (009); `schema_versions` (append-only, immutable-publish versions) + `schema_config` (per-tenant active pointer) added at M1.3 (010) |
 | Migrations | `migrations/` (golang-migrate, embedded; expand → migrate → contract) |
 | Cross-module access | *never — events only; contract interfaces for sync needs* |
 
@@ -37,11 +37,14 @@
 ## Dependencies
 
 - `github.com/jackc/pgx/v5` (driver) — listed in `STRUCTURE.md` §5.
+- `github.com/google/uuid` (v1.6.0) — immutable `schema_versions.id` + FK pointer (M1.3); already vetted via `libs/ids`, `STRUCTURE.md` §5.
 - `libs/tenancy`, `libs/ids` via `go.work` (not in go.mod).
 
 ## Key invariants & gotchas
 
 - Deny-closed: tenant context comes only from `TenantCtx` (tx-local `SET LOCAL`); missing/stalled `SET` ⇒ 0 rows, never a leak.
+- **Attribute schema immutability is DB-level, not app discipline (010 §3.6)**: `tenant_app` grants are `SELECT, INSERT` on `schema_versions` and `SELECT, INSERT, UPDATE` on `schema_config` only — a published version can never be UPDATE/DELETEd on the request path; `system_batch` keeps ALL (instance-level jobs only). The compiled validator + `compiled_hash`/`spec_hash` (sha256 canonical) is the **only authority** over both jsonb bags; any drift → `ErrCompileDrift`/`ErrStaleSpec` → deny.
+- Sealed-validator rule (validates a bag by bag, merges onto existing values — never replaces; null = absent; unknown attribute names rejected, deny-closed), per 010 §3.4.
 - RLS `FORCE` on every directory table + `tenant_app` (NOBYPASSRLS) request path; `system_batch` (BYPASSRLS) ONLY for instance-level jobs (relay, migrate/seed, lag checker, backup, fixtures) — never the request path.
 - The pooling roles are cluster-level and created idempotently by the migration (dev/CI); production may pre-create them — the migration's `DO $$` block skips existing roles.
 - Every SQL statement is idempotent (rule 11); RLS policies use drop-then-create.
@@ -53,8 +56,11 @@
 | --- | --- |
 | RLS/tenancy foundation + `tenants` root | `migrations/000001_directory_tenancy.*` |
 | Data-model schema (users/groups/memberships) | `migrations/000002_directory_data_model.*` (009) |
+| Attribute-schema schema (`schema_versions`/`schema_config`, grant-split immutability) | `migrations/000003_attribute_schema.*` (010) |
 | Tenancy proof (isolate, misused pooler, deny-closed, bypass) | `tenancy_integration_test.go` (root, `+integration`) |
 | Data-model schema-conformance proof (two-tenant) | `data_model_integration_test.go` (root, `+integration`); up/down/up replay in `cmd/asmita/internal/migrate` |
+| Attribute-schema validator/compiler (compile-or-fail; sealed validator + hashes) | `internal/attributeschema/` (+ `compile_test.go`/`validate_test.go`/`hash_test.go`) |
+| Attribute-schema store (`PublishVersion` row-lock publish, `GetActive`, `ListVersions`) | `internal/attributeschemastore/` (+ `store_integration_test.go`) |
 | Tier-1 domain logic / stores | `internal/` (M1.5+) |
 | Outbox/relay | `internal/...` (M1.5) |
 

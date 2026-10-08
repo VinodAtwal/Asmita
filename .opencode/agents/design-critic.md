@@ -27,6 +27,15 @@ Ground rules:
   swappable surface (KDF, authz, OIDC/SAML wrapper, validator) **silently sealed** without a
   reason? A missing seam on a swappable surface, or a sealed claim without rationale when a
   different kind of org would extend it, is a finding.
+- **Extensiveness check (mandatory, design-grill §0/17):** the doc must be implementable **from
+  the doc alone** — no guesswork. Flag as a finding anything a fresh implementer would have to
+  improvise (missing file/package/function/SQL/assertion list, undocumented mechanism, edge case,
+  defaults, concurrency/idempotency, error paths, rollback). If you had to invent how the
+  implementation goes, verdict is **REWORK**, or **APPROVED WITH CHANGES** with each improvised
+  bit enumerated — never APPROVED.
+- **Research check (mandatory):** the design must cite the dated `docs/research/` deep-research
+  pass behind it and every decision option must carry evidence, sources, and gaps. A design
+  drafted with no research pass behind it is a finding (REWORK).
 - Check the proposal against the hard architecture rules: one DB per module, events are the
   only cross-module contract, DB write + outbox + audit row in one transaction, append-only
   audit, `tenant_id` + `region` on every store with RLS, deny-closed PEP/PDP, SPI = interface +

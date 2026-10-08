@@ -18,13 +18,22 @@
 > deep-research (ORY Kratos + Keycloak) + 2 grill rounds + option decisions A4/B1/C1/D2/E1/F3/G3;
 > migration `000002` (users/groups/memberships) with up/down/up replay + two-tenant
 > schema-conformance proof, email uniqueness code-enforced (decision A).
+> **D010 (attribute schema, M1.3) `APPROVED` + M1.3 `[x]` 2026-10-08** — approved after Q&A
+> (Q12 region signature, Q13 2048 hard ceiling, Q14 254 dropped); `000003` migration
+> (`schema_versions` append-only + `schema_config` pointer, grant-split immutability),
+> `attributeschema` compiler/validator + `attributeschemastore` (row-lock publish, isolate,
+> integrity + drift deny-closed) all green on `make check` + `make test-integration`, recorded
+> in 010 §10.
 > **Design approvals**: D004 (gateway) `APPROVED` 2026-10-06 · **D005 (observability/IDs)
 > `APPROVED` 2026-10-07** (two-id model, OTel stub, postgres checker) · **D007 (architecture)
 > `APPROVED` 2026-10-07** after counter-question rewrite (Q1–Q10 all answered in §8).
+> **UX design track added 2026-10-08** (user decision) — dedicated Product & UX design part
+> (milestone UX, tasks UX.0–UX.6) feeding M2.5 authN flows + M5.1 admin console; runs
+> design-first in parallel with Part 2; `ux-design` skill vendored.
 
 ## GitHub tracking
 
-- **Milestones**: M0–M6 = GitHub milestones; every task is an issue in its milestone.
+- **Milestones**: M0–M6 + **UX** = GitHub milestones; every task is an issue in its milestone.
 - **Project board**: [Mimoto Build](https://github.com/users/VinodAtwal/projects/2) — board title; issues carry milestone by table id.
 - Issue title = table id (`M0.1 Go workspace…`) — **table id, issue title and harness task id stay in sync**.
 - Labels: `Task` always; category labels (`SPI/Extension`, `Events`, `DB/Migrations`, `Security/PII`, `CI/DX`) where relevant.
@@ -41,6 +50,7 @@
    **`deep-research`** first (report → `docs/research/`).
 3. **Build** — `scaffolder` agent implements only the agreed scope, per **`asmita-structure`** +
    `docs/STRUCTURE.md`, minimal code; Go quality via **`go-ultimate`** / **`golang-*`**;
+   UX/UI pages via **`ux-design`** (token contract first, WCAG 2.2 AA, anti-slop audit);
    architecture via **`software-architecture`** / **`microservices-architect`**.
 4. **Verify** — `make check` green **and** the row's *Done when* proof demonstrated.
 5. **Close** — tick the row, close the GitHub issue with evidence, log counter-questions/corrections
@@ -63,15 +73,17 @@ before its build tasks start.
 | --- | --- | --- | --- | --- | --- | --- |
 | **A. Foundation** | 1 — Skeleton & traced proof | M0 | As a dev: `make demo` shows one traced request logged → audited in-tx; dev env reproducible | curl request → outbox+audit row, traced end-to-end; env up/down reproducible | dev loop, IDs/correlation, outbox-in-tx, audit | D004 ✓ + D007, STRUCTURE.md ✓ |
 | **B. Identity core** | 2 — Directory & tenancy | M1 | As an admin: CRUD users/groups/attributes; tenants cannot see each other | two tenants isolated incl. RLS-bypass attempts; attribute schema versioned | tenancy model, directory schema, attribute schema, credentials | D008 ✓ + D007 |
+| | **UX — Product & UX design** | UX | As a designer: wireframes for every user-facing page family APPROVED before their builds | walkthrough of approved wireframes (auth + self-service + console), user sign-off | UI/product/A11y risk | UX design doc(s) per family APPROVED |
 | **C. Authentication** | 3 — AuthN engines | M2 | As a user: log in with passkey or password, MFA by tenant policy; OIDC apps log in | OIDC login round-trip w/ passkey+MFA; attribute collection during registration | OIDC OP, sessions, passkeys, MFA policy, federation | OIDC OP doc (small-libs ADR) |
 | | 4 — Authorization | M3 | As an admin: grant roles; a decision is denied unless permitted; PDP-down ⇒ denied | RBAC allow/deny demo; attribute-level visibility; every decision audited | authz correctness, deny-closed, Check seam | authorization doc (AuthZEN seam ADR) |
 | **D. Interop & product** | 5 — Interoperate | M4 | As an integrator: import legacy users + SCIM round-trip | import dry-run → live; `../Users` mapped read-back; outbound provisioned | SCIM/interop, importer mapping | SCIM mapping doc |
 | | 6 — Console & API | M5 | As an admin: manage all of it in the UI with audit, integrate via SDK/webhook | admin completes user/group/role/attribute-schema flows in UI; SDK example runs | console/SDK/webhook contracts | console & API doc |
 | **E. Assurance** | 7 — Assure | M6 | As an operator: evidence pack, DR drill, SLOs under load | compliance pack + DR drill + SLO met | production/compliance | — |
 
-Cross-part dependency spine: **Part 1 → 2 → 3 → 4 → 5 → 6 → 7** (M0 is the only hard
+Cross-part dependency spine: **Part 1 → 2 → UX → 3 → 4 → 5 → 6 → 7** (M0 is the only hard
 prerequisite; within-part parallelism per *Depends*; later re-ordering only by user decision —
-logged in the design doc §8).
+logged in the design doc §8). **UX** is a design-first track: its pages are approved before
+the M2/M5 builds that consume them (2.5, 5.1); it may start in parallel with Part 2.
 
 ---
 
@@ -105,7 +117,7 @@ and the component skeleton the architecture (**D007**) fills in.
 |---|------|---------|-----------|--------|
 | 1.1 | Tenancy & isolation foundation: pooled `tenant_id`+`region` + Postgres RLS (`SET LOCAL`/`FORCE`/`NOBYPASSRLS`), schema-per-tenant escalation path (ADR in `docs/decisions/`) | M0.7 | RLS enforced even after a misused pooler `SET`; escalation design documented | [x] |
 | 1.2 | Directory data model: users, groups, memberships, account lifecycle/status; migrations schema v1 | 1.1 | schema migrates up/down/up; model matches identity directory doc | [x] |
-| 1.3 | Attribute schema: per-tenant declarative user-profile schema (validation, requiredness, sensitivity, read-only; `user_metadata` vs `app_metadata` trust split), versioned | 1.2 | schema versioned; listing + validation handled server-side as the only authority | [ ] |
+| 1.3 | Attribute schema: per-tenant declarative user-profile schema (validation, requiredness, sensitivity, read-only; `user_metadata` vs `app_metadata` trust split), versioned | 1.2 | schema versioned; listing + validation handled server-side as the only authority | [x] |
 | 1.4 | Credentials: password hashing (argon2id via `golang.org/x/crypto`), never stored/logged in plaintext; per-tenant password policy | 1.2 | hash+verify tests; policy enforced; plaintext never in memory/logs beyond entry | [ ] |
 | 1.5 | Admin CRUD APIs (users/groups/attributes) through the gateway + contract interface; idempotency; audit on every mutation (in-tx) | 1.3, 1.4 | CRUD round-trip; replayed idempotency key returns same result; audit row per mutation | [ ] |
 | 1.6 | Isolation matrix tests: two tenants isolated on one deployment incl. RLS-bypass attempts | 1.1 | cross-tenant read/write fails in CI; bypass attempts denied | [ ] |
@@ -116,6 +128,34 @@ and the component skeleton the architecture (**D007**) fills in.
 attribute schema versioned and validated; CRUD audited. **Human review gate**: directory data
 model approved before Part 3.
 **Parallel-safe**: {1.1, 1.4} early; {1.2, 1.3} chain; {1.6, 1.8} after 1.1/1.2.
+
+---
+
+## UX — PRODUCT & UX DESIGN (wireframes & page families)
+
+**Purpose**: design every user-facing surface (auth/user flows + admin console) as approved
+wireframes *before* the builds that render them (2.5 authN flows, 5.1 admin console). No
+page gets built on an unapproved wireframe. Design = wireframes + page inventory + flows,
+produced with the **`ux-design`** skill (token contract first, WCAG 2.2 AA). Artifacts land
+in `docs/designs/UX-*/NNN-*.md` and consolidate into the handoff spec
+`docs/designs/UX-design/spec.md` (the project-level `DESIGN.md` token contract per page family
+is generated as part of each page's design doc, not at the repo root).
+
+| # | Task | Depends | Done when | Status |
+|---|------|---------|-----------|--------|
+| UX.0 | Page inventory & IA: every page + route, mapped to owner (auth flow / self-service / console / error) | — | inventory table approved; URL/route map complete; every existing M-task mapping audited | [ ] |
+| UX.1 | Design tokens & base components: colors, type, spacing, focus/a11y, layout shells | UX.0 | token spec + component inventory in `docs/designs/UX-design/`; matches small-libs/self-host aesthetic | [ ] |
+| UX.2 | Auth-flow wireframes: login, registration + attribute collection, passkey/MFA enrollment, recovery | UX.0, UX.1 | wireframes for each page approved; feeds 2.3, 2.4, 2.5 | [ ] |
+| UX.3 | Self-service wireframes: profile/attributes view-edit, sessions list/revoke, password change | UX.0, UX.1 | wireframes approved; feeds 2.5 | [ ] |
+| UX.4 | Console wireframes: users, groups, memberships, roles/permissions, attribute schema config, tenant settings | UX.0, UX.1 | wireframes approved; feeds 5.1 | [ ] |
+| UX.5 | Audit viewer + error/empty/loading states: audit log UI, 403/404, empty tables | UX.0 | wireframes + states approved; feeds 5.1 | [ ] |
+| UX.6 | Handoff spec: consolidated wireframe set + interaction notes, reviewable as one doc | UX.2, UX.3, UX.4, UX.5 | `docs/designs/UX-design/spec.md` approved by user; build tasks in 2.5/5.1 blocked until then | [ ] |
+
+**Proof gate**: user walks the approved wireframe set (auth + self-service + console + audit +
+errors) — the handoff spec is the "design done" signal for 2.5 and 5.1.
+**Parallel-safe**: {UX.0, UX.1} in sequence first (foundation), then {UX.2, UX.3, UX.4, UX.5}
+in parallel after UX.1; UX.6 last. Design-first track alongside Part 2; UI builds in Part 3
+(2.5) and Part 6 (5.1) depend on UX.6.
 
 ---
 
@@ -130,7 +170,7 @@ with attribute collection, SAML-SP.
 | 2.2 | Sessions & tokens: short-lived access, expiring refresh, revocation, all-sessions logout | 2.1 | sessions listable/revocable; refresh rotation enforced | [ ] |
 | 2.3 | Passkeys/WebAuthn (small lib or stdlib-assist): enrollment + login, resident keys | 2.1 | enroll → login round-trip; recovery path | [ ] |
 | 2.4 | TOTP MFA (legacy fallback) + per-tenant MFA policy (off/required) | 2.1 | policy enforced; TOTP verify + backup codes | [ ] |
-| 2.5 | Registration / login / account flows incl. **attribute collection** (the secondary-forms surface): render contract consumed by our own UI, server-side validation as the only authority | 1.3, 2.2 | flows collect profile attributes per schema; validation rejections are server-side and safe | [ ] |
+| 2.5 | Registration / login / account flows incl. **attribute collection** (the secondary-forms surface): render contract consumed by our own UI, server-side validation as the only authority | UX.6, 1.3, 2.2 | flows collect profile attributes per schema; validation rejections are server-side and safe | [ ] |
 | 2.6 | Federation: SAML-SP login (small lib, patch vigilance) | 2.1 | IdP-initiated + SP-initiated flows; metdata exchange fixtures | [ ] |
 | 2.7 | Session & authentication audit events + PII boundary (authN events never expose secrets) | 2.2 | events audited in-tx; no token material in logs/audit | [ ] |
 | 2.8 | Token/JWKS security review: rotation drill, key storage, key-id handling | 2.1 | JWKS rotation exercised; no hardcoded keys in repo/docs | [ ] |
@@ -186,7 +226,7 @@ read-back mapped; outbound provisioned to mock target; failure paths logged.
 
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
-| 5.1 | Admin console: users, groups, roles/permissions, attribute-schema config, tenant settings; audit viewer | M4 | admin completes the five flows in the UI; audit viewer shows every mutation | [ ] |
+| 5.1 | Admin console: users, groups, roles/permissions, attribute-schema config, tenant settings; audit viewer | UX.6, M4 | admin completes the five flows in the UI; audit viewer shows every mutation | [ ] |
 | 5.2 | OpenAPI contracts for admin APIs + client SDK generation + getting-started docs/examples | 1.5 | SDK generated from contract; example app runs against dev env | [ ] |
 | 5.3 | Webhooks + retries + dedupe (outbox-backed, `event_id` de-dupe) | 0.6 | delivery retried w/ backoff; duplicate suppressed by `event_id` | [ ] |
 | 5.4 | Self-serve tenant onboarding: provision tenant → RLS policies → seeds in one audited call | 1.1 | provision → usable tenant; everything audited | [ ] |

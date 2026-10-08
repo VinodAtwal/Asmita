@@ -15,8 +15,10 @@ this file. Humans own approvals; agents never flip a design's `Status`.
 5. **`modules/<name>/README.md`** — the module dossier before editing that module;
    update it in the same change if behavior/contracts/events change.
 6. Skill for the action (`design-grill`, `asmita-structure`, `milestone-workflow`,
-   `deep-research`, Go skills) — see `.opencode/skills/README.md`.
+   `deep-research`, `ux-design`, Go skills) — see `.opencode/skills/README.md`.
 7. `docs/research/` (dated reports, incl. the architecture root `2026-10-07-technical-iam-rearchitecture.md`) — background, **read-only**.
+8. `docs/references/upstream-codebases.md` — locally cloned upstream IAM codebases
+   (kratos/keycloak/zitadel/fosite/keto) + pinned commits for cross-referencing.
 
 ## Workflow (every task — also in `MILESTONES.md`)
 
@@ -29,11 +31,21 @@ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
 → apply corrections → come back to the USER for review
 → answer the user's questions (one at a time, recommended answer each, codebase-first)
 → USER SATISFIED → user flips Status → APPROVED
-→ build minimal scope → verify (make check + Done-when proof) → close (tick row, GH issue, log corrections)
+→ build minimal scope → VERIFY (never closes without proof) → close (tick row, GH issue, log corrections)
 ```
+
+- **Verify is mandatory after every implementation (user directive 2026-10-08).** "Built" is not
+  done: run the verification each task's *Done when* names (typically `make check` +
+  `make test-integration`) and record the results + exit status in the task's design doc §10.
+  No design is closed, no milestone row ticked, no commit made without that record.
 
 - **No code before explicit user approval of the design.** Never scaffold in the same turn
   as presenting a design.
+- **Doubt ⇒ ask, never guess (user directive 2026-10-08).** If the approved design leaves a point
+  the implementer would have to improvise on, ask the user directly in chat — one question at a
+  time, each carrying a recommended answer + evidence from the codebase/design/docs. A silent
+  assumption during implementation is a defect. If the answer changes the design, record it in the
+  design doc §8 in the same change.
 - **Grilling runs 2 times** for every design (self-grill + independent critic). A grill pass is
   the decision tree done dependency-first: one question at a time, every question carries a
   recommended answer, resolve from the codebase/docs before asking the human, and every
@@ -42,6 +54,12 @@ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
 - **Deep research before every design.** Draft a design doc only after a research pass on the
   task's open questions (deep-research skill; primary sources = upstream codebases/docs/web).
   Tech/domain/market unknowns land in a dated `docs/research/` report first and feed the design.
+- **Design docs are extensive and implementation-ready.** Every design doc specifies exactly how
+  the task is implemented — package layout, every file created/modified, exact type/function/API
+  signatures, verbatim DDL/SQL (idempotent), data flow and transactions, defaults, concurrency,
+  an enumerated test plan (every assertion), verify commands, rollback, and same-change docs —
+  so the implementer **never improvises**. A doc the implementer would have to guess from is a
+  grill REWORK (design-grill §0/17; critic checks it).
 - **Designs are presented as options, not directives.** Every design decision carries 2+
   alternatives with reasoning (trade-offs, evidence, sources) and a recommendation; the user
   picks. No single prescribed answer without the option set behind it.

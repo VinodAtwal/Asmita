@@ -18,7 +18,28 @@ This skill defines how a proposal is grilled before it earns that approval.
 
 ## Process
 
-### 0. Design-for-extensibility filter (run FIRST, applies to every proposal)
+### 0. Extensiveness requirement (run FIRST, applies to every proposal)
+
+Every design doc is **extensive and implementation-ready**, never a summary. An implementer must
+be able to build the milestone **from the doc alone, without guessing**. Mandatory content each
+design doc must include (omitting any = critic finding, REWORK if the guess is structural):
+
+- **Precondition deep research** (AGENTS workflow — research always precedes the draft): the doc
+  cites the dated `docs/research/` report(s) and every option carries evidence, sources, and gaps.
+- **Restatement**: goal, non-goals, contract impact (events/openapi/db).
+- **Constraints inherited** (quoted from parent designs) — what must not be re-litigated.
+- **Exact schema/contract text**: verbatim DDL/table/column/index/constraint/RLS/grant,
+  idempotency, and the exact type/function/API signatures to implement.
+- **Implementation walkthrough (the "how to approach implementation")**: package layout, every
+  file created/modified, function/type signatures, data flow, transactions, error paths, default
+  values, concurrency/race handling, idempotency, and **every edge case enumerated** (input
+  classes, invalid/null/empty, oversized/deep, concurrency, missing context, out-of-band writers).
+- **Complete test plan**: every assertion the tests make, enumerated (unit + integration),
+  plus verify commands, the done-when proof, and rollback.
+- **Alternatives with cost** for every decision; **open questions** to the user (each with a
+  recommended answer); **consequences & rollback**; **same-change docs** list.
+
+### 0b. Design-for-extensibility filter (run next, applies to every proposal)
 
 Asmita is an **enterprise open-source platform**: different kinds of organizations (varied
 tenancy, compliance, and KDF/engine preferences) ship it and extend it. Every proposal must
@@ -47,6 +68,8 @@ Write the proposal as: goal, non-goal, main interface/contract, what it touches.
 If it cannot be said in 5 lines, it is not understood well enough yet.
 Also state the **extension surface** in one line: *who extends this, through which seam(s),
 with what defaults shipped.*
+Then write the **implementation walkthrough** (§0): every file, signature, SQL statement,
+edge case, and test assertion the implementer needs — a doc that needs guessing is not ready.
 
 ### 2. Grill — answer every question, "unknown" is an answer
 
@@ -95,6 +118,9 @@ with what defaults shipped.*
 **Reversibility & proof**
 15. How do we demo/verify it (exit criteria, test, Makefile target)? What is the rollback?
 16. Which `MILESTONES.md` task and exit criterion does it serve? If none — stop.
+17. **Extensiveness**: can the intended implementer build this **from the doc alone**, without
+    guessing even one file, signature, SQL statement, edge case, or test assertion? List anything
+    a fresh implementer would have to improvise (else it gets implemented wrong or differently).
 
 ### 3. Verdict
 

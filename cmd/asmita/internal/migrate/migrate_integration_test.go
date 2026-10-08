@@ -96,8 +96,9 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 	defer func() { _ = conn.Close(ctx) }()
 
 	// The schema and 000001 are prerequisites (make test-integration migrated
-	// up first). Down reverts ONE step: 000002. Leave the cluster UP at the
-	// end so sibling tests see the populated schema.
+	// up first). Down reverts ONE step: 000003. 000001+000002 (and their
+	// seed rows) stay in place — asserted — then Up replays all three. Leave
+	// the cluster UP at the end so sibling tests see the populated schema.
 	tableExists := func(name string) bool {
 		var n int
 		err := conn.QueryRow(ctx,
@@ -108,7 +109,7 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 		}
 		return n == 1
 	}
-	allTables := func() bool {
+	dataTables := func() bool {
 		for _, name := range []string{"users", "groups", "memberships"} {
 			if !tableExists(name) {
 				return false
@@ -116,18 +117,24 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 		}
 		return true
 	}
+	schemaTables := func() bool {
+		return tableExists("schema_versions") && tableExists("schema_config")
+	}
 
 	if err := migrate.Down(ctx, dsn, s); err != nil {
 		t.Fatalf("down #1: %v", err)
 	}
-	if allTables() {
-		t.Fatal("data-model tables still present after down")
+	if schemaTables() {
+		t.Fatal("attribute-schema tables still present after down (000003)")
+	}
+	if !dataTables() {
+		t.Fatal("000003 down must NOT revert 000001/000002: data tables gone")
 	}
 
 	if err := migrate.Up(ctx, dsn, s); err != nil {
 		t.Fatalf("up: %v", err)
 	}
-	if !allTables() {
-		t.Fatal("data-model tables absent after re-up")
+	if !dataTables() || !schemaTables() {
+		t.Fatal("tables absent after re-up (000001..000003)")
 	}
 }

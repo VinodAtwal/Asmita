@@ -8,8 +8,9 @@ content otherwise unmodified.
 
 1. `design-grill`, `milestone-workflow` — project process (design → user approval → code)
 2. `asmita-structure` — Asmita layout and hard rules
-3. `go-ultimate`, `golang-*` — generic Go/architecture guidance
-4. Everything else
+3. `ux-design` — UI/UX (vendored; feeds the UX milestone track)
+4. `go-ultimate`, `golang-*` — generic Go/architecture guidance
+5. Everything else
 
 ## Project-authored
 
@@ -18,6 +19,14 @@ content otherwise unmodified.
 | `design-grill` | Grill a design before code; APPROVED / REWORK verdict, user gate; **§0 extensibility filter** — every proposal states its seams (interface+registry+default), shipped defaults, and deliberately-sealed surfaces (enterprise open source) |
 | `asmita-structure` | Repo layout, module rules, SPI seams, where code goes; **extension filter** in the SPI-seams section |
 | `milestone-workflow` | Task loop from `MILESTONES.md` through verification and closeout |
+
+## Vendored — UI/UX design (MIT, [samber/cc-skills](https://github.com/samber/cc-skills))
+
+- `ux-design` — strategy-first UI design: commit-to-words discovery → typography/color system →
+  DESIGN.md token contract → craft layer (layout, components & states, motion) → WCAG 2.2 AA
+  + anti-AI-slop audit. Renamed from upstream `frontend-design-deslop`; frontmatter keys stripped
+  as noted above. Drives the UX milestone (UX.0–UX.6) page families (auth flows, self-service,
+  admin console, audit viewer). Durable output is a single `DESIGN.md`.
 
 ## Vendored — Go (MIT, [samber/cc-skills-golang](https://github.com/samber/cc-skills-golang))
 
