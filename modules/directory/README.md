@@ -1,0 +1,58 @@
+# `directory` — module dossier
+
+- **Milestone tasks** (MILESTONES.md): `M1.1` (tenancy & isolation foundation), `M1.2`, `M1.3`, `M1.4`, `M1.5` · **Status**: scaffolded at `M1.1` (RLS + roles + `tenants` root)
+- **Owner/domain**: the identity directory for Asmita — tenants, users, groups, memberships, per-tenant attribute schema, credentials; the namespace root of tenancy.
+
+## Responsibilities & non-goals
+
+- **Does**: own the `directory` schema; tenant isolation foundation (pooled Postgres + RLS, `SET LOCAL` per tx, `tenant_app`/`system_batch` role matrix); `tenants` namespace root; M1.2+ users/groups/memberships, attribute schema, credentials; publishes `iam.v1.*` events via its own outbox (same-tx), audits through the audit seam.
+- **Does not**: authenticate anyone (M2), never reads/writes `audit`'s schema (events + `audit/contract` only), no NATS (broker only when a consumer exists), schema-per-tenant only via ADR 001 escalation, never accepts tenant context from request input (env stand-in pre-M2, session-derived at M2).
+
+## Schema & data
+
+| | |
+| --- | --- |
+| Schema name | `directory` (one owner: this module; see D001) |
+| Tables | `tenants` (namespace root: id, name, region, status — the documented NO-tenant_id exception, D008 §3); M1.2 adds `users`, `groups`, `memberships` (every row carries `tenant_id` + `region`) |
+| Migrations | `migrations/` (golang-migrate, embedded; expand → migrate → contract) |
+| Cross-module access | *never — events only; contract interfaces for sync needs* |
+
+## Contracts
+
+- **Exposes** (`contract/`): none yet (user/group DTOs land at M1.2; `directory.outbox` + audit seam at M1.5).
+- **Consumes** (other modules' `contract/`): `audit/contract` (`RecordAudit` — added at M1.5), `libs/tenancy` (TenantCtx + role pools).
+
+## Events (outbox = truth)
+
+| Subject (`domain.vN.event`) | Direction | Payload gist |
+| --- | --- | --- |
+| `iam.v1.group.*`/`iam.v1.membership.*`/`iam.v1.attribute_schema.*` | published ▸ | reserved at D008 approval; first emitted at M1.2/M1.3 |
+
+## SPI seams used/implemented
+
+- **Uses**: `libs/tenancy` — TenantCtx tx wrapper + `tenant_app`/`system_batch` pools (roles created by the directory migration).
+- **Implements**: credential hasher seam (M1.4, `libs/spi` default argon2id).
+
+## Dependencies
+
+- `github.com/jackc/pgx/v5` (driver) — listed in `STRUCTURE.md` §5.
+- `libs/tenancy`, `libs/ids` via `go.work` (not in go.mod).
+
+## Key invariants & gotchas
+
+- Deny-closed: tenant context comes only from `TenantCtx` (tx-local `SET LOCAL`); missing/stalled `SET` ⇒ 0 rows, never a leak.
+- RLS `FORCE` on every directory table + `tenant_app` (NOBYPASSRLS) request path; `system_batch` (BYPASSRLS) ONLY for instance-level jobs (relay, migrate/seed, lag checker, backup, fixtures) — never the request path.
+- The pooling roles are cluster-level and created idempotently by the migration (dev/CI); production may pre-create them — the migration's `DO $$` block skips existing roles.
+- Every SQL statement is idempotent (rule 11); RLS policies use drop-then-create.
+- Migrations run as the deploy role (superuser in dev) and bypass RLS — the app must never query as that role.
+
+## Where things live
+
+| Piece | Path |
+| --- | --- |
+| RLS/tenancy foundation + `tenants` root | `migrations/000001_directory_tenancy.*` |
+| Tenancy proof (isolate, misused pooler, deny-closed, bypass) | `tenancy_integration_test.go` (root, `+integration`) |
+| Tier-1 domain logic / stores | `internal/` (M1.2+) |
+| Outbox/relay | `internal/...` (M1.5) |
+
+| Tests/fixtures | `.../testdata/` |

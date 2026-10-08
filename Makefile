@@ -32,6 +32,8 @@ check: fmt build vet lint boundary test
 test-integration:
 	@DATABASE_URL=$${DATABASE_URL:-postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable} \
 		go run ./cmd/asmita migrate -schema audit -dir modules/audit/migrations up
+	@DATABASE_URL=$${DATABASE_URL:-postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable} \
+		go run ./cmd/asmita migrate -schema directory -dir modules/directory/migrations up
 	@for d in $(MODULES); do echo "==> test-integration $$d"; (cd "$$d" && go test -tags=integration ./...) || exit 1; done
 
 # M0.7 end-to-end traced proof: request -> outbox -> audit -> inbox (D006).

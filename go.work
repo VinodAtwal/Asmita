@@ -5,6 +5,8 @@ use (
 	./libs/evbus
 	./libs/ids
 	./libs/spi
+	./libs/tenancy
 	./modules/audit
+	./modules/directory
 	./modules/gateway
 )

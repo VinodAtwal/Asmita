@@ -9,6 +9,11 @@
 > proof; M0.6–0.7 via D006 approval + live `make demo` proof; M0.8 repo rename to **Asmita**
 > via issue #69, pushed after close). D007 (architecture)
 > is the APPROVED design gate for M1; counter-questions Q1–Q10 answered by user (2026-10-07).
+> **D008 (identity & directory, M1.1–M1.8) `APPROVED` 2026-10-08** — Part 2 design gate complete;
+> region/GDPR/residency + registration-extensibility research track logged (research note
+> 2026-10-08). **M1.1 `[x]` 2026-10-08** — pooled+RLS foundation: `tenant_app`/`system_batch`
+> role matrix, `SET LOCAL` `TenantCtx` wrapper, `tenants` namespace root, RLS proof (misused
+> pooler `SET` overridden) + schema-per-tenant escalation ADR (`docs/decisions/001`).
 > **Design approvals**: D004 (gateway) `APPROVED` 2026-10-06 · **D005 (observability/IDs)
 > `APPROVED` 2026-10-07** (two-id model, OTel stub, postgres checker) · **D007 (architecture)
 > `APPROVED` 2026-10-07** after counter-question rewrite (Q1–Q10 all answered in §8).
@@ -53,7 +58,7 @@ before its build tasks start.
 | Stage | Part | Milestones | Goal (user story) | Proof gate (demo) | Retires risk | Design gate |
 | --- | --- | --- | --- | --- | --- | --- |
 | **A. Foundation** | 1 — Skeleton & traced proof | M0 | As a dev: `make demo` shows one traced request logged → audited in-tx; dev env reproducible | curl request → outbox+audit row, traced end-to-end; env up/down reproducible | dev loop, IDs/correlation, outbox-in-tx, audit | D004 ✓ + D007, STRUCTURE.md ✓ |
-| **B. Identity core** | 2 — Directory & tenancy | M1 | As an admin: CRUD users/groups/attributes; tenants cannot see each other | two tenants isolated incl. RLS-bypass attempts; attribute schema versioned | tenancy model, directory schema, attribute schema, credentials | identity & directory doc + D007 |
+| **B. Identity core** | 2 — Directory & tenancy | M1 | As an admin: CRUD users/groups/attributes; tenants cannot see each other | two tenants isolated incl. RLS-bypass attempts; attribute schema versioned | tenancy model, directory schema, attribute schema, credentials | D008 ✓ + D007 |
 | **C. Authentication** | 3 — AuthN engines | M2 | As a user: log in with passkey or password, MFA by tenant policy; OIDC apps log in | OIDC login round-trip w/ passkey+MFA; attribute collection during registration | OIDC OP, sessions, passkeys, MFA policy, federation | OIDC OP doc (small-libs ADR) |
 | | 4 — Authorization | M3 | As an admin: grant roles; a decision is denied unless permitted; PDP-down ⇒ denied | RBAC allow/deny demo; attribute-level visibility; every decision audited | authz correctness, deny-closed, Check seam | authorization doc (AuthZEN seam ADR) |
 | **D. Interop & product** | 5 — Interoperate | M4 | As an integrator: import legacy users + SCIM round-trip | import dry-run → live; `../Users` mapped read-back; outbound provisioned | SCIM/interop, importer mapping | SCIM mapping doc |
@@ -94,7 +99,7 @@ and the component skeleton the architecture (**D007**) fills in.
 
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
-| 1.1 | Tenancy & isolation foundation: pooled `tenant_id`+`region` + Postgres RLS (`SET LOCAL`/`FORCE`/`NOBYPASSRLS`), schema-per-tenant escalation path (ADR in `docs/decisions/`) | M0.7 | RLS enforced even after a misused pooler `SET`; escalation design documented | [ ] |
+| 1.1 | Tenancy & isolation foundation: pooled `tenant_id`+`region` + Postgres RLS (`SET LOCAL`/`FORCE`/`NOBYPASSRLS`), schema-per-tenant escalation path (ADR in `docs/decisions/`) | M0.7 | RLS enforced even after a misused pooler `SET`; escalation design documented | [x] |
 | 1.2 | Directory data model: users, groups, memberships, account lifecycle/status; migrations schema v1 | 1.1 | schema migrates up/down/up; model matches identity directory doc | [ ] |
 | 1.3 | Attribute schema: per-tenant declarative user-profile schema (validation, requiredness, sensitivity, read-only; `user_metadata` vs `app_metadata` trust split), versioned | 1.2 | schema versioned; listing + validation handled server-side as the only authority | [ ] |
 | 1.4 | Credentials: password hashing (argon2id via `golang.org/x/crypto`), never stored/logged in plaintext; per-tenant password policy | 1.2 | hash+verify tests; policy enforced; plaintext never in memory/logs beyond entry | [ ] |

@@ -21,6 +21,7 @@ Asmita/
 ├── modules/                   # bounded contexts (names for M1–M4 per D007) — one go.mod each
 │   ├── gateway/               # M0.3  HTTP edge: routing, corr-id, health, tenant resolution (no DB)
 │   ├── audit/                 # M0.6  append-only audit trail + outbox proof  [schema: audit]
+│   ├── directory/             # M1.1  identity directory: tenancy root + users/groups/attrs/credentials [schema: directory]
 │   └── <name>/                # every module has the same shape:
 │       ├── go.mod             #   module github.com/VinodAtwal/Asmita/modules/<name>
 │       ├── README.md          #   module dossier for agents (docs/templates/module-readme.md)
@@ -30,7 +31,8 @@ Asmita/
 ├── libs/                      # shared modules — pure logic, no DB/network side effects at init
 │   ├── evbus/                 # M0.1  event envelope, Bus interface, outbox types
 │   ├── ids/                   # M0.5  UUIDv7 minting + corr-id validation (D005)
-│   └── spi/                   # M0.6  seam interfaces + registries (defaults live in modules)
+│   ├── spi/                   # M0.6  seam interfaces + registries (defaults live in modules)
+│   └── tenancy/               # M1.1  TenantCtx tx wrapper (SET LOCAL) + tenant_app/system_batch role pools (D008)
 ├── scripts/
 │   └── check-boundaries.sh    # boundary test (§6): go list import-graph guard, run by `make boundary`
 ├── deployments/compose/       # dev env: Postgres 16 (+ NATS only when a consumer exists)
