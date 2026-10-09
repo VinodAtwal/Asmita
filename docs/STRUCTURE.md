@@ -119,7 +119,8 @@ enough to lock the architecture in goes through a D007 design decision first.
 | `golang-migrate/migrate/v4` | M0.4 | embedded, versioned, up/down migrations; hand-rolled runners lack checksum safety | **chosen** (M0.4) |
 | `google/uuid` | M0.1 | UUIDv7 for IDs/events (RFC 9562, avoids hand-rolling) | **chosen** (D005) — wrapped by `libs/ids` (`New`/`Valid`); since M1.3 also a direct dep of `modules/directory` (immutable `schema_versions.id` PK + `schema_config.active_version_id` FK are `uuid`) |
 | `go.opentelemetry.io/otel` + SDK + OTLP/trace (HTTP) | M0.5 | traces/OTLP; hand-writing span/metrics exporters is not our product; stub wired in `cmd/asmita/internal/otelx` (no-op default; dev collector = compose `otel` profile) | **chosen** (D005) |
-| `golang.org/x/crypto` (argon2id) | M1.4 | password hashing; stdlib has no argon2 | adopted |
+| `golang.org/x/crypto` (argon2id, scrypt, pbkdf2-sha256) | M1.4 | password hashing; stdlib has no argon2/scrypt/pbkdf2 | **chosen** (D011 §8 Q2) |
+| `golang.org/x/text` (precis, norm) | M1.4 | identifier normalization (PRECIS profile + NFKC); stdlib has no PRECIS | **chosen** (D011 §8 Q4) |
 | `zitadel/oidc` | M2.1 | OIDC OP — certified, single-purpose; verified flexible for custom auth flows (login excluded by design; flows owned via `op.Storage`/`authenticate` seam) — **chosen (D007 §8 Q2)** | chosen (D007) |
 | `go-webauthn` | M2.3 | passkeys/WebAuthn (small-libs candidate; ADR at M2) | chosen (D007) |
 | `pquerna/otp` | M2.4 | TOTP/HOTP (small-libs candidate; ADR at M2) | chosen (D007) |

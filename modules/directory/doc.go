@@ -4,3 +4,10 @@
 // `tenants` namespace root) and, from M1.2, users/groups/memberships,
 // attribute schema and credentials. See the module dossier README.md.
 package directory
+
+import "github.com/VinodAtwal/Asmita/modules/directory/internal/hasher"
+
+// RegisterHashers installs the shipped password KDFs from cfg and selects the
+// default (D011 §3.3). It is the exported M1.5 wiring surface: cmd/asmita calls
+// it exactly once because internal/hasher is Go-internal to this module.
+func RegisterHashers(cfg hasher.Config) error { return hasher.Register(cfg) }

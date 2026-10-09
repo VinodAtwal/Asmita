@@ -9,4 +9,5 @@ use (
 	./modules/audit
 	./modules/directory
 	./modules/gateway
+	./plugins/hasher
 )

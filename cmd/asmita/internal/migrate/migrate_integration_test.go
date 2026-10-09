@@ -95,15 +95,26 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 	}
 	defer func() { _ = conn.Close(ctx) }()
 
-	// The schema and 000001 are prerequisites (make test-integration migrated
-	// up first). Down reverts ONE step: 000003. 000001+000002 (and their
-	// seed rows) stay in place — asserted — then Up replays all three. Leave
-	// the cluster UP at the end so sibling tests see the populated schema.
+	// The schema and 000001–000003 are prerequisites (make test-integration
+	// migrated up first). Down reverts ONE step: 000004 (credentials +
+	// identifiers + the two tenants policy columns). 000001–000003 (and their
+	// rows) stay in place — asserted — then Up replays 000004. Leave the
+	// cluster UP at the end so sibling tests see the populated schema.
 	tableExists := func(name string) bool {
 		var n int
 		err := conn.QueryRow(ctx,
 			"SELECT count(*) FROM information_schema.tables WHERE table_schema='directory' AND table_name=$1",
 			name).Scan(&n)
+		if err != nil {
+			t.Fatalf("query: %v", err)
+		}
+		return n == 1
+	}
+	columnExists := func(table, column string) bool {
+		var n int
+		err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM information_schema.columns WHERE table_schema='directory' AND table_name=$1 AND column_name=$2",
+			table, column).Scan(&n)
 		if err != nil {
 			t.Fatalf("query: %v", err)
 		}
@@ -120,21 +131,33 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 	schemaTables := func() bool {
 		return tableExists("schema_versions") && tableExists("schema_config")
 	}
+	credTables := func() bool {
+		return tableExists("credentials") && tableExists("identifiers")
+	}
+	policyColumns := func() bool {
+		return columnExists("tenants", "password_policy") && columnExists("tenants", "login_policy")
+	}
 
 	if err := migrate.Down(ctx, dsn, s); err != nil {
 		t.Fatalf("down #1: %v", err)
 	}
-	if schemaTables() {
-		t.Fatal("attribute-schema tables still present after down (000003)")
+	if credTables() {
+		t.Fatal("credentials/identifiers still present after down (000004)")
+	}
+	if policyColumns() {
+		t.Fatal("password_policy/login_policy still present after down (000004)")
+	}
+	if !schemaTables() {
+		t.Fatal("000004 down must NOT revert 000003: attribute-schema tables gone")
 	}
 	if !dataTables() {
-		t.Fatal("000003 down must NOT revert 000001/000002: data tables gone")
+		t.Fatal("000004 down must NOT revert 000001/000002: data tables gone")
 	}
 
 	if err := migrate.Up(ctx, dsn, s); err != nil {
 		t.Fatalf("up: %v", err)
 	}
-	if !dataTables() || !schemaTables() {
-		t.Fatal("tables absent after re-up (000001..000003)")
+	if !dataTables() || !schemaTables() || !credTables() || !policyColumns() {
+		t.Fatal("objects absent after re-up (000001..000004)")
 	}
 }

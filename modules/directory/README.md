@@ -1,11 +1,11 @@
 # `directory` — module dossier
 
-- **Milestone tasks** (MILESTONES.md): `M1.1` (tenancy & isolation foundation), `M1.2` (data model), `M1.3`, `M1.4`, `M1.5` · **Status**: schema at M1.3 (users, groups, memberships, attribute schema `schema_versions`/`schema_config`); validator + store sealed at M1.3; DTOs/events land at M1.5/M1.7
+- **Milestone tasks** (MILESTONES.md): `M1.1` (tenancy & isolation foundation), `M1.2` (data model), `M1.3`, `M1.4`, `M1.5` · **Status**: schema through M1.4 (users, groups, memberships, attribute schema `schema_versions`/`schema_config`, credentials/identifiers); validator + store sealed at M1.3; credentials/identifiers + password-policy + hasher SPI seam at M1.4; DTOs/events land at M1.5/M1.7
 - **Owner/domain**: the identity directory for Asmita — tenants, users, groups, memberships, per-tenant attribute schema, credentials; the namespace root of tenancy.
 
 ## Responsibilities & non-goals
 
-- **Does**: own the `directory` schema; tenant isolation foundation (pooled Postgres + RLS, `SET LOCAL` per tx, `tenant_app`/`system_batch` role matrix); `tenants` namespace root; M1.2 users/groups/memberships schema, M1.3+ attribute schema, M1.4 credentials; publishes `iam.v1.*` events via its own outbox (same-tx), audits through the audit seam.
+- **Does**: own the `directory` schema; tenant isolation foundation (pooled Postgres + RLS, `SET LOCAL` per tx, `tenant_app`/`system_batch` role matrix); `tenants` namespace root; M1.2 users/groups/memberships schema, M1.3+ attribute schema, M1.4 credential + identifier stores, per-tenant password policy, PRECIS identifier normalization, and the default password-hasher implementations behind the `libs/spi` seam; publishes `iam.v1.*` events via its own outbox (same-tx), audits through the audit seam.
 - **Does not**: authenticate anyone (M2), never reads/writes `audit`'s schema (events + `audit/contract` only), no NATS (broker only when a consumer exists), schema-per-tenant only via ADR 001 escalation, never accepts tenant context from request input (env stand-in pre-M2, session-derived at M2).
 
 ## Schema & data
@@ -13,7 +13,7 @@
 | | |
 | --- | --- |
 | Schema name | `directory` (one owner: this module; see D001) |
-| Tables | `tenants` (namespace root: id, name, region, status — the documented NO-tenant_id exception, D008 §3); `users`, `groups`, `memberships` (every row carries `tenant_id` + `region`) added at M1.2 (009); `schema_versions` (append-only, immutable-publish versions) + `schema_config` (per-tenant active pointer) added at M1.3 (010) |
+| Tables | `tenants` (namespace root: id, name, region, status — the documented NO-tenant_id exception, D008 §3; M1.4 adds the `password_policy` + `login_policy` jsonb columns); `users`, `groups`, `memberships` (every row carries `tenant_id` + `region`) added at M1.2 (009); `schema_versions` (append-only, immutable-publish versions) + `schema_config` (per-tenant active pointer) added at M1.3 (010); `credentials` (`(tenant_id,user_id,kind)` unique, single PHC hash) + `identifiers` (normalized values, `(tenant_id,type,value)` unique + partial-unique one-username-per-user) added at M1.4 (000004) |
 | Migrations | `migrations/` (golang-migrate, embedded; expand → migrate → contract) |
 | Cross-module access | *never — events only; contract interfaces for sync needs* |
 
@@ -32,13 +32,15 @@
 ## SPI seams used/implemented
 
 - **Uses**: `libs/tenancy` — TenantCtx tx wrapper + `tenant_app`/`system_batch` pools (roles created by the directory migration).
-- **Implements**: credential hasher seam (M1.4, `libs/spi` default argon2id).
+- **Implements**: credential hasher seam (M1.4, `libs/spi` `PasswordHasher`; default `argon2id`, plus `scrypt` + `pbkdf2-sha256`; registration happens explicitly at the composition root via `directory.RegisterHashers`, no `init()`; swap proof in `plugins/hasher`).
 
 ## Dependencies
 
 - `github.com/jackc/pgx/v5` (driver) — listed in `STRUCTURE.md` §5.
 - `github.com/google/uuid` (v1.6.0) — immutable `schema_versions.id` + FK pointer (M1.3); already vetted via `libs/ids`, `STRUCTURE.md` §5.
-- `libs/tenancy`, `libs/ids` via `go.work` (not in go.mod).
+- `golang.org/x/crypto` (v0.57.0) — argon2id/scrypt/pbkdf2 password hashing (M1.4), `STRUCTURE.md` §5.
+- `golang.org/x/text` (v0.42.0) — PRECIS + NFKC identifier normalization (M1.4), `STRUCTURE.md` §5.
+- `libs/tenancy`, `libs/ids`, `libs/spi` via `go.work` (not in go.mod).
 
 ## Key invariants & gotchas
 
@@ -49,6 +51,9 @@
 - The pooling roles are cluster-level and created idempotently by the migration (dev/CI); production may pre-create them — the migration's `DO $$` block skips existing roles.
 - Every SQL statement is idempotent (rule 11); RLS policies use drop-then-create.
 - Migrations run as the deploy role (superuser in dev) and bypass RLS — the app must never query as that role.
+- **Password change protocol (M1.4, 011 §3.7):** `SetPassword` reads the tenant's `password_policy` (missing ⇒ `ErrNoTenant`; unparseable/non-object/null ⇒ `ErrInvalidPolicy` — deny-closed), validates code-point length + the embedded common-password deny-list, hashes via `spi.DefaultHasher()`, and upserts exactly one `credentials` row per `(tenant_id,user_id,kind)` — rotation **replaces** the superseded hash. Plaintext is zeroed after hashing and never logged/stored. Policy **deny** is checked before hashing (a rejected password writes no row).
+- **Verification demux (M1.4, 011 §3.8):** `Verify` parses the stored PHC token, resolves the provider via `spi.LookupHasher` (so old algorithms still verify after a default swap), and returns `(false, nil)` on unknown provider/malformed hash/empty credential — never an error that distinguishes "no such user" from "wrong password".
+- **Identifier invariants (M1.4, 011 §3.5/§3.6):** values are PRECIS-normalized (`FoldWidth`/`LowerCase`/NFKC, BidiRule + disallow-sets) before every store/lookup, so `"Alice"`, `"ALICE"`, `"Ａlice"` collide; per `(tenant_id,type,value)` unique; **at most one username per user** (`ux_identifiers_one_username`) — a second `Ensure(...username...)` ⇒ `ErrUsernameAlreadySet`, an existing value owned by another user ⇒ `ErrIdentifierTaken`; username rows are protected (`Remove(username)` ⇒ `ErrUsernameProtected`) and released only by `RemoveAll`. Email is addr-spec only (no display name); phone is E.164. All rows carry `tenant_id` + `region` and are RLS `FORCE`d like the rest of the schema (`tenant_app` full CRUD, `system_batch` ALL).
 
 ## Where things live
 
@@ -61,6 +66,12 @@
 | Data-model schema-conformance proof (two-tenant) | `data_model_integration_test.go` (root, `+integration`); up/down/up replay in `cmd/asmita/internal/migrate` |
 | Attribute-schema validator/compiler (compile-or-fail; sealed validator + hashes) | `internal/attributeschema/` (+ `compile_test.go`/`validate_test.go`/`hash_test.go`) |
 | Attribute-schema store (`PublishVersion` row-lock publish, `GetActive`, `ListVersions`) | `internal/attributeschemastore/` (+ `store_integration_test.go`) |
+| Credential store (`SetPassword`/`Verify`/`Remove`) | `internal/credentials/` (+ `credentials_integration_test.go`) |
+| Identifier normalization + store (`NormalizeIdentifier`, `Ensure`/`Remove`/`RemoveAll`/`Lookup`) | `internal/identifiers/` (+ `normalize_test.go`, `identifiers_integration_test.go`) |
+| Password-policy engine + embedded deny-list | `internal/passwordpolicy/` (+ `denylist.txt`, `policy_test.go`) |
+| Default password hashers (argon2id/scrypt/pbkdf2-sha256) + registry wiring | `internal/hasher/` (+ `hasher_test.go`); seam in `libs/spi/hasher.go`; `RegisterHashers` in `doc.go` |
+| Plugin hasher-seam swap proof (STRUCTURE §4) | `plugins/hasher/` |
+| Credentials/identifiers schema + policy columns | `migrations/000004_credentials.*` |
 | Tier-1 domain logic / stores | `internal/` (M1.5+) |
 | Outbox/relay | `internal/...` (M1.5) |
 

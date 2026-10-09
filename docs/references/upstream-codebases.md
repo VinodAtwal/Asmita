@@ -12,7 +12,28 @@ only when a task's research needs a newer state.
 | zitadel/zitadel | `.refs/zitadel` | `8a54a2a0c611b244a282bab70060e6e9bc7cfce3` | Go IAM monolith — hashers, MFA, sessions, projects, event sourcing reference (M1.4/M2/M4) |
 | keycloak/keycloak | `.refs/keycloak` | `3c612ce66a38840ca6707bf31f101fae58946f42` | realms, user profile (declarative schema), federation, admin console UX (M1.3/M2/M4) |
 
-`docs/research/` notes cite these by commit so write-ups stay reproducible.
+`docs/research/` notes cite these by commit so write-ups stay reproducible. The two 2026-10-09
+reports analyse provider **extensibility/plug-and-play** and per-system entity modeling side by side
+(Keycloak, Ory, Zitadel, Fosite, managed SaaS); point designs at them instead of re-deriving.
+
+## Related reports (reference entities)
+
+- `docs/research/2026-10-09-technical-iam-extensibility-and-entity-modeling.md` (+ notes dir) —
+  extensibility/plugin model + entity/data model per system, comparison matrix, adopt/adapt/reject.
+- `docs/research/2026-10-09-keycloak-plug-and-play-hashing.md` — Keycloak `password-hashing` SPI
+  vs Asmita's hasher seam (design 011).
+
+## Cross-system architecture references (per-project)
+
+Durable, cited comparisons that designs point at instead of re-deriving:
+
+- `docs/research/2026-10-09-technical-iam-extensibility-and-entity-modeling.md` (+ notes folder) —
+  **provider/plug-and-play extensibility + entity/data model** for Keycloak, Ory (Kratos/Keto/Hydra),
+  Zitadel, Fosite, and managed SaaS (Auth0/Okta/Cognito), with an adopt/adapt/reject section.
+- `docs/research/2026-10-09-keycloak-plug-and-play-hashing.md` — focused teardown of Keycloak's
+  `password-hashing` SPI vs Asmita's hasher seam (design 011).
+- `docs/research/2026-10-08-technical-ory-keycloak-identity-modeling.md` — identity/entity data-model
+  comparison (Kratos vs Keycloak).
 
 ## Canonical paths (pin-stable entry points)
 
@@ -20,7 +41,9 @@ only when a task's research needs a newer state.
   `persistence/sql/persister_identity.go`, `driver/config/schema.go`.
 - **keycloak** — `core/src/main/java/org/keycloak/userprofile/UPAttribute*.java`,
   `services/src/main/java/org/keycloak/userprofile/`; user-profile JSON examples under
-  `testsuite`/docs; realm model `core/src/main/java/org/keycloak/models/`.
+  `testsuite`/docs; realm model `core/src/main/java/org/keycloak/models/`; plug-and-play seam
+  `server-spi{,-private}/src/main/java/org/keycloak/credential/hash/` +
+  `.../models/PasswordPolicy.java` + `server-spi/src/main/java/org/keycloak/{provider,credential}/`.
 - **zitadel** — hashers/migration `internal/crypto/` + `internal/command/user_*`,
   `internal/query/`, MFA `internal/command/` (`mfa`, `totp`, `u2f`), tokens `internal/command/`,
   sessions `internal/api/grpc/` + `internal/command/session*`.

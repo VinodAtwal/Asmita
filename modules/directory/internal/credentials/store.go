@@ -1,0 +1,137 @@
+package credentials
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/VinodAtwal/Asmita/libs/ids"
+	"github.com/VinodAtwal/Asmita/libs/spi"
+	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/hasher"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/passwordpolicy"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// Store persists active credential hashes for users (D011 §3.4).
+type Store struct {
+	pool *pgxpool.Pool
+}
+
+// New wraps a tenant_app pool (RLS-enforced request path).
+func New(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+
+// SetPassword enforces the tenant's password policy off the write path
+// (deny-closed: an unparseable policy or a missing tenants row is a denial),
+// then hashes via the registry default hasher and upserts the active 'password'
+// credential. Rotation overwrites the row in place — the superseded hash is
+// gone, never retained (D008 §7.2 Q5). It zeroes plaintext after hashing (see
+// the package zero-lease contract).
+func (s *Store) SetPassword(ctx context.Context, tenantID, region, userID string, plaintext []byte) error {
+	tx, err := tenancy.Begin(ctx, s.pool, tenancy.Tenant{ID: tenantID, Region: region})
+	if err != nil {
+		return fmt.Errorf("credentials: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var raw []byte
+	err = tx.QueryRow(ctx, "SELECT password_policy FROM directory.tenants WHERE id = $1", tenantID).Scan(&raw)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return ErrNoTenant
+	case err != nil:
+		return fmt.Errorf("credentials: read policy: %w", err)
+	}
+	policy, err := passwordpolicy.Parse(raw)
+	if err != nil {
+		return fmt.Errorf("%w: %v", ErrInvalidPolicy, err)
+	}
+	if errs := policy.Validate(plaintext); len(errs) > 0 {
+		return errs[0]
+	}
+
+	h, err := spi.DefaultHasher()
+	if err != nil {
+		return fmt.Errorf("credentials: default hasher: %w", err)
+	}
+	enc, err := h.HashPassword(plaintext)
+	if err != nil {
+		return fmt.Errorf("credentials: hash: %w", err)
+	}
+	zero(plaintext)
+
+	id, err := ids.New()
+	if err != nil {
+		return fmt.Errorf("credentials: mint id: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO directory.credentials
+		(id, tenant_id, region, user_id, kind, phc_hash)
+		VALUES ($1, $2, $3, $4, 'password', $5)
+		ON CONFLICT (tenant_id, user_id, kind) DO UPDATE
+		SET phc_hash = EXCLUDED.phc_hash, updated_at = now()`,
+		id, tenantID, region, userID, enc); err != nil {
+		return fmt.Errorf("credentials: upsert: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("credentials: commit: %w", err)
+	}
+	return nil
+}
+
+// Verify checks plaintext against the stored 'password' credential. The hash
+// names its own algorithm; the store demuxes via spi.LookupHasher. A missing
+// credential row is (false, nil) (no existence oracle); parse/lookup/db errors
+// are (false, err) — deny-closed, never "verified".
+func (s *Store) Verify(ctx context.Context, tenantID, userID string, plaintext []byte) (bool, error) {
+	tx, err := tenancy.Begin(ctx, s.pool, tenancy.Tenant{ID: tenantID})
+	if err != nil {
+		return false, fmt.Errorf("credentials: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var enc string
+	err = tx.QueryRow(ctx, `SELECT phc_hash FROM directory.credentials
+		WHERE tenant_id = $1 AND user_id = $2 AND kind = 'password'`, tenantID, userID).Scan(&enc)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return false, nil
+	case err != nil:
+		return false, fmt.Errorf("credentials: select: %w", err)
+	}
+
+	name, err := hasher.Algorithm(enc)
+	if err != nil {
+		return false, err
+	}
+	h, err := spi.LookupHasher(name)
+	if err != nil {
+		return false, err
+	}
+	return h.VerifyPassword(enc, plaintext)
+}
+
+// Remove deletes every credential row for the user (clear secrets on a user
+// tombstone; M1.5).
+func (s *Store) Remove(ctx context.Context, tenantID, userID string) error {
+	tx, err := tenancy.Begin(ctx, s.pool, tenancy.Tenant{ID: tenantID})
+	if err != nil {
+		return fmt.Errorf("credentials: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	if _, err := tx.Exec(ctx,
+		"DELETE FROM directory.credentials WHERE tenant_id = $1 AND user_id = $2", tenantID, userID); err != nil {
+		return fmt.Errorf("credentials: delete: %w", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("credentials: commit: %w", err)
+	}
+	return nil
+}
+
+func zero(b []byte) {
+	for i := range b {
+		b[i] = 0
+	}
+}
