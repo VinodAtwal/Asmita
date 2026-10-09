@@ -26,17 +26,23 @@ func New(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 // the existing row (including its verified flag) untouched. A value held by a
 // different user is ErrIdentifierTaken; a different username for a user who
 // already has one is ErrUsernameAlreadySet (Ensure never overwrites).
+// Ensure opens its own tenant tx and delegates to EnsureTx, retrying once on a
+// true race of the normalized value (UNIQUE backstop).
 func (s *Store) Ensure(ctx context.Context, tenantID, region, userID, typ, raw string, verified bool) error {
-	normalized, err := NormalizeIdentifier(typ, raw)
-	if err != nil {
-		return err
-	}
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
-		lastErr = s.ensureOnce(ctx, tenantID, region, userID, typ, raw, normalized, verified)
+		tx, err := tenancy.Begin(ctx, s.pool, tenancy.Tenant{ID: tenantID, Region: region})
+		if err != nil {
+			return fmt.Errorf("identifiers: begin: %w", err)
+		}
+		lastErr = s.EnsureTx(ctx, tx, tenantID, region, userID, typ, raw, verified)
 		if lastErr == nil {
+			if err := tx.Commit(ctx); err != nil {
+				return fmt.Errorf("identifiers: commit: %w", err)
+			}
 			return nil
 		}
+		_ = tx.Rollback(ctx)
 		var pgErr *pgconn.PgError
 		if errors.As(lastErr, &pgErr) && pgErr.Code == "23505" {
 			switch pgErr.ConstraintName {
@@ -53,12 +59,18 @@ func (s *Store) Ensure(ctx context.Context, tenantID, region, userID, typ, raw s
 	return lastErr
 }
 
-func (s *Store) ensureOnce(ctx context.Context, tenantID, region, userID, typ, raw, normalized string, verified bool) error {
-	tx, err := tenancy.Begin(ctx, s.pool, tenancy.Tenant{ID: tenantID, Region: region})
+// EnsureTx inserts (or no-ops) the identifier on the CALLER's tx (D008 §3). It
+// is idempotent per user per type: re-ensuring the same normalized value is a
+// success and leaves the existing row (including its verified flag) untouched.
+// A value held by a different user is ErrIdentifierTaken; a different username
+// for a user who already has one is ErrUsernameAlreadySet (Ensure never
+// overwrites). A true value race returns the pgErr 23505 (constraint
+// identifiers_unique) to the caller.
+func (s *Store) EnsureTx(ctx context.Context, tx pgx.Tx, tenantID, region, userID, typ, raw string, verified bool) error {
+	normalized, err := NormalizeIdentifier(typ, raw)
 	if err != nil {
-		return fmt.Errorf("identifiers: begin: %w", err)
+		return err
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
 
 	// (3a) value pre-check: same user = idempotent no-op; other user = taken.
 	var existingUser string
@@ -68,9 +80,6 @@ func (s *Store) ensureOnce(ctx context.Context, tenantID, region, userID, typ, r
 	switch {
 	case err == nil:
 		if existingUser == userID {
-			if err := tx.Commit(ctx); err != nil {
-				return fmt.Errorf("identifiers: commit no-op: %w", err)
-			}
 			return nil
 		}
 		return ErrIdentifierTaken
@@ -103,14 +112,12 @@ func (s *Store) ensureOnce(ctx context.Context, tenantID, region, userID, typ, r
 		id, tenantID, region, userID, typ, raw, normalized, verified); err != nil {
 		return fmt.Errorf("identifiers: insert: %w", err)
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("identifiers: commit: %w", err)
-	}
 	return nil
 }
 
-// Remove deletes the identifier row for userID (M1.5 un-set email-as-identifier).
-// It rejects typ='username': the username is always-on and non-removable (G3).
+// Remove deletes the identifier row for userID (un-set email-as-identifier; not
+// wired to an M1.5 endpoint). It rejects typ='username': the username is
+// always-on and non-removable (G3).
 func (s *Store) Remove(ctx context.Context, tenantID, userID, typ string) error {
 	if typ == "username" {
 		return ErrUsernameProtected
@@ -132,7 +139,10 @@ func (s *Store) Remove(ctx context.Context, tenantID, userID, typ string) error 
 }
 
 // RemoveAll releases every identifier for the user. It is the ONLY path that
-// releases a username (M1.5 delete / tombstone; reuse-after-tombstone).
+// releases a username. It is NOT called by the M1.5 delete path — that is a
+// soft-delete (`status='deleted'`, 012 §3.8/§105) which leaves the username
+// taken; RemoveAll is reserved for the future hard-delete / reuse-after-tombstone
+// operation.
 func (s *Store) RemoveAll(ctx context.Context, tenantID, userID string) error {
 	tx, err := tenancy.Begin(ctx, s.pool, tenancy.Tenant{ID: tenantID})
 	if err != nil {

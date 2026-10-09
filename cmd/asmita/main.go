@@ -18,7 +18,9 @@ import (
 	"github.com/VinodAtwal/Asmita/cmd/asmita/internal/migrate"
 	"github.com/VinodAtwal/Asmita/cmd/asmita/internal/otelx"
 	"github.com/VinodAtwal/Asmita/libs/spi"
+	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/modules/audit"
+	"github.com/VinodAtwal/Asmita/modules/directory"
 	"github.com/VinodAtwal/Asmita/modules/gateway"
 	"github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
@@ -31,20 +33,22 @@ func main() {
 		}
 		return
 	}
-	if len(os.Args) > 1 && os.Args[1] == "demo-prove" {
-		if err := runDemoProve(os.Args[2:]); err != nil {
-			fmt.Fprintln(os.Stderr, "demo-prove:", err)
+	if len(os.Args) > 1 && os.Args[1] == "admin-prove" {
+		if err := runAdminProve(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "admin-prove:", err)
 			os.Exit(1)
 		}
 		return
 	}
 
-	addr := os.Getenv("HTTP_ADDR")
-	if addr == "" {
-		addr = ":8080"
-	}
+	addr := envOr("HTTP_ADDR", ":8080")
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	slog.SetDefault(log)
+
+	if err := directory.RegisterHashersFromEnv(); err != nil {
+		log.Error("register password hashers failed", "err", err)
+		os.Exit(1)
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -73,7 +77,16 @@ func main() {
 		}
 		defer pool.Close()
 		checks.Register(postgresChecker{pool: pool})
-		routes = wireAudit(ctx, log, checks, pool)
+
+		tenantPool, err := tenancy.NewTenantPool(ctx, dsn)
+		if err != nil {
+			log.Error("tenant pool init failed", "err", err)
+			os.Exit(1)
+		}
+		defer tenantPool.Close()
+
+		auditStore := wireAudit(ctx, log, checks, pool)
+		routes = append(routes, wireDirectory(log, tenantPool, auditStore)...)
 	}
 
 	srv := &http.Server{
@@ -119,17 +132,11 @@ func (c postgresChecker) Check(ctx context.Context) contract.Result {
 	return contract.Result{Status: contract.StatusPass, Detail: "connected"}
 }
 
-// wireAudit wires the audit module: store, spi inbox publisher (default),
-// relay goroutine, outbox-lag checker, and the M0 demo probe route (D006).
-// Returns the demo route for gateway mounting. Removed at M1 with the demo.
-func wireAudit(ctx context.Context, log *slog.Logger, checks *contract.Registry, pool *pgxpool.Pool) []contract.Route {
-	env := func(k, dflt string) string {
-		if v := os.Getenv(k); v != "" {
-			return v
-		}
-		return dflt
-	}
-
+// wireAudit wires the audit module: store, spi inbox publisher (default), relay
+// goroutine, and outbox-lag checker (D006). The M0 demo probe route is removed
+// at M1.5 (issue #106). Returns the audit store so the directory write path can
+// use it as the in-tx audit recorder (D008 §3).
+func wireAudit(ctx context.Context, log *slog.Logger, checks *contract.Registry, pool *pgxpool.Pool) *audit.Store {
 	store := audit.NewStore(pool)
 	checks.Register(audit.NewOutboxLagChecker(store))
 
@@ -151,13 +158,27 @@ func wireAudit(ctx context.Context, log *slog.Logger, checks *contract.Registry,
 		log.Info("audit relay started", "poll", poll.String(), "batch", batch)
 		audit.NewRelay(store, pub, poll, batch, log).Run(ctx)
 	}()
+	return store
+}
 
-	cfg := audit.DemoConfig{TenantID: env("AUDIT_TENANT_ID", "system"), Region: env("AUDIT_REGION", "local")}
-	return []contract.Route{{
-		Method:  http.MethodPost,
-		Path:    "/v1/demo/probe",
-		Handler: audit.NewDemoProbeHandler(store, cfg, log),
-	}}
+// wireDirectory mounts the directory admin CRUD routes when DIRECTORY_TENANT_ID
+// is set (deny-closed otherwise; 012 §3.2).
+func wireDirectory(log *slog.Logger, tenantPool *pgxpool.Pool, auditStore *audit.Store) []contract.Route {
+	tenantID := os.Getenv("DIRECTORY_TENANT_ID")
+	if tenantID == "" {
+		log.Warn("directory admin API disabled: DIRECTORY_TENANT_ID unset")
+		return nil
+	}
+	region := envOr("DIRECTORY_REGION", "local")
+	log.Warn("directory admin API enabled (dev-only until M2)", "tenant_id", tenantID, "region", region)
+	return directory.AdminRoutes(directory.AdminConfig{TenantID: tenantID, Region: region}, tenantPool, auditStore, log)
+}
+
+func envOr(k, dflt string) string {
+	if v := os.Getenv(k); v != "" {
+		return v
+	}
+	return dflt
 }
 
 func envInt(k string, dflt int) int {
@@ -172,14 +193,16 @@ func envInt(k string, dflt int) int {
 	return n
 }
 
-// runDemoProve implements "asmita demo-prove <event_id>": the M0.7 end-to-end
-// proof. Verifies the lineage shows one row in demo_probes, audit_log, outbox
-// and inbox for the probe's event_id, and that the outbox was drained.
-func runDemoProve(args []string) error {
+// runAdminProve implements "asmita admin-prove <user_id>": the M1.5 end-to-end
+// proof. It verifies the lineage shows exactly one directory.users row and one
+// audit_log row (action=user.create, subject=<user_id>) for the created user,
+// and reports the idempotency rows for the create surface (a replayed request
+// adds none).
+func runAdminProve(args []string) error {
 	if len(args) != 1 {
-		return errors.New("usage: asmita demo-prove <event_id>")
+		return errors.New("usage: asmita admin-prove <user_id>")
 	}
-	eventID := args[0]
+	userID := args[0]
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		return errors.New("DATABASE_URL is required")
@@ -191,43 +214,34 @@ func runDemoProve(args []string) error {
 	}
 	defer pool.Close()
 
-	counts := []struct {
-		label string
-		cond  string
-	}{
-		{"demo_probes", "id=$1"},
-		{"audit_log", "id=$1"},
-		{"outbox", "event_id=$1"},
-		{"inbox", "event_id=$1"},
+	var users int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM directory.users WHERE id = $1`, userID).Scan(&users); err != nil {
+		return fmt.Errorf("count users: %w", err)
 	}
-	for _, c := range counts {
-		var n int
-		q := fmt.Sprintf("SELECT count(*) FROM audit.%s WHERE %s", c.label, c.cond)
-		if err := pool.QueryRow(ctx, q, eventID).Scan(&n); err != nil {
-			return fmt.Errorf("count %s: %w", c.label, err)
-		}
-		fmt.Printf("%s=%d ", c.label, n)
-		if n != 1 {
-			return fmt.Errorf("%s missing (want 1, got %d)", c.label, n)
-		}
+	fmt.Printf("users=%d ", users)
+	if users != 1 {
+		return fmt.Errorf("directory.users row missing (want 1, got %d)", users)
 	}
 
-	var pending int
-	if err := pool.QueryRow(ctx,
-		"SELECT count(*) FROM audit.outbox WHERE published_at IS NULL").Scan(&pending); err != nil {
-		return err
+	var audits int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM audit.audit_log
+		WHERE action = 'user.create' AND subject = $1`, userID).Scan(&audits); err != nil {
+		return fmt.Errorf("count audit rows: %w", err)
 	}
-	fmt.Printf("outbox_pending=%d", pending)
-	if pending != 0 {
-		return fmt.Errorf("outbox has %d unpublished rows", pending)
+	fmt.Printf("audit_user_create=%d ", audits)
+	if audits != 1 {
+		return fmt.Errorf("audit.audit_log user.create row missing (want 1, got %d)", audits)
 	}
 
-	var tr string
-	if err := pool.QueryRow(ctx,
-		"SELECT corr_id || '/' || op_id FROM audit.audit_log WHERE id=$1", eventID).Scan(&tr); err != nil {
-		return err
+	var idem int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM directory.idempotency_keys
+		WHERE surface = 'POST /admin/v1/users'`).Scan(&idem); err != nil {
+		return fmt.Errorf("count idempotency rows: %w", err)
 	}
-	fmt.Printf(" trace=%s\nOK\n", tr)
+	fmt.Printf("idempotency_rows=%d\nOK\n", idem)
+	if idem < 1 {
+		return fmt.Errorf("no idempotency row for the create surface (want >= 1)")
+	}
 	return nil
 }
 

@@ -1,6 +1,5 @@
 // Package audit owns schema `audit` (D006): the append-only audit trail, the
-// transactional outbox, the inbox (broker stand-in), and the M0 demo_probes
-// business-record stand-in removed at M1.
+// transactional outbox, and the inbox (broker stand-in).
 package audit
 
 import (
@@ -13,10 +12,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
-
-// DemoProbeSubject is the proof-only event subject (removed at M1 with the
-// demo scaffolding, D006 §10).
-const DemoProbeSubject = "demo.v1.probe.hit"
 
 var ErrUnpublishedOutbox = errors.New("unpublished outbox rows exist")
 
@@ -46,6 +41,25 @@ func (s *Store) Record(ctx context.Context, tx pgx.Tx, e contract.Entry) error {
 		e.EventID, e.TenantID, e.Region, e.Subject, e.Source, e.CorrID, e.OpID, e.Payload, now); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO audit.audit_log (id, tenant_id, region, actor, action, subject, corr_id, op_id, occurred_at, payload)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+		e.EventID, e.TenantID, e.Region, e.Actor, e.Action, e.Entity, e.CorrID, e.OpID, now, e.Payload); err != nil {
+		return err
+	}
+	return nil
+}
+
+// RecordAudit writes ONLY the append-only audit_log row for one fact on the
+// caller's tx (no outbox event — the audit-only path of D008 §3/§4, for
+// mutations with no event subject). It shares the caller's transaction and
+// never opens its own connection (D006 §4). EventID is the audit row id (a
+// uuidv7): the caller mints it, exactly as on the Record path.
+func (s *Store) RecordAudit(ctx context.Context, tx pgx.Tx, e contract.Entry) error {
+	if e.EventID == "" {
+		return errors.New("audit: Entry.EventID is required")
+	}
+	now := time.Now().UTC()
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO audit.audit_log (id, tenant_id, region, actor, action, subject, corr_id, op_id, occurred_at, payload)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,

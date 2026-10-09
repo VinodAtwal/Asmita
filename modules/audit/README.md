@@ -1,40 +1,42 @@
 # modules/audit — module dossier
 
-- **Milestone tasks** (MILESTONES.md): M0.6, M0.7 · **Status**: implemented (M0.6/M0.7)
+- **Milestone tasks** (MILESTONES.md): M0.6, M0.7, M1.5 · **Status**: implemented (M0.6/M0.7); M0 demo scaffolding removed + the business-recorder seam added at M1.5
 - **Owner/domain**: the append-only audit trail + the transactional outbox (and, until M1,
-  the inbox broker stand-in and the `demo_probes` proof scaffolding).
+  the inbox broker stand-in).
 
-> Design: `docs/designs/M0-foundation/006-outbox-audit-demo.md` (D006, APPROVED).
+> Design: `docs/designs/M0-foundation/006-outbox-audit-demo.md` (D006, APPROVED);
+> the audit-only recorder seam + demo removal: `docs/designs/M1-identity-directory/012-admin-crud.md` (012, APPROVED).
 > This module exists to prove the D004 promise: business write + outbox row + audit row in
 > **one local transaction**, with a relay fanning out later without the producer knowing.
 
 ## Responsibilities & non-goals
 
 - **Does**: own schema `audit`; record audit + outbox rows atomically with the caller's
-  business write (same tx); drain outbox and deliver via the `libs/spi.Publisher` seam
-  (default = the inbox table); expose `audit.outbox.lag` for readiness; host the M0 demo
-  probe end-to-end proof (removed at M1).
+  business write (same tx); expose the audit-only `RecordAudit` seam for mutations with no
+  event subject (M1.5); drain outbox and deliver via the `libs/spi.Publisher` seam
+  (default = the inbox table); expose `audit.outbox.lag` for readiness.
 - **Does not**: never opens its own connection for a *write* — the caller supplies the tx
-  (`Store.Record(ctx, tx, …)`); no RLS of its own yet (rule 8 stand-in via env config);
-  no broker, no consumers, no retention, no export API (M5+); no reading another module's
-  schema.
+  (`Store.Record`/`Store.RecordAudit(ctx, tx, …)`); no RLS of its own yet (rule 8 stand-in via
+  env config; `tenant_app` gets INSERT-only on `audit_log`, 012 §8 Q17); no broker, no
+  consumers, no retention, no export API (M5+); no reading another module's schema.
 
 ## Schema & data
 
 | | |
 | --- | --- |
 | Schema name | `audit` (one owner: this module; see D001/D006) |
-| Tables | `audit_log` (append-only trail; immutable by trigger `audit_log_immutable`), `outbox` (pending events, `published_at` NULL until delivered), `inbox` (broker stand-in; `event_id` UNIQUE = consumer-side dedupe), `demo_probes` (M0 stand-in business record, removed M1). Every row carries `tenant_id` + `region`. |
+| Tables | `audit_log` (append-only trail; immutable by trigger `audit_log_immutable`), `outbox` (pending events, `published_at` NULL until delivered), `inbox` (broker stand-in; `event_id` UNIQUE = consumer-side dedupe). Every row carries `tenant_id` + `region`. (`demo_probes` was the M0 stand-in, dropped at M1.5.) |
 | Migrations | `migrations/` (golang-migrate, per-schema via `make migrate schema=audit`); migrate.go enables server-side multi-statement (simple protocol) so `$$` trigger bodies work |
-| Cross-module access | never — events only; `contract/` entry DTO for the recorder seam |
+| Cross-module access | never — events only; `contract/` entry DTO + recorder interface for the audit seam |
 
 ## Contracts
 
 - **Exposes** (`contract/`): `Entry` (the one-fact record: event_id, subject, source, entity,
-  action, actor, corr_id, op_id, tenant_id, region, payload). Written by any module that
-  shares its transaction (M1.5+ true business modules; M0 only via demo).
-- **Consumes** (other modules' `contract/`): `modules/gateway/contract` — `RequestID(ctx)` /
-  `OpID(ctx)` in the demo handler; `Checker`/`Route` types for wiring from `cmd/`.
+  action, actor, corr_id, op_id, tenant_id, region, payload) and `AuditRecorder` (`RecordAudit`
+  — the M1.5 audit-only seam implemented by `*Store`). Written by any module that shares its
+  transaction (M1.5+ true business modules).
+- **Consumes** (other modules' `contract/`): `modules/gateway/contract` — `Route`/`Checker`
+  types for wiring from `cmd/`.
 
 ## Events (outbox = truth)
 
@@ -59,29 +61,33 @@ are not `require`d. No new third-party deps.
 
 ## Key invariants & gotchas
 
-- **One tx rule**: `Store.Probe` (demo) and any M1 recorder must do business-write + outbox +
-  audit insert against the same `pgx.Tx`; the integration tests prove the atomicity contract.
+- **One tx rule**: `Store.Record` (audit + outbox) and `Store.RecordAudit` (audit-only, M1.5)
+  must insert against the caller's `pgx.Tx`; the integration tests prove the atomicity contract.
 - **Append-only**: `audit_log` rejects UPDATE/DELETE via `audit_deny_mutation()` — tests
   assert the rejection string contains `append-only`.
 - **Dedupe**: outbox/audit `id`/`event_id` share the uuidv7; inbox dedupes on `event_id`
   (consumer-side, at-least-once). Relay mark-published is fire-and-forget; a crash between
   publish and mark just redelivers (inbox swallows the duplicate).
+- **Grant (M1.5)**: the directory request path writes `audit_log` on its `tenant_app` tx, so
+  migration `000002_admin_crud` does `GRANT INSERT ON audit.audit_log TO tenant_app` — INSERT
+  only, no SELECT (the trail stays append-only from the request path; RLS is a separate D006 gap).
 - **Migration runner gotcha**: golang-migrate's own `;` splitter cannot parse `$$` function
   bodies, so `cmd/asmita/internal/migrate` runs files server-side via
   `default_query_exec_mode=simple_protocol`. Keep `;` out of `--` comment lines regardless.
 - **No comments in code unless asked**; `payload` insert must be non-NULL `[]byte("{}")`
   (column is `NOT NULL`).
-- `DemoConfig{TenantID, Region}` come from operator env (`AUDIT_TENANT_ID`/`AUDIT_REGION`),
-  never request input — rule 8 pre-session stand-in; removed at M1.
+- `DemoConfig{TenantID, Region}` and the M0 demo probe were removed at M1.5; the append-only
+  tests now build an `Entry` directly and call `Store.Record`/`Store.RecordAudit`.
 
 ## Where things live
 
 | Piece | Path |
 | --- | --- |
-| Store (one-tx record, claims, counts) | `store.go` |
+| Store (one-tx record + audit-only `RecordAudit`, claims, counts) | `store.go` |
 | Entry DTO (public contract) | `contract/entry.go` |
+| Audit-only recorder seam (M1.5) | `contract/recorder.go` |
 | Relay + inbox publisher | `relay.go`, `inbox_publisher.go` |
-| Demo probe handler/route (M0) | `demo.go` |
 | Outbox-lag checker | `checker.go` |
 | Schema + trigger | `migrations/000001_audit_schema.up.sql` |
+| Grant + demo removal (M1.5) | `migrations/000002_admin_crud.*` |
 | Integration suite (`-tags=integration`) | `store_integration_test.go` |

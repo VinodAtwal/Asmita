@@ -1,7 +1,9 @@
 package hasher
 
 import (
+	"os"
 	"runtime"
+	"strconv"
 
 	"github.com/VinodAtwal/Asmita/libs/spi"
 )
@@ -41,6 +43,47 @@ func defaultArgon2Parallelism() uint8 {
 		p = 255
 	}
 	return uint8(p)
+}
+
+// ConfigFromEnv returns ConfigDefault() with any set ASMITA_HASHER_* operator
+// env override applied (rule 7: env-only config). An unset or unparseable var
+// keeps the default; see D011 §3.3 / the M1.5 wiring surface.
+func ConfigFromEnv() Config {
+	c := ConfigDefault()
+	if n, ok := envUint("ASMITA_HASHER_ARGON2_MEMORY", 32); ok {
+		c.Argon2Memory = uint32(n)
+	}
+	if n, ok := envUint("ASMITA_HASHER_ARGON2_ITERATIONS", 32); ok {
+		c.Argon2Iterations = uint32(n)
+	}
+	if n, ok := envUint("ASMITA_HASHER_ARGON2_PARALLELISM", 8); ok {
+		c.Argon2Parallelism = uint8(n)
+	}
+	if n, ok := envUint("ASMITA_HASHER_SCRYPT_N", 31); ok {
+		c.ScryptN = int(n)
+	}
+	if n, ok := envUint("ASMITA_HASHER_SCRYPT_R", 31); ok {
+		c.ScryptR = int(n)
+	}
+	if n, ok := envUint("ASMITA_HASHER_SCRYPT_P", 31); ok {
+		c.ScryptP = int(n)
+	}
+	if n, ok := envUint("ASMITA_HASHER_PBKDF2_ITERATIONS", 31); ok {
+		c.Pbkdf2Iterations = int(n)
+	}
+	return c
+}
+
+func envUint(key string, bits int) (uint64, bool) {
+	v := os.Getenv(key)
+	if v == "" {
+		return 0, false
+	}
+	n, err := strconv.ParseUint(v, 10, bits)
+	if err != nil {
+		return 0, false
+	}
+	return n, true
 }
 
 // Register installs the shipped KDFs (argon2id, scrypt, pbkdf2-sha256) from cfg

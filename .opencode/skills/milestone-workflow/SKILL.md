@@ -1,6 +1,6 @@
 ---
 name: milestone-workflow
-description: Use when starting any build task in Asmita. Defines the loop: pick a task from MILESTONES.md, grill and get design approval, implement minimal code, verify with make check, update status. Keeps MILESTONES.md and GitHub issues in sync.
+description: Use when starting any build task in Asmita. Defines the loop: pick a task from MILESTONES.md, grill and get design approval, implement minimal code, review the implementation against best practices, verify with make check, update status. Keeps MILESTONES.md and GitHub issues in sync.
 ---
 
 # Milestone Workflow — Asmita
@@ -13,13 +13,23 @@ description: Use when starting any build task in Asmita. Defines the loop: pick 
    Present the verdict to the user and **wait for explicit approval**. No code before that.
    Architecture and step-by-step shape are under direct user observation — never skip the gate.
 3. **Implement** only the agreed scope — minimal code, per `docs/STRUCTURE.md` conventions.
-4. **Verify**:
+4. **Review the implementation against best practices** (self-review before verify):
+   re-read your full diff as a critic and check it against the relevant skills —
+   `asmita-structure` (boundaries, deps, idempotent SQL, module ownership),
+   `golang-code-style`, `golang-naming`, `golang-error-handling`, `golang-concurrency`,
+   `golang-context`, `golang-database`, `golang-security`, `golang-safety`, `golang-testing`,
+   `golang-observability`, `golang-modernize`, `golang-design-patterns`/`golang-refactoring` —
+   and ask for each: *is there a simpler, safer, or more idiomatic way?* For every improvement
+   worth making: apply it (staying inside the approved scope) and note it; for every one you
+   reject: say why. Anything that would change the approved design goes back to the user as a
+   question, never a silent edit. Then re-run the checks below on the improved code.
+5. **Verify**:
    ```bash
    make check    # fmt + build + vet + test across all workspace modules
    ```
    Plus the task's own acceptance criteria (see `.harness/tasks/*.json` when present).
    Every milestone ends with: docs updated, tests green, Makefile target runs cleanly.
-5. **Close out**:
+6. **Close out**:
    - tick the task in `MILESTONES.md` (`[x]`),
    - update/close the GitHub issue (`gh issue close <n> --comment ...`),
    - update `README.md` / `docs/STRUCTURE.md` if layout changed,
@@ -29,6 +39,8 @@ description: Use when starting any build task in Asmita. Defines the loop: pick 
 ## Global Definition of Done (per milestone)
 
 - [ ] All tasks in the milestone checked off
+- [ ] Implementation reviewed against best practices (step 4); worthwhile improvements
+      applied and any design-affecting finding raised with the user
 - [ ] Exit criteria demonstrated (demo-able to a human)
 - [ ] CI green: build, lint, unit + integration tests
 - [ ] Docs updated; audit/event contracts versioned

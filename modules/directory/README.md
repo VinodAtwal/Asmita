@@ -1,6 +1,6 @@
 # `directory` — module dossier
 
-- **Milestone tasks** (MILESTONES.md): `M1.1` (tenancy & isolation foundation), `M1.2` (data model), `M1.3`, `M1.4`, `M1.5` · **Status**: schema through M1.4 (users, groups, memberships, attribute schema `schema_versions`/`schema_config`, credentials/identifiers); validator + store sealed at M1.3; credentials/identifiers + password-policy + hasher SPI seam at M1.4; DTOs/events land at M1.5/M1.7
+- **Milestone tasks** (MILESTONES.md): `M1.1` (tenancy & isolation foundation), `M1.2` (data model), `M1.3`, `M1.4`, `M1.5` · **Status**: schema through M1.5 (users, groups, memberships, attribute schema `schema_versions`/`schema_config`, credentials/identifiers, idempotency records); validator + store sealed at M1.3; credentials/identifiers + password-policy + hasher SPI seam at M1.4; admin CRUD HTTP surface + tx cores + audit seam at M1.5; events land at M1.7
 - **Owner/domain**: the identity directory for Asmita — tenants, users, groups, memberships, per-tenant attribute schema, credentials; the namespace root of tenancy.
 
 ## Responsibilities & non-goals
@@ -19,8 +19,8 @@
 
 ## Contracts
 
-- **Exposes** (`contract/`): none yet (user/group DTOs land at M1.5, first events at M1.7; `directory.outbox` + audit seam at M1.5).
-- **Consumes** (other modules' `contract/`): `audit/contract` (`RecordAudit` — added at M1.5), `libs/tenancy` (TenantCtx + role pools).
+- **Exposes** (`contract/`): admin wire DTOs (`User`, `CreateUserRequest`, `UpdateUserRequest`, `Group`, `CreateGroupRequest`, `UpdateGroupRequest`, `Membership`, `AddMemberRequest`, `AttributeSchemaVersion`, `PublishSchemaRequest`, `ListResponse[T]`) added at M1.5; first events at M1.7. `directory.outbox` is M1.7 (Q16: M1.5 is audit-only).
+- **Consumes** (other modules' `contract/`): `audit/contract` (`AuditRecorder.RecordAudit` — added at M1.5), `gateway/contract` (`Route`, `PathVar`, `RequestID`/`OpID`), `libs/tenancy` (Tenant + role pools).
 
 ## Events (outbox = truth)
 
@@ -32,7 +32,7 @@
 ## SPI seams used/implemented
 
 - **Uses**: `libs/tenancy` — TenantCtx tx wrapper + `tenant_app`/`system_batch` pools (roles created by the directory migration).
-- **Implements**: credential hasher seam (M1.4, `libs/spi` `PasswordHasher`; default `argon2id`, plus `scrypt` + `pbkdf2-sha256`; registration happens explicitly at the composition root via `directory.RegisterHashers`, no `init()`; swap proof in `plugins/hasher`).
+- **Implements**: credential hasher seam (M1.4, `libs/spi` `PasswordHasher`; default `argon2id`, plus `scrypt` + `pbkdf2-sha256`; registration happens explicitly at the composition root via `directory.RegisterHashers` / `RegisterHashersFromEnv` (`ASMITA_HASHER_*` env overrides, empty ⇒ defaults), no `init()`; swap proof in `plugins/hasher`).
 
 ## Dependencies
 
@@ -53,7 +53,9 @@
 - Migrations run as the deploy role (superuser in dev) and bypass RLS — the app must never query as that role.
 - **Password change protocol (M1.4, 011 §3.7):** `SetPassword` reads the tenant's `password_policy` (missing ⇒ `ErrNoTenant`; unparseable/non-object/null ⇒ `ErrInvalidPolicy` — deny-closed), validates code-point length + the embedded common-password deny-list, hashes via `spi.DefaultHasher()`, and upserts exactly one `credentials` row per `(tenant_id,user_id,kind)` — rotation **replaces** the superseded hash. Plaintext is zeroed after hashing and never logged/stored. Policy **deny** is checked before hashing (a rejected password writes no row).
 - **Verification demux (M1.4, 011 §3.8):** `Verify` parses the stored PHC token, resolves the provider via `spi.LookupHasher` (so old algorithms still verify after a default swap), and returns `(false, nil)` on unknown provider/malformed hash/empty credential — never an error that distinguishes "no such user" from "wrong password".
-- **Identifier invariants (M1.4, 011 §3.5/§3.6):** values are PRECIS-normalized (`FoldWidth`/`LowerCase`/NFKC, BidiRule + disallow-sets) before every store/lookup, so `"Alice"`, `"ALICE"`, `"Ａlice"` collide; per `(tenant_id,type,value)` unique; **at most one username per user** (`ux_identifiers_one_username`) — a second `Ensure(...username...)` ⇒ `ErrUsernameAlreadySet`, an existing value owned by another user ⇒ `ErrIdentifierTaken`; username rows are protected (`Remove(username)` ⇒ `ErrUsernameProtected`) and released only by `RemoveAll`. Email is addr-spec only (no display name); phone is E.164. All rows carry `tenant_id` + `region` and are RLS `FORCE`d like the rest of the schema (`tenant_app` full CRUD, `system_batch` ALL).
+- **Identifier invariants (M1.4, 011 §3.5/§3.6):** values are PRECIS-normalized (`FoldWidth`/`LowerCase`/NFKC, BidiRule + disallow-sets) before every store/lookup, so `"Alice"`, `"ALICE"`, `"Ａlice"` collide; per `(tenant_id,type,value)` unique; **at most one username per user** (`ux_identifiers_one_username`) — a second `Ensure(...username...)` ⇒ `ErrUsernameAlreadySet`, an existing value owned by another user ⇒ `ErrIdentifierTaken`; username rows are protected (`Remove(username)` ⇒ `ErrUsernameProtected`) and released only by `RemoveAll` — which is **not** called by the M1.5 delete path (soft-delete only; see next bullet); it is reserved for the future hard-delete / reuse-after-tombstone operation. Email is addr-spec only (no display name); phone is E.164. All rows carry `tenant_id` + `region` and are RLS `FORCE`d like the rest of the schema (`tenant_app` full CRUD, `system_batch` ALL).
+- **Admin CRUD surface (M1.5, 012):** `/admin/v1` users/groups/memberships/attribute-schema. Every mutation runs on ONE `tenant_app` tx (rule 3): `Idem.Claim` → business write → `AuditRecordAudit` → `Idem.Finish` → commit; any error rolls the whole tx back. Idempotency is scoped `(tenant_id, surface, key)` with `surface = "METHOD /path"`; **only 2xx responses are cached** and the cached body is `bytea` so a replay is **byte-identical** (`METHOD\npath\ncanonical-json` request hash; same key + different body ⇒ 409 `idempotency_key_reuse`; missing key ⇒ 400). Tenant is `DIRECTORY_TENANT_ID`/`DIRECTORY_REGION` (dev-only until M2); routes mount only when set (deny-closed). Metadata writes validate against the active schema; no active schema ⇒ 422 (deny-closed). Audit is metadata-only `{action,resource_type,resource_id}`. **`DELETE` is a soft-delete** (`status='deleted'`; repeat delete 200, no audit) — it does **not** release the username identifier or credentials (`RemoveAll`/`Remove` are reserved for a future hard-delete), so a tombstoned username stays taken; `user.create`'s `mapPasswordErr` maps only the three policy-violation sentinels to 422 (server faults fall through to 500).
+- **Tx cores (M1.5, 012 §3.4):** every store exposes a `...Tx(ctx, tx, …)` core that runs on the caller's tx (no commit), with the pool-opening public method wrapping it: `credentials.SetPasswordTx`, `identifiers.EnsureTx`, `attributeschemastore.PublishVersionTx`/`GetActiveTx`. New tx-based packages: `internal/store` (users/groups/memberships) and `internal/idempotencystore` (`Claim`/`Finish`).
 
 ## Where things live
 
@@ -72,7 +74,11 @@
 | Default password hashers (argon2id/scrypt/pbkdf2-sha256) + registry wiring | `internal/hasher/` (+ `hasher_test.go`); seam in `libs/spi/hasher.go`; `RegisterHashers` in `doc.go` |
 | Plugin hasher-seam swap proof (STRUCTURE §4) | `plugins/hasher/` |
 | Credentials/identifiers schema + policy columns | `migrations/000004_credentials.*` |
-| Tier-1 domain logic / stores | `internal/` (M1.5+) |
-| Outbox/relay | `internal/...` (M1.5) |
+| Idempotency records `(tenant_id,surface,key)` (`response_body bytea`) | `migrations/000005_admin_crud.*` |
+| Admin CRUD HTTP surface (`/admin/v1`, 16 routes, idempotency flow, problem+json) | `internal/httpapi/` (+ `httpapi_test.go`; `+integration` in `cmd/asmita/admin_integration_test.go`) |
+| User/group/membership persistence (tx-based) | `internal/store/` (+ `store_integration_test.go`) |
+| Idempotency persistence (`Claim`/`Finish`, tx-based) | `internal/idempotencystore/` (+ `store_integration_test.go`) |
+| Composition surface for `cmd` (avoids importing `internal/`) | `admin.go` (`directory.AdminRoutes`, `AdminConfig`) |
+| Outbox/relay | `internal/...` (M1.7) |
 
 | Tests/fixtures | `.../testdata/` |

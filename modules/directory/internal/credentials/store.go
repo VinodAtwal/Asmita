@@ -22,12 +22,7 @@ type Store struct {
 // New wraps a tenant_app pool (RLS-enforced request path).
 func New(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 
-// SetPassword enforces the tenant's password policy off the write path
-// (deny-closed: an unparseable policy or a missing tenants row is a denial),
-// then hashes via the registry default hasher and upserts the active 'password'
-// credential. Rotation overwrites the row in place — the superseded hash is
-// gone, never retained (D008 §7.2 Q5). It zeroes plaintext after hashing (see
-// the package zero-lease contract).
+// SetPassword opens its own tenant tx and delegates to SetPasswordTx.
 func (s *Store) SetPassword(ctx context.Context, tenantID, region, userID string, plaintext []byte) error {
 	tx, err := tenancy.Begin(ctx, s.pool, tenancy.Tenant{ID: tenantID, Region: region})
 	if err != nil {
@@ -35,8 +30,25 @@ func (s *Store) SetPassword(ctx context.Context, tenantID, region, userID string
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	if err := s.SetPasswordTx(ctx, tx, tenantID, region, userID, plaintext); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("credentials: commit: %w", err)
+	}
+	return nil
+}
+
+// SetPasswordTx enforces the tenant's password policy off the write path
+// (deny-closed: an unparseable policy or a missing tenants row is a denial),
+// then hashes via the registry default hasher and upserts the active 'password'
+// credential — all on the CALLER's tx (D008 §3: one shared local tx, no own
+// connection). Rotation overwrites the row in place — the superseded hash is
+// gone, never retained (D008 §7.2 Q5). It zeroes plaintext after hashing (see
+// the package zero-lease contract).
+func (s *Store) SetPasswordTx(ctx context.Context, tx pgx.Tx, tenantID, region, userID string, plaintext []byte) error {
 	var raw []byte
-	err = tx.QueryRow(ctx, "SELECT password_policy FROM directory.tenants WHERE id = $1", tenantID).Scan(&raw)
+	err := tx.QueryRow(ctx, "SELECT password_policy FROM directory.tenants WHERE id = $1", tenantID).Scan(&raw)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return ErrNoTenant
@@ -73,9 +85,6 @@ func (s *Store) SetPassword(ctx context.Context, tenantID, region, userID string
 		id, tenantID, region, userID, enc); err != nil {
 		return fmt.Errorf("credentials: upsert: %w", err)
 	}
-	if err := tx.Commit(ctx); err != nil {
-		return fmt.Errorf("credentials: commit: %w", err)
-	}
 	return nil
 }
 
@@ -111,8 +120,9 @@ func (s *Store) Verify(ctx context.Context, tenantID, userID string, plaintext [
 	return h.VerifyPassword(enc, plaintext)
 }
 
-// Remove deletes every credential row for the user (clear secrets on a user
-// tombstone; M1.5).
+// Remove deletes every credential row for the user. It is NOT called by the
+// M1.5 delete path — that is a soft-delete only (012 §3.8/§105); Remove is
+// reserved for the future hard-delete / tombstone operation.
 func (s *Store) Remove(ctx context.Context, tenantID, userID string) error {
 	tx, err := tenancy.Begin(ctx, s.pool, tenancy.Tenant{ID: tenantID})
 	if err != nil {

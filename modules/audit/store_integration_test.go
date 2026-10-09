@@ -13,7 +13,9 @@ import (
 	"time"
 
 	"github.com/VinodAtwal/Asmita/libs/evbus"
-	"github.com/VinodAtwal/Asmita/modules/gateway/contract"
+	"github.com/VinodAtwal/Asmita/libs/ids"
+	"github.com/VinodAtwal/Asmita/modules/audit/contract"
+	gatewaycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -48,17 +50,39 @@ func countRows(t *testing.T, s *Store, table, col, id string) int {
 	return n
 }
 
-func TestProbeOneTxWritesAllRows(t *testing.T) {
-	s := newITestStore(t)
-	e, err := s.Probe(context.Background(), DemoConfig{TenantID: "t1", Region: "r1"}, ProbeInput{
-		Route: "/v1/demo/probe", Actor: "probe", Action: "hit", Entity: "demo",
-		CorrID: "corr-1", OpID: "op-1",
-	})
+// recordProbe writes one audit+outbox fact on its own tx (the shape a business
+// module shares with the recorder seam, D006 §4).
+func recordProbe(t *testing.T, s *Store, tenantID, region, corrID, opID string) contract.Entry {
+	t.Helper()
+	id, err := ids.New()
 	if err != nil {
-		t.Fatalf("Probe: %v", err)
+		t.Fatalf("ids.New: %v", err)
 	}
+	e := contract.Entry{
+		EventID: id, Subject: "test.v1.probe.hit", Source: "audit.test",
+		Entity: "probe", Action: "hit", Actor: "probe",
+		CorrID: corrID, OpID: opID, TenantID: tenantID, Region: region,
+		Payload: []byte("{}"),
+	}
+	ctx := context.Background()
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	if err := s.Record(ctx, tx, e); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatalf("record: %v", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	return e
+}
+
+func TestRecordOneTxWritesAuditAndOutbox(t *testing.T) {
+	s := newITestStore(t)
+	e := recordProbe(t, s, "t1", "r1", "corr-1", "op-1")
 	for _, c := range []struct{ table, col string }{
-		{"demo_probes", "id"},
 		{"outbox", "event_id"},
 		{"audit_log", "id"},
 	} {
@@ -66,22 +90,44 @@ func TestProbeOneTxWritesAllRows(t *testing.T) {
 			t.Errorf("%s.%s=%s count=%d, want 1", c.table, c.col, e.EventID, n)
 		}
 	}
-	// Relay not running here: row must still be pending (proves outbox stood in
-	// as the durable record before delivery).
 	if n := countRows(t, s, "outbox", "event_id", e.EventID); n != 1 {
 		t.Errorf("outbox pending count=%d", n)
 	}
 }
 
-func TestProbeAuditAppendOnly(t *testing.T) {
+func TestRecordAuditOnlyWritesNoOutbox(t *testing.T) {
 	s := newITestStore(t)
-	e, err := s.Probe(context.Background(), DemoConfig{TenantID: "t2", Region: "r2"}, ProbeInput{
-		Route: "/v1/demo/probe", Actor: "probe", Action: "hit", Entity: "demo",
-		CorrID: "corr-2", OpID: "op-2",
-	})
+	id, err := ids.New()
 	if err != nil {
-		t.Fatalf("Probe: %v", err)
+		t.Fatalf("ids.New: %v", err)
 	}
+	ctx := context.Background()
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	e := contract.Entry{
+		EventID: id, Entity: "user-1", Action: "user.create", Actor: "admin",
+		TenantID: "t2", Region: "r2", Payload: []byte(`{"action":"user.create"}`),
+	}
+	if err := s.RecordAudit(ctx, tx, e); err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatalf("RecordAudit: %v", err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	if n := countRows(t, s, "audit_log", "id", e.EventID); n != 1 {
+		t.Errorf("audit_log rows=%d, want 1", n)
+	}
+	if n := countRows(t, s, "outbox", "event_id", e.EventID); n != 0 {
+		t.Errorf("outbox rows=%d, want 0 (audit-only path)", n)
+	}
+}
+
+func TestAuditAppendOnly(t *testing.T) {
+	s := newITestStore(t)
+	e := recordProbe(t, s, "t3", "r3", "corr-3", "op-3")
 	for _, stmt := range []string{
 		"UPDATE audit.audit_log SET action='tampered' WHERE id=$1",
 		"DELETE FROM audit.audit_log WHERE id=$1",
@@ -95,18 +141,11 @@ func TestProbeAuditAppendOnly(t *testing.T) {
 
 func TestRelayPumpsOutboxToInbox(t *testing.T) {
 	s := newITestStore(t)
-	e, err := s.Probe(context.Background(), DemoConfig{TenantID: "t3", Region: "r3"}, ProbeInput{
-		Route: "/v1/demo/probe", Actor: "probe", Action: "hit", Entity: "demo",
-		CorrID: "corr-3", OpID: "op-3",
-	})
-	if err != nil {
-		t.Fatalf("Probe: %v", err)
-	}
+	e := recordProbe(t, s, "t4", "r4", "corr-4", "op-4")
 	relay := NewRelay(s, NewInboxPublisher(s), 50*time.Millisecond, 100,
 		slog.New(slog.NewTextHandler(os.Stderr, nil)))
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	// pump until the row is drained
 	deadline := time.Now().Add(3 * time.Second)
 	for time.Now().Before(deadline) {
 		if err := relay.Pump(ctx); err != nil {
@@ -123,9 +162,8 @@ func TestRelayPumpsOutboxToInbox(t *testing.T) {
 	if n := countRows(t, s, "outbox", "event_id", e.EventID); n != 1 {
 		t.Fatalf("outbox retained=%d (row should be marked published)", n)
 	}
-	// published_at is set
 	var published bool
-	err = s.pool.QueryRow(context.Background(),
+	err := s.pool.QueryRow(context.Background(),
 		"SELECT published_at IS NOT NULL FROM audit.outbox WHERE event_id=$1", e.EventID).Scan(&published)
 	if err != nil {
 		t.Fatalf("published_at check: %v", err)
@@ -133,23 +171,15 @@ func TestRelayPumpsOutboxToInbox(t *testing.T) {
 	if !published {
 		t.Fatal("outbox row not marked published")
 	}
-	// Outbox-lag checker agrees (relay kept up).
 	c := NewOutboxLagChecker(s)
-	if res := c.Check(ctx); res.Status != contract.StatusPass {
+	if res := c.Check(ctx); res.Status != gatewaycontract.StatusPass {
 		t.Errorf("outbox.lag after drain = %s (%s), want pass", res.Status, res.Detail)
 	}
 }
 
 func TestRelayDedupesOnRedelivery(t *testing.T) {
 	s := newITestStore(t)
-	e, err := s.Probe(context.Background(), DemoConfig{TenantID: "t4", Region: "r4"}, ProbeInput{
-		Route: "/v1/demo/probe", Actor: "probe", Action: "hit", Entity: "demo",
-		CorrID: "corr-4", OpID: "op-4",
-	})
-	if err != nil {
-		t.Fatalf("Probe: %v", err)
-	}
-	// simulate redelivery: the inbox publisher must dedupe on event_id
+	e := recordProbe(t, s, "t5", "r5", "corr-5", "op-5")
 	pub := NewInboxPublisher(s)
 	ev := evbus.Event{ID: e.EventID, Type: e.Subject, Source: e.Source,
 		TenantID: e.TenantID, Region: e.Region, CorrID: e.CorrID, OpID: e.OpID, Payload: []byte("{}")}
@@ -164,30 +194,20 @@ func TestRelayDedupesOnRedelivery(t *testing.T) {
 	}
 }
 
-// TestConcurrentProbes race two writers claiming the same batch: no outbox row
-// is lost or double-published (FOR UPDATE SKIP LOCKED).
+// TestConcurrentRelaysNoDoubleDelivery races writers claiming batches: no
+// outbox row is lost or double-published (FOR UPDATE SKIP LOCKED).
 func TestConcurrentRelaysNoDoubleDelivery(t *testing.T) {
 	s := newITestStore(t)
-	// self-contained: drop leftover rows from earlier runs of this test.
-	// audit_log is append-only (it cannot be deleted; it is filtered by
-	// corr_id prefix below instead).
 	for _, q := range []string{
 		"DELETE FROM audit.inbox WHERE corr_id LIKE 'conc-%'",
 		"DELETE FROM audit.outbox WHERE corr_id LIKE 'conc-%'",
-		"DELETE FROM audit.demo_probes WHERE corr_id LIKE 'conc-%'",
 	} {
 		if _, err := s.pool.Exec(context.Background(), q); err != nil {
 			t.Fatalf("cleanup: %v", err)
 		}
 	}
-	// seed 20 probes with a test-unique corr-id prefix
 	for i := 0; i < 20; i++ {
-		if _, err := s.Probe(context.Background(), DemoConfig{TenantID: "t5", Region: "r5"}, ProbeInput{
-			Route: "/v1/demo/probe", Actor: "probe", Action: "hit", Entity: "demo",
-			CorrID: fmt.Sprintf("conc-%d", i), OpID: fmt.Sprintf("conc-op-%d", i),
-		}); err != nil {
-			t.Fatalf("seed probe %d: %v", i, err)
-		}
+		recordProbe(t, s, "t6", "r6", fmt.Sprintf("conc-%d", i), fmt.Sprintf("conc-op-%d", i))
 	}
 	relay := NewRelay(s, NewInboxPublisher(s), 50*time.Millisecond, 5,
 		slog.New(slog.NewTextHandler(os.Stderr, nil)))
