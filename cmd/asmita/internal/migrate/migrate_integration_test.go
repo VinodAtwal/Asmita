@@ -95,11 +95,12 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 	}
 	defer func() { _ = conn.Close(ctx) }()
 
-	// The schema and 000001–000003 are prerequisites (make test-integration
-	// migrated up first). Down reverts ONE step: 000004 (credentials +
-	// identifiers + the two tenants policy columns). 000001–000003 (and their
-	// rows) stay in place — asserted — then Up replays 000004. Leave the
-	// cluster UP at the end so sibling tests see the populated schema.
+	// The schema and 000001–000005 are prerequisites (make test-integration
+	// migrated up first, through 000006). Each Down reverts ONE step: the first
+	// drops 000006 (directory.outbox), the second drops 000005
+	// (directory.idempotency_keys). Earlier migrations (and their rows) stay in
+	// place — asserted — then Up replays both. Leave the schema UP at the end
+	// so sibling tests see the populated schema.
 	tableExists := func(name string) bool {
 		var n int
 		err := conn.QueryRow(ctx,
@@ -137,27 +138,66 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 	policyColumns := func() bool {
 		return columnExists("tenants", "password_policy") && columnExists("tenants", "login_policy")
 	}
+	indexCount := func(name string) int {
+		var n int
+		err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM pg_indexes WHERE schemaname='directory' AND indexname=$1", name).Scan(&n)
+		if err != nil {
+			t.Fatalf("query index: %v", err)
+		}
+		return n
+	}
 
+	// down #1 reverts 000006 (directory.outbox) only.
 	if err := migrate.Down(ctx, dsn, s); err != nil {
 		t.Fatalf("down #1: %v", err)
 	}
-	if credTables() {
-		t.Fatal("credentials/identifiers still present after down (000004)")
+	if tableExists("outbox") {
+		t.Fatal("000006 down must drop directory.outbox")
 	}
-	if policyColumns() {
-		t.Fatal("password_policy/login_policy still present after down (000004)")
+	if !credTables() {
+		t.Fatal("000006 down must NOT revert 000004: credentials/identifiers gone")
 	}
-	if !schemaTables() {
-		t.Fatal("000004 down must NOT revert 000003: attribute-schema tables gone")
+	if !tableExists("idempotency_keys") {
+		t.Fatal("000006 down must NOT revert 000005: idempotency_keys gone")
 	}
-	if !dataTables() {
-		t.Fatal("000004 down must NOT revert 000001/000002: data tables gone")
+	if !schemaTables() || !dataTables() {
+		t.Fatal("000006 down must NOT revert 000001..000003")
 	}
 
+	// Down #2 reverts one more step: 000005 (idempotency_keys).
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down #2: %v", err)
+	}
+	if tableExists("idempotency_keys") {
+		t.Fatal("000005 down must drop directory.idempotency_keys")
+	}
+	if !credTables() {
+		t.Fatal("000005 down must NOT revert 000004: credentials/identifiers gone")
+	}
+
+	// Up replays 000005 + 000006; rule-8 idempotency: objects exist exactly once.
 	if err := migrate.Up(ctx, dsn, s); err != nil {
 		t.Fatalf("up: %v", err)
 	}
 	if !dataTables() || !schemaTables() || !credTables() || !policyColumns() {
 		t.Fatal("objects absent after re-up (000001..000004)")
+	}
+	if !tableExists("idempotency_keys") {
+		t.Fatal("idempotency_keys absent after re-up (000005)")
+	}
+	if !tableExists("outbox") {
+		t.Fatal("directory.outbox absent after re-up (000006)")
+	}
+	if n := indexCount("directory_outbox_pending_idx"); n != 1 {
+		t.Fatalf("directory_outbox_pending_idx count=%d, want 1", n)
+	}
+	var policies int
+	if err := conn.QueryRow(ctx,
+		"SELECT count(*) FROM pg_policies WHERE schemaname='directory' AND tablename='outbox' AND policyname='outbox_tenant'").Scan(&policies); err != nil {
+		t.Fatalf("query policy: %v", err)
+	}
+	if policies != 1 {
+		t.Fatalf("outbox_tenant policy count=%d, want 1", policies)
 	}
 }

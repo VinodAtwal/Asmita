@@ -8,6 +8,7 @@ import (
 
 	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/modules/directory/contract"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/store"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -46,7 +47,7 @@ func (h *handler) createGroup(ctx context.Context, _ *http.Request, tx pgx.Tx, b
 		}
 		return 0, nil, err
 	}
-	if err := h.recordAudit(ctx, tx, "group.create", "group", gid.String()); err != nil {
+	if err := h.recordMutation(ctx, tx, "group.create", outbox.SubjectGroupCreated, "group", gid.String()); err != nil {
 		return 0, nil, err
 	}
 	created, err := h.deps.Store.GetGroup(ctx, tx, gid)
@@ -136,7 +137,7 @@ func (h *handler) updateGroup(ctx context.Context, r *http.Request, tx pgx.Tx, b
 		}
 		return 0, nil, err
 	}
-	if err := h.recordAudit(ctx, tx, "group.update", "group", id.String()); err != nil {
+	if err := h.recordMutation(ctx, tx, "group.update", outbox.SubjectGroupUpdated, "group", id.String()); err != nil {
 		return 0, nil, err
 	}
 	return http.StatusOK, groupDTO(updated), nil
@@ -162,7 +163,7 @@ func (h *handler) deleteGroup(ctx context.Context, r *http.Request, tx pgx.Tx, _
 	if err != nil {
 		return 0, nil, err
 	}
-	if err := h.recordAudit(ctx, tx, "group.delete", "group", id.String()); err != nil {
+	if err := h.recordMutation(ctx, tx, "group.delete", outbox.SubjectGroupDeleted, "group", id.String()); err != nil {
 		return 0, nil, err
 	}
 	return http.StatusOK, groupDTO(after), nil

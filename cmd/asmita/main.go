@@ -85,8 +85,16 @@ func main() {
 		}
 		defer tenantPool.Close()
 
+		systemPool, err := tenancy.NewSystemPool(ctx, dsn)
+		if err != nil {
+			log.Error("system pool init failed", "err", err)
+			os.Exit(1)
+		}
+		defer systemPool.Close()
+
 		auditStore := wireAudit(ctx, log, checks, pool)
-		routes = append(routes, wireDirectory(log, tenantPool, auditStore)...)
+		wireDirectoryRelay(ctx, log, checks, systemPool)
+		routes = append(routes, wireDirectory(log, tenantPool, systemPool, auditStore)...)
 	}
 
 	srv := &http.Server{
@@ -161,9 +169,29 @@ func wireAudit(ctx context.Context, log *slog.Logger, checks *contract.Registry,
 	return store
 }
 
+// wireDirectoryRelay starts the directory outbox relay (an instance job on the
+// system_batch pool, independent of DIRECTORY_TENANT_ID) and registers its lag
+// checker (013 §3.6). It reuses wireAudit's default publisher; a missing
+// publisher skips the relay rather than starting it nil.
+func wireDirectoryRelay(ctx context.Context, log *slog.Logger, checks *contract.Registry, systemPool *pgxpool.Pool) {
+	checks.Register(directory.NewOutboxLagChecker(systemPool))
+
+	poll := time.Duration(envInt("DIRECTORY_RELAY_POLL_MS", envInt("AUDIT_RELAY_POLL_MS", 500))) * time.Millisecond
+	batch := envInt("DIRECTORY_RELAY_BATCH", envInt("AUDIT_RELAY_BATCH", 100))
+	pub, err := spi.Default()
+	if err != nil {
+		log.Error("no default publisher for directory relay", "err", err)
+		return
+	}
+	go func() {
+		log.Info("directory relay started", "poll", poll.String(), "batch", batch)
+		directory.NewOutboxRelay(systemPool, pub, poll, batch, log).Run(ctx)
+	}()
+}
+
 // wireDirectory mounts the directory admin CRUD routes when DIRECTORY_TENANT_ID
 // is set (deny-closed otherwise; 012 §3.2).
-func wireDirectory(log *slog.Logger, tenantPool *pgxpool.Pool, auditStore *audit.Store) []contract.Route {
+func wireDirectory(log *slog.Logger, tenantPool, systemPool *pgxpool.Pool, auditStore *audit.Store) []contract.Route {
 	tenantID := os.Getenv("DIRECTORY_TENANT_ID")
 	if tenantID == "" {
 		log.Warn("directory admin API disabled: DIRECTORY_TENANT_ID unset")
@@ -171,7 +199,7 @@ func wireDirectory(log *slog.Logger, tenantPool *pgxpool.Pool, auditStore *audit
 	}
 	region := envOr("DIRECTORY_REGION", "local")
 	log.Warn("directory admin API enabled (dev-only until M2)", "tenant_id", tenantID, "region", region)
-	return directory.AdminRoutes(directory.AdminConfig{TenantID: tenantID, Region: region}, tenantPool, auditStore, log)
+	return directory.AdminRoutes(directory.AdminConfig{TenantID: tenantID, Region: region}, tenantPool, systemPool, auditStore, log)
 }
 
 func envOr(k, dflt string) string {

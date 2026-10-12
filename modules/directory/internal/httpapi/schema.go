@@ -7,6 +7,7 @@ import (
 
 	"github.com/VinodAtwal/Asmita/modules/directory/contract"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/attributeschema"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
 	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 	"github.com/jackc/pgx/v5"
 )
@@ -33,7 +34,7 @@ func (h *handler) publishSchema(ctx context.Context, _ *http.Request, tx pgx.Tx,
 		}
 		return 0, nil, err
 	}
-	if err := h.recordAudit(ctx, tx, "attribute_schema.publish", "attribute_schema", row.ID.String()); err != nil {
+	if err := h.recordMutation(ctx, tx, "attribute_schema.publish", outbox.SubjectAttributeSchemaPublished, "attribute_schema", row.ID.String()); err != nil {
 		return 0, nil, err
 	}
 	return http.StatusCreated, schemaVersionDTO(row.Version, row.Spec, row.SpecHash, row.CreatedAt), nil

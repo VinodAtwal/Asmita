@@ -15,6 +15,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/credentials"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/idempotencystore"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/identifiers"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/store"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -36,6 +37,7 @@ type Deps struct {
 	Schema *attributeschemastore.Store
 	Idem   *idempotencystore.Store
 	Audit  auditcontract.AuditRecorder
+	Outbox *outbox.Store
 	Log    *slog.Logger
 }
 

@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/VinodAtwal/Asmita/modules/directory/contract"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
@@ -43,7 +44,7 @@ func (h *handler) addMember(ctx context.Context, r *http.Request, tx pgx.Tx, bod
 	if !created {
 		return http.StatusOK, resp, nil
 	}
-	if err := h.recordAudit(ctx, tx, "membership.add", "membership", groupID.String()+":"+userID.String()); err != nil {
+	if err := h.recordMutation(ctx, tx, "membership.add", outbox.SubjectMembershipAdded, "membership", groupID.String()+":"+userID.String()); err != nil {
 		return 0, nil, err
 	}
 	return http.StatusCreated, resp, nil
@@ -101,7 +102,7 @@ func (h *handler) revokeMember(ctx context.Context, r *http.Request, tx pgx.Tx, 
 		return 0, nil, err
 	}
 	if changed {
-		if err := h.recordAudit(ctx, tx, "membership.revoke", "membership", groupID.String()+":"+userID.String()); err != nil {
+		if err := h.recordMutation(ctx, tx, "membership.revoke", outbox.SubjectMembershipRevoked, "membership", groupID.String()+":"+userID.String()); err != nil {
 			return 0, nil, err
 		}
 	}

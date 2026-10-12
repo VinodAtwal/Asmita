@@ -11,10 +11,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/VinodAtwal/Asmita/libs/evbus"
 	"github.com/VinodAtwal/Asmita/libs/ids"
 	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
 	"github.com/VinodAtwal/Asmita/modules/directory/contract"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/identifiers"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/passwordpolicy"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/store"
 	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
@@ -82,8 +84,11 @@ func validEmail(s string) bool {
 	return err == nil && a.Address == s
 }
 
-// recordAudit writes one audit-only row on the mutation tx (012 §3.3/§3.4).
-func (h *handler) recordAudit(ctx context.Context, tx pgx.Tx, action, resourceType, resourceID string) error {
+// recordMutation writes, on the caller's tenant_app tx: (1) a directory.outbox
+// event row and (2) the append-only audit_log row, sharing event_id (013 §3.5).
+// Both commit or roll back with the business write (STRUCTURE rule 3). Subject
+// is the iam.v1.* catalog constant; payload is metadata-only (no PII values).
+func (h *handler) recordMutation(ctx context.Context, tx pgx.Tx, action, subject, resourceType, resourceID string) error {
 	eventID, err := ids.New()
 	if err != nil {
 		return err
@@ -94,6 +99,18 @@ func (h *handler) recordAudit(ctx context.Context, tx pgx.Tx, action, resourceTy
 		"resource_id":   resourceID,
 	})
 	if err != nil {
+		return err
+	}
+	if err := h.deps.Outbox.Append(ctx, tx, evbus.Event{
+		ID:       eventID,
+		Type:     subject,
+		Source:   outbox.Source,
+		CorrID:   gwycontract.RequestID(ctx),
+		OpID:     gwycontract.OpID(ctx),
+		TenantID: h.cfg.TenantID,
+		Region:   h.cfg.Region,
+		Payload:  payload,
+	}); err != nil {
 		return err
 	}
 	return h.deps.Audit.RecordAudit(ctx, tx, auditcontract.Entry{

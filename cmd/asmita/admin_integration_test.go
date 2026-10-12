@@ -29,6 +29,17 @@ import (
 // request pool + the real audit recorder seam — driven over HTTP. Lives in
 // cmd/asmita because only the composition root may import both modules.
 
+// TestMain registers the shipped password hashers once per test binary. main()
+// does this at startup (main.go:48) but TestMain is not run in tests, so
+// credential-creating flows would otherwise deny-closed with 500.
+func TestMain(m *testing.M) {
+	if err := directory.RegisterHashersFromEnv(); err != nil {
+		fmt.Fprintln(os.Stderr, "register password hashers:", err)
+		os.Exit(1)
+	}
+	os.Exit(m.Run())
+}
+
 type adminEnv struct {
 	srv http.Handler
 	sys *pgxpool.Pool
@@ -68,6 +79,7 @@ func newAdminEnv(t *testing.T) adminEnv {
 	}
 	t.Cleanup(func() {
 		for _, q := range []string{
+			`DELETE FROM directory.outbox WHERE tenant_id = $1`,
 			`DELETE FROM directory.memberships WHERE tenant_id = $1`,
 			`DELETE FROM directory.credentials WHERE tenant_id = $1`,
 			`DELETE FROM directory.identifiers WHERE tenant_id = $1`,
@@ -86,7 +98,7 @@ func newAdminEnv(t *testing.T) adminEnv {
 
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	auditStore := audit.NewStore(owner)
-	routes := directory.AdminRoutes(directory.AdminConfig{TenantID: tid, Region: "r1"}, tenantPool, auditStore, log)
+	routes := directory.AdminRoutes(directory.AdminConfig{TenantID: tid, Region: "r1"}, tenantPool, sys, auditStore, log)
 	srv := gateway.NewRouter(log, gwycontract.NewRegistry(), routes...)
 	return adminEnv{srv: srv, sys: sys, tid: tid}
 }

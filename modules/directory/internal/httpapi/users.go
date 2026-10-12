@@ -9,6 +9,7 @@ import (
 
 	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/modules/directory/contract"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/store"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -86,7 +87,7 @@ func (h *handler) createUser(ctx context.Context, r *http.Request, tx pgx.Tx, bo
 			return 0, nil, mapPasswordErr(err)
 		}
 	}
-	if err := h.recordAudit(ctx, tx, "user.create", "user", uid.String()); err != nil {
+	if err := h.recordMutation(ctx, tx, "user.create", outbox.SubjectUserCreated, "user", uid.String()); err != nil {
 		return 0, nil, err
 	}
 
@@ -223,7 +224,11 @@ func (h *handler) updateUser(ctx context.Context, r *http.Request, tx pgx.Tx, bo
 	if err != nil {
 		return 0, nil, err
 	}
-	if err := h.recordAudit(ctx, tx, "user.update", "user", id.String()); err != nil {
+	subject := outbox.SubjectUserUpdated
+	if req.Status != nil {
+		subject = outbox.SubjectUserStatus
+	}
+	if err := h.recordMutation(ctx, tx, "user.update", subject, "user", id.String()); err != nil {
 		return 0, nil, err
 	}
 	return http.StatusOK, userDTO(updated), nil
@@ -249,7 +254,7 @@ func (h *handler) deleteUser(ctx context.Context, r *http.Request, tx pgx.Tx, _ 
 	if err != nil {
 		return 0, nil, err
 	}
-	if err := h.recordAudit(ctx, tx, "user.delete", "user", id.String()); err != nil {
+	if err := h.recordMutation(ctx, tx, "user.delete", outbox.SubjectUserDeleted, "user", id.String()); err != nil {
 		return 0, nil, err
 	}
 	return http.StatusOK, userDTO(updated), nil

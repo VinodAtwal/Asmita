@@ -1,6 +1,6 @@
 # modules/audit — module dossier
 
-- **Milestone tasks** (MILESTONES.md): M0.6, M0.7, M1.5 · **Status**: implemented (M0.6/M0.7); M0 demo scaffolding removed + the business-recorder seam added at M1.5
+- **Milestone tasks** (MILESTONES.md): M0.6, M0.7, M1.5, M1.7 (consumer only) · **Status**: implemented (M0.6/M0.7); M0 demo scaffolding removed + the business-recorder seam added at M1.5; from M1.7 the default inbox publisher also serves the directory relay (no audit code change)
 - **Owner/domain**: the append-only audit trail + the transactional outbox (and, until M1,
   the inbox broker stand-in).
 
@@ -52,6 +52,10 @@
 - Consumes the seam only as `spi.Publisher` in `Relay` — the relay never names the inbox.
   (The M0.6 override test in `libs/spi` proves a replacement publisher swaps in without
   touching the relay — STRUCTURE §1 line 33.)
+- **M1.7**: the same registered default publisher is reused by the directory module's own
+  relay (`directory.NewOutboxRelay`) — `audit.inbox` is the dedupe ledger for **both**
+  relays. No audit code changed for this; the inbox write stays audit's code (directory
+  never writes the `audit` schema).
 
 ## Dependencies
 
