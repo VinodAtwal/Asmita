@@ -8,7 +8,7 @@ content otherwise unmodified.
 
 1. `design-grill`, `milestone-workflow` — project process (design → user approval → code)
 2. `asmita-structure` — Asmita layout and hard rules
-3. `ux-design` — UI/UX (vendored; feeds the UX milestone track)
+3. `ux-design`, `html-artifact` — UI/UX (ux-design vendored, feeds the UX milestone track; html-artifact governs portable HTML artifacts)
 4. `go-ultimate`, `golang-*` — generic Go/architecture guidance
 5. Everything else
 
@@ -19,6 +19,7 @@ content otherwise unmodified.
 | `design-grill` | Grill a design before code; APPROVED / REWORK verdict, user gate; **§0 extensibility filter** — every proposal states its seams (interface+registry+default), shipped defaults, and deliberately-sealed surfaces (enterprise open source) |
 | `asmita-structure` | Repo layout, module rules, SPI seams, where code goes; **extension filter** in the SPI-seams section |
 | `milestone-workflow` | Task loop from `MILESTONES.md` through verification and closeout |
+| `html-artifact` | Author Claude-style standalone HTML artifacts — one self-contained, double-click-openable `.html` file (inline CSS/JS, no build step) as a report, dashboard, explainer/diagram, small tool, or design reference. Router + `references/` (anatomy, design-language, patterns, explainers, quality-bar, templates). Supersedes the former vendored `html-effectiveness-docs` (same trigger surface); Markdown stays the source of truth. |
 
 ## Vendored — UI/UX design (MIT, [samber/cc-skills](https://github.com/samber/cc-skills))
 

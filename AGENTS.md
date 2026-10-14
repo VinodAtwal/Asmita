@@ -66,6 +66,12 @@ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
 - **The user review is the gate.** Present the doc + both grill verdicts; answer the user's
   questions until they are satisfied; record question/answer/resulting-change in the design
   doc §8. Only the user may move a design to `APPROVED`.
+- **User-facing deliverables are HTML (user directive 2026-10-14).** Anything produced for the
+  user to read or approve — a design presentation, proposal summary, report, walkthrough, pending
+  list, or review artifact — is delivered as a self-contained HTML file via the `html-artifact`
+  skill, not pasted prose in chat. Markdown (`docs/designs/`, `docs/research/`, `MILESTONES.md`,
+  `docs/decisions/`, `docs/STRUCTURE.md`) stays the durable source of truth; the HTML is the
+  readable/approvable view. Never place tenant/PII data in an artifact (STRUCTURE rule 7).
 - One task at a time unless the user says otherwise; respect the *Depends* column
   (`—` = parallel-safe).
 - **The user's counter-questions and decisions are recorded in the design doc §8** (git-tracked,
