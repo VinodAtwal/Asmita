@@ -31,8 +31,22 @@ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
 → apply corrections → come back to the USER for review
 → answer the user's questions (one at a time, recommended answer each, codebase-first)
 → USER SATISFIED → user flips Status → APPROVED
-→ build minimal scope → VERIFY (never closes without proof) → close (tick row, GH issue, log corrections)
+→ build minimal scope
+→ IMPLEMENTATION CRITIC independent (implementation-critic agent: diff vs best practices + how it
+   merges with the whole project — boundaries, contracts/events, duplication, docs, regressions)
+→ apply in-scope corrections
+→ VERIFY (never closes without proof) → close (tick row, GH issue, log corrections)
 ```
+
+- **The implementation is grilled once, independently, after it exists (user directive 2026-10-14).**
+  After the build and before VERIFY, the **`implementation-critic`** agent reviews the diff cold
+  (generator ≠ evaluator) on two axes: (A) best practices — structure/boundaries, Go quality,
+  SQL idempotency, tx/audit/outbox, minimal code; and (B) **integration** — how it merges with the
+  rest of the project: contract/event compatibility, no duplication of `libs/`/module logic,
+  cross-module impact, same-change docs, and no regressions in other modules. It returns
+  APPROVED / APPROVED WITH CHANGES / REWORK with `file:line`-quoted findings. In-scope corrections
+  are applied; anything that would change the approved design goes back to the user as a question.
+  Only then does VERIFY run. The critic is read-only and never edits files.
 
 - **Verify is mandatory after every implementation (user directive 2026-10-08).** "Built" is not
   done: run the verification each task's *Done when* names (typically `make check` +
@@ -69,9 +83,11 @@ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
 - **User-facing deliverables are HTML (user directive 2026-10-14).** Anything produced for the
   user to read or approve — a design presentation, proposal summary, report, walkthrough, pending
   list, or review artifact — is delivered as a self-contained HTML file via the `html-artifact`
-  skill, not pasted prose in chat. Markdown (`docs/designs/`, `docs/research/`, `MILESTONES.md`,
-  `docs/decisions/`, `docs/STRUCTURE.md`) stays the durable source of truth; the HTML is the
-  readable/approvable view. Never place tenant/PII data in an artifact (STRUCTURE rule 7).
+  skill, not pasted prose in chat. **Durable views live in `docs/views/`** (committed, one file per
+  view, `<slug>-<YYYY-MM-DD>.html`); scratch/experimental HTML may stay in gitignored `.tmp/`.
+  Markdown (`docs/designs/`, `docs/research/`, `MILESTONES.md`, `docs/decisions/`,
+  `docs/STRUCTURE.md`) stays the durable source of truth; the HTML is the readable/approvable view.
+  Never place tenant/PII data in an artifact (STRUCTURE rule 7).
 - One task at a time unless the user says otherwise; respect the *Depends* column
   (`—` = parallel-safe).
 - **The user's counter-questions and decisions are recorded in the design doc §8** (git-tracked,
@@ -89,8 +105,9 @@ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
 | Module dossiers | `modules/<name>/README.md` (template: `docs/templates/module-readme.md`) |
 | Edge contracts | `docs/openapi/<module>.yaml` |
 | Research reports (dated) | `docs/research/` (incl. architecture root 2026-10-07) |
+| User-facing HTML views (reports/walkthroughs/approval packs) | `docs/views/<slug>-<YYYY-MM-DD>.html` |
 | Skills provenance/precedence | `.opencode/skills/README.md` |
-| Agents | `.opencode/agents/` (`design-critic`, `scaffolder`) |
+| Agents | `.opencode/agents/` (`design-critic`, `implementation-critic`, `scaffolder`) |
 
 ## Rules digest (full text: `docs/STRUCTURE.md` §2)
 

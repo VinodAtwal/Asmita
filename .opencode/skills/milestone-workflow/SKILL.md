@@ -1,6 +1,6 @@
 ---
 name: milestone-workflow
-description: Use when starting any build task in Asmita. Defines the loop: pick a task from MILESTONES.md, grill and get design approval, implement minimal code, review the implementation against best practices, verify with make check, update status. Keeps MILESTONES.md and GitHub issues in sync.
+description: Use when starting any build task in Asmita. Defines the loop: pick a task from MILESTONES.md, grill and get design approval, implement minimal code, run the independent implementation critic (best practices + how it merges with the whole project), verify with make check, update status. Keeps MILESTONES.md and GitHub issues in sync.
 ---
 
 # Milestone Workflow — Asmita
@@ -13,7 +13,7 @@ description: Use when starting any build task in Asmita. Defines the loop: pick 
    Present the verdict to the user and **wait for explicit approval**. No code before that.
    Architecture and step-by-step shape are under direct user observation — never skip the gate.
 3. **Implement** only the agreed scope — minimal code, per `docs/STRUCTURE.md` conventions.
-4. **Review the implementation against best practices** (self-review before verify):
+4. **Self-review the implementation against best practices** (before the independent critic):
    re-read your full diff as a critic and check it against the relevant skills —
    `asmita-structure` (boundaries, deps, idempotent SQL, module ownership),
    `golang-code-style`, `golang-naming`, `golang-error-handling`, `golang-concurrency`,
@@ -23,13 +23,21 @@ description: Use when starting any build task in Asmita. Defines the loop: pick 
    worth making: apply it (staying inside the approved scope) and note it; for every one you
    reject: say why. Anything that would change the approved design goes back to the user as a
    question, never a silent edit. Then re-run the checks below on the improved code.
-5. **Verify**:
+5. **Independent implementation critic, after it exists (generator ≠ evaluator).** Run the
+   **`implementation-critic`** agent on the diff. It reviews cold on two axes: (A) best practices
+   (structure/boundaries, Go quality, idempotent SQL, tx/audit/outbox, minimal code) and (B)
+   **integration/merge with the whole project** — contract/event compatibility, no duplication of
+   `libs/`/module logic, cross-module impact, same-change docs, and no regressions in other
+   modules. It returns APPROVED / APPROVED WITH CHANGES / REWORK with `file:line` findings. Apply
+   in-scope corrections; raise anything that would change the approved design with the user (never
+   a silent edit). The critic is read-only.
+6. **Verify**:
    ```bash
    make check    # fmt + build + vet + test across all workspace modules
    ```
    Plus the task's own acceptance criteria (see `.harness/tasks/*.json` when present).
    Every milestone ends with: docs updated, tests green, Makefile target runs cleanly.
-6. **Close out**:
+7. **Close out**:
    - tick the task in `MILESTONES.md` (`[x]`),
    - update/close the GitHub issue (`gh issue close <n> --comment ...`),
    - update `README.md` / `docs/STRUCTURE.md` if layout changed,
@@ -39,8 +47,9 @@ description: Use when starting any build task in Asmita. Defines the loop: pick 
 ## Global Definition of Done (per milestone)
 
 - [ ] All tasks in the milestone checked off
-- [ ] Implementation reviewed against best practices (step 4); worthwhile improvements
-      applied and any design-affecting finding raised with the user
+- [ ] Implementation self-reviewed against best practices (step 4) **and** independently reviewed
+      by the `implementation-critic` (step 5); worthwhile/in-scope improvements applied and any
+      design-affecting finding raised with the user
 - [ ] Exit criteria demonstrated (demo-able to a human)
 - [ ] CI green: build, lint, unit + integration tests
 - [ ] Docs updated; audit/event contracts versioned

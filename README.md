@@ -25,7 +25,7 @@ Root architecture: `docs/research/2026-10-07-technical-iam-rearchitecture.md`.
 | `libs/` | Shared modules: `evbus`, `spi` (pure logic, no side effects) |
 | `plugins/` | SPI override demos (own `go.mod`; blank-imported by `cmd/`) only when a seam needs proving |
 | `deployments/compose/` | Dev env: Postgres 16 (+ NATS only when a consumer exists) |
-| `.opencode/` | Multi-agent setup: agents (`design-critic`, `scaffolder`), skills, precedence rules |
+| `.opencode/` | Multi-agent setup: agents (`design-critic`, `implementation-critic`, `scaffolder`), skills, precedence rules |
 
 ## Build order
 

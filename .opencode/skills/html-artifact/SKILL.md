@@ -82,7 +82,9 @@ Write the single HTML file -> Self-check quality bar -> Report where it lives
 ## Asmita overrides
 
 - **Scratch vs durable:** throwaway/experimental artifacts go under the gitignored `.tmp/`;
-  durable artifacts go under `docs/`.
+  durable artifacts are **committed** under **`docs/views/`** — one self-contained `.html` per
+  view, named `<slug>-<YYYY-MM-DD>.html`. Reports, walkthroughs, pending lists, approval packs,
+  and review artifacts all live there so they travel with the repo (never only in `.tmp/`).
 - **Markdown stays the source of truth** for `MILESTONES.md`, `docs/designs/`, `docs/research/`,
   `docs/decisions/`, and `docs/STRUCTURE.md`. An HTML artifact is a *view*; if it produces a
   durable decision, task, risk, or verification result, write that into the Markdown source in the

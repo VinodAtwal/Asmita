@@ -65,8 +65,15 @@
    `docs/STRUCTURE.md`, minimal code; Go quality via **`go-ultimate`** / **`golang-*`**;
    UX/UI pages via **`ux-design`** (token contract first, WCAG 2.2 AA, anti-slop audit);
    architecture via **`software-architecture`** / **`microservices-architect`**.
-4. **Verify** — `make check` green **and** the row's *Done when* proof demonstrated.
-5. **Close** — tick the row, close the GitHub issue with evidence, log counter-questions/corrections
+4. **Critique the implementation — one independent critic, after it exists (generator ≠ evaluator).**
+   The **`implementation-critic`** agent reviews the diff cold on two axes: (A) best practices
+   (structure/boundaries, Go quality, idempotent SQL, tx/audit/outbox, minimal code) and (B)
+   **integration/merge** with the whole project (contract/event compatibility, no duplication,
+   cross-module impact, same-change docs, regressions). Verdict APPROVED / APPROVED WITH CHANGES /
+   REWORK with `file:line` findings. Apply in-scope corrections; anything that changes the approved
+   design goes back to the user as a question.
+5. **Verify** — `make check` green **and** the row's *Done when* proof demonstrated.
+6. **Close** — tick the row, close the GitHub issue with evidence, log counter-questions/corrections
    in the design doc (**`milestone-workflow`** holds the checklist).
 
 **Status legend**: `[ ]` todo · `[~]` in progress · `[x]` done & verified · `[-]` dropped/deferred by user decision

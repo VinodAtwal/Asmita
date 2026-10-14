@@ -44,7 +44,7 @@ Run this before telling the user the artifact is ready. If any box is unchecked,
 
 ## Asmita closeout
 
-- [ ] Scratch artifact under `.tmp/`; durable artifact under `docs/`.
+- [ ] Scratch artifact under `.tmp/`; durable artifact committed under `docs/views/<slug>-<YYYY-MM-DD>.html`.
 - [ ] Any durable decision/task/risk/verification produced here is written into its Markdown source
       (`MILESTONES.md`, `docs/designs/`, `docs/research/`, `docs/decisions/`, `docs/STRUCTURE.md`) —
       never left only in the HTML.

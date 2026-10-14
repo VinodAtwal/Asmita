@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Asmita — research &amp; implementation flow (from AGENTS.md)</title>
+<meta name="description" content="The Asmita agent workflow: read-first, research, design, two grills, user approval gate, build, verify, close." />
+<meta name="color-scheme" content="light dark" />
+<style>
+  :root{
+    color-scheme:light dark;
+    --bg:#ffffff; --surface:#f7f7f8; --surface-2:#edeff2; --border:#d9dce1;
+    --text:#14161b; --text-muted:#5b606b; --accent:oklch(.55 .14 255); --accent-2:oklch(.62 .16 255);
+    --ok:oklch(.56 .13 150); --warn:oklch(.62 .14 70); --danger:oklch(.56 .18 25);
+    --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+    --step--1:clamp(.80rem,.78rem + .1vw,.875rem);
+    --step-0:clamp(.95rem,.92rem + .15vw,1.05rem);
+    --step-1:clamp(1.12rem,1.06rem + .3vw,1.3rem);
+    --step-2:clamp(1.4rem,1.3rem + .6vw,1.75rem);
+    --step-3:clamp(1.9rem,1.6rem + 1.2vw,2.7rem);
+    --leading:1.6; --measure:72ch;
+    --s-1:.25rem;--s-2:.5rem;--s-3:.75rem;--s-4:1rem;--s-5:1.5rem;--s-6:2rem;--s-7:3rem;--s-8:4rem;
+    --radius:12px; --radius-sm:7px;
+    --shadow:0 1px 2px rgb(0 0 0/.06),0 10px 30px rgb(0 0 0/.06);
+    --ring:2px solid var(--accent); --dur:160ms;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0b0c0e; --surface:#141619; --surface-2:#1c1f23; --border:#2a2e34;
+      --text:#f1f2f4; --text-muted:#a0a6b0; --accent:oklch(.75 .14 255); --accent-2:oklch(.72 .15 255);
+      --ok:oklch(.72 .13 150); --warn:oklch(.78 .14 75); --danger:oklch(.70 .17 25);
+      --shadow:0 1px 2px rgb(0 0 0/.5),0 12px 34px rgb(0 0 0/.5);
+    }
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);
+    background-image:radial-gradient(1200px 520px at 100% -10%,color-mix(in oklch,var(--accent) 10%,transparent),transparent);}
+  :where(h1,h2,h3){line-height:1.2;text-wrap:balance}
+  :where(p,li){text-wrap:pretty}
+  a{color:var(--accent)}
+  :focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm)}
+  .skip-link{position:absolute;left:-999px}
+  .skip-link:focus{left:var(--s-4);top:var(--s-4);background:var(--surface);padding:var(--s-2) var(--s-3);border-radius:var(--radius-sm);z-index:10}
+  header,main,footer{max-width:78rem;margin-inline:auto;padding:var(--s-5)}
+  header{padding-top:var(--s-7);padding-bottom:var(--s-4)}
+  .eyebrow{font-size:var(--step--1);letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);margin:0 0 var(--s-2)}
+  h1{margin:0 0 var(--s-2);font-size:var(--step-3)}
+  .lede{max-width:var(--measure);color:var(--text-muted);margin:0 0 var(--s-4)}
+  .meta{font-size:var(--step--1);color:var(--text-muted);display:flex;gap:var(--s-3);flex-wrap:wrap}
+  .meta code{font-family:var(--font-mono)}
+  h2.section{font-size:var(--step-2);margin:var(--s-7) 0 var(--s-4);padding-bottom:var(--s-2);border-bottom:1px solid var(--border)}
+  /* pipeline strip */
+  .strip{display:flex;gap:var(--s-2);flex-wrap:wrap;margin:var(--s-4) 0 var(--s-6)}
+  .strip .node{flex:1 1 9rem;min-width:8rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-3) var(--s-4);position:relative}
+  .strip .node b{display:block;font-size:var(--step--1);text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)}
+  .strip .node span{font-weight:600}
+  .strip .node.human{border-color:color-mix(in oklch,var(--warn) 45%,var(--border));background:color-mix(in oklch,var(--warn) 8%,var(--surface))}
+  .strip .node.gate{border-color:color-mix(in oklch,var(--ok) 45%,var(--border));background:color-mix(in oklch,var(--ok) 8%,var(--surface))}
+  /* timeline */
+  ol.flow{list-style:none;margin:0;padding:0;position:relative}
+  ol.flow::before{content:"";position:absolute;left:1.15rem;top:.6rem;bottom:.6rem;width:2px;background:var(--border)}
+  ol.flow>li{position:relative;padding:0 0 var(--s-5) 3.2rem}
+  ol.flow>li>.num{position:absolute;left:0;top:0;width:2.3rem;height:2.3rem;border-radius:50%;
+    display:grid;place-items:center;font-weight:700;background:var(--surface);border:1px solid var(--border);color:var(--accent);z-index:1}
+  ol.flow>li.user>.num{border-color:color-mix(in oklch,var(--warn) 55%,var(--border));color:var(--warn)}
+  ol.flow>li.check>.num{border-color:color-mix(in oklch,var(--ok) 55%,var(--border));color:var(--ok)}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5)}
+  .card h3{margin:0 0 var(--s-2);font-size:var(--step-1)}
+  .card p{margin:0 0 var(--s-2)}
+  .card .who{display:inline-block;font-size:var(--step--1);padding:1px 8px;border-radius:999px;border:1px solid var(--border);color:var(--text-muted);margin-bottom:var(--s-3)}
+  .card .who.agent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 40%,var(--border))}
+  .card .who.human{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 40%,var(--border))}
+  .io{display:grid;grid-template-columns:max-content 1fr;gap:var(--s-1) var(--s-3);font-size:var(--step--1);margin-top:var(--s-3)}
+  .io dt{color:var(--text-muted);font-weight:600}
+  .io dd{margin:0}
+  code{font-family:var(--font-mono);font-size:.92em;background:var(--surface-2);padding:.1em .35em;border-radius:5px;border:1px solid var(--border)}
+  .grid{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(17rem,1fr))}
+  .rule{background:var(--surface);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:var(--radius);padding:var(--s-4)}
+  .rule h3{margin:0 0 var(--s-1);font-size:var(--step-0)}
+  .rule p{margin:0;font-size:var(--step--1);color:var(--text-muted)}
+  .rule.warn{border-left-color:var(--warn)} .rule.danger{border-left-color:var(--danger)} .rule.ok{border-left-color:var(--ok)}
+  table.read{width:100%;border-collapse:collapse;font-size:var(--step-0)}
+  table.read th,table.read td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top}
+  table.read th{font-size:var(--step--1);text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+  table.read td.n{font-family:var(--font-mono);color:var(--accent);white-space:nowrap;font-weight:600}
+  footer{border-top:1px solid var(--border);margin-top:var(--s-7);color:var(--text-muted);font-size:var(--step--1)}
+  footer p{margin:var(--s-2) 0;max-width:var(--measure)}
+  @media print{:root{--bg:#fff;--text:#000;--shadow:none;--text-muted:#333}body{background:#fff}.no-print{display:none!important}ol.flow>li{break-inside:avoid}a[href]::after{content:""}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header>
+  <p class="eyebrow">Asmita · agent workflow</p>
+  <h1>Research &amp; implementation flow</h1>
+  <p class="lede">Every task follows one gate, in order — nothing is skipped for convenience. Research feeds a design; the design is grilled twice and approved by the <em>human</em>; minimal code is built, then the diff is <em>independently critiqued</em> for best practices and for how it merges with the whole project; only then is it verified with proof and closed. Sourced from <code>AGENTS.md</code>.</p>
+  <div class="meta">
+    <span>Source: <code>AGENTS.md</code> (workflow + read-first + guard rails)</span>
+    <span>Generated 2026-10-14</span>
+  </div>
+</header>
+
+<main id="main">
+
+  <h2 class="section" id="pipeline">The pipeline at a glance</h2>
+  <div class="strip" aria-label="Pipeline stages">
+    <div class="node"><b>Phase</b><span>Read first</span></div>
+    <div class="node"><b>Phase</b><span>Research</span></div>
+    <div class="node"><b>Phase</b><span>Design</span></div>
+    <div class="node"><b>Phase</b><span>Grill ×2</span></div>
+    <div class="node human"><b>Human gate</b><span>Approve</span></div>
+    <div class="node"><b>Phase</b><span>Build</span></div>
+    <div class="node check"><b>Critique</b><span>Review diff</span></div>
+    <div class="node check"><b>Gate</b><span>Verify</span></div>
+    <div class="node"><b>Phase</b><span>Close</span></div>
+  </div>
+
+  <h2 class="section" id="flow">Stage by stage</h2>
+  <ol class="flow">
+
+    <li>
+      <span class="num">0</span>
+      <div class="card">
+        <h3>Read first — before any edit</h3>
+        <span class="who agent">agent</span>
+        <p>Load context in a fixed order so decisions rest on the repo, not memory.</p>
+        <dl class="io">
+          <dt>Order</dt><dd><code>AGENTS.md</code> → <code>MILESTONES.md</code> → <code>docs/STRUCTURE.md</code> → the task's approved design → <code>modules/&lt;name&gt;/README.md</code> → the relevant skill → <code>docs/research/</code> (read-only) → <code>docs/references/upstream-codebases.md</code></dd>
+          <dt>Output</dt><dd>Task id, its <em>Depends</em> → <em>Done when</em>, current status, the governing design + rules</dd>
+        </dl>
+      </div>
+    </li>
+
+    <li>
+      <span class="num">1</span>
+      <div class="card">
+        <h3>Research — before every design</h3>
+        <span class="who agent">agent · <code>deep-research</code></span>
+        <p>Draft a design only after a research pass on the task's open questions. Primary sources are upstream codebases, docs, and the web.</p>
+        <dl class="io">
+          <dt>Output</dt><dd>A dated <code>docs/research/&lt;date&gt;-&lt;type&gt;-&lt;topic&gt;.md</code> cited report — tech/domain/market unknowns resolved here first</dd>
+          <dt>Feeds</dt><dd>the design doc (options + evidence come from this)</dd>
+        </dl>
+      </div>
+    </li>
+
+    <li>
+      <span class="num">2</span>
+      <div class="card">
+        <h3>Design DRAFT</h3>
+        <span class="who agent">agent</span>
+        <p>Write an extensive, implementation-ready design in <code>docs/designs/&lt;part&gt;/NNN-*.md</code>, Status <code>DRAFT</code>. It must specify exactly how the task is built.</p>
+        <dl class="io">
+          <dt>Must contain</dt><dd>package layout · every file created/modified · exact type/function/API signatures · verbatim idempotent DDL/SQL · data flow &amp; transactions · defaults · concurrency · an enumerated test plan (every assertion) · verify commands · rollback · same-change docs</dd>
+          <dt>Form</dt><dd><em>Options, not directives</em> — every decision carries 2+ alternatives + evidence + a recommendation; the user picks</dd>
+        </dl>
+      </div>
+    </li>
+
+    <li>
+      <span class="num">3</span>
+      <div class="card">
+        <h3>Grill #1 — self-grill</h3>
+        <span class="who agent">agent · <code>design-grill</code></span>
+        <p>Answer the skill's questions (1–17) against the doc, dependency-first, one question at a time. Every finding must quote the doc or be dropped. A doc the implementer would have to guess from is a REWORK.</p>
+      </div>
+    </li>
+
+    <li>
+      <span class="num">4</span>
+      <div class="card">
+        <h3>Grill #2 — independent critic</h3>
+        <span class="who agent">agent · <code>design-critic</code></span>
+        <p>A separate agent re-checks it (generator ≠ evaluator), with quote-backed findings and a verdict: <strong>APPROVED / APPROVED WITH CHANGES / REWORK</strong>. Stop when two consecutive rounds surface nothing new.</p>
+      </div>
+    </li>
+
+    <li>
+      <span class="num">5</span>
+      <div class="card">
+        <h3>Apply corrections, then present</h3>
+        <span class="who agent">agent</span>
+        <p>Resolve all findings; record them in the design doc. Then bring the doc <strong>+ both grill verdicts</strong> back to the user for review.</p>
+      </div>
+    </li>
+
+    <li class="user">
+      <span class="num">6</span>
+      <div class="card">
+        <h3>User review — the gate</h3>
+        <span class="who human">human</span>
+        <p>Answer the user's questions until they are satisfied — one at a time, each carrying a recommended answer, resolved codebase-first. Question/answer/resulting-change is recorded in the design doc <strong>§8</strong> (git-tracked). The agent never plants its own confirmation questions into docs — it asks the user directly in chat.</p>
+        <dl class="io">
+          <dt>Rule</dt><dd><strong>No code before explicit user approval.</strong> Never scaffold in the same turn as presenting a design.</dd>
+        </dl>
+      </div>
+    </li>
+
+    <li class="check">
+      <span class="num">7</span>
+      <div class="card">
+        <h3>APPROVED — user flips the status</h3>
+        <span class="who human">human only</span>
+        <p>Only the user may move a design's Status to <code>APPROVED</code>. Agents never flip it. This is the build authorisation.</p>
+      </div>
+    </li>
+
+    <li>
+      <span class="num">8</span>
+      <div class="card">
+        <h3>Build — minimal scope</h3>
+        <span class="who agent">agent · <code>asmita-structure</code>, Go skills</span>
+        <p>Implement only the agreed scope, per the design + <code>docs/STRUCTURE.md</code> (module boundaries, small-libs policy, tenant/RLS rules). The <code>scaffolder</code> agent builds; UX/UI pages follow <code>ux-design</code>.</p>
+        <dl class="io">
+          <dt>Rule</dt><dd><strong>Doubt ⇒ ask, never guess</strong> — if the approved design leaves a gap, ask one question with a recommended answer + evidence; record any design change in §8. Respect the <em>Depends</em> column; one task at a time.</dd>
+        </dl>
+      </div>
+    </li>
+
+    <li class="check">
+      <span class="num">9</span>
+      <div class="card">
+        <h3>Implementation critic — independent, after it exists</h3>
+        <span class="who agent">agent · <code>implementation-critic</code></span>
+        <p>A separate agent reviews the <strong>diff cold</strong> (generator ≠ evaluator) on two axes: <strong>(A) best practices</strong> — structure/boundaries, Go quality, idempotent SQL, tx/audit/outbox, minimal code; and <strong>(B) integration</strong> — how it <em>merges with the whole project</em>: contract/event compatibility, no duplication of <code>libs/</code>/module logic, cross-module impact, same-change docs, regressions. Verdict <strong>APPROVED / APPROVED WITH CHANGES / REWORK</strong> with <code>file:line</code>-quoted findings.</p>
+        <dl class="io">
+          <dt>Rule</dt><dd>Apply in-scope corrections; anything that would change the approved design goes back to the user as a question. Read-only — never edits files.</dd>
+        </dl>
+      </div>
+    </li>
+
+    <li class="check">
+      <span class="num">10</span>
+      <div class="card">
+        <h3>Verify — mandatory, with proof</h3>
+        <span class="who agent">agent</span>
+        <p>“Built” is not done. Run the verification the task's <em>Done when</em> names (typically <code>make check</code> + <code>make test-integration</code>) and record results + exit status in the design doc <strong>§10</strong>.</p>
+        <dl class="io">
+          <dt>Gate</dt><dd>No design is closed, no milestone row ticked, and no commit is made without that record.</dd>
+        </dl>
+      </div>
+    </li>
+
+    <li>
+      <span class="num">11</span>
+      <div class="card">
+        <h3>Close</h3>
+        <span class="who agent">agent</span>
+        <p>Tick the <code>MILESTONES.md</code> row, close the GitHub issue with evidence, log corrections/counter-questions in the design doc, and commit. The milestone-workflow skill holds the closeout checklist.</p>
+      </div>
+    </li>
+
+  </ol>
+
+  <h2 class="section" id="research">Research track vs. implementation track</h2>
+  <div class="grid">
+    <div class="rule"><h3>Research track</h3><p>Runs <em>before</em> a design. Broad, multi-source, cited. Output: a dated <code>docs/research/</code> report. Read-only to later work; the evidence base for the design's option set.</p></div>
+    <div class="rule ok"><h3>Implementation track</h3><p>Starts only after <code>APPROVED</code>. Minimal diff, no speculative code, no comments unless asked, small-libs policy, boundaries enforced by the CI boundary test. The diff is independently critiqued before Verify; ends at Verify.</p></div>
+  </div>
+
+  <h2 class="section" id="rules">Non-negotiable guard rails</h2>
+  <div class="grid">
+    <div class="rule danger"><h3>No code before approval</h3><p>Never scaffold in the same turn a design is presented. Humans own approvals; agents never flip a design's Status.</p></div>
+    <div class="rule warn"><h3>Doubt ⇒ ask, never guess</h3><p>A silent assumption during implementation is a defect. Ask one question at a time, each with a recommended answer + codebase evidence.</p></div>
+    <div class="rule"><h3>Grilling runs twice</h3><p>Self-grill + independent critic. Every finding quotes the doc or is dropped. Stop after two clean rounds.</p></div>
+    <div class="rule ok"><h3>Implementation grilled once, after it exists</h3><p>An independent <code>implementation-critic</code> reviews the built diff (generator ≠ evaluator): best practices <em>and</em> integration with the whole project. In-scope fixes applied; design-affecting findings go to the user.</p></div>
+    <div class="rule"><h3>Research before every design</h3><p>Unknowns land in a dated <code>docs/research/</code> report first and feed the design.</p></div>
+    <div class="rule"><h3>Designs are options, not directives</h3><p>Every decision carries 2+ alternatives with trade-offs, evidence, sources, and a recommendation — the user picks.</p></div>
+    <div class="rule"><h3>Verify is mandatory</h3><p>No close, no tick, no commit without the §10 verification record (results + exit status).</p></div>
+    <div class="rule"><h3>Decisions live in the doc</h3><p>The user's counter-questions/decisions are recorded in the design doc §8 — git-tracked so they survive the session.</p></div>
+    <div class="rule warn"><h3>User-facing deliverables are HTML</h3><p>Design presentations, reports, walkthroughs, pending lists, review artifacts → a self-contained HTML file (the <code>html-artifact</code> skill); Markdown stays the durable record.</p></div>
+    <div class="rule danger"><h3>Never do</h3><p>Flip a design Status · scaffold before approval · read/write another module's schema or <code>internal/</code> · add a dep not in <code>STRUCTURE.md</code> §5 · create empty milestone dirs speculatively · put secrets anywhere but env.</p></div>
+  </div>
+
+  <h2 class="section" id="readfirst">Read-first order (before any edit)</h2>
+  <table class="read">
+    <thead><tr><th>#</th><th>Source</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td class="n">1</td><td><code>AGENTS.md</code></td><td>Workflow + guard rails</td></tr>
+      <tr><td class="n">2</td><td><code>MILESTONES.md</code></td><td>The task (id, <em>Depends</em> → <em>Done when</em>), part, what's done</td></tr>
+      <tr><td class="n">3</td><td><code>docs/STRUCTURE.md</code></td><td>Layout, hard rules, dependency inventory, checklists</td></tr>
+      <tr><td class="n">4</td><td><code>docs/designs/&lt;part&gt;/NNN-*.md</code></td><td>The approved design (must be <code>APPROVED</code> before code exists)</td></tr>
+      <tr><td class="n">5</td><td><code>modules/&lt;name&gt;/README.md</code></td><td>Module dossier; update it in the same change if contracts/events change</td></tr>
+      <tr><td class="n">6</td><td>the relevant skill</td><td><code>design-grill</code>, <code>asmita-structure</code>, <code>milestone-workflow</code>, <code>deep-research</code>, <code>ux-design</code>, Go skills</td></tr>
+      <tr><td class="n">7</td><td><code>docs/research/</code></td><td>Background — read-only</td></tr>
+      <tr><td class="n">8</td><td><code>docs/references/upstream-codebases.md</code></td><td>Cloned upstream IAM codebases + pinned commits</td></tr>
+    </tbody>
+  </table>
+
+  <h2 class="section" id="commands">Commands</h2>
+  <table class="read">
+    <thead><tr><th>Target</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td class="n">make check</td><td>build + vet + lint + boundary test + unit tests (all modules)</td></tr>
+      <tr><td class="n">make test</td><td>unit tests</td></tr>
+      <tr><td class="n">make dev</td><td>dev env up (Postgres 16) — compose</td></tr>
+      <tr><td class="n">make demo</td><td>end-to-end traced proof (request → outbox → audit)</td></tr>
+    </tbody>
+  </table>
+
+</main>
+
+<footer>
+  <p>Precedence on conflict: chat instruction &gt; process skills (<code>design-grill</code>, <code>milestone-workflow</code>) &gt; <code>asmita-structure</code> + <code>docs/STRUCTURE.md</code> &gt; vendored Go skills &gt; <code>AGENTS.md</code>.</p>
+  <p class="no-print">Generated with the <code>html-artifact</code> skill — single self-contained file, works offline. Source of truth: <code>AGENTS.md</code>.</p>
+</footer>
+</body>
+</html>

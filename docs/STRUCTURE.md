@@ -41,6 +41,7 @@ Asmita/
 │   ├── designs/               # NNN design docs, approved BEFORE code (00-global/ + M0…M6/)
 │   ├── decisions/             # NNN-<slug>.md one-page ADRs
 │   ├── operations/            # runbooks, drills (M6)
+│   ├── views/                 # committed HTML views (reports/walkthroughs/approval packs) of the Markdown sources
 │   └── research/              # dated research reports produced by the deep-research skill
 ├── .github/workflows/ci.yml   # CI: `make check` on push/PR (fmt, build, vet, lint, boundary, test)
 ├── .githooks/                 # pre-commit (fmt+boundary+build); enable: git config core.hooksPath .githooks
@@ -95,6 +96,7 @@ Asmita/
 | Architecture decision | `docs/decisions/NNN-<slug>.md` (ADR) |
 | Design proposal (before code) | `docs/designs/<part>/NNN-<slug>.md` |
 | Module dossier (agent-facing) | `modules/<name>/README.md` (template: `docs/templates/module-readme.md`) |
+| User-facing HTML view (report/walkthrough/pending list/approval pack) | `docs/views/<slug>-<YYYY-MM-DD>.html` (committed, self-contained; Markdown stays the source of truth) |
 | Agent workflow | `AGENTS.md` (root) |
 | Dev env / compose | `deployments/compose/` |
 | New opencode agent/skill/command | `.opencode/agents/`, `.opencode/skills/`, `.opencode/commands/` |

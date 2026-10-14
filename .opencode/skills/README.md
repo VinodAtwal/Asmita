@@ -6,7 +6,7 @@ content otherwise unmodified.
 
 ## Precedence (on any conflict)
 
-1. `design-grill`, `milestone-workflow` — project process (design → user approval → code)
+1. `design-grill`, `milestone-workflow` — project process (design → user approval → code → independent implementation review)
 2. `asmita-structure` — Asmita layout and hard rules
 3. `ux-design`, `html-artifact` — UI/UX (ux-design vendored, feeds the UX milestone track; html-artifact governs portable HTML artifacts)
 4. `go-ultimate`, `golang-*` — generic Go/architecture guidance

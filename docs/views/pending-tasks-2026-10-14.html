@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Asmita — pending work (M1.8 → M6)</title>
+<meta name="description" content="Pending task list for the Asmita IAM platform, derived from MILESTONES.md." />
+<meta name="color-scheme" content="light dark" />
+<style>
+  :root{
+    color-scheme:light dark;
+    --bg:#ffffff; --surface:#f7f7f8; --surface-2:#eef0f2; --border:#d9dce1;
+    --text:#14161b; --text-muted:#5b606b; --accent:oklch(.55 .14 255); --accent-2:oklch(.62 .16 255);
+    --ok:oklch(.56 .13 150); --warn:oklch(.62 .14 70); --danger:oklch(.56 .18 25);
+    --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+    --step--1:clamp(.80rem,.78rem + .1vw,.875rem);
+    --step-0:clamp(.95rem,.92rem + .15vw,1.05rem);
+    --step-1:clamp(1.12rem,1.06rem + .3vw,1.3rem);
+    --step-2:clamp(1.4rem,1.3rem + .6vw,1.75rem);
+    --step-3:clamp(1.9rem,1.6rem + 1.2vw,2.7rem);
+    --leading:1.6; --measure:70ch;
+    --s-1:.25rem;--s-2:.5rem;--s-3:.75rem;--s-4:1rem;--s-5:1.5rem;--s-6:2rem;--s-7:3rem;--s-8:4rem;
+    --radius:12px; --radius-sm:7px;
+    --shadow:0 1px 2px rgb(0 0 0/.06),0 10px 30px rgb(0 0 0/.06);
+    --ring:2px solid var(--accent); --dur:160ms;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0b0c0e; --surface:#141619; --surface-2:#1c1f23; --border:#2a2e34;
+      --text:#f1f2f4; --text-muted:#a0a6b0; --accent:oklch(.75 .14 255); --accent-2:oklch(.72 .15 255);
+      --ok:oklch(.72 .13 150); --warn:oklch(.78 .14 75); --danger:oklch(.70 .17 25);
+      --shadow:0 1px 2px rgb(0 0 0/.5),0 12px 34px rgb(0 0 0/.5);
+    }
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);
+    background-image:radial-gradient(1200px 500px at 100% -10%,color-mix(in oklch,var(--accent) 10%,transparent),transparent);}
+  :where(h1,h2,h3){line-height:1.2;text-wrap:balance}
+  :where(p,li){text-wrap:pretty}
+  a{color:var(--accent)}
+  :focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm)}
+  .skip-link{position:absolute;left:-999px}
+  .skip-link:focus{left:var(--s-4);top:var(--s-4);background:var(--surface);padding:var(--s-2) var(--s-3);border-radius:var(--radius-sm);z-index:10}
+  header,main,footer{max-width:76rem;margin-inline:auto;padding:var(--s-5)}
+  header{padding-top:var(--s-7);padding-bottom:var(--s-4)}
+  .eyebrow{font-size:var(--step--1);letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);margin:0 0 var(--s-2)}
+  h1{margin:0 0 var(--s-2);font-size:var(--step-3)}
+  .lede{max-width:var(--measure);color:var(--text-muted);margin:0 0 var(--s-4)}
+  .meta{font-size:var(--step--1);color:var(--text-muted);display:flex;gap:var(--s-3);flex-wrap:wrap}
+  .meta code{font-family:var(--font-mono);font-size:.92em}
+  .kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));margin:var(--s-5) 0}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5)}
+  .kpi .n{font-size:var(--step-3);font-variant-numeric:tabular-nums;line-height:1.1}
+  .kpi .l{font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em}
+  .callout{display:grid;grid-template-columns:auto 1fr;gap:var(--s-4);align-items:start;
+    background:color-mix(in oklch,var(--accent) 8%,var(--surface));border:1px solid color-mix(in oklch,var(--accent) 30%,var(--border));
+    border-left:4px solid var(--accent);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0}
+  .callout h2{margin:0 0 var(--s-1);font-size:var(--step-1)}
+  .callout p{margin:0;max-width:var(--measure)}
+  .callout p+p{margin-top:var(--s-2)}
+  .toolbar{display:flex;gap:var(--s-3);flex-wrap:wrap;align-items:center;margin:var(--s-6) 0 var(--s-4)}
+  .toolbar label{font-size:var(--step--1);color:var(--text-muted)}
+  .toolbar input,.toolbar select{font:inherit;padding:var(--s-2) var(--s-3);border-radius:var(--radius-sm);
+    border:1px solid var(--border);background:var(--surface);color:var(--text);min-width:12rem}
+  .toolbar .count{margin-left:auto;font-size:var(--step--1);color:var(--text-muted);font-variant-numeric:tabular-nums}
+  section.part{margin:var(--s-6) 0}
+  .part-head{display:flex;align-items:baseline;gap:var(--s-3);flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:var(--s-2);margin-bottom:var(--s-4)}
+  .part-head h3{margin:0;font-size:var(--step-1)}
+  .part-head .sub{color:var(--text-muted);font-size:var(--step--1)}
+  .bar{flex:1 1 100%;height:7px;border-radius:999px;background:var(--surface-2);overflow:hidden;border:1px solid var(--border);min-width:8rem}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+  .bar-wrap{flex:1 1 12rem;display:flex;align-items:center;gap:var(--s-3)}
+  .bar-wrap .pct{font-size:var(--step--1);color:var(--text-muted);font-variant-numeric:tabular-nums;min-width:5.5rem;text-align:right}
+  table.tasks{width:100%;border-collapse:collapse;font-size:var(--step-0)}
+  table.tasks caption{text-align:left;color:var(--text-muted);font-size:var(--step--1);margin-bottom:var(--s-2)}
+  table.tasks th,table.tasks td{text-align:left;padding:var(--s-3);border-bottom:1px solid var(--border);vertical-align:top}
+  table.tasks thead th{position:sticky;top:0;background:var(--surface-2);font-size:var(--step--1);
+    text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);z-index:1}
+  table.tasks td.id{font-family:var(--font-mono);white-space:nowrap;font-weight:600}
+  table.tasks td.dep{font-family:var(--font-mono);font-size:var(--step--1);color:var(--text-muted);white-space:nowrap}
+  table.tasks td.task{min-width:18rem}
+  table.tasks td.dw{color:var(--text-muted);font-size:var(--step--1)}
+  tr.done td{opacity:.72}
+  .badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:1px 8px;border-radius:999px;
+    font-size:var(--step--1);border:1px solid var(--border);white-space:nowrap}
+  .badge.pending{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 40%,var(--border))}
+  .badge.done{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 40%,var(--border))}
+  .next-dot{display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--accent);margin-right:.4em;vertical-align:middle}
+  [hidden]{display:none!important}
+  footer{border-top:1px solid var(--border);margin-top:var(--s-7);color:var(--text-muted);font-size:var(--step--1)}
+  footer p{margin:var(--s-2) 0;max-width:var(--measure)}
+  @media print{
+    :root{--bg:#fff;--text:#000;--shadow:none;--text-muted:#333}
+    body{background:#fff}
+    .toolbar,footer .no-print{display:none!important}
+    table.tasks thead th{position:static}
+    tr.done{display:none}
+    section.part{break-inside:avoid}
+    a[href]::after{content:""}
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header>
+  <p class="eyebrow">Asmita · roadmap snapshot</p>
+  <h1>Pending work — M1.8 through M6</h1>
+  <p class="lede">Everything not yet built, grouped by delivery part. Part&nbsp;1 (M0) and Part&nbsp;2 tasks M1.1–M1.7 are done and verified. This view is generated from <code>MILESTONES.md</code>, which remains the source of truth.</p>
+  <div class="meta">
+    <span>Source: <code>MILESTONES.md</code></span>
+    <span>Generated 2026-10-14</span>
+    <span>HEAD <code>118528d</code></span>
+  </div>
+</header>
+
+<main id="main">
+  <section class="kpis" aria-label="Progress summary">
+    <div class="kpi"><div class="n" id="kpi-total">–</div><div class="l">Total tasks</div></div>
+    <div class="kpi"><div class="n" id="kpi-done" style="color:var(--ok)">–</div><div class="l">Done &amp; verified</div></div>
+    <div class="kpi"><div class="n" id="kpi-pending">–</div><div class="l">Pending</div></div>
+    <div class="kpi"><div class="n" id="kpi-pct">–</div><div class="l">Complete</div></div>
+  </section>
+
+  <div class="callout">
+    <span aria-hidden="true" style="font-size:var(--step-2);color:var(--accent)">▶</span>
+    <div>
+      <h2>Next up: <span class="next-dot"></span>M1.8 — Backup + PITR continuity for the directory store</h2>
+      <p>It is the only remaining Part&nbsp;2 task (depends on M1.2, done) and completes the identity&amp;directory part. Proof: a backup/restore rehearsal with recorded RPO/RTO.</p>
+      <p>Parallel-safe now: <strong>UX.0 → UX.1</strong> (the UX design track; <em>Depends</em> = — / UX.0), which feed M2.5 and M5.1. Recommended ordering: finish M1.8, run UX.0/UX.1, then start Part&nbsp;3 (M2).</p>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <label for="q">Filter</label>
+    <input id="q" type="search" placeholder="Search task id, text, or depends…" autocomplete="off" />
+    <label for="part">Part</label>
+    <select id="part">
+      <option value="all">All parts</option>
+    </select>
+    <label style="display:inline-flex;gap:.4em;align-items:center">
+      <input type="checkbox" id="showdone" style="min-width:0" /> <span>Show completed</span>
+    </label>
+    <span class="count" id="count" aria-live="polite"></span>
+  </div>
+
+  <div id="parts" aria-live="polite"></div>
+</main>
+
+<footer>
+  <p><strong>Status legend:</strong> <span class="badge pending">pending</span> not started · <span class="badge done">done</span> built &amp; verified.</p>
+  <p>This is a derived, read-only view. Durable status lives in <code>MILESTONES.md</code>; designs in <code>docs/designs/</code>; research in <code>docs/research/</code>. No tenant or PII data appears here.</p>
+  <p class="no-print">Generated with the <code>html-artifact</code> skill — single self-contained file, works offline.</p>
+</footer>
+
+<script type="application/json" id="data">
+{
+  "parts": [
+    {
+      "id": "M1", "name": "Part 2 — M1 Identity & Directory", "note": "tenancy/isolation, users/groups/attributes, credentials, CRUD",
+      "done": 7, "total": 8,
+      "tasks": [
+        {"id":"1.8","task":"Backup + PITR continuity for the directory store","dep":"1.2","dw":"backup/restore rehearsed; RPO/RTO recorded","status":"pending","next":true}
+      ]
+    },
+    {
+      "id": "UX", "name": "Part UX — Product & UX design", "note": "wireframes for every user-facing page family before its build",
+      "done": 0, "total": 7,
+      "tasks": [
+        {"id":"UX.0","task":"Page inventory & IA: every page + route, mapped to owner (auth flow / self-service / console / error)","dep":"—","dw":"inventory table approved; URL/route map complete; every existing M-task mapping audited","status":"pending"},
+        {"id":"UX.1","task":"Design tokens & base components: colors, type, spacing, focus/a11y, layout shells","dep":"UX.0","dw":"token spec + component inventory in docs/designs/UX-design/; matches small-libs/self-host aesthetic","status":"pending"},
+        {"id":"UX.2","task":"Auth-flow wireframes: login, registration + attribute collection, passkey/MFA enrollment, recovery","dep":"UX.0, UX.1","dw":"wireframes for each page approved; feeds 2.3, 2.4, 2.5","status":"pending"},
+        {"id":"UX.3","task":"Self-service wireframes: profile/attributes view-edit, sessions list/revoke, password change","dep":"UX.0, UX.1","dw":"wireframes approved; feeds 2.5","status":"pending"},
+        {"id":"UX.4","task":"Console wireframes: users, groups, memberships, roles/permissions, attribute schema config, tenant settings","dep":"UX.0, UX.1","dw":"wireframes approved; feeds 5.1","status":"pending"},
+        {"id":"UX.5","task":"Audit viewer + error/empty/loading states: audit log UI, 403/404, empty tables","dep":"UX.0","dw":"wireframes + states approved; feeds 5.1","status":"pending"},
+        {"id":"UX.6","task":"Handoff spec: consolidated wireframe set + interaction notes, reviewable as one doc","dep":"UX.2, UX.3, UX.4, UX.5","dw":"docs/designs/UX-design/spec.md approved by user; build tasks 2.5/5.1 blocked until then","status":"pending"}
+      ]
+    },
+    {
+      "id": "M2", "name": "Part 3 — M2 Authentication", "note": "OIDC OP, sessions/tokens, passkeys, TOTP+MFA, SAML-SP",
+      "done": 0, "total": 8,
+      "tasks": [
+        {"id":"2.1","task":"OIDC OP core: authorize/token/userinfo, authorization code + PKCE, refresh; conformance target (OIDC)","dep":"M1","dw":"OIDC login round-trip against a test client; token defaults secure (aud/iss/exp, no HS* blindly)","status":"pending"},
+        {"id":"2.2","task":"Sessions & tokens: short-lived access, expiring refresh, revocation, all-sessions logout","dep":"2.1","dw":"sessions listable/revocable; refresh rotation enforced","status":"pending"},
+        {"id":"2.3","task":"Passkeys/WebAuthn (small lib or stdlib-assist): enrollment + login, resident keys","dep":"2.1","dw":"enroll → login round-trip; recovery path","status":"pending"},
+        {"id":"2.4","task":"TOTP MFA (legacy fallback) + per-tenant MFA policy (off/required)","dep":"2.1","dw":"policy enforced; TOTP verify + backup codes","status":"pending"},
+        {"id":"2.5","task":"Registration / login / account flows incl. attribute collection (the secondary-forms surface)","dep":"UX.6, 1.3, 2.2","dw":"flows collect profile attributes per schema; validation rejections are server-side and safe","status":"pending"},
+        {"id":"2.6","task":"Federation: SAML-SP login (small lib, patch vigilance)","dep":"2.1","dw":"IdP-initiated + SP-initiated flows; metadata exchange fixtures","status":"pending"},
+        {"id":"2.7","task":"Session & authentication audit events + PII boundary (authN events never expose secrets)","dep":"2.2","dw":"events audited in-tx; no token material in logs/audit","status":"pending"},
+        {"id":"2.8","task":"Token/JWKS security review: rotation drill, key storage, key-id handling","dep":"2.1","dw":"JWKS rotation exercised; no hardcoded keys in repo/docs","status":"pending"}
+      ]
+    },
+    {
+      "id": "M3", "name": "Part 4 — M3 Authorization", "note": "RBAC catalog, AuthZEN Check seam, deny-closed PEP, decision audit",
+      "done": 0, "total": 5,
+      "tasks": [
+        {"id":"3.1","task":"Permission catalog: roles, permissions, assignments (relational, in Postgres), tenant-scoped; RBAC management APIs","dep":"M2","dw":"roles assignable; CRUD audited; catalog tenant-scoped","status":"pending"},
+        {"id":"3.2","task":"Check seam: narrow Check(ctx, principal, action, resource) interface + registry + default PG-backed PDP; cache w/ TTL + timeout ⇒ deny","dep":"3.1","dw":"all checks deny on timeout; cache invalidation test","status":"pending"},
+        {"id":"3.3","task":"PEP at the gateway for admin + citizen-facing endpoints; deny-closed default","dep":"3.2","dw":"PEP in all data paths; PDP-down ⇒ denied shown live","status":"pending"},
+        {"id":"3.4","task":"Attribute-level visibility: sensitive/full-control attributes render only per policy","dep":"3.2, 1.3","dw":"unauthorized caller gets redacted/excluded attribute; authorized sees it","status":"pending"},
+        {"id":"3.5","task":"Decision audit: every allow/deny logged with principal, resource, action, policy version","dep":"3.2","dw":"audit shows allow/deny w/ policy version; replay safe","status":"pending"}
+      ]
+    },
+    {
+      "id": "M4", "name": "Part 5 — M4 Interoperability", "note": "SCIM 2.0, inbound/outbound provisioning, legacy importers",
+      "done": 0, "total": 6,
+      "tasks": [
+        {"id":"4.1","task":"SCIM 2.0 service: /Users, /Groups, /Schemas, /ServiceProviderConfig, /ResourceTypes, /Bulk (RFC 7643/7644)","dep":"M3","dw":"conformance fixtures green; endpoints validate against schemas","status":"pending"},
+        {"id":"4.2","task":"Schema-driven attribute mapping: identity attribute schema ↔ SCIM attrs; custom schema extensions per tenant","dep":"1.3, 4.1","dw":"mapping generated from schema; round-trip test","status":"pending"},
+        {"id":"4.3","task":"Inbound import jobs: chunked, resumable, dry-run first, audited","dep":"4.2","dw":"kill → resume at chunk boundary; dry-run writes nothing","status":"pending"},
+        {"id":"4.4","task":"Outbound provisioning: idempotent upsert by externalId; webhook on failure","dep":"4.2","dw":"re-run creates no duplicates; failure fires webhook + audit entry","status":"pending"},
+        {"id":"4.5","task":"Legacy importers via Mapper SPI: ZITADEL, Keycloak, Kratos, Casdoor","dep":"4.2","dw":"at least one importer runs dry-run → live against fixture data","status":"pending"},
+        {"id":"4.6","task":"Sync history + reconciliation (diff report source ↔ destination)","dep":"4.3, 4.4","dw":"diff lists added/changed/missing; stored in sync history","status":"pending"}
+      ]
+    },
+    {
+      "id": "M5", "name": "Part 6 — M5 Admin Console & API", "note": "admin console over M1/M3, OpenAPI + SDKs, webhooks, onboarding",
+      "done": 0, "total": 4,
+      "tasks": [
+        {"id":"5.1","task":"Admin console: users, groups, roles/permissions, attribute-schema config, tenant settings; audit viewer","dep":"UX.6, M4","dw":"admin completes the five flows in the UI; audit viewer shows every mutation","status":"pending"},
+        {"id":"5.2","task":"OpenAPI contracts for admin APIs + client SDK generation + getting-started docs/examples","dep":"1.5","dw":"SDK generated from contract; example app runs against dev env","status":"pending"},
+        {"id":"5.3","task":"Webhooks + retries + dedupe (outbox-backed, event_id de-dupe)","dep":"0.6","dw":"delivery retried w/ backoff; duplicate suppressed by event_id","status":"pending"},
+        {"id":"5.4","task":"Self-serve tenant onboarding: provision tenant → RLS policies → seeds in one audited call","dep":"1.1","dw":"provision → usable tenant; everything audited","status":"pending"}
+      ]
+    },
+    {
+      "id": "M6", "name": "Part 7 — M6 Assurance", "note": "compliance evidence, DR, load, security, observability",
+      "done": 0, "total": 5,
+      "tasks": [
+        {"id":"6.1","task":"Compliance & audit export API; NIST 800-63-4 + ASVS 5.0 + GDPR-aligned retention mapping; evidence bundle","dep":"M5","dw":"evidence bundle produced; export API demonstrated","status":"pending"},
+        {"id":"6.2","task":"DR runbook + drills (regional failover, PITR restore): RPO ≤ 5 min / RTO ≤ 30 min","dep":"M5","dw":"drill executed end-to-end; measured RPO/RTO recorded","status":"pending"},
+        {"id":"6.3","task":"Load/perf: authn p99, Check latency with cache; circuit breakers / bulkheads tuned","dep":"M5","dw":"p99 targets met; breaker thresholds documented from results","status":"pending"},
+        {"id":"6.4","task":"Security hardening: OWASP in CI, JWKS rotation drill, secret scanning, no-secrets-in-repo audit","dep":"6.3","dw":"findings triaged; OWASP checks green; no secrets in repo","status":"pending"},
+        {"id":"6.5","task":"Observability dashboards + SLOs finalized; error-budget alerting; release automation","dep":"6.4","dw":"dashboards live; SLO alerts fire in test; release pipeline automated","status":"pending"}
+      ]
+    }
+  ]
+}
+</script>
+
+<script>
+(function(){
+  const data = JSON.parse(document.getElementById('data').textContent);
+  const partsEl = document.getElementById('parts');
+  const partSel = document.getElementById('part');
+  const q = document.getElementById('q');
+  const showDone = document.getElementById('showdone');
+  const countEl = document.getElementById('count');
+
+  // summary
+  const doneTotal = data.parts.reduce((a,p)=>a+p.done,0);
+  const pendingTotal = data.parts.reduce((a,p)=>a+(p.total-p.done),0);
+  const total = doneTotal + pendingTotal;
+  document.getElementById('kpi-total').textContent = total;
+  document.getElementById('kpi-done').textContent = doneTotal;
+  document.getElementById('kpi-pending').textContent = pendingTotal;
+  document.getElementById('kpi-pct').textContent = Math.round(doneTotal/total*100) + '%';
+
+  // part options
+  data.parts.forEach(p=>{
+    const o=document.createElement('option'); o.value=p.id; o.textContent=p.name; partSel.appendChild(o);
+  });
+
+  function esc(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+  function render(){
+    const term = q.value.trim().toLowerCase();
+    const partFilter = partSel.value;
+    const withDone = showDone.checked;
+    let shown = 0;
+    partsEl.textContent = '';
+    data.parts.forEach(p=>{
+      if(partFilter!=='all' && partFilter!==p.id) return;
+      const rows = p.tasks.filter(t=>{
+        if(!withDone && t.status==='done') return false;
+        if(!term) return true;
+        return (t.id+' '+t.task+' '+t.dep).toLowerCase().includes(term);
+      });
+      if(rows.length===0) return;
+
+      const sec = document.createElement('section');
+      sec.className='part';
+      const pct = p.total? Math.round(p.done/p.total*100):0;
+      sec.innerHTML =
+        '<div class="part-head">'+
+          '<h3>'+esc(p.name)+'</h3>'+
+          '<span class="sub">'+esc(p.note)+'</span>'+
+          '<span class="bar-wrap"><span class="bar"><i style="width:'+pct+'%"></i></span>'+
+          '<span class="pct">'+p.done+' / '+p.total+' · '+pct+'%</span></span>'+
+        '</div>'+
+        '<table class="tasks"><caption class="sr-only">'+esc(p.name)+' tasks</caption>'+
+        '<thead><tr><th scope="col">#</th><th scope="col">Task</th><th scope="col">Depends</th><th scope="col">Done when</th><th scope="col">Status</th></tr></thead><tbody></tbody></table>';
+      const tb = sec.querySelector('tbody');
+      rows.forEach(t=>{
+        const tr=document.createElement('tr');
+        tr.className = t.status;
+        tr.innerHTML =
+          '<td class="id">'+(t.next?'<span class="next-dot" title="next"></span>':'')+esc(t.id)+'</td>'+
+          '<td class="task">'+esc(t.task)+'</td>'+
+          '<td class="dep">'+esc(t.dep)+'</td>'+
+          '<td class="dw">'+esc(t.dw)+'</td>'+
+          '<td><span class="badge '+t.status+'">'+esc(t.status)+'</span></td>';
+        tb.appendChild(tr);
+        shown++;
+      });
+      partsEl.appendChild(sec);
+    });
+    countEl.textContent = shown + (shown===1?' task shown':' tasks shown');
+    if(shown===0){
+      const p=document.createElement('p');
+      p.style.color='var(--text-muted)';
+      p.textContent='No tasks match the current filter.';
+      partsEl.appendChild(p);
+    }
+  }
+
+  q.addEventListener('input', render);
+  partSel.addEventListener('change', render);
+  showDone.addEventListener('change', render);
+  render();
+})();
+</script>
+</body>
+</html>
