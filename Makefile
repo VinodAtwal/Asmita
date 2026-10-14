@@ -27,14 +27,23 @@ test:
 
 check: fmt build vet lint boundary test
 
-# Integration tests: need a Postgres (make dev) — run schema migrations then
-# the `integration`-tagged tests. Skips cleanly when DATABASE_URL is unset.
+# Integration tests: need a Postgres (make dev) — migrate both schemas, apply the
+# login-role passwords from env (Q2=C; the migration carries no secret), then run
+# the `integration`-tagged tests serially (-p 1: the migrate replay test drops and
+# recreates the login roles, so it must not race the HTTP suites). Skips cleanly
+# when DATABASE_URL is unset.
 test-integration:
-	@DATABASE_URL=$${DATABASE_URL:-postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable} \
-		go run ./cmd/asmita migrate -schema audit -dir modules/audit/migrations up
-	@DATABASE_URL=$${DATABASE_URL:-postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable} \
-		go run ./cmd/asmita migrate -schema directory -dir modules/directory/migrations up
-	@for d in $(MODULES); do echo "==> test-integration $$d"; (cd "$$d" && go test -tags=integration ./...) || exit 1; done
+	@set -e; \
+	DATABASE_URL=$${DATABASE_URL:-postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable}; \
+	TENANT_LOGIN_PASSWORD=$${TENANT_LOGIN_PASSWORD:-tenantlogin}; \
+	SYSTEM_LOGIN_PASSWORD=$${SYSTEM_LOGIN_PASSWORD:-systemlogin}; \
+	TENANT_DATABASE_URL=$${TENANT_DATABASE_URL:-postgres://tenant_login:$$TENANT_LOGIN_PASSWORD@localhost:5432/asmita?sslmode=disable}; \
+	SYSTEM_DATABASE_URL=$${SYSTEM_DATABASE_URL:-postgres://system_login:$$SYSTEM_LOGIN_PASSWORD@localhost:5432/asmita?sslmode=disable}; \
+	export DATABASE_URL TENANT_LOGIN_PASSWORD SYSTEM_LOGIN_PASSWORD TENANT_DATABASE_URL SYSTEM_DATABASE_URL; \
+	go run ./cmd/asmita migrate -schema audit -dir modules/audit/migrations up; \
+	go run ./cmd/asmita migrate -schema directory -dir modules/directory/migrations up; \
+	go run ./cmd/asmita provision-logins; \
+	for d in $(MODULES); do echo "==> test-integration $$d"; (cd "$$d" && go test -tags=integration -p 1 ./...) || exit 1; done
 
 # M0.7 end-to-end traced proof: request -> outbox -> audit -> inbox (D006).
 demo:

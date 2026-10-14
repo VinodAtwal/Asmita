@@ -33,7 +33,7 @@ func testLog() *slog.Logger {
 // resource (recordMutation writes both with one event_id — 013 §3.5).
 func (e adminEnv) outboxRow(t *testing.T, resourceID string) (eventID, subject, tenantID, region, payload string) {
 	t.Helper()
-	err := e.sys.QueryRow(context.Background(), `
+	err := e.owner.QueryRow(context.Background(), `
 		SELECT o.event_id, o.subject, o.tenant_id, o.region, o.payload::text
 		FROM directory.outbox o
 		JOIN audit.audit_log a ON a.id = o.event_id
@@ -106,7 +106,7 @@ func TestEventRowCountOnFailure(t *testing.T) {
 
 // newRelay builds the directory relay on the real inbox publisher.
 func (e adminEnv) newRelay(ctx context.Context) {
-	store := audit.NewStore(e.sys)
+	store := audit.NewStore(e.owner)
 	relay := directory.NewOutboxRelay(e.sys, audit.NewInboxPublisher(store), 50*time.Millisecond, 100, testLog())
 	go relay.Run(ctx)
 }
@@ -123,7 +123,7 @@ func TestRelayPublishesToInbox(t *testing.T) {
 	e.newRelay(ctx)
 	waitUntil(t, 5*time.Second, func() bool {
 		var n int
-		_ = e.sys.QueryRow(ctx, `SELECT count(*) FROM audit.inbox WHERE event_id = $1`, eventID).Scan(&n)
+		_ = e.owner.QueryRow(ctx, `SELECT count(*) FROM audit.inbox WHERE event_id = $1`, eventID).Scan(&n)
 		return n == 1
 	}, "event delivered to audit.inbox")
 
@@ -171,13 +171,13 @@ func TestConsumerDedupeOnEventID(t *testing.T) {
 func TestInboxDedupeOnEventID(t *testing.T) {
 	e := newAdminEnv(t)
 	ctx := context.Background()
-	pub := audit.NewInboxPublisher(audit.NewStore(e.sys))
+	pub := audit.NewInboxPublisher(audit.NewStore(e.owner))
 	ev := evbus.Event{
 		ID: uuid.NewString(), Type: "iam.v1.user.created", Source: "directory",
 		TenantID: e.tid, Region: "r1", CorrID: "c", OpID: "o", Payload: []byte(`{}`),
 	}
 	t.Cleanup(func() {
-		_, _ = e.sys.Exec(context.Background(), `DELETE FROM audit.inbox WHERE event_id = $1`, ev.ID)
+		_, _ = e.owner.Exec(context.Background(), `DELETE FROM audit.inbox WHERE event_id = $1`, ev.ID)
 	})
 	if err := pub.Publish(ctx, ev); err != nil {
 		t.Fatalf("first publish: %v", err)
@@ -239,7 +239,7 @@ func TestUserSubjectMapping(t *testing.T) {
 	}
 
 	subjects := map[string]bool{}
-	rows, err := e.sys.Query(context.Background(), `
+	rows, err := e.owner.Query(context.Background(), `
 		SELECT o.subject FROM directory.outbox o
 		JOIN audit.audit_log a ON a.id = o.event_id
 		WHERE a.subject = $1`, id)

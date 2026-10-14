@@ -40,6 +40,13 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "provision-logins" {
+		if err := runProvisionLogins(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "provision-logins:", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	addr := envOr("HTTP_ADDR", ":8080")
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
@@ -78,14 +85,14 @@ func main() {
 		defer pool.Close()
 		checks.Register(postgresChecker{pool: pool})
 
-		tenantPool, err := tenancy.NewTenantPool(ctx, dsn)
+		tenantPool, err := tenancy.NewTenantPool(ctx, envOr("TENANT_DATABASE_URL", dsn))
 		if err != nil {
 			log.Error("tenant pool init failed", "err", err)
 			os.Exit(1)
 		}
 		defer tenantPool.Close()
 
-		systemPool, err := tenancy.NewSystemPool(ctx, dsn)
+		systemPool, err := tenancy.NewSystemPool(ctx, envOr("SYSTEM_DATABASE_URL", dsn))
 		if err != nil {
 			log.Error("system pool init failed", "err", err)
 			os.Exit(1)

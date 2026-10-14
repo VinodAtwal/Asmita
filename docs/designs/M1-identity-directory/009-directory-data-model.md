@@ -276,6 +276,14 @@ findings are inline.
 | 6 | Empty-string tenant context guard (round-2 F12) — `CHECK (tenant_id <> '')` on all three tables? | **Yes** — rejects `''`-scoped rows so a misconfigured env can't mint a real tenant. |
 | 7 | Up/down/up proof runs inside `make test-integration` (round-2 F3) — OK? | **Yes** — the migration test replays Up→Down→Up (mirrors `migrate_integration_test.go`) since the `migrate` target hardcodes `up`; add an optional `direction` param for local use. |
 
+> **Supersession (2026-10-13, M1.6 / design 014).** **Decision D2 is reversed.** Q5 (above) and
+> §7 D2 dropped `UNIQUE (tenant_id, id)` as "redundant". That reasoning holds for *lookups* but not
+> for *referential integrity*: Postgres RI checks bypass RLS, so a plain single-column FK permits a
+> child row in tenant A to reference a parent owned by tenant B. Migration `000007` re-adds the
+> parent `UNIQUE (tenant_id, id)` on `users`/`groups`/`schema_versions` and swaps each child FK to
+> the composite `(tenant_id, <parent>_id)`. See **ADR `docs/decisions/002-tenant-inclusive-foreign-keys.md`**
+> and design `014` §3.1–§3.2. No other part of this design changes.
+
 ## 9. Approval record
 
 | Date | Who | Decision | Evidence |

@@ -41,9 +41,10 @@ func TestMain(m *testing.M) {
 }
 
 type adminEnv struct {
-	srv http.Handler
-	sys *pgxpool.Pool
-	tid string
+	srv   http.Handler
+	sys   *pgxpool.Pool
+	owner *pgxpool.Pool
+	tid   string
 }
 
 func newAdminEnv(t *testing.T) adminEnv {
@@ -55,18 +56,31 @@ func newAdminEnv(t *testing.T) adminEnv {
 	if dsn == "" {
 		dsn = "postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable"
 	}
+	// Mirror the production per-pool logins (014 §3.6, Q2=C): tenant_app for the
+	// request path, system_batch for the seeding/cleanup pool, each falling back
+	// to DATABASE_URL when the login-role DSNs are unset. owner stays the
+	// superuser DSN: it is the audit read path (audit grants no SELECT to
+	// system_batch or the request path) and the verification pool.
+	sysDSN := os.Getenv("SYSTEM_DATABASE_URL")
+	if sysDSN == "" {
+		sysDSN = dsn
+	}
+	tenantDSN := os.Getenv("TENANT_DATABASE_URL")
+	if tenantDSN == "" {
+		tenantDSN = dsn
+	}
 	ctx := context.Background()
 	owner, err := pgxpool.New(ctx, dsn)
 	if err != nil {
 		t.Fatalf("owner pool: %v", err)
 	}
 	t.Cleanup(owner.Close)
-	tenantPool, err := tenancy.NewTenantPool(ctx, dsn)
+	tenantPool, err := tenancy.NewTenantPool(ctx, tenantDSN)
 	if err != nil {
 		t.Fatalf("tenant pool: %v", err)
 	}
 	t.Cleanup(tenantPool.Close)
-	sys, err := tenancy.NewSystemPool(ctx, dsn)
+	sys, err := tenancy.NewSystemPool(ctx, sysDSN)
 	if err != nil {
 		t.Fatalf("system pool: %v", err)
 	}
@@ -100,10 +114,14 @@ func newAdminEnv(t *testing.T) adminEnv {
 	auditStore := audit.NewStore(owner)
 	routes := directory.AdminRoutes(directory.AdminConfig{TenantID: tid, Region: "r1"}, tenantPool, sys, auditStore, log)
 	srv := gateway.NewRouter(log, gwycontract.NewRegistry(), routes...)
-	return adminEnv{srv: srv, sys: sys, tid: tid}
+	return adminEnv{srv: srv, sys: sys, owner: owner, tid: tid}
 }
 
 func (e adminEnv) do(method, path, key, body string) *httptest.ResponseRecorder {
+	return e.doH(method, path, key, body, nil)
+}
+
+func (e adminEnv) doH(method, path, key, body string, headers map[string]string) *httptest.ResponseRecorder {
 	var r io.Reader
 	if body != "" {
 		r = strings.NewReader(body)
@@ -115,6 +133,9 @@ func (e adminEnv) do(method, path, key, body string) *httptest.ResponseRecorder 
 	if body != "" {
 		req.Header.Set("Content-Type", "application/json")
 	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
 	rec := httptest.NewRecorder()
 	e.srv.ServeHTTP(rec, req)
 	return rec
@@ -124,7 +145,7 @@ func (e adminEnv) count(t *testing.T, table, col, val string) int {
 	t.Helper()
 	var n int
 	q := fmt.Sprintf("SELECT count(*) FROM %s WHERE %s = $1", table, col)
-	if err := e.sys.QueryRow(context.Background(), q, val).Scan(&n); err != nil {
+	if err := e.owner.QueryRow(context.Background(), q, val).Scan(&n); err != nil {
 		t.Fatalf("count %s.%s: %v", table, col, err)
 	}
 	return n
@@ -171,7 +192,7 @@ func TestCreateUserLineage(t *testing.T) {
 		t.Errorf("idempotency rows=%d, want 1", n)
 	}
 	var payload string
-	if err := e.sys.QueryRow(context.Background(),
+	if err := e.owner.QueryRow(context.Background(),
 		`SELECT payload::text FROM audit.audit_log WHERE subject = $1`, u.ID).Scan(&payload); err != nil {
 		t.Fatalf("read payload: %v", err)
 	}
@@ -397,5 +418,30 @@ func TestCrossTenantInvisible(t *testing.T) {
 	rec := other.do(http.MethodGet, "/admin/v1/users/"+id, "", "")
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("cross-tenant get status=%d body=%s, want 404", rec.Code, rec.Body.String())
+	}
+}
+
+// TestHeaderTenantSpoofIgnored proves D008 §6 row 2 / 014 §3.7: the admin API
+// takes tenant identity only from the server-side AdminConfig, never from
+// client-supplied headers or query parameters. A created row must carry the env
+// tenant even when the caller spoofs a foreign one.
+func TestHeaderTenantSpoofIgnored(t *testing.T) {
+	e := newAdminEnv(t)
+	foreign := uuid.NewString()
+	email := "spoof-" + uuid.NewString()[:8] + "@example.com"
+	rec := e.doH(http.MethodPost, "/admin/v1/users?tenant_id="+foreign, uuid.NewString(),
+		fmt.Sprintf(`{"email":%q,"name":"Spoof"}`, email),
+		map[string]string{"X-Tenant-ID": foreign, "tenant": foreign})
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	uid := firstID(t, rec.Body.String())
+	var got string
+	if err := e.owner.QueryRow(context.Background(),
+		`SELECT tenant_id FROM directory.users WHERE id = $1`, uid).Scan(&got); err != nil {
+		t.Fatalf("read tenant_id: %v", err)
+	}
+	if got != e.tid {
+		t.Fatalf("created row tenant_id=%q, want env tenant %q (spoof must be ignored)", got, e.tid)
 	}
 }

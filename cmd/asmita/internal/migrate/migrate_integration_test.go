@@ -7,6 +7,7 @@ package migrate_test
 import (
 	"context"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/VinodAtwal/Asmita/cmd/asmita/internal/migrate"
@@ -14,6 +15,22 @@ import (
 )
 
 const probeSchema = "m0_4_probe"
+
+// provisionLoginPassword applies role's password from a format()-quoted
+// statement (the same quoting `asmita provision-logins` uses). The password
+// travels as a bind parameter, never concatenated.
+func provisionLoginPassword(ctx context.Context, t *testing.T, conn *pgx.Conn, role, password string) {
+	t.Helper()
+	var stmt string
+	if err := conn.QueryRow(ctx,
+		`SELECT format('ALTER ROLE %I WITH LOGIN PASSWORD %L', $1::text, $2::text)`,
+		role, password).Scan(&stmt); err != nil {
+		t.Fatalf("format password for %s: %v", role, err)
+	}
+	if _, err := conn.Exec(ctx, stmt); err != nil {
+		t.Fatalf("set password for %s: %v", role, err)
+	}
+}
 
 func TestMigrateUpDownUp(t *testing.T) {
 	dsn := os.Getenv("DATABASE_URL")
@@ -69,11 +86,18 @@ func TestMigrateUpDownUp(t *testing.T) {
 	}
 }
 
-// TestDirectoryMigrationUpDownUp is the M1.2 done-when proof (009 §7.2#15,
-// round-2 F3): the REAL directory migrations replay up -> down -> up inside
-// make test-integration. mirror of TestMigrateUpDownUp against
-// modules/directory/migrations (the directory module cannot import this
-// internal package, so the replay runs here).
+// TestDirectoryMigrationUpDownUp is the M1.2 + M1.6 done-when proof (009 §7.2#15,
+// round-2 F3; 014 §4.4 #20/#21/#22): the REAL directory migrations replay
+// up → down → … → up inside make test-integration. The directory module cannot
+// import this internal package, so the replay runs here.
+//
+// With 000008 as the newest migration, migrate.Down steps exactly one version
+// per call, so the sequence is: down #1 → 000008 (login roles gone), down #2 →
+// 000007 (composite FKs gone, single-column FKs back), down #3 → 000006 (outbox
+// gone), down #4 → 000005 (idempotency_keys gone); then a full up replays all.
+// Between down #2 and down #3 the §3.1 preflight-negative case runs (014 §4.4
+// #22): a cross-tenant child row is injected while 000007 is down and 000007 up
+// must abort. The schema is left UP so sibling tests see the populated schema.
 func TestDirectoryMigrationUpDownUp(t *testing.T) {
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
@@ -93,14 +117,29 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 	if err != nil {
 		t.Fatalf("connect: %v", err)
 	}
-	defer func() { _ = conn.Close(ctx) }()
 
-	// The schema and 000001–000005 are prerequisites (make test-integration
-	// migrated up first, through 000006). Each Down reverts ONE step: the first
-	// drops 000006 (directory.outbox), the second drops 000005
-	// (directory.idempotency_keys). Earlier migrations (and their rows) stay in
-	// place — asserted — then Up replays both. Leave the schema UP at the end
-	// so sibling tests see the populated schema.
+	// Distinctive ids for the preflight-negative seed/injection (014 §4.4 #22),
+	// so a failed run can always be cleaned up.
+	const (
+		tenantA    = "aa000000-0000-4000-8000-00000000a001"
+		tenantB    = "bb000000-0000-4000-8000-00000000b001"
+		userB      = "bb000000-0000-4000-8000-00000000b0ff"
+		groupA     = "aa000000-0000-4000-8000-00000000a0ff"
+		membership = "cc000000-0000-4000-8000-00000000c001"
+	)
+
+	cleanupSeeds := func() {
+		_, _ = conn.Exec(ctx, `DELETE FROM directory.memberships WHERE tenant_id IN ($1,$2)`, tenantA, tenantB)
+		_, _ = conn.Exec(ctx, `DELETE FROM directory.users WHERE tenant_id IN ($1,$2)`, tenantA, tenantB)
+		_, _ = conn.Exec(ctx, `DELETE FROM directory.groups WHERE tenant_id IN ($1,$2)`, tenantA, tenantB)
+		_, _ = conn.Exec(ctx, `DELETE FROM directory.tenants WHERE id IN ($1,$2)`, tenantA, tenantB)
+	}
+	t.Cleanup(func() {
+		cleanupSeeds()
+		_ = migrate.Up(ctx, dsn, s) // best effort: leave the schema up
+		_ = conn.Close(ctx)
+	})
+
 	tableExists := func(name string) bool {
 		var n int
 		err := conn.QueryRow(ctx,
@@ -120,6 +159,40 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 			t.Fatalf("query: %v", err)
 		}
 		return n == 1
+	}
+	constraintExists := func(name string) bool {
+		var n int
+		err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM pg_constraint WHERE conname=$1 AND connamespace='directory'::regnamespace",
+			name).Scan(&n)
+		if err != nil {
+			t.Fatalf("query constraint %s: %v", name, err)
+		}
+		return n == 1
+	}
+	roleExists := func(name string) bool {
+		var n int
+		err := conn.QueryRow(ctx, "SELECT count(*) FROM pg_roles WHERE rolname=$1", name).Scan(&n)
+		if err != nil {
+			t.Fatalf("query role %s: %v", name, err)
+		}
+		return n == 1
+	}
+	version := func() (int64, bool) {
+		var v int64
+		var dirty bool
+		if err := conn.QueryRow(ctx, "SELECT version, dirty FROM directory.schema_migrations").Scan(&v, &dirty); err != nil {
+			t.Fatalf("query version: %v", err)
+		}
+		return v, dirty
+	}
+	// clearDirty forces the recorded version back to a clean state. golang-migrate
+	// marks the target version dirty when a migration raises and refuses any
+	// further Up/Down until it is cleared (014 §4.4 #22 recovery path).
+	clearDirty := func(v int64) {
+		if _, err := conn.Exec(ctx, "UPDATE directory.schema_migrations SET version=$1, dirty=false", v); err != nil {
+			t.Fatalf("clear dirty: %v", err)
+		}
 	}
 	dataTables := func() bool {
 		for _, name := range []string{"users", "groups", "memberships"} {
@@ -148,26 +221,110 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 		return n
 	}
 
-	// down #1 reverts 000006 (directory.outbox) only.
+	// Start clean and at the newest version (make test-integration migrated up
+	// first; Up is idempotent and returns ErrNoChange internally).
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("initial up: %v", err)
+	}
+
+	// down #1 reverts 000008 (login roles).
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #1: %v", err)
+		t.Fatalf("down #1 (000008): %v", err)
+	}
+	if roleExists("tenant_login") || roleExists("system_login") {
+		t.Fatal("000008 down must drop tenant_login/system_login")
+	}
+
+	// down #2 reverts 000007: composite FKs gone, single-column FKs back, and the
+	// 000006/000005 objects untouched.
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down #2 (000007): %v", err)
+	}
+	if constraintExists("memberships_user_tenant_fkey") {
+		t.Fatal("000007 down must drop composite FK memberships_user_tenant_fkey")
+	}
+	if !constraintExists("memberships_user_id_fkey") {
+		t.Fatal("000007 down must restore single-column FK memberships_user_id_fkey")
+	}
+	for _, c := range []string{"users_tenant_id_id_key", "groups_tenant_id_id_key", "schema_versions_tenant_id_id_key"} {
+		if constraintExists(c) {
+			t.Fatalf("000007 down must drop parent unique %s", c)
+		}
+	}
+	if !tableExists("outbox") || !tableExists("idempotency_keys") {
+		t.Fatal("000007 down must NOT revert 000006/000005")
+	}
+	if indexCount("ix_users_tenant_id") != 1 {
+		t.Fatal("000007 down must restore index ix_users_tenant_id")
+	}
+
+	// 014 §4.4 #22 — preflight-negative. While 000007 is down the single-column
+	// FK admits a membership whose tenant_id differs from its user's tenant_id
+	// (RI ignores tenant). Inject one via the superuser/BYPASSRLS connection,
+	// then re-apply 000007 up: the §3.1 preflight must abort the whole migration
+	// and leave the schema untouched.
+	if _, err := conn.Exec(ctx,
+		`INSERT INTO directory.tenants (id,name,region) VALUES
+			($1,'m16-preflight-A','local'),($2,'m16-preflight-B','local')
+		 ON CONFLICT DO NOTHING`, tenantA, tenantB); err != nil {
+		t.Fatalf("seed tenants: %v", err)
+	}
+	if _, err := conn.Exec(ctx,
+		`INSERT INTO directory.users (id,tenant_id,region,email,name)
+		 VALUES ($1,$2,'local','m16-preflight-b@example.test','UB')
+		 ON CONFLICT DO NOTHING`, userB, tenantB); err != nil {
+		t.Fatalf("seed userB: %v", err)
+	}
+	if _, err := conn.Exec(ctx,
+		`INSERT INTO directory.groups (id,tenant_id,region,name)
+		 VALUES ($1,$2,'local','m16-preflight-gA')
+		 ON CONFLICT DO NOTHING`, groupA, tenantA); err != nil {
+		t.Fatalf("seed groupA: %v", err)
+	}
+	if _, err := conn.Exec(ctx, `DELETE FROM directory.memberships WHERE id=$1`, membership); err != nil {
+		t.Fatalf("clear injected membership: %v", err)
+	}
+	if _, err := conn.Exec(ctx,
+		`INSERT INTO directory.memberships (id,tenant_id,region,user_id,group_id)
+		 VALUES ($1,$2,'local',$3,$4)`, membership, tenantA, userB, groupA); err != nil {
+		t.Fatalf("inject cross-tenant membership: %v", err)
+	}
+
+	if err := migrate.Up(ctx, dsn, s); err == nil {
+		t.Fatal("000007 up must fail the §3.1 preflight on a cross-tenant child row")
+	} else if !strings.Contains(err.Error(), "cross-tenant child rows") {
+		t.Fatalf("000007 up error = %v, want the preflight RAISE message", err)
+	}
+	if v, dirty := version(); v != 7 || !dirty {
+		t.Fatalf("after failed 000007 up version=%d dirty=%v, want 7/true", v, dirty)
+	}
+	// The preflight runs before any DDL, so the FK swap must be wholly un-applied.
+	if constraintExists("memberships_user_tenant_fkey") || !constraintExists("memberships_user_id_fkey") {
+		t.Fatal("failed 000007 up must leave the FK swap un-applied (no partial DDL)")
+	}
+	if indexCount("ix_users_tenant_id") != 1 {
+		t.Fatal("failed 000007 up must not have dropped ix_users_tenant_id (preflight is first)")
+	}
+
+	// Recover: remove the offending rows, clear golang-migrate's dirty marker,
+	// and resume the replay from the pristine 000007-down state.
+	cleanupSeeds()
+	clearDirty(6)
+
+	// down #3 reverts 000006 (outbox); 000005/000004 stay.
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down #3 (000006): %v", err)
 	}
 	if tableExists("outbox") {
 		t.Fatal("000006 down must drop directory.outbox")
 	}
-	if !credTables() {
-		t.Fatal("000006 down must NOT revert 000004: credentials/identifiers gone")
-	}
-	if !tableExists("idempotency_keys") {
-		t.Fatal("000006 down must NOT revert 000005: idempotency_keys gone")
-	}
-	if !schemaTables() || !dataTables() {
-		t.Fatal("000006 down must NOT revert 000001..000003")
+	if !tableExists("idempotency_keys") || !credTables() {
+		t.Fatal("000006 down must NOT revert 000005/000004")
 	}
 
-	// Down #2 reverts one more step: 000005 (idempotency_keys).
+	// down #4 reverts 000005 (idempotency_keys).
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #2: %v", err)
+		t.Fatalf("down #4 (000005): %v", err)
 	}
 	if tableExists("idempotency_keys") {
 		t.Fatal("000005 down must drop directory.idempotency_keys")
@@ -176,18 +333,58 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 		t.Fatal("000005 down must NOT revert 000004: credentials/identifiers gone")
 	}
 
-	// Up replays 000005 + 000006; rule-8 idempotency: objects exist exactly once.
+	// Up replays 000005..000008; rule-11 idempotency: every object exists once and
+	// the login roles return.
 	if err := migrate.Up(ctx, dsn, s); err != nil {
 		t.Fatalf("up: %v", err)
+	}
+	if v, dirty := version(); v != 8 || dirty {
+		t.Fatalf("final version=%d dirty=%v, want 8/false", v, dirty)
 	}
 	if !dataTables() || !schemaTables() || !credTables() || !policyColumns() {
 		t.Fatal("objects absent after re-up (000001..000004)")
 	}
-	if !tableExists("idempotency_keys") {
-		t.Fatal("idempotency_keys absent after re-up (000005)")
+	if !tableExists("idempotency_keys") || !tableExists("outbox") {
+		t.Fatal("idempotency_keys/outbox absent after re-up (000005/000006)")
 	}
-	if !tableExists("outbox") {
-		t.Fatal("directory.outbox absent after re-up (000006)")
+	for _, c := range []string{"users_tenant_id_id_key", "groups_tenant_id_id_key", "schema_versions_tenant_id_id_key"} {
+		if !constraintExists(c) {
+			t.Fatalf("parent unique %s absent after 000007 up", c)
+		}
+	}
+	for _, c := range []string{
+		"memberships_user_tenant_fkey", "memberships_group_tenant_fkey",
+		"credentials_user_tenant_fkey", "identifiers_user_tenant_fkey",
+		"schema_config_active_version_tenant_fkey",
+	} {
+		if !constraintExists(c) {
+			t.Fatalf("composite FK %s absent after 000007 up", c)
+		}
+	}
+	for _, c := range []string{
+		"memberships_user_id_fkey", "memberships_group_id_fkey",
+		"credentials_user_id_fkey", "identifiers_user_id_fkey",
+		"schema_config_active_version_id_fkey",
+	} {
+		if constraintExists(c) {
+			t.Fatalf("single-column FK %s still present after 000007 up", c)
+		}
+	}
+	if indexCount("ix_users_tenant_id") != 0 {
+		t.Fatal("000007 up must drop the non-unique ix_users_tenant_id")
+	}
+	if indexCount("ix_identifiers_tenant_user") != 1 {
+		t.Fatal("000007 up must create ix_identifiers_tenant_user")
+	}
+	if !roleExists("tenant_login") || !roleExists("system_login") {
+		t.Fatal("login roles absent after 000008 up")
+	}
+	// 000008 up recreated the login roles passwordless (the migration carries no
+	// secret). Restore the env-provided passwords so later test packages can
+	// still authenticate as tenant_login/system_login (the pre-test state).
+	if tp, sp := os.Getenv("TENANT_LOGIN_PASSWORD"), os.Getenv("SYSTEM_LOGIN_PASSWORD"); tp != "" && sp != "" {
+		provisionLoginPassword(ctx, t, conn, "tenant_login", tp)
+		provisionLoginPassword(ctx, t, conn, "system_login", sp)
 	}
 	if n := indexCount("directory_outbox_pending_idx"); n != 1 {
 		t.Fatalf("directory_outbox_pending_idx count=%d, want 1", n)

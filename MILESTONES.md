@@ -31,6 +31,12 @@
 > (default inbox, dedupe on `event_id`), `system_batch` pool wired in `cmd`; design 013
 > APPROVED + e2e dedupe/no-PII proof in `cmd/asmita/events_integration_test.go`; §10 verify
 > record green on `make check` + `make test-integration`.
+> **M1.6 `[x]` 2026-10-13** — isolation matrix + RLS-bypass hardening (design 014): migrations
+> `000007` (tenant-inclusive composite FKs — reverts 009 D2, ADR 002) + `000008` (non-superuser
+> app login roles), catalog-driven matrix + non-superuser bypass suite
+> (`modules/directory/isolation_integration_test.go`), `asmita provision-logins` (Q2=A→C:
+> login-role passwords from env), per-pool DSN wiring (`TENANT_DATABASE_URL`/`SYSTEM_DATABASE_URL`)
+> + Makefile/CI env plumbing; §10 verify record green on `make check` + `make test-integration`.
 > **Design approvals**: D004 (gateway) `APPROVED` 2026-10-06 · **D005 (observability/IDs)
 > `APPROVED` 2026-10-07** (two-id model, OTel stub, postgres checker) · **D007 (architecture)
 > `APPROVED` 2026-10-07** after counter-question rewrite (Q1–Q10 all answered in §8).
@@ -127,7 +133,7 @@ and the component skeleton the architecture (**D007**) fills in.
 | 1.3 | Attribute schema: per-tenant declarative user-profile schema (validation, requiredness, sensitivity, read-only; `user_metadata` vs `app_metadata` trust split), versioned | 1.2 | schema versioned; listing + validation handled server-side as the only authority | [x] |
 | 1.4 | Credentials: password hashing (argon2id via `golang.org/x/crypto`), never stored/logged in plaintext; per-tenant password policy | 1.2 | hash+verify tests; policy enforced; plaintext never in memory/logs beyond entry | [x] |
 | 1.5 | Admin CRUD APIs (users/groups/attributes) through the gateway + contract interface; idempotency; audit on every mutation (in-tx) | 1.3, 1.4 | CRUD round-trip; replayed idempotency key returns same result; audit row per mutation | [x] |
-| 1.6 | Isolation matrix tests: two tenants isolated on one deployment incl. RLS-bypass attempts | 1.1 | cross-tenant read/write fails in CI; bypass attempts denied | [ ] |
+| 1.6 | Isolation matrix tests: two tenants isolated on one deployment incl. RLS-bypass attempts | 1.1 | cross-tenant read/write fails in CI; bypass attempts denied | [x] |
 | 1.7 | Events `iam.v1.user.created/updated/…` via outbox; consumers dedupe on `event_id` | 1.5 | events published in-tx; stub consumer dedupes on `event_id` | [x] |
 | 1.8 | Backup + PITR continuity for the directory store | 1.2 | backup/restore rehearsed; RPO/RTO recorded | [ ] |
 

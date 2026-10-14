@@ -155,6 +155,21 @@ enough to lock the architecture in goes through a D007 design decision first.
   events `domain.vN.event`.
 - Migrations: expand → migrate → contract; run at deploy, never on app bootstrap.
 
+### Environment variables (runtime; env-only config/secrets)
+
+| Var | Purpose | Default |
+| --- | --- | --- |
+| `DATABASE_URL` | deploy/superuser DSN — migrate, `provision-logins`, owner-level verification (never the request path) | — |
+| `TENANT_DATABASE_URL` | request-path DSN — login role `tenant_login` (member of `tenant_app`); falls back to `DATABASE_URL` if unset (dev) | `DATABASE_URL` |
+| `SYSTEM_DATABASE_URL` | instance-job DSN — login role `system_login` (member of `system_batch`) used by relays/checkers; falls back to `DATABASE_URL` (dev) | `DATABASE_URL` |
+| `TENANT_LOGIN_PASSWORD` | password applied to `tenant_login` by `asmita provision-logins` (M1.6, 014 Q2=C) | — (dev/CI: `tenantlogin`) |
+| `SYSTEM_LOGIN_PASSWORD` | password applied to `system_login` by `asmita provision-logins` (M1.6, 014 Q2=C) | — (dev/CI: `systemlogin`) |
+| `HTTP_ADDR` | gateway listen address | `:8080` |
+| `DIRECTORY_TENANT_ID` / `DIRECTORY_REGION` | dev/CLI tenant context stand-in until M2 (routes mount only when set — deny-closed) | — / `local` |
+| `AUDIT_RELAY_POLL_MS` / `AUDIT_RELAY_BATCH` | audit relay tuning | `500` / `100` |
+| `DIRECTORY_RELAY_POLL_MS` / `DIRECTORY_RELAY_BATCH` | directory relay tuning (fall back to the audit values) | audit values |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP exporter target (no-op stub otherwise) | — |
+
 ## 7. Checklists
 
 **Adding a module**: 1) design doc in `docs/designs/<part>/` approved by user (per D007) ·

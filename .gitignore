@@ -2,5 +2,8 @@
 /cmd/asmita/asmita
 /bin/
 
+# scratch / intermittent data & logs (project-local, never committed)
+/.tmp/
+
 # locally cloned upstream codebases (see docs/references/upstream-codebases.md)
 /.refs/
