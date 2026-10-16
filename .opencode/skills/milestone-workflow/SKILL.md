@@ -7,7 +7,12 @@ description: Use when starting any build task in Asmita. Defines the loop: pick 
 
 ## Loop
 
-1. **Pick** the next unchecked task in `MILESTONES.md` (build order M0 → M8) and its
+1. **Priority & scope check first** (AGENTS.md → *Priority & scope check*): classify the task (or
+   any file/tool/dep/doc being added) as **product/domain** vs **infra/ops/DX**; if it is
+   infra/ops/DX and **not** required by the current part's proof gate / the task's *Done when*,
+   default it to a later/ops milestone and **surface the call to the user** (only the user re-orders
+   milestones — `now / slim / defer`, logged in the design §8 + `MILESTONES.md`). Then:
+   **Pick** the next unchecked task in `MILESTONES.md` (build order M0 → M8) and its
    GitHub issue (title `M<x>.<n> ...`). Read the milestone's exit criteria.
 2. **Design first**: draft the proposal and run it through the `design-grill` skill.
    Present the verdict to the user and **wait for explicit approval**. No code before that.

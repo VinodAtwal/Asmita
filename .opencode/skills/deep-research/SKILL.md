@@ -55,6 +55,11 @@ metadata:
 
 - Web search is the core capability of this skill. If the environment has no web access, halt immediately and tell the user.
 - **Every claim must cite a source URL.** Unsourced assertions are not findings — they are guesses.
+- **Open with "why" before "what" (user directive 2026-10-14).** The report's first content section,
+  before landscape/findings, is **Why We're Researching This** — **(1) Problem statement**, **(2)
+  Value** (which goal/user story/proof gate it feeds), **(3) Criticality & priority** (blast radius
+  if absent/wrong; priority vs siblings; restate the owning task id and *Depends* → *Done when*).
+  See `assets/report-template.md`.
 - Critical claims (market size, growth rates, competitive positioning...) require **2+ independent sources** or get `confidence: Low`.
 - Write findings to the output file **immediately after each step** — do not batch at the end.
 - Flag conflicts between sources explicitly rather than picking one silently.

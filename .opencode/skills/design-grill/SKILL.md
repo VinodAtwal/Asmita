@@ -16,6 +16,26 @@ This skill defines how a proposal is grilled before it earns that approval.
 - Any new dependency, infrastructure component, or deployment shape change.
 - Before ticking off a `MILESTONES.md` task that involves structural change.
 
+## Priority & scope check (run before drafting any design — user directive 2026-10-14)
+
+Classify the work and set its priority **before** writing the proposal (full check: AGENTS.md →
+*Priority & scope check*). Compressed:
+
+1. **Class** — product/domain capability, or **infra/ops/DX** (backup/DR, CI, deploy, tooling,
+   repo hygiene, docs generation, observability)?
+2. **Initial-scope test** — required by the current part's proof gate / the task's *Done when*? If
+   it is infra/ops/DX and **not** required, it is **out of the initial scope** → default to a
+   later/ops milestone.
+3. **Criticality + latency** — blast radius if absent/wrong; is the risk real now or only with
+   production data / a second consumer? Latent ⇒ defer.
+4. **Overlap** — a later milestone already owns it (e.g. M6.2 owns DR/PITR)? Fold in, don't duplicate.
+5. **Decide + log** — **now / slim / defer** + destination milestone + one-line reason; record in
+   the design §8 and `MILESTONES.md`. Only the **user** re-orders milestones; surface it as a
+   recommendation, never move it silently. *infra ≠ drop* — severity decides, timing is the user's.
+
+If no `MILESTONES.md` task/exit criterion is served, stop (grill Q16). A proposal that skips this
+check, or parks infra work in the initial scope without the user's call, is `REWORK`.
+
 ## Process
 
 ### 0. Extensiveness requirement (run FIRST, applies to every proposal)
@@ -24,6 +44,20 @@ Every design doc is **extensive and implementation-ready**, never a summary. An 
 be able to build the milestone **from the doc alone, without guessing**. Mandatory content each
 design doc must include (omitting any = critic finding, REWORK if the guess is structural):
 
+- **Why-before-what preamble** (user directive 2026-10-14): the first content section, before
+  scope/constraints/detail, states in order **(1) Problem statement** (the concrete problem, in
+  the system's own terms), **(2) Value** (how it strengthens the system; tie to the part's goal/
+  user story and the proof gate it feeds), **(3) Criticality & priority** (blast radius if absent/
+  wrong; priority vs sibling tasks; restate the `MILESTONES.md` task id and *Depends* → *Done
+  when*). A doc missing this fails §0.
+- **Split large designs into sub-designs** (user directive 2026-10-16): a design that is big or
+  spans several bounded concerns (multiple modules/seams/contracts, many files, independent
+  approval points) is not one monolithic doc — decompose it into **sub-design docs in the same
+  part folder** (parent `NNN-<slug>.md` = index/umbrella with links + shared decisions; children
+  `NNNa-*.md`/`NNNb-*.md` = one bounded concern each), each independently grillable, approvable and
+  implementable, each following every §0 rule (why-preamble, research, DDL/signatures, tests,
+  alternatives, HTML companion). Decide the split **before** grilling so the critic reviews the
+  sub-designs rather than a monolith; small designs stay single-doc.
 - **Precondition deep research** (AGENTS workflow — research always precedes the draft): the doc
   cites the dated `docs/research/` report(s) and every option carries evidence, sources, and gaps.
 - **Restatement**: goal, non-goals, contract impact (events/openapi/db).
@@ -133,8 +167,12 @@ Produce exactly one:
 ### 4. User gate (mandatory)
 
 Present the proposal, **both grill rounds' verdicts**, and the open §8 questions to the user and
-**stop**. Answer the user's questions, one at a time, each with a recommended answer,
-codebase-first. Do not scaffold, edit, or generate implementation code in the same turn.
+**stop**. Every **design doc** has an **HTML companion in the same directory with the same base
+name** (`NNN-x.md` → `NNN-x.html`), produced **ad-hoc with the `html-artifact` skill** when the doc
+is presented (user directive 2026-10-14; no generator tool — Markdown stays the source of truth).
+**Research docs and all other docs stay Markdown-only.** Answer the
+user's questions, one at a time, each with
+a recommended answer, codebase-first. Do not scaffold, edit, or generate implementation code in the same turn.
 Record the **user's** counter-questions/answers/resulting changes in the design doc §8
 (git-tracked doc is the memory) — but never file the agent's own confirmation questions into
 the doc: if the agent needs confirmation of anything, **ask the user directly in chat**. Only
@@ -145,6 +183,10 @@ scope, with `MILESTONES.md` status updated at the end.
 
 ```markdown
 ## Proposal: <name>  (task M<x>.<n>)
+**Priority & scope**: product | infra/ops/DX → now | slim | defer (destination milestone; reason)
+**Problem statement**: <the concrete problem, in the system's own terms>
+**Value**: <how it strengthens the system; ties to the part's goal/user story + proof gate>
+**Criticality & priority**: <blast radius if absent/wrong; priority vs sibling tasks; task id + Depends → Done when>
 **Goal / non-goal**: ...
 **Contract impact**: events: none|<subject> · openapi: none|<file> · db: <tables>
 **Extends through**: <seam (interface + registry + default) or "explicitly sealed — <why>">

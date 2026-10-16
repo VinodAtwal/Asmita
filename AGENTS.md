@@ -20,12 +20,35 @@ this file. Humans own approvals; agents never flip a design's `Status`.
 8. `docs/references/upstream-codebases.md` — locally cloned upstream IAM codebases
    (kratos/keycloak/zitadel/fosite/keto) + pinned commits for cross-referencing.
 
+## Priority & scope check (run before starting any task or adding anything — user directive 2026-10-14)
+
+Before picking up a milestone task — or adding **any** file, tool, dependency, doc, or
+"nice-to-have" — classify it and set its priority. Never let infra/DX/tooling work take the
+initial-scope slot by inertia.
+
+1. **Class — product vs infra.** Does it deliver a **product/domain capability** (something a user
+   or another part consumes), or is it **infra/ops/DX** (backup/DR, CI, deploy, tooling, repo
+   hygiene, docs generation, observability plumbing)?
+2. **Initial-scope test.** Is it required by the **current part's proof gate / the task's *Done
+   when***? If it is infra/ops/DX and **not** required there, it does **not** belong in the initial
+   scope — default it to a later/ops milestone.
+3. **Criticality + latency.** Blast radius if absent or wrong (data loss, security, correctness)?
+   Is the risk real **now**, or only once there is production data / a second consumer? A latent
+   risk is correctly deferred.
+4. **Overlap.** Does a later milestone already own it (e.g. M6.2 owns DR/PITR)? Then fold it in,
+   don't duplicate.
+5. **Decide and log.** Choose **now / slim / defer**, name the destination milestone, give a
+   one-line reason, and record it (design doc §8; `MILESTONES.md` row + status note). **Only the
+   user may re-order milestones** — surface the call as a recommendation with evidence; never move
+   it silently. Note: *infra ≠ drop* — severity decides, but timing is the user's call.
+
 ## Workflow (every task — also in `MILESTONES.md`)
 
 Every piece of work follows this gate, in order. No step is skipped for convenience.
 
 ```
-read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
+PRIORITY & SCOPE CHECK (product vs infra → now / slim / defer; see above)
+→ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
 → GRILL #1 self (design-grill answers 1–16 against the doc)
 → GRILL #2 independent critic (design-critic agent, quote-backed findings, generator ≠ evaluator)
 → apply corrections → come back to the USER for review
@@ -68,6 +91,14 @@ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
 - **Deep research before every design.** Draft a design doc only after a research pass on the
   task's open questions (deep-research skill; primary sources = upstream codebases/docs/web).
   Tech/domain/market unknowns land in a dated `docs/research/` report first and feed the design.
+- **Every design AND research doc opens with "why" before "what" (user directive 2026-10-14).**
+  The first content section (before scope/landscape/detail) states, in order: **(1) Problem
+  statement** — the concrete problem this work solves, in the system's own terms; **(2) Value** —
+  how it strengthens the system, tied to the part's goal/user story and the proof gate it feeds;
+  **(3) Criticality & priority** — how critical it is (blast radius if absent/wrong) and its
+  priority relative to sibling tasks, with the `MILESTONES.md` task id and *Depends* → *Done when*
+  restated. Only then does the detailed content follow. A doc missing this preamble fails the
+  grill (§0) and the critic checks it.
 - **Design docs are extensive and implementation-ready.** Every design doc specifies exactly how
   the task is implemented — package layout, every file created/modified, exact type/function/API
   signatures, verbatim DDL/SQL (idempotent), data flow and transactions, defaults, concurrency,
@@ -77,17 +108,25 @@ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
 - **Designs are presented as options, not directives.** Every design decision carries 2+
   alternatives with reasoning (trade-offs, evidence, sources) and a recommendation; the user
   picks. No single prescribed answer without the option set behind it.
+- **Split large designs into sub-designs (user directive 2026-10-16).** When a task's design is
+  big or spans several bounded concerns (multiple modules/seams/contracts, many files, independent
+  approval points), don't ship one monolithic doc: decompose it into **sub-design docs under the
+  same part folder** (e.g. `NNN-<slug>.md` for the whole, `NNNa-*.md` / `NNNb-*.md` for the
+  sub-parts), each covering one bounded concern, each independently grillable, approvable, and
+  implementable, with the parent doc as the index/umbrella (links + shared decisions). Keep small
+  designs single-doc. Each sub-design still follows every rule here (why-preamble, options,
+  implementation-ready, HTML companion, §8/§13). Decide the split **before** grilling so the critic
+  reviews the sub-designs, not a monolith.
 - **The user review is the gate.** Present the doc + both grill verdicts; answer the user's
   questions until they are satisfied; record question/answer/resulting-change in the design
   doc §8. Only the user may move a design to `APPROVED`.
-- **User-facing deliverables are HTML (user directive 2026-10-14).** Anything produced for the
-  user to read or approve — a design presentation, proposal summary, report, walkthrough, pending
-  list, or review artifact — is delivered as a self-contained HTML file via the `html-artifact`
-  skill, not pasted prose in chat. **Durable views live in `docs/views/`** (committed, one file per
-  view, `<slug>-<YYYY-MM-DD>.html`); scratch/experimental HTML may stay in gitignored `.tmp/`.
-  Markdown (`docs/designs/`, `docs/research/`, `MILESTONES.md`, `docs/decisions/`,
-  `docs/STRUCTURE.md`) stays the durable source of truth; the HTML is the readable/approvable view.
-  Never place tenant/PII data in an artifact (STRUCTURE rule 7).
+- **HTML companion for every design doc (user directive 2026-10-14).** Each design doc
+  (`docs/designs/**`) gets a **sibling HTML** — same directory, same base name
+  (`NNN-x.md` → `NNN-x.html`) — produced **ad-hoc with the `html-artifact` skill** when the doc is
+  presented for review. **No generator tool** (ad-hoc, decided 2026-10-14). Markdown stays the
+  durable **source of truth**; the sibling `.html` is the readable/presentable view. **Research docs
+  (`docs/research/**`) and all other docs stay Markdown-only.** Bespoke (non-derived) views live in
+  `docs/views/<slug>-<YYYY-MM-DD>.html`. Never place tenant/PII data in any artifact (STRUCTURE rule 7).
 - One task at a time unless the user says otherwise; respect the *Depends* column
   (`—` = parallel-safe).
 - **The user's counter-questions and decisions are recorded in the design doc §8** (git-tracked,
@@ -105,7 +144,8 @@ read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
 | Module dossiers | `modules/<name>/README.md` (template: `docs/templates/module-readme.md`) |
 | Edge contracts | `docs/openapi/<module>.yaml` |
 | Research reports (dated) | `docs/research/` (incl. architecture root 2026-10-07) |
-| User-facing HTML views (reports/walkthroughs/approval packs) | `docs/views/<slug>-<YYYY-MM-DD>.html` |
+| HTML companion of a design doc | same dir, same base name: `NNN-x.md` → `NNN-x.html` (ad-hoc) |
+| Bespoke user-facing views (not derived from a `.md`) | `docs/views/<slug>-<YYYY-MM-DD>.html` |
 | Skills provenance/precedence | `.opencode/skills/README.md` |
 | Agents | `.opencode/agents/` (`design-critic`, `implementation-critic`, `scaffolder`) |
 

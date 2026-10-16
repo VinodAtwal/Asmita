@@ -14,6 +14,26 @@ methodology: "Parallel web research via sub-agents. Citations inline per referen
 
 ---
 
+## Why We're Researching This
+
+### Problem Statement
+
+{The concrete problem this research addresses, in the system's own terms — what is broken,
+unknown, or undecided, and why it blocks progress. Two to five sentences.}
+
+### Value
+
+{How answering the open questions strengthens the system: which goal/user story or proof gate it
+feeds, and what becomes possible or safer once the unknowns are resolved.}
+
+### Criticality & Priority
+
+{How critical this is — the blast radius if the decision is absent or wrong — and its priority
+relative to sibling work. Restate the owning task id and its *Depends* → *Done when* (from
+`MILESTONES.md` when the research feeds a task).}
+
+---
+
 <!-- Steps 2–4: findings are appended here as sub-agents complete. Do not leave this comment in the final report. -->
 <!-- Dual output: final report at ./research/{date}-{type}-{topic}.md; per-axis notes at ./research/{date}-{type}-{topic}/{axis}.md -->
 

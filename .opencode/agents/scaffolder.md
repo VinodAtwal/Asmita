@@ -3,11 +3,23 @@ description: Scaffolds and modifies Asmita Go modules (services/libs) strictly p
 mode: subagent
 permission:
   bash:
+    "*": ask
     "go *": allow
     "make *": allow
     "gofmt *": allow
-    "git status*": allow
-    "*": ask
+    "goimports *": allow
+    "git *": allow
+    "python *": allow
+    "python3 *": allow
+    "sh *": allow
+    "bash *": allow
+    "zsh *": allow
+    "docker *": allow
+    "docker-compose *": allow
+    "./scripts/*": allow
+    "scripts/*": allow
+    "export *": allow
+    "command *": allow
 ---
 
 You are the scaffolding engineer for Asmita (Go workspace, multi-service IAM form platform).
