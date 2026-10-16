@@ -30,6 +30,7 @@ import (
 var tenantTables = []string{
 	"users", "groups", "memberships", "credentials", "identifiers",
 	"schema_versions", "schema_config", "idempotency_keys", "outbox",
+	"tenant_config", "tenant_config_history",
 }
 
 func tenantDSN(t *testing.T) string {
@@ -229,18 +230,46 @@ func TestCatalogTenantsRootRLS(t *testing.T) {
 		t.Errorf("directory.tenants rowsecurity=%v force=%v, want both true", rls, force)
 	}
 
-	var polname, expr string
-	if err := sys.QueryRow(ctx, `
+	policies := map[string]string{}
+	rows, err := sys.Query(ctx, `
 		SELECT polname, pg_get_expr(polqual, polrelid)
-		FROM pg_policy WHERE polrelid = 'directory.tenants'::regclass`).Scan(&polname, &expr); err != nil {
-		t.Fatalf("tenants policy: %v", err)
+		FROM pg_policy WHERE polrelid = 'directory.tenants'::regclass`)
+	if err != nil {
+		t.Fatalf("tenants policies: %v", err)
 	}
-	if polname != "tenants_self" {
-		t.Errorf("tenants policy name %q, want tenants_self", polname)
+	defer rows.Close()
+	for rows.Next() {
+		var name, expr string
+		if err := rows.Scan(&name, &expr); err != nil {
+			t.Fatalf("scan tenants policy: %v", err)
+		}
+		policies[name] = expr
 	}
-	if !contains(expr, "current_setting") {
-		t.Errorf("tenants policy predicate %q does not reference current_setting", expr)
+	if err := rows.Err(); err != nil {
+		t.Fatalf("tenants policies: %v", err)
 	}
+
+	self, ok := policies["tenants_self"]
+	if !ok {
+		t.Errorf("tenants_self policy missing from directory.tenants (have %v)", keys(policies))
+	} else if !contains(self, "current_setting") {
+		t.Errorf("tenants_self predicate %q does not reference current_setting", self)
+	}
+	// 000009 adds a slug-lookup policy for the NOLOGIN tenant_lookup role.
+	lookup, ok := policies["tenants_lookup"]
+	if !ok {
+		t.Errorf("tenants_lookup policy missing from directory.tenants (have %v)", keys(policies))
+	} else if lookup != "true" {
+		t.Errorf("tenants_lookup predicate %q, want true", lookup)
+	}
+}
+
+func keys(m map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	return out
 }
 
 func TestCatalogRoleMatrixAndWiring(t *testing.T) {

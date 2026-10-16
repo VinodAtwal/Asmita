@@ -24,4 +24,6 @@ const (
 	SubjectMembershipRevoked = "iam.v1.membership.revoked"
 
 	SubjectAttributeSchemaPublished = "iam.v1.attribute_schema.published"
+
+	SubjectTenantConfigUpdated = "iam.v1.tenant_config.updated"
 )

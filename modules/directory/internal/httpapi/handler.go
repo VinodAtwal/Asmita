@@ -10,6 +10,7 @@ import (
 	"log/slog"
 
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/attributeschemastore"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/credentials"
@@ -17,6 +18,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/identifiers"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/store"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/tenantconfigstore"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -39,6 +41,18 @@ type Deps struct {
 	Audit  auditcontract.AuditRecorder
 	Outbox *outbox.Store
 	Log    *slog.Logger
+
+	// Tenant config (D017/G1). Registry + profile lookup + store are wired by
+	// cmd/asmita; a nil set disables the config routes' writes (500, deny-closed).
+	ConfigStore *tenantconfigstore.Store
+	Registry    *tenantconfig.Registry
+	Profiles    func(string) (*tenantconfig.Profile, error)
+
+	// OnConfigChange is invoked after a successful, state-changing tenant-config
+	// write commits (018 §5.6): the composition root wires it to cache
+	// invalidation. Optional — nil is a no-op (the directory module never
+	// depends on a cache).
+	OnConfigChange func(ctx context.Context, tenantID string)
 }
 
 type handler struct {

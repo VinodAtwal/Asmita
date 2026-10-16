@@ -1,0 +1,151 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"log/slog"
+	"os"
+	"strings"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
+	"github.com/VinodAtwal/Asmita/modules/audit"
+	"github.com/VinodAtwal/Asmita/modules/authn"
+	"github.com/VinodAtwal/Asmita/modules/directory"
+	"github.com/VinodAtwal/Asmita/modules/gateway/contract"
+)
+
+// wireAuthn mounts the OIDC OP when AUTHN_ISSUER_BASE is set (deny-closed
+// otherwise, mirroring wireDirectory; D016 §7.9).
+func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry, tenantPool, systemPool *pgxpool.Pool, tenantDSN string, auditStore *audit.Store, resolveEffective func(ctx context.Context, tenantID string) (tenantconfig.Effective, bool), cfg *authn.Config) ([]contract.Route, error) {
+	if cfg == nil {
+		log.Warn("authn disabled: AUTHN_ISSUER_BASE unset")
+		return nil, nil
+	}
+	lookupPool, err := tenancy.NewLookupPool(ctx, envOr("LOOKUP_DATABASE_URL", tenantDSN))
+	if err != nil {
+		return nil, fmt.Errorf("lookup pool: %w", err)
+	}
+	checks.Register(authn.Readiness(tenantPool, systemPool))
+	routes, err := authn.OPRoutes(*cfg, authn.Deps{
+		TenantPool:       tenantPool,
+		Tenants:          directory.NewResolver(lookupPool),
+		Audit:            auditStore,
+		Log:              log,
+		ResolveEffective: resolveEffective,
+	})
+	if err != nil {
+		lookupPool.Close()
+		return nil, err
+	}
+	return routes, nil
+}
+
+// runSeedOIDCConformance implements "asmita seed-oidc-conformance": it seeds the
+// tenant (directory Provisioner) then the authn clients + active signing key
+// (D016 §7.8). The orchestrator is the only place both modules meet.
+func runSeedOIDCConformance(args []string) error {
+	fs := flag.NewFlagSet("seed-oidc-conformance", flag.ExitOnError)
+	slug := fs.String("tenant", "conformance", "tenant slug")
+	region := fs.String("region", "local", "tenant region")
+	alg := fs.String("alg", "EdDSA", "signing algorithm")
+	var redirectURIs stringSliceFlag
+	fs.Var(&redirectURIs, "redirect-uri", "client redirect URI (repeatable)")
+	basicSecret := fs.String("client-secret-basic", "conformance-basic-secret", "client_secret_basic secret")
+	postSecret := fs.String("client-secret-post", "conformance-post-secret", "client_secret_post secret")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if len(redirectURIs) == 0 {
+		redirectURIs = stringSliceFlag{"https://localhost.emobix.co.uk:8443/test/a/asmita/callback"}
+	}
+
+	cfg, err := authn.ConfigFromEnv()
+	if err != nil {
+		return err
+	}
+	ctx := context.Background()
+	systemDSN := os.Getenv("SYSTEM_DATABASE_URL")
+	if systemDSN == "" {
+		systemDSN = os.Getenv("DATABASE_URL")
+	}
+	pool, err := tenancy.NewSystemPool(ctx, systemDSN)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+
+	tenant, err := directory.NewProvisioner(pool).EnsureTenant(ctx, *slug, *region)
+	if err != nil {
+		return err
+	}
+	if err := directory.NewProvisioner(pool).EnsureSeedUser(ctx, tenant, authn.SeedSubject); err != nil {
+		return err
+	}
+	return authn.Seed(ctx, pool, authn.SeedConfig{
+		Tenant:     tenancy.Tenant{ID: tenant.ID, Region: tenant.Region},
+		SigningAlg: *alg,
+		Clients: []authn.SeedClient{
+			{ClientID: "asmita-basic", Secret: *basicSecret, AppType: "web", RedirectURIs: redirectURIs},
+			{ClientID: "asmita-post", Secret: *postSecret, AppType: "web", RedirectURIs: redirectURIs},
+			{ClientID: "asmita-pkce", AppType: "spa", RedirectURIs: redirectURIs},
+		},
+	}, cfg.SigningKeyMaster)
+}
+
+// runRotateSigningKey implements "asmita rotate-signing-key -tenant <slug>".
+func runRotateSigningKey(args []string) error {
+	fs := flag.NewFlagSet("rotate-signing-key", flag.ExitOnError)
+	slug := fs.String("tenant", "", "tenant slug (required)")
+	alg := fs.String("alg", "", "signing algorithm (default: keep the outgoing key's)")
+	force := fs.Bool("force", false, "retire the outgoing key immediately")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *slug == "" {
+		return errors.New("usage: asmita rotate-signing-key -tenant <slug> [-alg <alg>] [-force]")
+	}
+	cfg, err := authn.ConfigFromEnv()
+	if err != nil {
+		return err
+	}
+	dsn := os.Getenv("SYSTEM_DATABASE_URL")
+	if dsn == "" {
+		dsn = os.Getenv("DATABASE_URL")
+	}
+	ctx := context.Background()
+	pool, err := tenancy.NewSystemPool(ctx, dsn)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	lookupPool, err := tenancy.NewLookupPool(ctx, envOr("LOOKUP_DATABASE_URL", dsn))
+	if err != nil {
+		return err
+	}
+	defer lookupPool.Close()
+
+	t, err := directory.NewResolver(lookupPool).ResolveBySlug(ctx, *slug)
+	if err != nil {
+		return err
+	}
+	kid, err := authn.RotateSigningKey(ctx, pool, tenancy.Tenant{ID: t.ID, Region: t.Region}, cfg.SigningKeyMaster, *alg, *force, cfg.AccessTokenTTL)
+	if err != nil {
+		return err
+	}
+	fmt.Printf("active kid=%s tenant=%s\n", kid, *slug)
+	return nil
+}
+
+type stringSliceFlag []string
+
+func (s *stringSliceFlag) String() string { return strings.Join(*s, ",") }
+
+func (s *stringSliceFlag) Set(v string) error {
+	*s = append(*s, v)
+	return nil
+}

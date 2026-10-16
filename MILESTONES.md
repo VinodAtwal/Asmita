@@ -37,12 +37,26 @@
 > (`modules/directory/isolation_integration_test.go`), `asmita provision-logins` (Q2=A→C:
 > login-role passwords from env), per-pool DSN wiring (`TENANT_DATABASE_URL`/`SYSTEM_DATABASE_URL`)
 > + Makefile/CI env plumbing; §10 verify record green on `make check` + `make test-integration`.
+> **M1.8 deferred 2026-10-14** (user decision) — backup + PITR continuity for the directory store
+> is an infra/ops concern with no product capability and overlaps M6.2's DR drill; moved out of
+> Part 2 into **Part 7 (M6.2)**. Part 2 now closes at M1.1–M1.7. Design `015-backup-pitr.md` retained.
 > **Design approvals**: D004 (gateway) `APPROVED` 2026-10-06 · **D005 (observability/IDs)
 > `APPROVED` 2026-10-07** (two-id model, OTel stub, postgres checker) · **D007 (architecture)
 > `APPROVED` 2026-10-07** after counter-question rewrite (Q1–Q10 all answered in §8).
 > **UX design track added 2026-10-08** (user decision) — dedicated Product & UX design part
 > (milestone UX, tasks UX.0–UX.6) feeding M2.5 authN flows + M5.1 admin console; runs
 > design-first in parallel with Part 2; `ux-design` skill vendored.
+> **D016 (OIDC OP core, M2.1) `APPROVED` 2026-10-14** — approved at v6 after 4 `design-critic`
+> rounds (firewall, `NewProvider` wiring, JOSE substrate §7.14, per-tenant `tenant_token_policy`,
+> pin `zitadel/oidc v3.51.14`); Q1–Q13 resolved. **Q13** (sender-constrained/DPoP+mTLS tokens):
+> engine OP has **zero** PoP support ⇒ **reserved seam now / build later** (issuance M2.x, validation
+> M3.3 PEP, mTLS ingress/M6). **Standing constraint — self-implementation fallback (§7.13):** if the
+> engine blocks structural/extensibility/configurability adherence, the agent proposes self-implementing
+> the OIDC OP at that time (bounded rewrite of 3 firewalled packages).
+> **D017 (tenant configuration & compliance, global) `APPROVED` 2026-10-14** — config-first
+> per-tenant capability/policy/compliance model (`00-global/017`); Q1–Q8 stand as recommended.
+> **Grill debt cleared 2026-10-14** — full self-grill (F1–F10) + independent critic (REWORK→17
+> findings applied) done in-doc (§11/§12); research `2026-10-14-technical-tenant-configuration-models.md`.
 
 ## GitHub tracking
 
@@ -142,12 +156,12 @@ and the component skeleton the architecture (**D007**) fills in.
 | 1.5 | Admin CRUD APIs (users/groups/attributes) through the gateway + contract interface; idempotency; audit on every mutation (in-tx) | 1.3, 1.4 | CRUD round-trip; replayed idempotency key returns same result; audit row per mutation | [x] |
 | 1.6 | Isolation matrix tests: two tenants isolated on one deployment incl. RLS-bypass attempts | 1.1 | cross-tenant read/write fails in CI; bypass attempts denied | [x] |
 | 1.7 | Events `iam.v1.user.created/updated/…` via outbox; consumers dedupe on `event_id` | 1.5 | events published in-tx; stub consumer dedupes on `event_id` | [x] |
-| 1.8 | Backup + PITR continuity for the directory store | 1.2 | backup/restore rehearsed; RPO/RTO recorded | [ ] |
+| 1.8 | Backup + PITR continuity for the directory store — **moved to Part 7 (M6.2)**: infra/ops concern, not initial scope (user decision 2026-10-14); design `015-backup-pitr.md` retained | 1.2 | backup/restore rehearsed; RPO/RTO recorded | [-] |
 
 **Proof gate**: two tenants isolated on one deployment (incl. RLS bypass attempts denied);
 attribute schema versioned and validated; CRUD audited. **Human review gate**: directory data
 model approved before Part 3.
-**Parallel-safe**: {1.1, 1.4} early; {1.2, 1.3} chain; {1.6, 1.8} after 1.1/1.2.
+**Parallel-safe**: {1.1, 1.4} early; {1.2, 1.3} chain; {1.6} after 1.1/1.2.
 
 ---
 
@@ -264,13 +278,28 @@ sees it in the audit log — through console and SDK.
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
 | 6.1 | Compliance & audit export API; NIST 800-63-4 + ASVS 5.0 + GDPR-aligned retention mapping; evidence bundle | M5 | evidence bundle produced; export API demonstrated | [ ] |
-| 6.2 | DR runbook + drills (regional failover, PITR restore): RPO ≤ 5 min / RTO ≤ 30 min | M5 | drill executed end-to-end; measured RPO/RTO recorded | [ ] |
+| 6.2 | DR runbook + drills (regional failover, PITR restore) — **absorbs the deferred M1.8 directory-store backup + PITR baseline** (design `015-backup-pitr.md`), extending it to prod posture: RPO ≤ 5 min / RTO ≤ 30 min | M5 | drill executed end-to-end; measured RPO/RTO recorded | [ ] |
 | 6.3 | Load/perf: authn p99, `Check` latency with cache; circuit breakers / bulkheads tuned | M5 | p99 targets met; breaker thresholds documented from results | [ ] |
 | 6.4 | Security hardening: OWASP in CI, JWKS rotation drill, secret scanning, no-secrets-in-repo audit | 6.3 | findings triaged; OWASP checks green; no secrets in repo | [ ] |
 | 6.5 | Observability dashboards + SLOs finalized; error-budget alerting; release automation | 6.4 | dashboards live; SLO alerts fire in test; release pipeline automated | [ ] |
 
 **Proof gate**: compliance pack + DR drill report; failover runbook executed end-to-end; SLOs met
 under load; assessment-ready evidence bundle produced.
+
+---
+
+## Global cross-cutting tasks
+
+Tasks that span parts and are consumed by several milestones (design `docs/designs/00-global/`).
+
+| # | Task | Depends | Done when | Status |
+|---|------|---------|-----------|--------|
+| G1 | Tenant configuration & compliance model (`00-global/017`): `libs/tenantconfig` registry + profiles, `directory.tenant_config` (+`tenant_config_history`, outbox `iam.v1.tenant_config.updated`), `directory/contract.ConfigReader`, `cmd/asmita` resolution middleware + cache; **authn wired to `Effective` (D4-A unification)** | M1.1 | `017` §9 tests green + `make check`/`make test-integration`; first consumer (authn token policy) reads `Effective`, `access_token_format` enforced; `016`/`017` docs reconciled | [ ] |
+
+**Proof gate**: a tenant's effective config resolves fail-closed across layers (defaults ⊂ profile ⊂
+tenant ⊂ client); a config write is atomic (config + history + outbox + audit, one tx); authn token
+policy reads `Effective` and enforces `access_token_format`.
+**Parallel-safe**: after M1.1; must land **before** M2.1's policy enforcement.
 
 ---
 

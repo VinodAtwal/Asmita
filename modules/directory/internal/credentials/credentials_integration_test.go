@@ -51,7 +51,8 @@ func mustID(t *testing.T) string {
 func seedTenant(t *testing.T, pool *pgxpool.Pool, id, name, region string) {
 	t.Helper()
 	if _, err := pool.Exec(context.Background(),
-		"INSERT INTO directory.tenants (id, name, region) VALUES ($1,$2,$3)", id, name, region); err != nil {
+		"INSERT INTO directory.tenants (id, name, region, slug) VALUES ($1,$2,$3,$4)",
+		id, name, region, "t-"+strings.ReplaceAll(id, "-", "")); err != nil {
 		t.Fatalf("seed tenant %s: %v", name, err)
 	}
 }

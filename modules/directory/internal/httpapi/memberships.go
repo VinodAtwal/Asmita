@@ -11,43 +11,43 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (h *handler) addMember(ctx context.Context, r *http.Request, tx pgx.Tx, body []byte) (int, any, error) {
+func (h *handler) addMember(ctx context.Context, r *http.Request, tx pgx.Tx, body []byte) (int, any, func(context.Context), error) {
 	groupID, perr := pathUUID(r, "id")
 	if perr != nil {
-		return 0, nil, perr
+		return 0, nil, nil, perr
 	}
 	var req contract.AddMemberRequest
 	if err := decodeJSON(body, &req); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	userID, perr := parseUUIDValue("user_id", req.UserID)
 	if perr != nil {
-		return 0, nil, perr
+		return 0, nil, nil, perr
 	}
 
 	if _, err := h.deps.Store.GetGroup(ctx, tx, groupID); errors.Is(err, pgx.ErrNoRows) {
-		return 0, nil, notFound("group not found")
+		return 0, nil, nil, notFound("group not found")
 	} else if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if _, err := h.deps.Store.GetUser(ctx, tx, userID); errors.Is(err, pgx.ErrNoRows) {
-		return 0, nil, notFound("user not found")
+		return 0, nil, nil, notFound("user not found")
 	} else if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 
 	_, created, err := h.deps.Store.InsertMembership(ctx, tx, h.cfg.TenantID, h.cfg.Region, userID, groupID)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	resp := contract.Membership{UserID: userID.String(), GroupID: groupID.String(), Status: "active"}
 	if !created {
-		return http.StatusOK, resp, nil
+		return http.StatusOK, resp, nil, nil
 	}
 	if err := h.recordMutation(ctx, tx, "membership.add", outbox.SubjectMembershipAdded, "membership", groupID.String()+":"+userID.String()); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
-	return http.StatusCreated, resp, nil
+	return http.StatusCreated, resp, nil, nil
 }
 
 func (h *handler) listMembers(w http.ResponseWriter, r *http.Request) {
@@ -88,25 +88,25 @@ func (h *handler) listMembers(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, contract.ListResponse[contract.Membership]{Items: items, Total: total, Limit: limit, Offset: offset})
 }
 
-func (h *handler) revokeMember(ctx context.Context, r *http.Request, tx pgx.Tx, _ []byte) (int, any, error) {
+func (h *handler) revokeMember(ctx context.Context, r *http.Request, tx pgx.Tx, _ []byte) (int, any, func(context.Context), error) {
 	groupID, perr := pathUUID(r, "id")
 	if perr != nil {
-		return 0, nil, perr
+		return 0, nil, nil, perr
 	}
 	userID, perr := pathUUID(r, "userID")
 	if perr != nil {
-		return 0, nil, perr
+		return 0, nil, nil, perr
 	}
 	changed, err := h.deps.Store.RevokeMembership(ctx, tx, userID, groupID)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if changed {
 		if err := h.recordMutation(ctx, tx, "membership.revoke", outbox.SubjectMembershipRevoked, "membership", groupID.String()+":"+userID.String()); err != nil {
-			return 0, nil, err
+			return 0, nil, nil, err
 		}
 	}
-	return http.StatusOK, contract.Membership{UserID: userID.String(), GroupID: groupID.String(), Status: "revoked"}, nil
+	return http.StatusOK, contract.Membership{UserID: userID.String(), GroupID: groupID.String(), Status: "revoked"}, nil, nil
 }
 
 func parseUUIDValue(field, raw string) (uuid.UUID, *apiError) {

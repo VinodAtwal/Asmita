@@ -1,0 +1,236 @@
+// Package authn is the module's engine-free wire surface: the composition root
+// calls OPRoutes, Seed and RotateSigningKey and never touches the OIDC engine,
+// JOSE or the storage internals (D016 §7.13 firewall).
+package authn
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/VinodAtwal/Asmita/libs/spi"
+	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
+	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
+	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
+
+	directorycontract "github.com/VinodAtwal/Asmita/modules/directory/contract"
+
+	"github.com/VinodAtwal/Asmita/modules/authn/contract"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/config"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/keystore"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/loginstub"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/mount"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/provider"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/token"
+)
+
+// SessionDefaults are the deployment's baseline token lifetimes the registry
+// defaults are seeded from (D017 §5.6).
+type SessionDefaults = token.SessionDefaults
+
+// RegisterConfig declares authn's tenant-config keys in the shared registry
+// (D017 §5.6). The composition root calls it once at startup, passing the
+// env-derived session lifetimes so registry and env defaults cannot diverge.
+func RegisterConfig(reg *tenantconfig.Registry, d SessionDefaults) error {
+	return token.RegisterConfig(reg, d)
+}
+
+// SeedSubject is the subject the conformance seed creates in the directory and
+// the login stub authenticates as; both sides must agree (§7.6/§7.8).
+const SeedSubject = opstorage.SeedSubject
+
+// Config is the authn boot configuration (§7.9b).
+type Config = config.Config
+
+// ConfigFromEnv parses and validates the authn environment.
+func ConfigFromEnv() (Config, error) { return config.FromEnv() }
+
+// Enabled reports whether AUTHN_ISSUER_BASE is set; when it is not, the
+// composition root mounts no authn route (deny-closed, §7.9b).
+func Enabled() bool { return config.Enabled() }
+
+// Deps are the module's collaborators, wired by the composition root.
+type Deps struct {
+	TenantPool *pgxpool.Pool
+	Tenants    directorycontract.TenantResolver
+	Audit      auditcontract.AuditRecorder
+	Claims     contract.UserClaims
+	Log        *slog.Logger
+
+	// ResolveEffective is the injected tenant-config resolver (D4-A, 018 §5.4):
+	// cmd/asmita owns the resolution policy and supplies it; the OP invokes it
+	// per request and places the result on the context. Optional: when nil the OP
+	// reads its own projection table.
+	ResolveEffective func(ctx context.Context, tenantID string) (tenantconfig.Effective, bool)
+}
+
+// OPRoutes returns the tenant-scoped OP + login routes. It fails rather than
+// mounting a partially configured provider.
+func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
+	if err := validate(cfg, deps); err != nil {
+		return nil, err
+	}
+	resolver, err := issuer.New(cfg.IssuerBase, cfg.IssuerMode, cfg.Insecure)
+	if err != nil {
+		return nil, err
+	}
+
+	store := opstorage.New(opstorage.Config{
+		Master:          keystore.MasterKey(cfg.SigningKeyMaster),
+		Login:           resolver.LoginURL,
+		AccessTokenTTL:  cfg.AccessTokenTTL,
+		RefreshTokenTTL: cfg.RefreshTokenTTL,
+		JWKSCacheTTL:    cfg.JWKSCacheTTL,
+	}, opstorage.Deps{
+		Pool:   deps.TenantPool,
+		Audit:  deps.Audit,
+		Claims: deps.Claims,
+		Log:    deps.Log,
+	})
+	prov, err := provider.New(provider.Config{
+		Insecure:                 cfg.Insecure,
+		TokenCryptoKey:           cfg.TokenCryptoKey,
+		DefaultLogoutRedirectURI: cfg.DefaultLogoutRedirectURI,
+	}, resolver, store)
+	if err != nil {
+		return nil, err
+	}
+	var login http.Handler
+	if cfg.LoginStub {
+		login = loginstub.Handler(loginstub.Deps{
+			Authorizer: store,
+			Callback:   prov.CallbackURL,
+			Subject:    SeedSubject,
+			Log:        deps.Log,
+		})
+	}
+	return mount.Deps{
+		Issuer:           resolver,
+		Tenants:          deps.Tenants,
+		Provider:         prov.Handler(),
+		Login:            login,
+		ResolveEffective: deps.ResolveEffective,
+		Log:              deps.Log,
+	}.Routes(), nil
+}
+
+func validate(cfg Config, deps Deps) error {
+	if cfg.IssuerBase == "" {
+		return errors.New("authn: AUTHN_ISSUER_BASE is required")
+	}
+	if cfg.TokenCryptoKey == ([32]byte{}) {
+		return errors.New("authn: AUTHN_TOKEN_CRYPTO_KEY is required")
+	}
+	if cfg.SigningKeyMaster == ([32]byte{}) {
+		return errors.New("authn: AUTHN_SIGNING_KEY_MASTER is required")
+	}
+	if deps.TenantPool == nil {
+		return errors.New("authn: tenant pool is required")
+	}
+	if deps.Tenants == nil || deps.Audit == nil {
+		return errors.New("authn: tenant resolver and audit recorder are required")
+	}
+	return nil
+}
+
+// SeedClient is one client the seed ensures exists for a tenant.
+type SeedClient struct {
+	ClientID     string
+	Secret       string
+	AppType      string
+	RedirectURIs []string
+	Scopes       []string
+}
+
+// SeedConfig describes the conformance fixture (§7.8).
+type SeedConfig struct {
+	Tenant     tenancy.Tenant
+	SigningAlg string
+	Clients    []SeedClient
+}
+
+// Seed idempotently ensures an active signing key and the listed clients exist
+// for cfg.Tenant. It writes authn tables only, on the system pool.
+func Seed(ctx context.Context, pool *pgxpool.Pool, cfg SeedConfig, master [32]byte) error {
+	if cfg.Tenant.ID == "" {
+		return errors.New("authn: seed requires a resolved tenant")
+	}
+	if _, err := keystore.Generate(ctx, pool, cfg.Tenant, keystore.MasterKey(master), cfg.SigningAlg); err != nil {
+		return err
+	}
+	for _, c := range cfg.Clients {
+		var secretHash *string
+		if c.Secret != "" {
+			hasher, err := spi.DefaultHasher()
+			if err != nil {
+				return err
+			}
+			h, err := hasher.HashPassword([]byte(c.Secret))
+			if err != nil {
+				return err
+			}
+			secretHash = &h
+		}
+		scopes := c.Scopes
+		if len(scopes) == 0 {
+			scopes = []string{"openid", "profile", "email", "offline_access"}
+		}
+		if _, err := pool.Exec(ctx, `
+			INSERT INTO authn.clients
+				(tenant_id, region, client_id, secret_hash, app_type, redirect_uris, scopes)
+			VALUES ($1, $2, $3, $4, $5, $6, $7)
+			ON CONFLICT (tenant_id, client_id) DO NOTHING`,
+			cfg.Tenant.ID, cfg.Tenant.Region, c.ClientID, secretHash, c.AppType,
+			c.RedirectURIs, scopes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// RotateSigningKey rotates cfg tenant's signing key: the outgoing key retires
+// for grace, a new key becomes active, and expired keys are dropped (§7.7).
+func RotateSigningKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant, master [32]byte, alg string, force bool, grace time.Duration) (string, error) {
+	return keystore.Rotate(ctx, pool, tenant, keystore.MasterKey(master), alg, force, grace)
+}
+
+type readiness struct {
+	tenantPool *pgxpool.Pool
+	systemPool *pgxpool.Pool
+}
+
+// Readiness checks the request-path pool and that at least one tenant has an
+// active signing key (§7.9).
+func Readiness(tenantPool, systemPool *pgxpool.Pool) gwycontract.Checker {
+	return readiness{tenantPool: tenantPool, systemPool: systemPool}
+}
+
+func (readiness) Name() string { return "authn" }
+
+func (readiness) Kind() gwycontract.Kind { return gwycontract.KindSubsystem }
+
+func (readiness) Critical() bool { return false }
+
+func (r readiness) Check(ctx context.Context) gwycontract.Result {
+	if err := r.tenantPool.Ping(ctx); err != nil {
+		return gwycontract.Result{Status: gwycontract.StatusFail, Detail: "tenant pool: " + err.Error()}
+	}
+	var n int
+	err := r.systemPool.QueryRow(ctx, `SELECT count(*) FROM authn.signing_keys WHERE state = 'active'`).Scan(&n)
+	switch {
+	case err != nil:
+		return gwycontract.Result{Status: gwycontract.StatusFail, Detail: err.Error()}
+	case n == 0:
+		return gwycontract.Result{Status: gwycontract.StatusDegraded, Detail: "no active signing key"}
+	default:
+		return gwycontract.Result{Status: gwycontract.StatusPass, Detail: fmt.Sprintf("%d active signing keys", n)}
+	}
+}

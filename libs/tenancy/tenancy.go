@@ -61,12 +61,20 @@ func NewSystemPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
 	return newRolePool(ctx, dsn, "system_batch")
 }
 
+// NewLookupPool builds the issuer-resolution pool: every connection runs as
+// the tenant_lookup role (NOLOGIN NOBYPASSRLS), which may read only
+// directory.tenants {id,name,region,slug} across tenants (D016 §7.3, Q9). It is
+// a request-path pool but is never used for tenant-scoped data.
+func NewLookupPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
+	return newRolePool(ctx, dsn, "tenant_lookup")
+}
+
 // newRolePool pins every connection to role by SET ROLE in AfterConnect, so a
 // pooled connection can never be reused under a different effective role
 // (BYPASSRLS is a powerful capability; the roles are fixed per pool).
 func newRolePool(ctx context.Context, dsn, role string) (*pgxpool.Pool, error) {
 	switch role {
-	case "tenant_app", "system_batch":
+	case "tenant_app", "system_batch", "tenant_lookup":
 	default:
 		return nil, fmt.Errorf("tenancy: unknown role %q", role)
 	}

@@ -12,8 +12,9 @@ func TestSubjectCatalog(t *testing.T) {
 		SubjectGroupCreated, SubjectGroupUpdated, SubjectGroupDeleted,
 		SubjectMembershipAdded, SubjectMembershipRevoked,
 		SubjectAttributeSchemaPublished,
+		SubjectTenantConfigUpdated,
 	}
-	re := regexp.MustCompile(`^iam\.v1\.(user|group|membership|attribute_schema)\.[a-z_.]+$`)
+	re := regexp.MustCompile(`^iam\.v1\.(user|group|membership|attribute_schema|tenant_config)\.[a-z_.]+$`)
 	seen := map[string]bool{}
 	for _, s := range subjects {
 		if !re.MatchString(s) {

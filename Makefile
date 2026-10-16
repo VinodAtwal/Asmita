@@ -2,7 +2,7 @@ MODULES := $(shell go list -m -f '{{.Dir}}')
 
 COMPOSE := deployments/compose/compose.yaml
 
-.PHONY: fmt build vet lint boundary test check test-integration demo dev dev-otel dev-down migrate
+.PHONY: fmt build vet lint boundary test check test-integration demo dev dev-otel dev-down migrate oidc-conformance
 
 fmt:
 	@out=$$(gofmt -l $(MODULES)); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
@@ -39,11 +39,19 @@ test-integration:
 	SYSTEM_LOGIN_PASSWORD=$${SYSTEM_LOGIN_PASSWORD:-systemlogin}; \
 	TENANT_DATABASE_URL=$${TENANT_DATABASE_URL:-postgres://tenant_login:$$TENANT_LOGIN_PASSWORD@localhost:5432/asmita?sslmode=disable}; \
 	SYSTEM_DATABASE_URL=$${SYSTEM_DATABASE_URL:-postgres://system_login:$$SYSTEM_LOGIN_PASSWORD@localhost:5432/asmita?sslmode=disable}; \
-	export DATABASE_URL TENANT_LOGIN_PASSWORD SYSTEM_LOGIN_PASSWORD TENANT_DATABASE_URL SYSTEM_DATABASE_URL; \
+	LOOKUP_DATABASE_URL=$${LOOKUP_DATABASE_URL:-$$TENANT_DATABASE_URL}; \
+	export DATABASE_URL TENANT_LOGIN_PASSWORD SYSTEM_LOGIN_PASSWORD TENANT_DATABASE_URL SYSTEM_DATABASE_URL LOOKUP_DATABASE_URL; \
 	go run ./cmd/asmita migrate -schema audit -dir modules/audit/migrations up; \
 	go run ./cmd/asmita migrate -schema directory -dir modules/directory/migrations up; \
+	go run ./cmd/asmita migrate -schema authn -dir modules/authn/migrations up; \
 	go run ./cmd/asmita provision-logins; \
 	for d in $(MODULES); do echo "==> test-integration $$d"; (cd "$$d" && go test -tags=integration -p 1 ./...) || exit 1; done
+
+# OIDF conformance suite (D016 §7.12): starts Asmita with the login stub, seeds
+# the conformance tenant/clients, drives Config OP + Basic OP via the suite REST
+# API and fails on FAILED. Requires docker + the pinned suite image.
+oidc-conformance:
+	@./scripts/oidc-conformance.sh
 
 # M0.7 end-to-end traced proof: request -> outbox -> audit -> inbox (D006).
 demo:

@@ -91,10 +91,11 @@ func TestMigrateUpDownUp(t *testing.T) {
 // up → down → … → up inside make test-integration. The directory module cannot
 // import this internal package, so the replay runs here.
 //
-// With 000008 as the newest migration, migrate.Down steps exactly one version
-// per call, so the sequence is: down #1 → 000008 (login roles gone), down #2 →
-// 000007 (composite FKs gone, single-column FKs back), down #3 → 000006 (outbox
-// gone), down #4 → 000005 (idempotency_keys gone); then a full up replays all.
+// With 000009 as the newest migration, migrate.Down steps exactly one version
+// per call, so the sequence is: down #1 → 000009 (tenant slug + lookup grant
+// gone), down #2 → 000008 (login roles gone), down #3 → 000007 (composite FKs
+// gone, single-column FKs back), down #4 → 000006 (outbox gone), down #5 →
+// 000005 (idempotency_keys gone); then a full up replays all.
 // Between down #2 and down #3 the §3.1 preflight-negative case runs (014 §4.4
 // #22): a cross-tenant child row is injected while 000007 is down and 000007 up
 // must abort. The schema is left UP so sibling tests see the populated schema.
@@ -178,6 +179,16 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 		}
 		return n == 1
 	}
+	policyExists := func(table, policy string) bool {
+		var n int
+		err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM pg_policies WHERE schemaname='directory' AND tablename=$1 AND policyname=$2",
+			table, policy).Scan(&n)
+		if err != nil {
+			t.Fatalf("query policy %s.%s: %v", table, policy, err)
+		}
+		return n == 1
+	}
 	version := func() (int64, bool) {
 		var v int64
 		var dirty bool
@@ -227,18 +238,42 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 		t.Fatalf("initial up: %v", err)
 	}
 
-	// down #1 reverts 000008 (login roles).
+	// down #1 reverts 000010 (tenant config): both config tables are gone.
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #1 (000008): %v", err)
+		t.Fatalf("down #1 (000010): %v", err)
+	}
+	if tableExists("tenant_config") || tableExists("tenant_config_history") {
+		t.Fatal("000010 down must drop directory.tenant_config*")
+	}
+
+	// down #2 reverts 000009 (tenant slug): the slug column, its unique index and
+	// the lookup policy are gone. The tenant_lookup role itself is cluster-level
+	// and intentionally retained (mirrors 000001's roles).
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down #2 (000009): %v", err)
+	}
+	if columnExists("tenants", "slug") {
+		t.Fatal("000009 down must drop directory.tenants.slug")
+	}
+	if indexCount("ux_tenants_slug") != 0 {
+		t.Fatal("000009 down must drop ux_tenants_slug")
+	}
+	if policyExists("tenants", "tenants_lookup") {
+		t.Fatal("000009 down must drop the tenants_lookup policy")
+	}
+
+	// down #3 reverts 000008 (login roles).
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down #3 (000008): %v", err)
 	}
 	if roleExists("tenant_login") || roleExists("system_login") {
 		t.Fatal("000008 down must drop tenant_login/system_login")
 	}
 
-	// down #2 reverts 000007: composite FKs gone, single-column FKs back, and the
+	// down #4 reverts 000007: composite FKs gone, single-column FKs back, and the
 	// 000006/000005 objects untouched.
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #2 (000007): %v", err)
+		t.Fatalf("down #4 (000007): %v", err)
 	}
 	if constraintExists("memberships_user_tenant_fkey") {
 		t.Fatal("000007 down must drop composite FK memberships_user_tenant_fkey")
@@ -311,9 +346,9 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 	cleanupSeeds()
 	clearDirty(6)
 
-	// down #3 reverts 000006 (outbox); 000005/000004 stay.
+	// down #5 reverts 000006 (outbox); 000005/000004 stay.
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #3 (000006): %v", err)
+		t.Fatalf("down #5 (000006): %v", err)
 	}
 	if tableExists("outbox") {
 		t.Fatal("000006 down must drop directory.outbox")
@@ -322,9 +357,9 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 		t.Fatal("000006 down must NOT revert 000005/000004")
 	}
 
-	// down #4 reverts 000005 (idempotency_keys).
+	// down #6 reverts 000005 (idempotency_keys).
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #4 (000005): %v", err)
+		t.Fatalf("down #6 (000005): %v", err)
 	}
 	if tableExists("idempotency_keys") {
 		t.Fatal("000005 down must drop directory.idempotency_keys")
@@ -333,13 +368,13 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 		t.Fatal("000005 down must NOT revert 000004: credentials/identifiers gone")
 	}
 
-	// Up replays 000005..000008; rule-11 idempotency: every object exists once and
-	// the login roles return.
+	// Up replays 000005..000010; rule-11 idempotency: every object exists once and
+	// the login roles + tenant slug + tenant config tables return.
 	if err := migrate.Up(ctx, dsn, s); err != nil {
 		t.Fatalf("up: %v", err)
 	}
-	if v, dirty := version(); v != 8 || dirty {
-		t.Fatalf("final version=%d dirty=%v, want 8/false", v, dirty)
+	if v, dirty := version(); v != 10 || dirty {
+		t.Fatalf("final version=%d dirty=%v, want 10/false", v, dirty)
 	}
 	if !dataTables() || !schemaTables() || !credTables() || !policyColumns() {
 		t.Fatal("objects absent after re-up (000001..000004)")
@@ -378,6 +413,27 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 	}
 	if !roleExists("tenant_login") || !roleExists("system_login") {
 		t.Fatal("login roles absent after 000008 up")
+	}
+	if !columnExists("tenants", "slug") {
+		t.Fatal("directory.tenants.slug absent after 000009 up")
+	}
+	if indexCount("ux_tenants_slug") != 1 {
+		t.Fatal("ux_tenants_slug absent after 000009 up")
+	}
+	if !policyExists("tenants", "tenants_lookup") {
+		t.Fatal("tenants_lookup policy absent after 000009 up")
+	}
+	if !roleExists("tenant_lookup") {
+		t.Fatal("tenant_lookup role absent after 000009 up")
+	}
+	if !tableExists("tenant_config") || !tableExists("tenant_config_history") {
+		t.Fatal("directory.tenant_config* absent after 000010 up")
+	}
+	if !policyExists("tenant_config", "tenant_config_tenant") {
+		t.Fatal("tenant_config_tenant policy absent after 000010 up")
+	}
+	if !policyExists("tenant_config_history", "tenant_config_history_tenant") {
+		t.Fatal("tenant_config_history_tenant policy absent after 000010 up")
 	}
 	// 000008 up recreated the login roles passwordless (the migration carries no
 	// secret). Restore the env-provided passwords so later test packages can

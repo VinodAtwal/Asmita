@@ -15,10 +15,10 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-func (h *handler) createUser(ctx context.Context, r *http.Request, tx pgx.Tx, body []byte) (int, any, error) {
+func (h *handler) createUser(ctx context.Context, r *http.Request, tx pgx.Tx, body []byte) (int, any, func(context.Context), error) {
 	var req contract.CreateUserRequest
 	if err := decodeJSON(body, &req); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	email := normalizeEmail(req.Email)
 	name := strings.TrimSpace(req.Name)
@@ -30,17 +30,17 @@ func (h *handler) createUser(ctx context.Context, r *http.Request, tx pgx.Tx, bo
 		fields = append(fields, FieldError{Pointer: "/name", Detail: "must not be empty"})
 	}
 	if len(fields) > 0 {
-		return 0, nil, unprocessable("validation failed", fields...)
+		return 0, nil, nil, unprocessable("validation failed", fields...)
 	}
 
 	userMeta := json.RawMessage(`{}`)
 	if len(req.UserMetadata) > 0 {
 		merged, fields, err := h.validateAndMerge(ctx, tx, "user_metadata", nil, req.UserMetadata)
 		if err != nil {
-			return 0, nil, mapAttrErr(err)
+			return 0, nil, nil, mapAttrErr(err)
 		}
 		if len(fields) > 0 {
-			return 0, nil, unprocessable("invalid user_metadata", fields...)
+			return 0, nil, nil, unprocessable("invalid user_metadata", fields...)
 		}
 		userMeta = merged
 	}
@@ -48,54 +48,54 @@ func (h *handler) createUser(ctx context.Context, r *http.Request, tx pgx.Tx, bo
 	if len(req.AppMetadata) > 0 {
 		merged, fields, err := h.validateAndMerge(ctx, tx, "app_metadata", nil, req.AppMetadata)
 		if err != nil {
-			return 0, nil, mapAttrErr(err)
+			return 0, nil, nil, mapAttrErr(err)
 		}
 		if len(fields) > 0 {
-			return 0, nil, unprocessable("invalid app_metadata", fields...)
+			return 0, nil, nil, unprocessable("invalid app_metadata", fields...)
 		}
 		appMeta = merged
 	}
 
 	if _, exists, err := h.deps.Store.FindActiveUserByEmail(ctx, tx, email); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	} else if exists {
-		return 0, nil, conflict("email already in use")
+		return 0, nil, nil, conflict("email already in use")
 	}
 
 	rawID, err := ids.New()
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	uid, err := uuid.Parse(rawID)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if err := h.deps.Store.InsertUser(ctx, tx, store.UserRow{
 		ID: uid, TenantID: h.cfg.TenantID, Region: h.cfg.Region,
 		Email: email, Name: name, Status: "active",
 		UserMetadata: userMeta, AppMetadata: appMeta,
 	}); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if req.Username != "" {
 		if err := h.deps.Idents.EnsureTx(ctx, tx, h.cfg.TenantID, h.cfg.Region, uid.String(), "username", req.Username, true); err != nil {
-			return 0, nil, mapIdentifierErr(err)
+			return 0, nil, nil, mapIdentifierErr(err)
 		}
 	}
 	if req.Password != "" {
 		if err := h.deps.Creds.SetPasswordTx(ctx, tx, h.cfg.TenantID, h.cfg.Region, uid.String(), []byte(req.Password)); err != nil {
-			return 0, nil, mapPasswordErr(err)
+			return 0, nil, nil, mapPasswordErr(err)
 		}
 	}
 	if err := h.recordMutation(ctx, tx, "user.create", outbox.SubjectUserCreated, "user", uid.String()); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 
 	created, err := h.deps.Store.GetUser(ctx, tx, uid)
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
-	return http.StatusCreated, userDTO(created), nil
+	return http.StatusCreated, userDTO(created), nil, nil
 }
 
 func (h *handler) listUsers(w http.ResponseWriter, r *http.Request) {
@@ -150,33 +150,33 @@ func (h *handler) getUser(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, userDTO(u))
 }
 
-func (h *handler) updateUser(ctx context.Context, r *http.Request, tx pgx.Tx, body []byte) (int, any, error) {
+func (h *handler) updateUser(ctx context.Context, r *http.Request, tx pgx.Tx, body []byte) (int, any, func(context.Context), error) {
 	id, perr := pathUUID(r, "id")
 	if perr != nil {
-		return 0, nil, perr
+		return 0, nil, nil, perr
 	}
 	var req contract.UpdateUserRequest
 	if err := decodeJSON(body, &req); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if req.Status != nil && *req.Status != "active" && *req.Status != "disabled" {
-		return 0, nil, unprocessable("validation failed",
+		return 0, nil, nil, unprocessable("validation failed",
 			FieldError{Pointer: "/status", Detail: "must be active or disabled"})
 	}
 
 	current, err := h.deps.Store.GetUser(ctx, tx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, nil, notFound("user not found")
+		return 0, nil, nil, notFound("user not found")
 	}
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 
 	patch := store.UserPatch{Name: req.Name, Status: req.Status}
 	if req.Name != nil {
 		name := strings.TrimSpace(*req.Name)
 		if name == "" {
-			return 0, nil, unprocessable("validation failed",
+			return 0, nil, nil, unprocessable("validation failed",
 				FieldError{Pointer: "/name", Detail: "must not be empty"})
 		}
 		patch.Name = &name
@@ -184,14 +184,14 @@ func (h *handler) updateUser(ctx context.Context, r *http.Request, tx pgx.Tx, bo
 	if req.Email != nil {
 		email := normalizeEmail(*req.Email)
 		if !validEmail(email) {
-			return 0, nil, unprocessable("validation failed",
+			return 0, nil, nil, unprocessable("validation failed",
 				FieldError{Pointer: "/email", Detail: "must be a valid email address"})
 		}
 		if email != current.Email {
 			if _, exists, err := h.deps.Store.FindActiveUserByEmail(ctx, tx, email); err != nil {
-				return 0, nil, err
+				return 0, nil, nil, err
 			} else if exists {
-				return 0, nil, conflict("email already in use")
+				return 0, nil, nil, conflict("email already in use")
 			}
 		}
 		patch.Email = &email
@@ -199,63 +199,63 @@ func (h *handler) updateUser(ctx context.Context, r *http.Request, tx pgx.Tx, bo
 	if req.UserMetadata != nil {
 		merged, fields, err := h.validateAndMerge(ctx, tx, "user_metadata", current.UserMetadata, *req.UserMetadata)
 		if err != nil {
-			return 0, nil, mapAttrErr(err)
+			return 0, nil, nil, mapAttrErr(err)
 		}
 		if len(fields) > 0 {
-			return 0, nil, unprocessable("invalid user_metadata", fields...)
+			return 0, nil, nil, unprocessable("invalid user_metadata", fields...)
 		}
 		patch.UserMetadata = &merged
 	}
 	if req.AppMetadata != nil {
 		merged, fields, err := h.validateAndMerge(ctx, tx, "app_metadata", current.AppMetadata, *req.AppMetadata)
 		if err != nil {
-			return 0, nil, mapAttrErr(err)
+			return 0, nil, nil, mapAttrErr(err)
 		}
 		if len(fields) > 0 {
-			return 0, nil, unprocessable("invalid app_metadata", fields...)
+			return 0, nil, nil, unprocessable("invalid app_metadata", fields...)
 		}
 		patch.AppMetadata = &merged
 	}
 
 	updated, err := h.deps.Store.UpdateUser(ctx, tx, id, patch)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, nil, notFound("user not found")
+		return 0, nil, nil, notFound("user not found")
 	}
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	subject := outbox.SubjectUserUpdated
 	if req.Status != nil {
 		subject = outbox.SubjectUserStatus
 	}
 	if err := h.recordMutation(ctx, tx, "user.update", subject, "user", id.String()); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
-	return http.StatusOK, userDTO(updated), nil
+	return http.StatusOK, userDTO(updated), nil, nil
 }
 
-func (h *handler) deleteUser(ctx context.Context, r *http.Request, tx pgx.Tx, _ []byte) (int, any, error) {
+func (h *handler) deleteUser(ctx context.Context, r *http.Request, tx pgx.Tx, _ []byte) (int, any, func(context.Context), error) {
 	id, perr := pathUUID(r, "id")
 	if perr != nil {
-		return 0, nil, perr
+		return 0, nil, nil, perr
 	}
 	current, err := h.deps.Store.GetUser(ctx, tx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, nil, notFound("user not found")
+		return 0, nil, nil, notFound("user not found")
 	}
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if current.Status == "deleted" {
-		return http.StatusOK, userDTO(current), nil
+		return http.StatusOK, userDTO(current), nil, nil
 	}
 	deleted := "deleted"
 	updated, err := h.deps.Store.UpdateUser(ctx, tx, id, store.UserPatch{Status: &deleted})
 	if err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
 	if err := h.recordMutation(ctx, tx, "user.delete", outbox.SubjectUserDeleted, "user", id.String()); err != nil {
-		return 0, nil, err
+		return 0, nil, nil, err
 	}
-	return http.StatusOK, userDTO(updated), nil
+	return http.StatusOK, userDTO(updated), nil, nil
 }

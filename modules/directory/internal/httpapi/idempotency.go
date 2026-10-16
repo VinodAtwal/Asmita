@@ -16,9 +16,13 @@ import (
 const maxBodyBytes = 1 << 20
 
 // handlerFunc is a mutation core: it runs on the idempotency tx and returns the
-// HTTP status plus the value to render as the JSON response body. It receives
-// the request for path parameters (via gateway/contract.PathVar).
-type handlerFunc func(ctx context.Context, r *http.Request, tx pgx.Tx, body []byte) (int, any, error)
+// HTTP status, the value to render as the JSON response body, and an optional
+// post-commit hook (nil for most handlers). The hook runs only after the tx
+// commits — never on the replay or rollback paths — and takes its own context so
+// post-commit work (cache invalidation) is not bound to the request ctx
+// (018 §5.6). It receives the request for path parameters (via
+// gateway/contract.PathVar).
+type handlerFunc func(ctx context.Context, r *http.Request, tx pgx.Tx, body []byte) (int, any, func(context.Context), error)
 
 // requestHash is SHA-256 over method \n path \n canonical-json(body); JSON key
 // order/whitespace does not change it (012 §3.5).
@@ -91,7 +95,7 @@ func (h *handler) idempotent(surface string, next handlerFunc) http.Handler {
 			return
 		}
 
-		status, resp, err := next(ctx, r, tx, body)
+		status, resp, post, err := next(ctx, r, tx, body)
 		if err != nil {
 			h.writeErr(w, ctx, err)
 			return
@@ -108,6 +112,11 @@ func (h *handler) idempotent(surface string, next handlerFunc) http.Handler {
 		if err := tx.Commit(ctx); err != nil {
 			h.serverError(w, ctx, err)
 			return
+		}
+		// Post-commit only: a replayed request returns early above (the original
+		// commit already ran its hook); a rolled-back tx never reaches here.
+		if post != nil {
+			post(ctx)
 		}
 		writeRawJSON(w, status, raw)
 	})

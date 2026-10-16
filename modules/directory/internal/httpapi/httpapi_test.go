@@ -27,8 +27,8 @@ func TestRequestHashStable(t *testing.T) {
 
 func TestRouteTable(t *testing.T) {
 	routes := AdminRoutes(Config{}, Deps{})
-	if len(routes) != 16 {
-		t.Fatalf("route count = %d, want 16", len(routes))
+	if len(routes) != 19 {
+		t.Fatalf("route count = %d, want 19", len(routes))
 	}
 	// Every mutation (POST/PATCH/DELETE) must be present with its exact surface.
 	want := map[string]bool{
@@ -41,6 +41,7 @@ func TestRouteTable(t *testing.T) {
 		"POST /admin/v1/groups/{id}/members":            true,
 		"DELETE /admin/v1/groups/{id}/members/{userID}": true,
 		"POST /admin/v1/attribute-schema":               true,
+		"PUT /admin/v1/tenant-config":                   true,
 	}
 	got := map[string]bool{}
 	for _, r := range routes {

@@ -1,0 +1,50 @@
+# OIDF OpenID Conformance Suite (D016 §7.12). Mirrors the upstream
+# docker-compose-prebuilt.yml: server + nginx (TLS on 8443/8444) + MongoDB.
+# The nginx network alias lets the server resolve its own public hostname.
+# Pinned tag recorded here; override with CONFORMANCE_SUITE_IMAGE.
+#   registry.gitlab.com/openid/conformance-suite:release-v5.3.3
+x-image-tag: &image_tag ${CONFORMANCE_SUITE_TAG:-release-v5.3.3}
+
+services:
+  mongodb:
+    image: ${MONGODB_IMAGE:-mongo:6.0.13}
+    restart: unless-stopped
+    volumes:
+      - asmita-conformance-mongo:/data/db
+
+  server:
+    image: registry.gitlab.com/openid/conformance-suite:${CONFORMANCE_SUITE_TAG:-release-v5.3.3}
+    environment:
+      BASE_URL: https://localhost.emobix.co.uk:8443
+      BASE_MTLS_URL: https://localhost.emobix.co.uk:8444
+      MONGODB_HOST: mongodb
+      SPRING_PROFILES_ACTIVE: dev
+      JAVA_EXTRA_ARGS: --fintechlabs.devmode=true
+    networks:
+      default:
+        aliases:
+          - localhost.emobix.co.uk
+    depends_on:
+      - mongodb
+    restart: unless-stopped
+
+  nginx:
+    image: registry.gitlab.com/openid/conformance-suite/nginx:${CONFORMANCE_SUITE_TAG:-release-v5.3.3}
+    ports:
+      - "8443:8443"
+      - "8444:8444"
+    networks:
+      default:
+        aliases:
+          - localhost.emobix.co.uk
+    depends_on:
+      - server
+    healthcheck:
+      test: ["CMD", "curl", "-ksf", "https://localhost:8443/"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    restart: unless-stopped
+
+volumes:
+  asmita-conformance-mongo: {}

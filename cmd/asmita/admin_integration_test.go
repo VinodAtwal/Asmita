@@ -87,8 +87,8 @@ func newAdminEnv(t *testing.T) adminEnv {
 	t.Cleanup(sys.Close)
 
 	tid := uuid.NewString()
-	if _, err := sys.Exec(ctx, `INSERT INTO directory.tenants (id, name, region)
-		VALUES ($1, $2, 'r1') ON CONFLICT (id) DO NOTHING`, tid, "tenant-"+tid[:8]); err != nil {
+	if _, err := sys.Exec(ctx, `INSERT INTO directory.tenants (id, name, region, slug)
+		VALUES ($1, $2, 'r1', $3) ON CONFLICT (id) DO NOTHING`, tid, "tenant-"+tid[:8], "t-"+strings.ReplaceAll(tid, "-", "")); err != nil {
 		t.Fatalf("seed tenant: %v", err)
 	}
 	t.Cleanup(func() {

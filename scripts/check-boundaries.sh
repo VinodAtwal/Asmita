@@ -84,6 +84,39 @@ for dir in $(go list -m -f '{{.Dir}}'); do
 	done
 done
 
+# --- modules/authn import firewall (design 016 §7.13) ---
+# The engine and JOSE libraries are confined to a few packages so swapping the
+# OP stays a bounded rewrite. The main loop cannot see these (external import
+# paths), so inspect the authn packages' own direct imports.
+if [ -d modules/authn ]; then
+	is_allowed() { # $1=pkg, then glob patterns (unquoted on purpose)
+		pkg=$1
+		shift
+		for a in "$@"; do
+			case "$pkg" in $a) return 0 ;; esac
+		done
+		return 1
+	}
+	edges=$(cd modules/authn &&
+		go list -f '{{$p := .ImportPath}}{{range .Imports}}{{printf "%s %s\n" $p .}}{{end}}' ./... 2>/dev/null || true)
+	old_ifs=$IFS
+	IFS='
+'
+	for edge in $edges; do
+		pkg=${edge%% *}
+		imp=${edge##* }
+		case "$imp" in
+		github.com/zitadel/oidc/*)
+			is_allowed "$pkg" '*/internal/provider' '*/internal/opstorage' '*/internal/keystore' ||
+				note "$pkg imports the OIDC engine $imp (import firewall, design 016 §7.13)" ;;
+		github.com/go-jose/*)
+			is_allowed "$pkg" '*/internal/provider' '*/internal/opstorage' '*/internal/keystore' '*/internal/jose' '*/internal/token' ||
+				note "$pkg imports JOSE $imp (import firewall, design 016 §7.13)" ;;
+		esac
+	done
+	IFS=$old_ifs
+fi
+
 if [ "$violations" -gt 0 ]; then
 	echo "$violations boundary violation(s) — see docs/STRUCTURE.md §6" >&2
 	exit 1

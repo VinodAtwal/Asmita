@@ -17,6 +17,19 @@ services:
       timeout: 3s
       retries: 30
 
+  # Dev-only shared cache for the tenant-config resolver (018). Memory is the
+  # default provider; select Redis with TENANT_CONFIG_CACHE_PROVIDER=redis and
+  # TENANT_CONFIG_CACHE_URL=redis://localhost:6379/0. Ephemeral (no volume).
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   # Dev-only trace collector for M0.5+ proof (make dev-otel); never in prod.
   jaeger:
     image: jaegertracing/all-in-one:1.76.0

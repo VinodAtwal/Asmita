@@ -22,6 +22,7 @@ Asmita/
 │   ├── gateway/               # M0.3  HTTP edge: routing, corr-id, health, tenant resolution (no DB)
 │   ├── audit/                 # M0.6  append-only audit trail + outbox proof  [schema: audit]
 │   ├── directory/             # M1.1  identity directory: tenancy root + users/groups/attrs/credentials [schema: directory]
+│   ├── authn/                 # M2.1  OIDC OP core: authorize/token/userinfo, keys, introspection [schema: authn]
 │   └── <name>/                # every module has the same shape:
 │       ├── go.mod             #   module github.com/VinodAtwal/Asmita/modules/<name>
 │       ├── README.md          #   module dossier for agents (docs/templates/module-readme.md)
@@ -32,7 +33,11 @@ Asmita/
 │   ├── evbus/                 # M0.1  event envelope, Bus interface, outbox types
 │   ├── ids/                   # M0.5  UUIDv7 minting + corr-id validation (D005)
 │   ├── spi/                   # M0.6  seam interfaces + registries (defaults live in modules)
-│   └── tenancy/               # M1.1  TenantCtx tx wrapper (SET LOCAL) + tenant_app/system_batch role pools (D008)
+│   ├── tenancy/               # M1.1  TenantCtx tx wrapper (SET LOCAL) + tenant_app/system_batch/tenant_lookup role pools (D008/M2.1)
+│   ├── tenantconfig/          # G1    capability/policy registry + resolver + profile bounds (D017); stdlib-only, sub-pkg profiles/ ships default/fips-140-3/gdpr-eu
+│   └── cache/                 # G1    018 byte-oriented cache SPI seam (Get/Set/Delete/Close) + registry + default in-memory provider; stdlib-only
+├── plugins/                   # provider plugins — own go.mod, carry a third-party dep, register a libs/ seam impl
+│   └── cache-redis/           # G1    018 libs/cache provider backed by go-redis (own go.mod; imported only when cmd selects it)
 ├── scripts/
 │   └── check-boundaries.sh    # boundary test (§6): go list import-graph guard, run by `make boundary`
 ├── deployments/compose/       # dev env: Postgres 16 (+ NATS only when a consumer exists)
@@ -90,7 +95,7 @@ Asmita/
 | Wiring, lifecycle (errgroup/Supervisor), build tags | `cmd/asmita/` |
 | Reusable pure logic (envelope, registries, hashing helpers) | `libs/<name>/` |
 | DB migration | `modules/<name>/migrations/` (embedded; run at deploy, not bootstrap) |
-| SPI seam interface + default registry | `libs/spi/`; default impl with its module |
+| SPI seam interface + default registry | `libs/spi/`; default impl with its module (a seam that carries a third-party dep and is provider-shaped — e.g. `libs/cache` + `plugins/cache-redis` — lives in its own `libs/<name>/` + `plugins/<name>/`, keeping `libs/spi` dependency-free) |
 | Demo/override plugin | `plugins/<name>/` (own `go.mod`; only when a seam needs proving) |
 | OpenAPI contract | `docs/openapi/<module>.yaml` |
 | Architecture decision | `docs/decisions/NNN-<slug>.md` (ADR) |
@@ -107,12 +112,30 @@ Narrow interfaces (1–3 methods) + registries in `libs/spi/`, defaults shipped 
 (Mapper for legacy importers, Notifier/webhook handlers, plus authN/authZ wrappers where the
 chosen small library is swapped without touching core — D007). Overriding a seam must not
 require forking core; any end-user-visible seam is proven by a `plugins/<name>` demo.
+Seams may also live as a standalone `libs/<name>/` (registry + default) when the provider set
+carries a third-party dep and should stay out of `libs/spi` — `libs/cache` (in-memory default) +
+`plugins/cache-redis` (018) is the first of this shape.
+
+> **authN engine seam (reconciled 2026-10-14):** the authN/OIDC engine is sealed inside
+> `modules/authn` and kept swappable by an **enforced import firewall** (the engine + its JOSE
+> transitively are importable only from a small allow-list of packages — design `016` §2/§7.13),
+> **not** by a runtime `libs/spi` wrapper yet. A generic engine-wrapper registry is deferred to the
+> first second engine (rule 10); until then, swapping the engine is a *bounded rewrite of the
+> allow-listed packages*, which does not fully satisfy this §4 "without touching core" promise —
+> recorded as an accepted, user-approved gap in `016` §13 Q11.
 
 ## 5. Dependency inventory (every dep justified; stdlib-first; **small-libs policy**)
 
 **Small-libs policy** (user decision, 2026-10-07): borrow **small, focused libraries** only;
 **no product-scale / framework-scale dependencies** that reduce flexibility. Anything large
 enough to lock the architecture in goes through a D007 design decision first.
+
+**Dependency location (user decision, 2026-10-14):** dependencies are pinned **project-level** in
+each module's `go.mod` + committed `go.sum`, glued by `go.work`; **no vendoring** (`vendor/` is not
+committed) and no project-local module cache. The Go module cache (`$GOMODCACHE`, e.g.
+`~/go/pkg/mod`) is only an **artifact store**, not a "global install": reproducible builds come from
+the committed `go.mod`/`go.sum`, and CI builds from those. Adding/removing a dep touches the owning
+module's `go.mod`+`go.sum` in the same change.
 
 | Dependency | First needed | Why stdlib is not enough | Status |
 | --- | --- | --- | --- |
@@ -123,7 +146,10 @@ enough to lock the architecture in goes through a D007 design decision first.
 | `go.opentelemetry.io/otel` + SDK + OTLP/trace (HTTP) | M0.5 | traces/OTLP; hand-writing span/metrics exporters is not our product; stub wired in `cmd/asmita/internal/otelx` (no-op default; dev collector = compose `otel` profile) | **chosen** (D005) |
 | `golang.org/x/crypto` (argon2id, scrypt, pbkdf2-sha256) | M1.4 | password hashing; stdlib has no argon2/scrypt/pbkdf2 | **chosen** (D011 §8 Q2) |
 | `golang.org/x/text` (precis, norm) | M1.4 | identifier normalization (PRECIS profile + NFKC); stdlib has no PRECIS | **chosen** (D011 §8 Q4) |
+| `golang.org/x/sync` (singleflight) | G1 | in-process request coalescing for the tenant-config resolver (concurrent-miss stampede guard); official Go `x` package, tiny | **chosen** (D018 §5.4) — direct dep of `cmd/asmita` |
+| `redis/go-redis/v9` (BSD-2-Clause) | G1 | the shipped `libs/cache` provider for a **shared** cache (multi-replica invalidation); stdlib has no Redis client; isolated in `plugins/cache-redis` so it is pulled only when the operator selects `TENANT_CONFIG_CACHE_PROVIDER=redis` | **chosen** (D018 §5.2) |
 | `zitadel/oidc` | M2.1 | OIDC OP — certified, single-purpose; verified flexible for custom auth flows (login excluded by design; flows owned via `op.Storage`/`authenticate` seam) — **chosen (D007 §8 Q2)** | chosen (D007) |
+| `go-jose/go-jose/v4` | M2.1 | JWS/JWE envelope — used by our JOSE registry/substrate (and transitively by the engine); we directly depend on v4 for storage signatures and per-tenant policy enforcement (§7.14). | chosen (D016) |
 | `go-webauthn` | M2.3 | passkeys/WebAuthn (small-libs candidate; ADR at M2) | chosen (D007) |
 | `pquerna/otp` | M2.4 | TOTP/HOTP (small-libs candidate; ADR at M2) | chosen (D007) |
 | `crewjam/saml` | M2.6 | SAML-SP — ships in v1 (D007 §8 Q3); patch vigilance required; ADR at M2 covers patch-monitoring + swap criteria | chosen (D007) |
@@ -134,6 +160,14 @@ enough to lock the architecture in goes through a D007 design decision first.
 | `testcontainers` | — | compose-based integration tests suffice | not adopted |
 | `testify` | — | stdlib `testing` unless a pattern proves painful | not adopted |
 | SpiceDB / OpenFGA / OPA | — | replaced by relational PG-backed catalog + AuthZEN-shaped `Check` seam; deferred per research | deferred (M3 ADR) |
+
+> **G1 had no new external dependency until D018.** `libs/tenantconfig` (registry + resolver +
+> `profiles/`) and `libs/cache` (seam + in-memory default) are stdlib-only; the directory config
+> store uses `jackc/pgx/v5` (already chosen). D018 adds two: `golang.org/x/sync` (singleflight,
+> direct in `cmd/asmita`) and `redis/go-redis/v9` (isolated in `plugins/cache-redis`, pulled only
+> when the operator selects the Redis provider). No dev-env service is mandatory: the default
+> provider is in-memory; `make dev` also runs a dev-only Redis (ephemeral) so the shared provider
+> is exercisable.
 
 ## 6. Conventions
 
@@ -164,12 +198,18 @@ enough to lock the architecture in goes through a D007 design decision first.
 | `DATABASE_URL` | deploy/superuser DSN — migrate, `provision-logins`, owner-level verification (never the request path) | — |
 | `TENANT_DATABASE_URL` | request-path DSN — login role `tenant_login` (member of `tenant_app`); falls back to `DATABASE_URL` if unset (dev) | `DATABASE_URL` |
 | `SYSTEM_DATABASE_URL` | instance-job DSN — login role `system_login` (member of `system_batch`) used by relays/checkers; falls back to `DATABASE_URL` (dev) | `DATABASE_URL` |
+| `LOOKUP_DATABASE_URL` | slug→tenant lookup DSN — login role `tenant_login` (`SET ROLE tenant_lookup`, column-limited grant); falls back to `TENANT_DATABASE_URL` (M2.1, 016 §7.3) | `TENANT_DATABASE_URL` |
 | `TENANT_LOGIN_PASSWORD` | password applied to `tenant_login` by `asmita provision-logins` (M1.6, 014 Q2=C) | — (dev/CI: `tenantlogin`) |
 | `SYSTEM_LOGIN_PASSWORD` | password applied to `system_login` by `asmita provision-logins` (M1.6, 014 Q2=C) | — (dev/CI: `systemlogin`) |
 | `HTTP_ADDR` | gateway listen address | `:8080` |
 | `DIRECTORY_TENANT_ID` / `DIRECTORY_REGION` | dev/CLI tenant context stand-in until M2 (routes mount only when set — deny-closed) | — / `local` |
 | `AUDIT_RELAY_POLL_MS` / `AUDIT_RELAY_BATCH` | audit relay tuning | `500` / `100` |
 | `DIRECTORY_RELAY_POLL_MS` / `DIRECTORY_RELAY_BATCH` | directory relay tuning (fall back to the audit values) | audit values |
+| `AUTHN_*` (`ISSUER_BASE`, `ISSUER_MODE`, `TOKEN_CRYPTO_KEY`, `SIGNING_KEY_MASTER`, `LOGIN_STUB`, `JWKS_CACHE_TTL`, `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL`, `DEFAULT_LOGOUT_REDIRECT_URI`, `INSECURE`) | OIDC OP config (M2.1, 016 §7.9b); `AUTHN_ISSUER_BASE` unset ⇒ authn routes not mounted (deny-closed) | see 016 §7.9b |
+| `TENANT_CONFIG_CACHE_PROVIDER` | tenant-config Effective cache provider (G1, 018 §5.2): `memory` (per-process) or `redis` (shared, multi-replica) | `memory` |
+| `TENANT_CONFIG_CACHE_URL` | provider DSN, e.g. `redis://localhost:6379/0` (only read by the `redis` provider) | — |
+| `TENANT_CONFIG_CACHE_TTL` | Effective cache TTL (Go duration); invalidation is delete-on-write, TTL is the backstop | `60s` |
+| `REDIS_PORT` | dev-only host port for the compose Redis service (018) | `6379` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP exporter target (no-op stub otherwise) | — |
 
 ## 7. Checklists

@@ -19,7 +19,9 @@ import (
 	"github.com/VinodAtwal/Asmita/cmd/asmita/internal/otelx"
 	"github.com/VinodAtwal/Asmita/libs/spi"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	"github.com/VinodAtwal/Asmita/modules/audit"
+	"github.com/VinodAtwal/Asmita/modules/authn"
 	"github.com/VinodAtwal/Asmita/modules/directory"
 	"github.com/VinodAtwal/Asmita/modules/gateway"
 	"github.com/VinodAtwal/Asmita/modules/gateway/contract"
@@ -43,6 +45,24 @@ func main() {
 	if len(os.Args) > 1 && os.Args[1] == "provision-logins" {
 		if err := runProvisionLogins(os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, "provision-logins:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "seed-oidc-conformance" {
+		if err := directory.RegisterHashersFromEnv(); err != nil {
+			fmt.Fprintln(os.Stderr, "seed-oidc-conformance:", err)
+			os.Exit(1)
+		}
+		if err := runSeedOIDCConformance(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "seed-oidc-conformance:", err)
+			os.Exit(1)
+		}
+		return
+	}
+	if len(os.Args) > 1 && os.Args[1] == "rotate-signing-key" {
+		if err := runRotateSigningKey(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "rotate-signing-key:", err)
 			os.Exit(1)
 		}
 		return
@@ -101,7 +121,36 @@ func main() {
 
 		auditStore := wireAudit(ctx, log, checks, pool)
 		wireDirectoryRelay(ctx, log, checks, systemPool)
-		routes = append(routes, wireDirectory(log, tenantPool, systemPool, auditStore)...)
+
+		reg := tenantconfig.NewRegistry()
+		var authnCfg *authn.Config
+		if authn.Enabled() {
+			c, err := authn.ConfigFromEnv()
+			if err != nil {
+				log.Error("authn config invalid", "err", err)
+				os.Exit(1)
+			}
+			authnCfg = &c
+			if err := authn.RegisterConfig(reg, authn.SessionDefaults{
+				AccessTTL:  c.AccessTokenTTL,
+				RefreshTTL: c.RefreshTokenTTL,
+			}); err != nil {
+				log.Error("tenant-config registry wiring failed", "err", err)
+				os.Exit(1)
+			}
+		}
+		res, cacheStore := wireConfRes(ctx, log, tenantPool, reg)
+		defer func() { _ = cacheStore.Close() }()
+		onConfigChange := func(hookCtx context.Context, tenantID string) { res.Invalidate(hookCtx, tenantID) }
+
+		routes = append(routes, wireDirectory(log, tenantPool, systemPool, auditStore, reg, onConfigChange)...)
+
+		authnRoutes, err := wireAuthn(ctx, log, checks, tenantPool, systemPool, envOr("TENANT_DATABASE_URL", dsn), auditStore, res.Resolve, authnCfg)
+		if err != nil {
+			log.Error("authn wiring failed", "err", err)
+			os.Exit(1)
+		}
+		routes = append(routes, authnRoutes...)
 	}
 
 	srv := &http.Server{
@@ -197,8 +246,10 @@ func wireDirectoryRelay(ctx context.Context, log *slog.Logger, checks *contract.
 }
 
 // wireDirectory mounts the directory admin CRUD routes when DIRECTORY_TENANT_ID
-// is set (deny-closed otherwise; 012 §3.2).
-func wireDirectory(log *slog.Logger, tenantPool, systemPool *pgxpool.Pool, auditStore *audit.Store) []contract.Route {
+// is set (deny-closed otherwise; 012 §3.2). onConfigChange is the post-commit
+// hook the tenant-config write path fires to invalidate the cached Effective
+// (018 §5.6).
+func wireDirectory(log *slog.Logger, tenantPool, systemPool *pgxpool.Pool, auditStore *audit.Store, reg *tenantconfig.Registry, onConfigChange func(ctx context.Context, tenantID string)) []contract.Route {
 	tenantID := os.Getenv("DIRECTORY_TENANT_ID")
 	if tenantID == "" {
 		log.Warn("directory admin API disabled: DIRECTORY_TENANT_ID unset")
@@ -206,7 +257,7 @@ func wireDirectory(log *slog.Logger, tenantPool, systemPool *pgxpool.Pool, audit
 	}
 	region := envOr("DIRECTORY_REGION", "local")
 	log.Warn("directory admin API enabled (dev-only until M2)", "tenant_id", tenantID, "region", region)
-	return directory.AdminRoutes(directory.AdminConfig{TenantID: tenantID, Region: region}, tenantPool, systemPool, auditStore, log)
+	return directory.AdminRoutes(directory.AdminConfig{TenantID: tenantID, Region: region, Registry: reg, OnConfigChange: onConfigChange}, tenantPool, systemPool, auditStore, log)
 }
 
 func envOr(k, dflt string) string {
@@ -226,6 +277,20 @@ func envInt(k string, dflt int) int {
 		return dflt
 	}
 	return n
+}
+
+// envDuration parses a Go duration string (e.g. "60s", "5m"). An empty or
+// unparseable value falls back to dflt, mirroring envInt (018 §5.4).
+func envDuration(k string, dflt time.Duration) time.Duration {
+	v := os.Getenv(k)
+	if v == "" {
+		return dflt
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		return dflt
+	}
+	return d
 }
 
 // runAdminProve implements "asmita admin-prove <user_id>": the M1.5 end-to-end
