@@ -24,7 +24,8 @@ Non-goal: PAM, IGA campaigns, SAML-IdP, ReBAC engine, embedded policy DBs (Spice
 until a sharing-graph pattern actually appears.
 
 **This doc decides:** module layout + ownership, storage/event model, tenancy/isolation,
-authorization seam, dependency policy, and the sequence that maps to `MILESTONES.md` M0–M6.
+authorization seam, dependency policy, the **per-tenant capability/compliance configuration
+principle** (2026-10-14), and the sequence that maps to `MILESTONES.md` M0–M6.
 
 ## 2. Fit in the global picture
 
@@ -76,6 +77,20 @@ authorization seam, dependency policy, and the sequence that maps to `MILESTONES
   narrow-purpose, patch-pinned (pin + advisory watch, `dependabot`-style), and swappable at a
   seam boundary without touching core. OIDF conformance + funded CVE ownership answer OWASP's
   "don't roll your own."
+- **Config-first, per-tenant capability/compliance profiles (user decision, 2026-10-14).**
+  Asmita is a **multi-tenant SaaS usable by any org**, and each org carries different
+  requirements and different compliance regimes. Therefore the *variability a tenant needs must
+  be **data/config**, not a code fork*: algorithm allow-lists, token formats, feature toggles,
+  residency, retention and authN/authZ policy are resolved per tenant from a **tenant
+  capability/compliance profile**, and a tenant's settings are validated as a **subset** of its
+  declared profile (fail closed). Concretely: every algorithm/format/policy choice at a seam
+  takes a **tenant-scoped default + a per-tenant override** and, where it is client-visible, a
+  **per-client override** bounded by the tenant policy (authn token policy: design `016` §7.14).
+  This is a first-class architectural principle (rule 5's "seam" made *per-tenant*), not a
+  per-module afterthought. The cross-cutting model is defined once in
+  `docs/designs/00-global/017-tenant-configuration-and-compliance.md` and consumed by M1.3
+  (attribute schema), M2 (authN algorithms/session policy), M3 (authZ), M5.1 (console config UI)
+  and M6 (compliance evidence).
 - **What was intentionally left out:** no second runtime, no broker dependence, no embedded
   policy engine, no SDK/console in this doc (M5), no hardening numbers (M6).
 
@@ -204,6 +219,7 @@ clarified as defer-able-not-deletable.
 | 8 | JWKS rotation grace window — max token lifetime, with forced mode? (2026-10-07) | **C — max access-token lifetime**, **plus a forced/immediate rotation type** — "C but give forced type too" | M2.8: normal rotation keeps the old key for the max access-token lifetime (bound to real `exp`, small overlap with short-lived tokens); **forced rotation** drops the old key immediately (emergency/compromise path, `kid` rejection); revocation flush synchronous in-tx |
 | 9 | Console scope — funded product work from M5, not a stub? (2026-10-07) | **Yes — funded, real from M5** — "yes" | M5.1 confirmed: admin console ships as a thin module over M1/M3 surfaces (view/controller over APIs, not a second domain), in scope as funded product work |
 | 10 | Small-libs policy — later NEW libraries only via STRUCTURE §5 justification + ADR? (2026-10-07) | **Confirmed** — "confirmed" | Rule locked: stdlib-first, small focused libs only; any new library (e.g. `go-ldap/v3`, `jwx`) is justified in STRUCTURE §5 in the same change, with a design/ADR if architecture-affecting |
+| 11 | Asmita is a multi-tenant SaaS usable by any org with different requirements/compliance — how is that captured? (2026-10-14) | **Config-first per-tenant capability/compliance profiles** — every variable choice is tenant-scoped data/config, page/algorithm/format extensible, no code fork per tenant | Added the **config-first, per-tenant capability/compliance principle** to §4; `authn` token/crypto policy is the first realization (`016` §7.14, `authn.tenant_token_policy`); the cross-cutting model is defined in the new `00-global/017-tenant-configuration-and-compliance.md` (feeds M1.3, M2, M3, M5.1, M6) |
 
 ## 9. Approval record
 
@@ -213,6 +229,7 @@ clarified as defer-able-not-deletable.
 | 2026-10-07 | user | **Q1–Q10 answered** (module set 7 · `zitadel/oidc` · SAML in v1 · deny always · TTL cache plug-and-play · escalation both · hybrid consent · JWKS max lifetime + forced type · console funded · small-libs confirmed) | chat review session |
 | 2026-10-07 | opencode | Doc rewritten to fold in Q1–Q10 (see §8 for decisions and resulting changes) | this revision |
 | 2026-10-07 | user | Status → `APPROVED` | chat: "approved" after counter-question rewrite |
+| 2026-10-14 | user | **Q11 answered** — multi-tenant SaaS ⇒ **config-first per-tenant capability/compliance principle** added (§4); status stays `APPROVED` (approved-scope extension, no re-open) | chat: "everything must be extensible & configurable" + the three 2026-10-14 forks (dependency policy, JOSE phasing, config-model location) |
 
 ## 10. Consequences & rollback
 

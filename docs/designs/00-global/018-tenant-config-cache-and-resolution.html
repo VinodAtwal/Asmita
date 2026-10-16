@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Design 018 — Tenant-config cache &amp; resolution (review)</title>
+  <meta name="description" content="Readable companion to docs/designs/00-global/018: tenant-config cache seam + resolver, with the four design-critic rounds and their findings." />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0b0b0c" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --surface: #f7f7f8;
+      --surface-2: #efeff1;
+      --border: #d9d9de;
+      --text: #14151a;
+      --text-muted: #5c5f6b;
+      --accent: oklch(0.55 0.14 255);
+      --accent-contrast: #ffffff;
+      --ok: oklch(0.56 0.13 150);
+      --warn: oklch(0.62 0.14 70);
+      --danger: oklch(0.55 0.18 25);
+      --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+      --step--1: clamp(0.80rem, 0.78rem + 0.1vw, 0.875rem);
+      --step-0:  clamp(0.95rem, 0.92rem + 0.15vw, 1.05rem);
+      --step-1:  clamp(1.15rem, 1.1rem + 0.3vw, 1.3rem);
+      --step-2:  clamp(1.45rem, 1.35rem + 0.6vw, 1.8rem);
+      --step-3:  clamp(1.85rem, 1.6rem + 1.1vw, 2.6rem);
+      --leading: 1.6;
+      --measure: 70ch;
+      --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem;
+      --s-5: 1.5rem;  --s-6: 2rem;   --s-7: 3rem;   --s-8: 4rem;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.06);
+      --ring: 2px solid var(--accent);
+      --dur: 160ms;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b0b0c;
+        --surface: #141517;
+        --surface-2: #1c1e21;
+        --border: #2b2d31;
+        --text: #f2f2f4;
+        --text-muted: #a3a7b0;
+        --accent: oklch(0.75 0.13 255);
+        --accent-contrast: #0b0b0c;
+        --ok: oklch(0.72 0.12 150);
+        --warn: oklch(0.78 0.13 75);
+        --danger: oklch(0.72 0.16 25);
+        --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 30px rgb(0 0 0 / 0.45);
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font: var(--step-0) / var(--leading) var(--font-sans);
+      color: var(--text);
+      background: var(--bg);
+      text-rendering: optimizeLegibility;
+    }
+    :where(h1, h2, h3) { line-height: 1.2; text-wrap: balance; }
+    :where(p, li) { text-wrap: pretty; }
+    :where(a) { color: var(--accent); }
+    :focus-visible { outline: var(--ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+    code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
+    code { background: var(--surface-2); padding: 0.1em 0.35em; border-radius: var(--radius-sm); }
+    .skip-link { position: absolute; left: -999px; top: 0; background: var(--accent); color: var(--accent-contrast); padding: var(--s-2) var(--s-4); z-index: 10; }
+    .skip-link:focus { left: var(--s-4); top: var(--s-4); }
+
+    .site-header { border-bottom: 1px solid var(--border); background: var(--surface); }
+    .wrap { max-width: 72rem; margin-inline: auto; padding: var(--s-5); }
+    .site-header .wrap { display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: flex-end; justify-content: space-between; }
+    .eyebrow { font-size: var(--step--1); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 var(--s-2); }
+    h1 { font-size: var(--step-3); margin: 0 0 var(--s-2); font-weight: 700; }
+    .subtitle { color: var(--text-muted); margin: 0; max-width: var(--measure); }
+    .meta-row { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+    main { max-width: 72rem; margin-inline: auto; padding: var(--s-6) var(--s-5) var(--s-8); }
+    section { margin-block: var(--s-7); scroll-margin-top: var(--s-6); }
+    section > h2 { font-size: var(--step-2); font-weight: 600; margin: 0 0 var(--s-4); padding-bottom: var(--s-2); border-bottom: 1px solid var(--border); }
+    section > h3 { font-size: var(--step-1); font-weight: 600; margin: var(--s-5) 0 var(--s-2); }
+    .prose { max-width: var(--measure); }
+    .lede { font-size: var(--step-1); color: var(--text); }
+
+    .badge { display: inline-flex; align-items: center; gap: var(--s-1); padding: 2px 9px; border-radius: 999px; font-size: var(--step--1); border: 1px solid var(--border); background: var(--surface); white-space: nowrap; }
+    .badge--ok { color: var(--ok); border-color: color-mix(in oklch, var(--ok) 40%, var(--border)); }
+    .badge--warn { color: var(--warn); border-color: color-mix(in oklch, var(--warn) 40%, var(--border)); }
+    .badge--danger { color: var(--danger); border-color: color-mix(in oklch, var(--danger) 40%, var(--border)); }
+    .badge--accent { color: var(--accent); border-color: color-mix(in oklch, var(--accent) 40%, var(--border)); }
+
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s-5); }
+    .grid { display: grid; gap: var(--s-4); }
+    @media (min-width: 60rem) { .grid--3 { grid-template-columns: repeat(3, 1fr); } .grid--2 { grid-template-columns: 1fr 1fr; } }
+    .grid--3 > .panel, .grid--2 > .panel { margin: 0; }
+
+    .callout { border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); background: var(--surface); padding: var(--s-4) var(--s-5); }
+    .callout--ok { border-left-color: var(--ok); }
+    .callout--warn { border-left-color: var(--warn); }
+    .callout h3 { margin-top: 0; }
+
+    .flow { display: grid; gap: var(--s-2); margin: var(--s-4) 0; }
+    .flow-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+    .node { border: 1px solid var(--border); background: var(--surface); border-radius: var(--radius-sm); padding: var(--s-2) var(--s-3); font-size: var(--step--1); }
+    .node--accent { border-color: color-mix(in oklch, var(--accent) 50%, var(--border)); color: var(--accent); font-weight: 600; }
+    .node--muted { color: var(--text-muted); }
+    .arrow { color: var(--text-muted); font-family: var(--font-mono); }
+    .branch { border-left: 2px dashed var(--border); margin-left: var(--s-3); padding-left: var(--s-3); display: grid; gap: var(--s-2); }
+
+    pre { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s-4); overflow: auto; font-family: var(--font-mono); font-size: var(--step--1); line-height: 1.5; }
+    pre code { background: none; padding: 0; }
+
+    table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: var(--step--1); }
+    table.data th, table.data td { text-align: left; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--border); vertical-align: top; }
+    table.data thead th { background: var(--surface-2); font-weight: 600; position: sticky; top: 0; }
+    table.data caption { text-align: left; color: var(--text-muted); font-size: var(--step--1); padding-bottom: var(--s-2); }
+
+    .rounds { display: grid; gap: var(--s-3); }
+    .round { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: var(--s-4); display: grid; gap: var(--s-2); }
+    .round header { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: baseline; justify-content: space-between; }
+    .round h3 { margin: 0; }
+    .round ul { margin: 0; padding-left: var(--s-5); }
+
+    .toc { position: sticky; top: var(--s-4); }
+    .toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-1); }
+    .toc a { text-decoration: none; color: var(--text-muted); font-size: var(--step--1); }
+    .toc a:hover, .toc a:focus { color: var(--accent); }
+    .layout { display: grid; gap: var(--s-6); }
+    @media (min-width: 64rem) { .layout { grid-template-columns: 15rem 1fr; } .layout > main { padding: var(--s-6) 0 var(--s-8); } }
+
+    .site-footer { border-top: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-size: var(--step--1); }
+    .site-footer .wrap { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: space-between; }
+
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+    @media print {
+      :root { --bg: #fff; --text: #000; --surface: #fff; --surface-2: #fff; --border: #bbb; --shadow: none; }
+      .toc, .skip-link, .no-print { display: none !important; }
+      .layout { display: block; }
+      a[href]::after { content: " (" attr(href) ")"; font-size: 0.85em; color: #555; }
+      section { break-inside: avoid; }
+      pre { white-space: pre-wrap; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">Asmita · design review · 00-global</p>
+        <h1>018 — Tenant-config cache &amp; resolution</h1>
+        <p class="subtitle">Moving the tenant-config resolution out of <code>authn/internal/mount</code> into a
+          <code>cmd/asmita</code>-owned resolver, behind a generic cache seam with a Redis provider.</p>
+      </div>
+      <div class="meta-row" role="list" aria-label="Document status">
+        <span class="badge badge--ok" role="listitem">Status: APPROVED — 2026-10-16 (user)</span>
+        <span class="badge" role="listitem">Part: G1 follow-up</span>
+        <span class="badge" role="listitem">Date: 2026-10-16</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="layout">
+      <nav class="toc no-print" aria-label="Contents">
+        <ol>
+          <li><a href="#verdict">Review verdict</a></li>
+          <li><a href="#why">Why we're building this</a></li>
+          <li><a href="#model">The model</a></li>
+          <li><a href="#decisions">Decisions (D1–D4)</a></li>
+          <li><a href="#resolver">Resolver &amp; cache</a></li>
+          <li><a href="#invalidation">Invalidation</a></li>
+          <li><a href="#tests">Test plan</a></li>
+          <li><a href="#rounds">Critic rounds 1–4</a></li>
+          <li><a href="#open">Decision &amp; next step</a></li>
+          <li><a href="#verify">Verification</a></li>
+        </ol>
+      </nav>
+
+      <main id="main">
+        <section id="verdict">
+          <h2>Review verdict</h2>
+          <div class="callout callout--warn">
+            <h3>APPROVED WITH CHANGES — after 4 independent critic rounds</h3>
+            <p class="prose">The direction (raw-config cache + post-commit invalidation hook + generation fence)
+              is confirmed sound. Rounds 1–3 returned <strong>REWORK</strong>; round 4 returned
+              <strong>APPROVED WITH CHANGES</strong> and all round-4 fixes are applied. The user approved the design
+              (<span class="badge badge--ok">APPROVED</span> 2026-10-16) and the build then passed an independent
+              <strong>implementation critic</strong> (REWORK → all findings applied) and <code>make check</code> +
+              <code>make test-integration</code> — see <a href="#verify">Verification</a>.</p>
+          </div>
+          <div class="grid grid--3" style="margin-top: var(--s-4);">
+            <div class="panel">
+              <p class="eyebrow">Blocker found &amp; fixed</p>
+              <p><strong>Nil-seam panic</strong><br><span class="badge badge--ok">fixed</span></p>
+              <p class="prose">The first replacement deleted a nil-safe guard, which would panic the
+                <em>deny-closed</em> path (<code>TestAuthnFailClosedWithoutConfig</code>). Restored a
+                <code>!= nil</code> guard.</p>
+            </div>
+            <div class="panel">
+              <p class="eyebrow">Correctness fixed</p>
+              <p><strong>Go shadowing bug</strong><br><span class="badge badge--ok">fixed</span></p>
+              <p class="prose"><code>tc, err := …</code> inside the miss branch would shadow the outer
+                <code>tc</code> and fail-close every first-after-miss request. Now <code>tc2</code> + assignment.</p>
+            </div>
+            <div class="panel">
+              <p class="eyebrow">Fail-open fixed</p>
+              <p><strong>Type-lossy cache</strong><br><span class="badge badge--ok">fixed</span></p>
+              <p class="prose">Caching a JSON-serialised <code>Effective</code> degrades <code>[]string</code>→<code>[]any</code>;
+                a <code>fips-140-3</code> tenant would silently regain EdDSA. Cache the <em>raw</em> config instead.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="why">
+          <h2>Why we're building this</h2>
+          <h3>Problem statement</h3>
+          <p class="prose lede">A tenant's effective configuration (capabilities + policies, narrowed by a compliance
+            profile such as <code>fips-140-3</code>) is currently resolved on <em>every</em> token request by re-reading
+            <code>directory.tenant_config</code> inside <code>authn/internal/mount</code> — on the authentication hot path.
+            That couples the authn module to the authoritative read and offers no cache, so each request pays a database round-trip.</p>
+          <h3>Value</h3>
+          <p class="prose">A cache-first resolver in the composition root keeps the hot path fast while preserving the
+            <strong>fail-closed</strong> guarantee: a cache failure only ever makes the value <em>uncached</em>, never
+            <em>wrong</em> or more permissive. The seam (<code>libs/cache</code>) is generic and reusable — the M3.2
+            authorization decision cache consumes the same one.</p>
+          <h3>Criticality &amp; priority</h3>
+          <p class="prose">This refines the already-approved <code>017</code> tenant-config model and unblocks
+            <code>G1</code>’s “first consumer reads <code>Effective</code>”. Blast radius if wrong is high — it governs
+            which algorithms and token lifetimes a tenant may use — so correctness (fail-closed on the authoritative
+            path) is tested explicitly. It is a <em>product</em> concern (authn correctness + latency), not infra.</p>
+        </section>
+
+        <section id="model">
+          <h2>The model</h2>
+          <p class="prose">D4-A realisation: the <em>module that resolves the tenant</em> calls the injected resolver and puts
+            the result on the context. There is <strong>no</strong> shared pre-handler middleware stage (D4-B would add one).</p>
+          <div class="flow" role="group" aria-label="Resolution flow">
+            <div class="flow-row"><span class="node node--muted">request</span><span class="arrow">→</span><span class="node">gateway router</span><span class="arrow">→</span><span class="node">module handler</span></div>
+            <div class="branch">
+              <div class="flow-row"><span class="node node--muted">tenant resolution (existing)</span><span class="arrow">→</span><span class="node node--accent">ResolveEffective(ctx, tenantID)</span></div>
+              <div class="branch">
+                <div class="flow-row"><span class="node">cache <span class="mono">Get</span></span><span class="arrow">→ hit →</span><span class="node">raw TenantConfig → Resolve(bounds) → Effective</span></div>
+                <div class="flow-row"><span class="arrow">miss →</span><span class="node">ConfigReader.Effective (authoritative)</span><span class="arrow">→</span><span class="node">cache <span class="mono">Set</span> raw JSON</span><span class="arrow">→</span><span class="node">Effective</span></div>
+              </div>
+              <div class="flow-row"><span class="node node--muted">WithEffective(ctx, …)</span><span class="arrow">→</span><span class="node">handler reads EffectiveFromContext</span></div>
+            </div>
+          </div>
+          <div class="callout" style="margin-top: var(--s-4);">
+            <h3>Why the cache holds the raw config, not an <code>Effective</code></h3>
+            <p class="prose">JSON cannot losslessly round-trip <code>Effective.Policies map[Key]any</code>.
+              Concrete fail-open: <code>authn.token.jws_algs</code> is a <code>[]string</code>; it marshals to
+              <code>["RS256","ES256"]</code> but unmarshals into <code>[]any{"RS256","ES256"}</code>, so the consumer's
+              <code>v.([]string)</code> assertion fails and it keeps the <strong>un-narrowed default</strong>
+              (<code>defaultJWSAlgs</code>, which includes <code>EdDSA</code>) — a <code>fips-140-3</code> tenant silently
+              loses its algorithm narrowing. Every read therefore re-runs <code>DecodePolicies</code> + <code>Resolve</code>.</p>
+          </div>
+        </section>
+
+        <section id="decisions">
+          <h2>Decisions (D1–D4)</h2>
+          <table class="data">
+            <caption>All four were settled by the user on 2026-10-16; 018 implements them.</caption>
+            <thead><tr><th scope="col">#</th><th scope="col">Question</th><th scope="col">Chosen</th><th scope="col">Why</th></tr></thead>
+            <tbody>
+              <tr><td>D1</td><td>Cache seam shape</td><td><span class="badge badge--accent">generic <code>libs/cache</code></span></td><td>Reusable by M3.2; not a typed single-purpose cache</td></tr>
+              <tr><td>D2</td><td>Redis provider location</td><td><span class="badge badge--accent"><code>plugins/cache-redis</code></span></td><td>Keeps <code>go-redis</code> out of <code>libs/*</code> (small-libs)</td></tr>
+              <tr><td>D3</td><td>Invalidation</td><td><span class="badge badge--accent">TTL + delete-on-write</span></td><td>No broker today; 60s TTL backstops the missed-purge race</td></tr>
+              <tr><td>D4</td><td>Resolution owner</td><td><span class="badge badge--accent">D4-A injected resolver</span> <span class="badge badge--ok">resolved</span></td><td>Moved out of <code>mount</code> into <code>cmd/asmita/internal/confres</code>; invocation stays where the tenant is resolved</td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section id="resolver">
+          <h2>Resolver &amp; cache</h2>
+          <h3><code>libs/cache</code> — the seam</h3>
+          <pre><code>type Cache interface {
+    Get(ctx context.Context, key string) (val []byte, found bool, err error)
+    Set(ctx context.Context, key string, val []byte, ttl time.Duration) error
+    Delete(ctx context.Context, key string) error
+    Close() error
+}</code></pre>
+          <p class="prose">A default in-memory provider (TTL, lazy expiry, <strong>no background janitor</strong>) ships in
+            <code>libs/cache</code>. It is a generic 4-method infrastructure cache — deliberately <em>not</em> in
+            <code>libs/spi</code>, which stays for domain integration points.</p>
+
+          <h3><code>cmd/asmita/internal/confres</code> — the resolver</h3>
+          <pre><code>func (r *Resolver) Resolve(ctx context.Context, tenantID string) (tenantconfig.Effective, bool) {
+    v, err, _ := r.sf.Do(key(tenantID), func() (any, error) {
+        loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), r.loadTimeout)
+        defer cancel()
+        return r.resolve(loadCtx, tenantID)
+    })
+    if err != nil { return tenantconfig.Effective{}, false } // fail-closed; stage already logged
+    return v.(tenantconfig.Effective), true
+}</code></pre>
+          <p class="prose">Single-flight coalesces concurrent misses so only <em>one</em> authoritative read happens; the
+            shared load runs on a <strong>detached</strong> context (<code>WithoutCancel</code> + timeout) so one
+            disconnecting caller cannot cancel the read for every coalesced waiter.</p>
+        </section>
+
+        <section id="invalidation">
+          <h2>Invalidation — post-commit, generation-fenced</h2>
+          <p class="prose"><code>putTenantConfig</code> runs <em>inside</em> the idempotency transaction; the commit happens in the
+            generic <code>idempotent</code> wrapper. So invalidation is a <strong>post-commit hook</strong>: <code>handlerFunc</code>
+            gains an optional <code>post func(context.Context)</code>, which <code>idempotent</code> calls only after a
+            successful commit — never on the replay or rollback paths. It fires only when the write <em>changed</em> something.</p>
+          <p class="prose">Delete-on-write alone is racy (a read that began before the write can <code>Set</code> the stale
+            value right after the delete). A per-key <strong>generation fence</strong> closes it: the loader captures the
+            generation before reading and the check-and-<code>Set</code> is done under a mutex, so an <code>Invalidate</code>
+            cannot interleave. Cross-process, the 60s TTL is the backstop.</p>
+        </section>
+
+        <section id="tests">
+          <h2>Test plan (summary)</h2>
+          <ul class="prose">
+            <li><strong>libs/cache:</strong> set/get round-trip, miss, TTL expiry, delete, race-clean.</li>
+            <li><strong>Resolver:</strong> hit avoids the reader; miss reads once and stores raw config (not an
+              <code>Effective</code>); the <code>fips-140-3</code> narrowing survives a round-trip (the regression that
+              fails the old design); cache-error read-through; fail-closed on each authoritative error; generation-fence
+              skips a stale <code>Set</code>.</li>
+            <li><strong>Integration:</strong> write → two authn reads advance the read counter by one; a changed write is
+              seen next request; a no-op write does not invalidate; Redis path gated on <code>TENANT_CONFIG_CACHE_URL</code>.</li>
+          </ul>
+        </section>
+
+        <section id="rounds">
+          <h2>Critic rounds 1–4</h2>
+          <p class="prose">Grilling runs with the generator ≠ evaluator: a self-grill, then independent
+            <code>design-critic</code> rounds. Nothing is approved until a round comes back clean.</p>
+          <div class="rounds">
+            <article class="round">
+              <header><h3>Round 1</h3><span class="badge badge--danger">REWORK</span></header>
+              <ul>
+                <li><strong>B1</strong> no research pass behind the design → dated research report written.</li>
+                <li><strong>B2</strong> caching a JSON <code>Effective</code> is type-lossy → fail-open.</li>
+                <li><strong>B3</strong> “invalidate after commit” not implementable at the stated call site.</li>
+                <li>+ 7 majors, 8 minors.</li>
+              </ul>
+            </article>
+            <article class="round">
+              <header><h3>Round 2</h3><span class="badge badge--danger">REWORK</span></header>
+              <ul>
+                <li><strong>B1</strong> §3 diagram showed a middleware stage D4-A doesn't create.</li>
+                <li><strong>B2</strong> generation-fence sketch TOCTOU / underspecified map access.</li>
+                <li><strong>B3</strong> <code>build</code> move incomplete vs <code>mount.resolveEffective</code>.</li>
+                <li>+ 4 majors, 4 minors.</li>
+              </ul>
+            </article>
+            <article class="round">
+              <header><h3>Round 3</h3><span class="badge badge--danger">REWORK</span></header>
+              <ul>
+                <li><strong>M1</strong> “11 mutation handlers” — there are <strong>10</strong>.</li>
+                <li><strong>M3</strong> <code>tc, err :=</code> shadows the outer <code>tc</code> → fail-closes every miss.</li>
+                <li><strong>M4</strong> shared singleflight load bound to the first caller's ctx.</li>
+                <li><strong>M5/M6</strong> nonexistent <code>deps.go</code>; stale <code>(tenant_id,version)</code> refs in 017.</li>
+              </ul>
+            </article>
+            <article class="round">
+              <header><h3>Round 4</h3><span class="badge badge--warn">APPROVED WITH CHANGES</span></header>
+              <ul>
+                <li><strong>B1</strong> nil-seam panic on the deny-closed path → guard restored + test listed.</li>
+                <li><strong>M1</strong> <code>build</code> had no <code>ctx</code>/logging → fixed.</li>
+                <li><strong>M2</strong> nil <code>OnConfigChange</code> closure panicked existing harness → guarded.</li>
+                <li>+ 5 minors. <strong>All applied.</strong></li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        <section id="open">
+          <h2>Decision resolved &amp; what's next</h2>
+          <div class="callout callout--ok">
+            <h3>D4-A confirmed by the user (2026-10-16)</h3>
+            <p class="prose">The config-resolution <em>policy</em> lives in a <code>cmd/asmita</code>-owned resolver
+              (<code>confres</code>); the module that already resolved the tenant calls the injected
+              <code>Resolve(ctx, tenantID)</code> and sets the result on the context. There is no separate
+              pre-handler middleware stage — <code>017</code> §5.5 is amended same-change to say “a shared resolver
+              owned by <code>cmd/asmita</code>, invoked by the module that owns the tenant resolver”. No open questions
+              remain.</p>
+          </div>
+          <p class="prose" style="margin-top: var(--s-4);"><strong>Built.</strong> <code>libs/cache</code> +
+            <code>plugins/cache-redis</code> + <code>cmd/asmita/internal/confres</code> + the <code>mount</code> refactor +
+            compose <code>redis</code> + env wiring + the write-path <code>Invalidate</code> hook. See
+            <a href="#verify">Verification</a> for the proof results.</p>
+        </section>
+
+        <section id="verify">
+          <h2>Verification</h2>
+          <p class="prose">Independent <strong>implementation critic</strong> (generator ≠ evaluator): <strong>REWORK</strong>
+            — 1 blocker + 1 major + 4 minor, all applied in-scope (added the §9 integration proofs; committed
+            <code>plugins/cache-redis/go.sum</code> and bumped <code>go-redis</code> to <code>v9.21.0</code>; TTL floor;
+            copy-on-<code>Set</code>). No finding changed the approved design.</p>
+          <div class="table-wrap">
+            <table class="data">
+              <caption class="sr-only">Verify commands and results (2026-10-16)</caption>
+              <thead><tr><th>Command</th><th>Result</th></tr></thead>
+              <tbody>
+                <tr><td><code>make check</code></td><td><span class="badge badge--ok">exit 0</span> — <code>boundary OK (13 workspace modules)</code>; fmt/vet/lint/unit green</td></tr>
+                <tr><td><code>make test-integration</code> (memory)</td><td><span class="badge badge--ok">exit 0</span> — <code>ok … /cmd/asmita 3.600s</code></td></tr>
+                <tr><td><code>TENANT_CONFIG_CACHE_PROVIDER=redis TENANT_CONFIG_CACHE_URL=redis://localhost:6379 make test-integration</code></td><td><span class="badge badge--ok">exit 0</span> — <code>ok … /cmd/asmita 3.720s</code> (compose <code>redis</code> healthy)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="prose">New proofs green: two authn reads ⇒ one authoritative read; a changed write invalidates and the
+            next read reloads; same through <code>plugins/cache-redis</code>; a reader error denies (no permissive default).</p>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Source of truth: <code>docs/designs/00-global/018-tenant-config-cache-and-resolution.md</code></span>
+      <span>Companion generated 2026-10-16 · Markdown is authoritative · no tenant/PII data</span>
+    </div>
+  </footer>
+</body>
+</html>

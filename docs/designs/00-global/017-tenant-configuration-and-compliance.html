@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Design 017 — Tenant configuration, capability &amp; compliance model · Asmita</title>
+<meta name="description" content="Readable companion for Asmita global design 017: the config-first per-tenant capability/policy/compliance model every module resolves against. For reviewer sign-off." />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)" />
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#ffffff; --surface:#f6f7f9; --surface-2:#eceef2; --border:#d7dae0;
+  --text:#15171c; --text-muted:#575c68;
+  --accent:oklch(.54 .15 264); --accent-contrast:#ffffff;
+  --ok:oklch(.55 .12 152); --warn:oklch(.60 .13 70); --danger:oklch(.55 .19 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+  --step--1:clamp(.80rem,.78rem + .1vw,.875rem);
+  --step-0:clamp(.95rem,.92rem + .15vw,1.05rem);
+  --step-1:clamp(1.12rem,1.07rem + .3vw,1.28rem);
+  --step-2:clamp(1.4rem,1.3rem + .6vw,1.75rem);
+  --step-3:clamp(1.85rem,1.6rem + 1.1vw,2.6rem);
+  --leading:1.62; --measure:72ch;
+  --s-1:.25rem;--s-2:.5rem;--s-3:.75rem;--s-4:1rem;--s-5:1.5rem;--s-6:2rem;--s-7:3rem;--s-8:4rem;
+  --radius:10px; --radius-sm:6px;
+  --shadow:0 1px 2px rgb(0 0 0/.06),0 8px 24px rgb(0 0 0/.06);
+  --ring:2px solid var(--accent); --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b0c0f; --surface:#141519; --surface-2:#1b1d22; --border:#2a2d33;
+    --text:#eef0f4; --text-muted:#9ea3ad;
+    --accent:oklch(.76 .13 264); --accent-contrast:#0b0c0f;
+    --ok:oklch(.72 .12 152); --warn:oklch(.78 .12 70); --danger:oklch(.70 .16 25);
+    --shadow:0 1px 2px rgb(0 0 0/.5),0 10px 30px rgb(0 0 0/.45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b0c0f; --surface:#141519; --surface-2:#1b1d22; --border:#2a2d33;
+  --text:#eef0f4; --text-muted:#9ea3ad;
+  --accent:oklch(.76 .13 264); --accent-contrast:#0b0c0f;
+  --ok:oklch(.72 .12 152); --warn:oklch(.78 .12 70); --danger:oklch(.70 .16 25);
+  --shadow:0 1px 2px rgb(0 0 0/.5),0 10px 30px rgb(0 0 0/.45);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance}
+:where(p,li){text-wrap:pretty}
+:where(a){color:var(--accent)}
+:where(code,kbd){font-family:var(--font-mono);font-size:.92em}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm)}
+.skip-link{position:absolute;left:-999px}
+.skip-link:focus{left:var(--s-4);top:var(--s-4);background:var(--surface);padding:var(--s-2) var(--s-3);z-index:50;border:1px solid var(--border);border-radius:var(--radius-sm)}
+.site-header{border-bottom:1px solid var(--border);background:var(--surface)}
+.site-header .inner,.site-footer .inner,main{max-width:84rem;margin-inline:auto;padding:var(--s-5)}
+.site-header h1{margin:0 0 var(--s-2);font-size:var(--step-3)}
+.eyebrow{font-family:var(--font-mono);font-size:var(--step--1);color:var(--text-muted);letter-spacing:.02em}
+.lead{max-width:var(--measure);color:var(--text-muted);margin:var(--s-2) 0 0}
+.metagrid{display:grid;gap:var(--s-3) var(--s-5);grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));margin-top:var(--s-4)}
+.metagrid div{font-size:var(--step--1)}
+.metagrid dt{color:var(--text-muted);margin:0}
+.metagrid dd{margin:2px 0 0}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4)}
+.btn{font:inherit;padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer}
+.btn:hover{background:color-mix(in oklch,var(--surface-2) 82%,var(--accent))}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent}
+.layout{display:block}
+.toc{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:var(--s-4);margin-bottom:var(--s-6)}
+.toc h2{font-size:var(--step--1);text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:0 0 var(--s-3)}
+.toc ol{margin:0;padding-left:var(--s-5);columns:2;column-gap:var(--s-6);font-size:var(--step--1)}
+.toc li{margin:2px 0;break-inside:avoid}
+@media (max-width:40rem){.toc ol{columns:1}}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-4)}
+section > h2{font-size:var(--step-2);margin:0 0 var(--s-3);padding-bottom:var(--s-2);border-bottom:1px solid var(--border)}
+section > h3{font-size:var(--step-1);margin:var(--s-5) 0 var(--s-2)}
+.prose{max-width:var(--measure)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5)}
+.panel + .panel{margin-top:var(--s-4)}
+.stack{display:grid;gap:var(--s-4)}
+.cards{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);font-weight:600}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border))}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border))}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border))}
+.badge--neutral{color:var(--text-muted)}
+table.data{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:var(--step--1)}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top}
+table.data thead th{background:var(--surface-2);font-weight:600;position:sticky;top:0}
+table.data code{word-break:break-word}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius)}
+ul.tight{margin:var(--s-2) 0;padding-left:var(--s-5)}
+.chip{font-family:var(--font-mono);font-size:var(--step--1);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1px 6px}
+details{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:var(--s-3) var(--s-4);margin-top:var(--s-3)}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:var(--s-3)}
+pre{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--s-4);overflow:auto;font-family:var(--font-mono);font-size:.82rem;line-height:1.5;margin:0}
+.src{font-size:var(--step--1);color:var(--text-muted);margin-top:var(--s-2)}
+.src a{word-break:break-all}
+.callout{border-left:3px solid var(--accent);background:var(--surface);padding:var(--s-3) var(--s-4);border-radius:0 var(--radius-sm) var(--radius-sm) 0;margin:var(--s-4) 0}
+.callout strong{color:var(--text)}
+.pill{display:inline-block;font-family:var(--font-mono);font-size:var(--step--1);background:color-mix(in oklch,var(--accent) 12%,var(--surface));border:1px solid color-mix(in oklch,var(--accent) 35%,var(--border));border-radius:999px;padding:1px 8px}
+.qmark{font-family:var(--font-mono);font-weight:700;color:var(--accent)}
+.rec{color:var(--ok);font-weight:600}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1)}
+.site-footer .inner{padding-block:var(--s-5)}
+.grade{display:grid;gap:var(--s-3);grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));margin-top:var(--s-3)}
+.grade div{border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--s-3);background:var(--surface)}
+.grade .k{font-size:var(--step--1);color:var(--text-muted)}
+.grade .v{font-size:var(--step-1);font-weight:600}
+@media (min-width:64rem){
+  .layout{display:grid;grid-template-columns:16rem 1fr;gap:var(--s-6);align-items:start}
+  .toc{position:sticky;top:var(--s-4);margin-bottom:0;max-height:calc(100vh - 2rem);overflow:auto}
+  main{grid-template-columns:1fr}
+  .layout main{padding:0}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--accent:#000;--text-muted:#333;--shadow:none}
+  .site-header .actions,.no-print{display:none!important}
+  .layout{display:block}.toc{position:static;max-height:none;break-inside:avoid}
+  a[href]::after{content:" (" attr(href) ")";font-size:.82em;color:#555}
+  section{break-inside:avoid-page}
+  details{break-inside:avoid}details[open] summary ~ *{display:revert}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="inner">
+    <p class="eyebrow">Asmita · global design 017 · 00-global (cross-cutting)</p>
+    <h1>Tenant configuration, capability &amp; compliance model</h1>
+    <p class="lead">One config-first model for per-tenant capabilities, policies and compliance profiles — every module resolves an <em>effective config</em> against it, with fail-closed validation, so tenant variability is data, never a code fork.</p>
+
+    <dl class="metagrid">
+      <div><dt>Status</dt><dd><span class="badge badge--ok">APPROVED — 2026-10-14</span></dd></div>
+      <div><dt>Scope</dt><dd>Cross-cutting model · first consumer M2.1 (<a href="../M2-authentication/016-oidc-op-core.html">016</a> §7.14)</dd></div>
+      <div><dt>Depends</dt><dd>D007 <span class="badge badge--ok">APPROVED</span> §4 · M1.1 <span class="badge badge--ok">[x]</span></dd></div>
+      <div><dt>Revision</dt><dd>v1 · 2026-10-14</dd></div>
+      <div><dt>Grills</dt><dd>self: <span class="badge badge--ok">done (1–17)</span> · critic: <span class="badge badge--ok">done (REWORK → applied)</span></dd></div>
+      <div><dt>Research</dt><dd><a href="../../research/2026-10-09-technical-iam-extensibility-and-entity-modeling.md">2026-10-09 extensibility/modeling</a></dd></div>
+    </dl>
+
+    <div class="actions no-print">
+      <button class="btn btn--primary" type="button" id="themeToggle" aria-live="polite">Toggle theme</button>
+      <button class="btn" type="button" id="printBtn">Print / save as PDF</button>
+    </div>
+  </div>
+</header>
+
+<div class="inner" style="padding-block:0">
+<div class="layout">
+  <nav class="toc no-print" aria-label="Contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#why">Why we're building this</a></li>
+      <li><a href="#scope">Scope</a></li>
+      <li><a href="#constraints">Constraints</a></li>
+      <li><a href="#model">The model</a></li>
+      <li><a href="#options">Options considered</a></li>
+      <li><a href="#design">Detailed design</a></li>
+      <li><a href="#consumers">Consumption map</a></li>
+      <li><a href="#seams">Extensibility seams</a></li>
+      <li><a href="#questions">Counter-questions (Q1–Q8)</a></li>
+      <li><a href="#tests">Test plan</a></li>
+      <li><a href="#verify">Verify &amp; rollback</a></li>
+      <li><a href="#grills">Grill status</a></li>
+      <li><a href="#approval">Approval record</a></li>
+      <li><a href="#ddl">Appendix A — exact DDL (idempotent)</a></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+    <div class="callout">
+      <strong>Gate.</strong> <span class="badge badge--ok">APPROVED</span> (user, 2026-10-14 — together with
+      <a href="../M2-authentication/016-oidc-op-core.html">016</a>). This is the <em>design</em> for a
+      cross-cutting model; it is <strong>not implemented as a whole</strong> — it is realized
+      incrementally by the milestones that consume it (<a href="#consumers">Consumption map</a>).
+      <strong>Q1–Q8 stand as recommended.</strong>
+      <span class="pill">Self-grill done (1–17) · critic done (REWORK → 17 findings applied)</span>
+      <span class="pill">Open for user: Q8 MILESTONES row placement · Q6 FIPS/EdDSA sign-off</span>
+    </div>
+
+    <section id="why" aria-labelledby="why-h">
+      <h2 id="why-h">Why we're building this</h2>
+
+      <h3>Problem statement</h3>
+      <p class="prose">Asmita is a <strong>multi-tenant SaaS platform intended to be usable by any
+      organization</strong>, and each organization arrives with <strong>different requirements and
+      different compliance regimes</strong> — some need FIPS-style algorithm restrictions, some need
+      EU-only residency, some need longer or shorter retention, some need a feature disabled, some need
+      a stricter session/password policy. Today the only structured per-tenant configuration in the
+      system is the <strong>M1.3 attribute schema</strong>, plus whatever a given module invents on its
+      own — <a href="../M2-authentication/016-oidc-op-core.html">016</a> §7.14, for example, introduces
+      an authn-local <code>authn.tenant_token_policy</code>. Without <strong>one</strong> model there
+      is no way to (a) validate a tenant's settings against what is actually permitted, (b) resolve an
+      "effective configuration" consistently across modules, (c) audit and export a tenant's
+      configuration as <strong>compliance evidence</strong>, or (d) add a new configurable capability
+      without either forking code or letting each module grow its own incompatible switch.</p>
+      <p class="prose">The concrete problem this design solves is: <strong>define the single,
+      config-first, per-tenant capability/policy/compliance model that every module resolves against,
+      with fail-closed validation — so tenant variability is data, never a code fork.</strong></p>
+
+      <h3>Value</h3>
+      <p class="prose">This doc makes D007's <strong>config-first principle</strong> (added 2026-10-14) a
+      <strong>testable, owned model</strong> rather than an aspiration. It strengthens the system by:</p>
+      <ul class="tight">
+        <li>giving <code>authn</code>'s token/crypto policy (016 §7.14) a <strong>parent model</strong> instead of an isolated table;</li>
+        <li>giving the M1.3 attribute schema a home for its <em>trust/sensitivity</em> policy split;</li>
+        <li>giving M3 authZ a tenant-scoped place to declare policy bounds;</li>
+        <li>giving M5.1's console a <strong>single, schema-described</strong> config surface to render and edit;</li>
+        <li>giving M6.1's evidence bundle an auditable, exportable <strong>configuration + compliance profile</strong> record.</li>
+      </ul>
+      <p class="prose">It feeds the proof gates of Part 2 (attribute schema versioned and validated
+      <em>as the only authority</em>, M1.3) and Part 3 (tenant policy enforced, deny-closed, M2), and it
+      is the substrate the console (Part 6) and compliance pack (Part 7) stand on.</p>
+
+      <h3>Criticality &amp; priority</h3>
+      <div class="grade">
+        <div><div class="k">Class</div><div class="v">product/domain</div></div>
+        <div><div class="k">Priority</div><div class="v">now (model) / slim (build)</div></div>
+        <div><div class="k">Blast radius</div><div class="v">drift + compliance</div></div>
+        <div><div class="k">Latency</div><div class="v">latent until 2nd consumer</div></div>
+      </div>
+      <p class="prose" style="margin-top:var(--s-4)"><strong>Criticality / blast radius:</strong> if
+      absent or wrong, per-tenant settings <strong>drift across modules</strong>, a tenant can be
+      configured into an <strong>insecure/non-compliant combination with no fail-closed check</strong>,
+      and compliance evidence cannot be produced. That is a correctness + compliance risk, not merely
+      ergonomics. However, the risk is <strong>latent until the second consumer exists</strong>: M2.1's
+      <em>Done when</em> (login round-trip + secure token defaults) is satisfiable with the authn-local
+      policy alone.</p>
+      <p class="prose"><strong>Priority:</strong> <strong>now (model) / slim (implementation).</strong>
+      Define the model now, because 016 is already introducing the first per-tenant policy table and
+      M3/M5.1 will build config surfaces next — the model must exist before there are three incompatible
+      ones. Implement <strong>slim</strong>: only the registry + resolution + storage needed by the
+      <strong>first real consumer</strong>, with each later milestone adding its own capabilities to the
+      registry (no speculative capability catalog).</p>
+      <p class="prose"><strong>Overlap:</strong> the M1.3 attribute schema already owns
+      <em>profile-attribute</em> definitions; this model must <strong>not</strong> duplicate it —
+      attribute schema is one <em>consumer</em>, not a parallel mechanism. 016's
+      <code>authn.tenant_token_policy</code> overlaps directly — <a href="#questions">Q4</a> decides
+      whether it becomes a projection of this model.</p>
+      <p class="prose"><strong>Decide &amp; log:</strong> <strong>now (model) / slim (build)</strong>,
+      destination = the milestones in the <a href="#consumers">consumption map</a>. <strong>Only the
+      user may add/re-order the MILESTONES row</strong> — surfaced as <a href="#questions">Q8</a>, not
+      done silently.</p>
+    </section>
+
+    <section id="scope" aria-labelledby="scope-h">
+      <h2 id="scope-h">Scope</h2>
+      <h3>In scope</h3>
+      <ul class="tight">
+        <li>The <strong>model</strong>: capability, policy, compliance profile, tenant config, effective-config resolution.</li>
+        <li>The <strong>registry</strong> (<code>libs/tenantconfig</code>): typed capability/policy definitions with secure defaults + validators; a new capability = one registration, no fork.</li>
+        <li>The <strong>resolution algorithm</strong> (layering + fail-closed subset validation) and its <strong>audit/versioning</strong>.</li>
+        <li>The <strong>persistence shape</strong> owned by <code>directory</code> (schema <code>directory</code>), exposed through <code>directory/contract</code> as a consumer-defined read interface.</li>
+        <li>The <strong>consumption map</strong>: exactly which milestone consumes which part.</li>
+        <li>Same-change docs: D007 pointer (done), <code>STRUCTURE.md</code> §5 (new dep: none — stdlib only), this doc's HTML companion, and the registry package skeleton at <strong>M-first-consumer</strong>.</li>
+      </ul>
+      <h3>Out of scope (explicitly deferred)</h3>
+      <ul class="tight">
+        <li>Full <strong>build</strong> of every capability/policy — only the first consumer's set lands with it.</li>
+        <li><strong>Console UI</strong> for editing config → M5.1 (this doc only fixes the read/edit contract shape).</li>
+        <li><strong>Compliance certification / mapping</strong> to NIST/ASVS/GDPR controls → M6.1 (this doc only defines the <em>data</em> those mappings read).</li>
+        <li><strong>Residency enforcement</strong> (multi-region routing/replication) → M6.2 (this doc defines the <code>residency</code> field + validation; enforcement is DR/perf work).</li>
+        <li><strong>Per-request</strong> configuration dynamism beyond a cached effective config → not needed (deny-closed TTL cache is enough).</li>
+      </ul>
+    </section>
+
+    <section id="constraints" aria-labelledby="c-h">
+      <h2 id="c-h">Constraints (inherited; not re-litigated)</h2>
+      <ul class="tight">
+        <li><strong>STRUCTURE rule 2</strong> — one owner per store; <code>directory</code> owns <code>tenants</code> today, so it owns persisted tenant config. No cross-module table reads; consumers read via <code>directory/contract</code>.</li>
+        <li><strong>STRUCTURE rule 4</strong> — every table carries <code>tenant_id</code> + <code>region</code>; tenant context only from the verified session/token, never request input. Effective config is resolved <strong>for the session's tenant</strong>, never for a client-supplied id.</li>
+        <li><strong>STRUCTURE rule 5</strong> — SPI = narrow interface + registry + default. The capability/policy <strong>registry</strong> is exactly this shape; the default is the secure minimum.</li>
+        <li><strong>STRUCTURE rule 8</strong> — every SQL statement idempotent; RLS <code>FORCE</code> + <code>NOBYPASSRLS</code>.</li>
+        <li><strong>D007 §4 (config-first principle)</strong> — this model is its realization.</li>
+        <li><strong>No new dependency</strong> — stdlib only (JSON present since 1.26 in <code>encoding/json</code>; no schema DSL).</li>
+      </ul>
+    </section>
+
+    <section id="model" aria-labelledby="model-h">
+      <h2 id="model-h">The model</h2>
+      <p class="prose">Five nouns. Everything else is resolution.</p>
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Model nouns</caption>
+          <thead><tr><th scope="col">Noun</th><th scope="col">Meaning</th><th scope="col">Example</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Capability</strong></td><td>a named, typed, feature-level toggle a tenant may have; <strong>secure default</strong></td><td><code>authn.oidc.jwe_id_token</code> (bool, default <strong>false</strong>), <code>mfa.totp</code> (bool), <code>provision.scim.outbound</code> (bool)</td></tr>
+            <tr><td><strong>Policy</strong></td><td>a typed, validated parameter a tenant sets, scoped to a capability/module</td><td><code>authn.token.jws_algs</code> (<code>[]string</code> ⊂ tenant's allowed set), <code>authn.session.access_ttl</code> (<code>duration</code>), <code>password.min_length</code> (<code>int</code>)</td></tr>
+            <tr><td><strong>Compliance profile</strong></td><td>a <strong>named, versioned bundle of bounds</strong> (system-defined, code) derived from a regime; a profile may only <strong>tighten</strong> defaults</td><td><code>default</code>, <code>fips-140-3</code>, <code>gdpr-eu</code> (residency ⊂ EU; retention ≤ X)</td></tr>
+            <tr><td><strong>Tenant config</strong></td><td>a tenant's stored selection: <code>profile</code> + capability overrides + policy values + <code>region</code>/<code>residency</code>; <strong>versioned</strong></td><td>tenant <code>acme</code> → profile <code>fips-140-3</code>, <code>authn.token.jws_algs=[ES256]</code></td></tr>
+            <tr><td><strong>Effective config</strong></td><td>the <strong>resolved</strong> result of layering system defaults &lt; profile bounds &lt; tenant overrides (&lt; per-client overrides within the tenant bound), validated; what modules actually read</td><td><code>Effective(acme).Capabilities["authn.oidc.jwe_id_token"] == false</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Resolution (normative algorithm)</h3>
+      <pre>effective := secureDefaults(registry)
+effective := applyProfileBounds(effective, profile)          # may only tighten, never loosen
+for k, v := range tenantOverrides:                            # capabilities + policies
+    if !subsetOrWithin(v, profileBounds[k]) { return ErrNotPermitted(k) }   # FAIL CLOSED
+    effective[k] = v
+    # unknown key (not in registry) ⇒ ErrUnknownConfig(k)      # FAIL CLOSED
+return effective
+
+# Client-scoped layer (D007 §4): ON TOP of the effective tenant config, may only
+# narrow WITHIN the tenant bound — never widen past it:
+effectiveClient := applyClientOverrides(effective, clientOverrides)
+    # per client key: !subsetOrWithin(clientVal, effectiveTenantBound[k]) ⇒ ErrNotPermitted</pre>
+      <p class="prose" style="margin-top:var(--s-3)"><code>subsetOrWithin</code> is the policy's
+      registered validator <strong>composed with</strong> the profile bounds: a value is accepted only
+      if the registered <code>Validate</code> passes <strong>and</strong> it is within the profile
+      bound. An unknown capability/policy key, a value failing validation, or a value exceeding its
+      profile bound all <strong>deny</strong> (return an error), never silently default.</p>
+      <p class="prose">The <strong>nesting rule</strong> is least-to-most specific, each layer only able
+      to <em>narrow</em>: <code>defaults ⊇ profile bounds ⊇ tenant overrides ⊇ client overrides</code>.
+      A client value is checked against the tenant's <em>post-profile</em> effective bound, so a client
+      can never exceed its tenant. Where the client-override storage lives: see §4 <strong>D5</strong>.</p>
+
+      <h3>Invariants</h3>
+      <ol class="tight">
+        <li><strong>Fail closed</strong> — unknown key, invalid value, or profile violation ⇒ error, never a fallback.</li>
+        <li><strong>Monotonic tightening</strong> — profiles can only restrict; a tenant can never be <em>more</em> permissive than its profile.</li>
+        <li><strong>Single resolution point</strong> — modules never re-implement layering; they call <code>Effective</code>.</li>
+        <li><strong>Audited + versioned</strong> — every write bumps <code>version</code>, writes an <code>audit.audit_log</code> row in-tx, and appends a diff row; the version is part of the effective config and of any decision payload.</li>
+      </ol>
+    </section>
+
+    <section id="options" aria-labelledby="opt-h">
+      <h2 id="opt-h">Options considered</h2>
+      <details open>
+        <summary>D1 · Persistence shape</summary>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th scope="col">Option</th><th scope="col">Why considered</th><th scope="col">Verdict</th></tr></thead>
+            <tbody>
+              <tr><td><strong>A. One <code>tenant_config</code> row + validated <code>jsonb</code> maps</strong></td><td>one row per tenant, atomic, simple RLS, version stamp; values validated by the registry on write</td><td><span class="rec">recommend</span> — smallest surface; validation is in code, not in the DB</td></tr>
+              <tr><td>B. Normalized <code>tenant_capabilities</code> / <code>tenant_policy</code> rows</td><td>queryable per key; FK-able</td><td>flexible but more tables/joins for little gain; adds a row per key</td></tr>
+              <tr><td>C. Per-module config tables</td><td>module autonomy</td><td><span class="badge badge--danger">reject</span> — reintroduces drift; no single resolution/audit/export point</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <details>
+        <summary>D2 · Where the model <strong>code</strong> lives</summary>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th scope="col">Option</th><th scope="col">Why considered</th><th scope="col">Verdict</th></tr></thead>
+            <tbody>
+              <tr><td><strong>A. <code>libs/tenantconfig</code> (registry + resolution) + <code>directory</code> persistence</strong></td><td>registry is pure code, reusable by every consumer &amp; the console; persistence stays with the <code>tenants</code> owner</td><td><span class="rec">recommend</span> — justifies a shared lib at <strong>second consumer</strong>, matches rule 5</td></tr>
+              <tr><td>B. All in <code>directory</code></td><td>one owner</td><td>forces every module to import directory logic beyond <code>contract</code>; couples registry to a module</td></tr>
+              <tr><td>C. New <code>tenantconfig</code> module with its own store</td><td>strong boundary</td><td>over-split — no second writer; <code>directory</code> owns tenant lifecycle</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <details>
+        <summary>D3 · Compliance profile definition</summary>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th scope="col">Option</th><th scope="col">Why considered</th><th scope="col">Verdict</th></tr></thead>
+            <tbody>
+              <tr><td><strong>A. Code-defined, versioned profiles</strong></td><td>profiles encode security bounds; they must ship and version with the binary, reviewed like code</td><td><span class="rec">recommend</span> — a profile is a code artifact, not tenant data</td></tr>
+              <tr><td>B. DB-stored profiles editable at runtime</td><td>ops flexibility</td><td><span class="badge badge--danger">reject</span> — a loosened profile is a security change that must go through code review + release</td></tr>
+              <tr><td>C. External policy file</td><td>configurable</td><td>defer — adds an ops surface before there is a need</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <details>
+        <summary>D4 · Relationship to 016 <code>authn.tenant_token_policy</code> (see Q4)</summary>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th scope="col">Option</th><th scope="col">Verdict</th></tr></thead>
+            <tbody>
+              <tr><td><strong>A. <code>authn.tenant_token_policy</code> becomes a projection of this model</strong> (authn reads algs/formats from <code>Effective</code>)</td><td><span class="rec">recommend, phased</span> — one source of truth; authn keeps its table as a cache/mirror or drops it in a later change</td></tr>
+              <tr><td>B. They coexist (authn table authoritative for authn; model for everything else)</td><td>accept as the <strong>M2.1 interim</strong> — avoids blocking M2.1; reconcile before M3/M5.1</td></tr>
+              <tr><td>C. Ignore the model in authn</td><td><span class="badge badge--danger">reject</span> — reintroduces the drift this doc exists to remove</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <details>
+        <summary>D5 · Where client-scoped overrides are stored (D007 §4 third layer)</summary>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th scope="col">Option</th><th scope="col">Why considered</th><th scope="col">Verdict</th></tr></thead>
+            <tbody>
+              <tr><td><strong>A. Consumer-owned; model fixes the bound check</strong></td><td>client-visible keys are per-domain (authn client <code>id_token_signed_alg</code>, later SAML/OAuth clients); the owning module already has the client table (<code>016</code> Appendix A <code>authn.clients</code>)</td><td><span class="rec">recommend</span> — the model supplies <code>subsetOrWithin</code>/<code>ClientResolve</code> + a deny-closed rule; the consumer stores per-client values and calls the helper against the tenant's effective bound (test §9 #4c).</td></tr>
+              <tr><td>B. Central per-client values in <code>directory.tenant_config</code></td><td>one store</td><td><span class="badge badge--danger">reject</span> — client entities are owned by their module (rule 2); directory would need to know every module's client model</td></tr>
+              <tr><td>C. No client layer</td><td>simplest</td><td><span class="badge badge--danger">reject</span> — violates D007 §4, which mandates the per-client bound for client-visible choices</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <section id="design" aria-labelledby="d-h">
+      <h2 id="d-h">Detailed design</h2>
+
+      <details open>
+        <summary>5.1 · Registry (<code>libs/tenantconfig</code>, stdlib-only)</summary>
+        <pre>package tenantconfig // new lib; no deps beyond stdlib
+
+type Key string                    // "authn.oidc.jwe_id_token" | "authn.token.jws_algs"
+type Stability string              // "stable" | "experimental" | "deprecated"
+
+type Capability struct {
+    Key         Key
+    Default     bool               // secure default
+    Stability   Stability
+    Description string
+}
+
+type Policy struct {
+    Key       Key
+    Default   any                  // typed default (e.g. time.Duration, []string, int)
+    Validate  func(v any) error    // value validator (type + range + allow-list)
+    Describe  string               // console/export text (no PII)
+}
+
+type Registry struct { /* maps */ }
+func (r *Registry) RegisterCapability(c Capability) error   // duplicate key ⇒ error
+func (r *Registry) RegisterPolicy(p Policy) error
+func (r *Registry) Capabilities() []Capability
+func (r *Registry) Policies() []Policy</pre>
+        <p class="prose" style="margin-top:var(--s-3)">A module declares its configurable surface by
+        registering in explicit wiring (no global <code>init</code> side effects); the composition root
+        builds one registry.</p>
+      </details>
+
+      <details>
+        <summary>5.2 · Compliance profiles (<code>libs/tenantconfig/profiles</code>)</summary>
+        <pre>type Profile struct {
+    Name       string              // "default" | "fips-140-3" | "gdpr-eu"
+    Version    int
+    Constraints map[Key]Constraint // per-key bound; Constraint is callable + describable
+}</pre>
+        <ul class="tight">
+          <li>Profiles are <strong>compile-time</strong>, reviewed as code, versioned with the binary.</li>
+          <li><code>fips-140-3</code> constrains <code>authn.token.jws_algs</code> to an approved subset and forbids non-approved algorithms; <code>gdpr-eu</code> constrains <code>residency</code> and <code>retention.*</code>.</li>
+          <li>A profile can only <strong>tighten</strong>; the resolver enforces <code>value ⊂ profileBound</code>.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>5.3 · Persistence (<code>directory</code> schema)</summary>
+        <ul class="tight">
+          <li><code>directory.tenant_config</code> — one row per tenant: <code>tenant_id</code> PK, <code>region</code>, <code>residency</code>, <code>profile</code>, <code>profile_version</code>, <code>capabilities jsonb</code>, <code>policies jsonb</code>, <code>version bigint</code>, <code>updated_at</code>, <code>updated_by</code>; RLS <code>FORCE</code> + tenant policy; server validates every write through the registry.</li>
+          <li><code>directory.tenant_config_history</code> — <strong>append-only</strong> diff rows (<code>tenant_id</code>, <code>version</code>, <code>changed_keys</code>, <code>before</code>, <code>after</code>, <code>actor</code>, <code>corr_id</code>, <code>recorded_at</code>) for console diff + M6 evidence; never updated.</li>
+          <li><code>audit.audit_log</code> — every config write is also audited in-tx via <code>auditcontract.AuditRecorder</code> (the real type: <code>modules/audit/contract/recorder.go</code>, method <code>RecordAudit</code>). ACTION <code>tenant_config.update</code> — matches the existing <code>user.create</code>/<code>attribute_schema.publish</code> <code>&lt;entity&gt;.&lt;verb&gt;</code> catalogue, not a module-prefixed form; <code>Entity</code>=tenant, <code>EventID</code>=uuidv7.</li>
+          <li><code>directory.outbox</code> — the write <strong>also appends an outbox row in the same tx</strong> (rule 3), new subject constant <code>SubjectTenantConfigUpdated = "iam.v1.tenant_config.updated"</code> (<code>modules/directory/internal/outbox/subjects.go</code>), sharing the audit row's <code>event_id</code>. This drives cache invalidation (§5.5); without it the invalidation event would never exist.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>5.4 · Contract (<code>directory/contract</code>) — stdlib-only</summary>
+        <p class="prose">To honour the "<code>contract/</code> = zero deps" convention (STRUCTURE §1),
+        the contract stays <strong>stdlib-only</strong>; the <em>typed</em> model (<code>Key</code>,
+        <code>Effective</code>, <code>Stored</code>, typed helpers) lives in <code>libs/tenantconfig</code>.
+        Consumers depend on <code>directory/contract</code> (as today) <strong>and</strong>
+        <code>libs/tenantconfig</code>, and convert with the lib helper.</p>
+        <pre>// directory/contract/tenantconfig.go — provider-defined, stdlib-only (encoding/json, context).
+type TenantConfig struct {
+    TenantID       string
+    Region         string
+    Profile        string
+    ProfileVersion int
+    Version        int64
+    Capabilities   map[string]bool
+    Policies       map[string]json.RawMessage   // decode via libs/tenantconfig helpers
+}
+type ConfigReader interface {
+    Effective(ctx context.Context, tenantID string) (TenantConfig, error)
+}
+
+// libs/tenantconfig — typed model + helpers
+func FromContract(tc contract.TenantConfig) Stored
+func ClientResolve(eff Effective, client map[Key]any) (map[Key]any, error)
+func subsetOrWithin(reg *Registry, v, bound any) bool   // unregistered key ⇒ false (deny)</pre>
+        <p class="prose"><code>libs/tenantconfig</code> also exposes typed getters
+        (<code>Bool</code>/<code>Duration</code>/<code>StringSlice</code>) so consumers never decode
+        raw JSON themselves.</p>
+        <p class="prose"><strong>Missing-row path.</strong> A tenant with no
+        <code>directory.tenant_config</code> row is <strong>not an error</strong>: <code>Effective</code>
+        returns profile <code>default</code>, all capability defaults, <code>policies</code> as the empty
+        raw map, and <code>Version = 0</code> — the row-less state of every tenant until its first config write.</p>
+      </details>
+
+      <details>
+        <summary>5.5 · Resolution &amp; caching</summary>
+        <ul class="tight">
+          <li><strong>Resolution owner (single point).</strong> Resolution needs a <code>directory</code> DB read, so it <strong>cannot live in the gateway</strong> (STRUCTURE §1: gateway is DB-free). The owner is <strong><code>cmd/asmita</code></strong> (D4-A, <code>018</code>): it builds a <strong>shared resolver</strong> (<code>cmd/asmita/internal/confres</code>) over the <code>directory</code> tenant pool + <code>directory/contract.ConfigReader</code> and <strong>injects</strong> it into the consumers that resolve a tenant (authn's <code>Deps.ResolveEffective</code>), which place the returned <code>Effective</code> on the request context. It is the <strong>only</strong> place resolution happens; modules read <code>EffectiveFromContext(ctx)</code>. (The approved realization is an <em>injected resolver</em>, not a literal pre-handler middleware.)</li>
+          <li><strong>Cache interface</strong> — <em>amended by <code>018</code> (D4-A final).</em> The cache stores the <strong>raw <code>contract.TenantConfig</code></strong> under key <code>"tenantconfig:"+tenant_id</code>. The <code>Cache</code> seam is the byte-oriented <code>libs/cache</code> (<code>Get/Set/Delete/Close</code>); the resolver re-runs <code>DecodePolicies</code> + <code>Resolve</code> on every read so the profile bound is always re-applied. (Replaces the earlier typed <code>Get(tenantID,version)/Put/Invalidate</code> sketch and its <code>(tenant_id, version)</code> key.)</li>
+          <li><strong>Invalidation</strong> is <strong>delete-on-write</strong> (generation-fenced in the writer, <code>018</code> §5.6) plus a short TTL backstop (<code>TENANT_CONFIG_CACHE_TTL</code>, default <code>60s</code>); a <strong>shared</strong> provider (<code>plugins/cache-redis</code>) makes this cross-instance without a broker. Same TTL-cache shape as the M3 decision cache (D007 §8 Q5). <strong>Interim:</strong> there is no broker today (M1.7 relay publishes to the default inbox), so cross-process <em>event</em> invalidation lands with the broker, like the M1.7 relay.</li>
+          <li><strong>Fail-closed (monotonic).</strong> <em>Amended by <code>018</code> (D4-A final).</em> A <strong>cache</strong> read/write failure degrades to the authoritative <code>ConfigReader</code> read (never a wrong value, only an uncached one). Fail-closed applies only to the <strong>authoritative</strong> path: a <code>ConfigReader.Effective</code> error, an unknown persisted profile, a policy decode error, or a <code>Resolve</code> error ⇒ no <code>Effective</code> (consumers fall back to their projection and deny if absent). This replaces the earlier (a)/(b)/(c) fallback list — there is no "secure default" fallback for a config-coercion failure.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>5.6 · Linkage to algorithm/session policy (first realization: 016 §7.14) — D4-A</summary>
+        <p class="prose"><code>authn</code>'s token policy (jws/jwe algs, formats, TTLs) is the first
+        instance. <strong>Committed state for the first implementation = D4-A (unification), user
+        decision 2026-10-15.</strong> The <code>G1</code> task builds this model and wires
+        <code>authn</code> to read its token policy from <code>Effective</code>
+        (<code>directory.tenant_config</code>), making <code>authn.tenant_token_policy</code> a
+        <strong>projection (cache/mirror) of the model — not the authority</strong>. There is no dual
+        authority.</p>
+        <p class="prose"><strong>D4-A migration plan (normative):</strong></p>
+        <ol class="tight">
+          <li><strong>Key mapping.</strong> Per-tenant typed columns map to registry keys:
+          <code>jws_algs → authn.token.jws_algs</code>, <code>jwe_algs → authn.token.jwe_algs</code>,
+          <code>jwe_encs → authn.token.jwe_encs</code>, <code>id_token_format →
+          authn.token.id_token_format</code>, <code>access_token_format →
+          authn.token.access_token_format</code>, and TTLs (<code>authn.session.*</code>) as
+          <code>duration</code>. Naming: <code>016</code>'s <code>compliance_profile</code> ≡
+          <code>017</code>'s <code>profile</code>.</li>
+          <li><strong>Who writes.</strong> <code>authn</code> no longer writes
+          <code>authn.tenant_token_policy</code> on the request path; the model owns writes
+          (<code>directory.tenant_config</code>, admin/PEP-gated §5.8). The <code>authn</code> table
+          remains readable as a <strong>projection cache</strong>; the read path prefers
+          <code>Effective</code>, never falling back to a <em>less</em> restrictive value.</li>
+          <li><strong>First land.</strong> <code>G1</code> adds the model + registry (authn's policy keys
+          registered by <code>authn</code>) and switches authn's policy load to <code>Effective</code>.
+          <code>access_token_format</code> becomes an enforced tenant bound (not a dead column): a client
+          declaring an <code>access_token_type</code> outside it is <strong>rejected at load</strong>
+          (fail closed).</li>
+          <li><strong>Retirement.</strong> A later change drops <code>authn.tenant_token_policy</code>
+          entirely once the projection is unused (denominated here; not done in <code>G1</code>).</li>
+        </ol>
+      </details>
+
+      <details>
+        <summary>5.7 · Audit, versioning, export</summary>
+        <ul class="tight">
+          <li>Every write: bump <code>version</code>, append <code>tenant_config_history</code>, append <code>directory.outbox</code>, and write <code>audit.audit_log</code> — all in the <strong>same tx</strong> (rule 3; audit/history append-only). No update to history/audit rows ever.</li>
+          <li><strong>M6.1 export is served by <code>directory</code></strong>, not read cross-module (rule 2): <code>directory</code> exposes an export method (<code>contract</code>/admin API, e.g. <code>ConfigExport(ctx, tenantID) → {config, profile, history}</code>); M6.1 consumes that response — it never queries <code>directory.tenant_config*</code> directly.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>5.8 · Authorisation of writes (PEP; deny-closed)</summary>
+        <p class="prose">Writes are <strong>administrative mutations</strong>, not reads: they go through
+        the tenant admin surface and MUST be gated by a PEP (<code>Check</code>), deny-closed —
+        <code>M3</code> RBAC (<code>authz.tenant_config.write</code>) once it exists; until then an
+        <strong>interim admin-scope check</strong> on the admin route (never an unauthenticated write).
+        Reads of <code>Effective</code> for the session's own tenant need no additional PEP (already
+        tenant-scoped by rule 4). The <code>actor</code>/<code>updated_by</code> recorded is the
+        authenticated subject, never request input; <strong>pre-M2 interim:</strong> the existing mutation
+        path hardcodes <code>Actor: "admin"</code> (<code>modules/directory/internal/httpapi/support.go</code>)
+        since no authenticated subject exists before M2, so the config write uses
+        <code>actor = "admin"</code> (operator/seed) until M2 supplies the subject — denominated here so
+        the implementation neither contradicts the doc nor mis-records a subject.</p>
+      </details>
+
+      <details>
+        <summary>5.9 · Key &amp; profile lifecycle on read (deprecated/retired/unknown)</summary>
+        <ul class="tight">
+          <li>At <strong>write</strong> time, an unknown key (not in the registry) ⇒ <code>ErrUnknownConfig</code> (fail closed).</li>
+          <li>A registered key later <code>deprecated</code> whose value is persisted must <strong>not brick a tenant</strong>: the override is <strong>ignored with an audit note</strong>, the key resolves to its default; a key <strong>removed</strong> from the registry is likewise ignored on read (never a hard failure). A code release must not lock a tenant out because a knob was retired. Writes that <em>add</em> a value for an <strong>unknown</strong> key still fail closed.</li>
+          <li><strong>Profiles have the same lifecycle.</strong> A persisted <code>profile</code> the binary no longer knows (renamed/removed) must <strong>never silently drop the tenant to <code>default</code></strong> — a stricter stored profile collapsing to <code>default</code> would <em>loosen</em> a security bound. Read behavior: return an <strong>error / deny</strong> (fail closed) and surface a config-repair action. Covered by test §9 #4b.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>5.9b · <code>region</code> vs <code>residency</code> (both columns exist on purpose)</summary>
+        <p class="prose"><code>region</code> (rule 4) is the <strong>physical/where-data-lives</strong>
+        column; <code>residency</code> is the tenant's <strong>policy</strong> for where its data may live
+        (<code>global</code>/<code>eu</code>/<code>us</code>/<code>ap</code>). They are separate on purpose
+        (a tenant may be hosted in <code>eu</code> while its residency policy is <code>eu</code>, or a
+        future multi-region placement may differ); enforcement of residency is M6.2.</p>
+      </details>
+    </section>
+
+    <section id="consumers" aria-labelledby="cm-h">
+      <h2 id="cm-h">Consumption map (what each milestone takes)</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th scope="col">Milestone</th><th scope="col">Consumes</th><th scope="col">Provides</th></tr></thead>
+          <tbody>
+            <tr><td>M2.1 (<a href="../M2-authentication/016-oidc-op-core.html">016</a>)</td><td>— (interim self-owned table)</td><td>first realization shape; input to Q4 unification</td></tr>
+            <tr><td>M1.3 (attribute schema, <span class="badge badge--ok">[x]</span>)</td><td><em>(retrofit, optional)</em> sensitivity/trust policy as a registry key</td><td>profile-attribute definitions stay owned by <code>directory</code>; not duplicated here</td></tr>
+            <tr><td>M3 (authZ)</td><td><code>Effective</code> for policy bounds/scoping</td><td><code>authz.*</code> capability/policy registrations</td></tr>
+            <tr><td>M5.1 (console)</td><td><code>Registry</code> (to render/edit) + <code>ConfigReader</code></td><td>the config UI over <code>directory/contract</code></td></tr>
+            <tr><td>M6.1 (compliance)</td><td><code>directory</code> config <strong>export API/contract</strong> (<code>ConfigExport</code>) + active profile</td><td>evidence bundle rows (no cross-module table read)</td></tr>
+            <tr><td>M6.2 (DR/residency)</td><td><code>residency</code> field</td><td>enforcement</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="seams" aria-labelledby="seam-h">
+      <h2 id="seam-h">Extensibility seams</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th scope="col">Extension point</th><th scope="col">Shape</th><th scope="col">Default</th><th scope="col">Sealed?</th></tr></thead>
+          <tbody>
+            <tr><td>New capability</td><td><code>Registry.RegisterCapability</code></td><td>secure default</td><td>no</td></tr>
+            <tr><td>New policy + validator</td><td><code>Registry.RegisterPolicy</code></td><td>typed default</td><td>no</td></tr>
+            <tr><td>New compliance profile</td><td><code>profiles.Register</code> (code)</td><td><code>default</code></td><td>no (code-reviewed)</td></tr>
+            <tr><td>Resolution strategy</td><td>internal function; cache behind an interface</td><td>layering + TTL cache</td><td>no</td></tr>
+            <tr><td>Persistence backend</td><td><code>directory/contract.ConfigReader</code></td><td>Postgres</td><td>no (contract-mediated)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="questions" aria-labelledby="q-h">
+      <h2 id="q-h">Counter-questions &amp; corrections (Q1–Q8)</h2>
+      <p class="prose">Each question carries a recommended answer. Recorded answers become rows in the design doc §8. Headline choices are highlighted.</p>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th scope="col">#</th><th scope="col">Open question</th><th scope="col">Recommended</th><th scope="col">Why</th></tr></thead>
+          <tbody>
+            <tr><td class="qmark">Q1</td><td>Persistence shape (D1)</td><td class="rec">A — one <code>tenant_config</code> row + validated <code>jsonb</code></td><td>smallest surface; code-validated; simple RLS</td></tr>
+            <tr><td class="qmark">Q2</td><td>Where the registry code lives (D2)</td><td class="rec">A — <code>libs/tenantconfig</code> + <code>directory</code> persistence</td><td>registry is pure code; justified at second consumer (rule 5)</td></tr>
+            <tr><td class="qmark">Q3</td><td>Registry ownership: new lib vs inside <code>directory</code></td><td class="rec">new <code>libs/tenantconfig</code></td><td>avoids every module importing directory internals</td></tr>
+            <tr><td class="qmark">Q4</td><td>Unify <code>authn.tenant_token_policy</code> with this model? (D4)</td><td class="rec">A — phased unification (authn table is the M2.1 interim, then a projection)</td><td>one source of truth; does not block M2.1</td></tr>
+            <tr><td class="qmark">Q5</td><td>Compliance profiles: code vs data (D3)</td><td class="rec">code, versioned</td><td>a profile is a security bound; must be reviewed, not runtime-editable</td></tr>
+            <tr><td class="qmark">Q6</td><td>Profile <code>fips-140-3</code> — include <code>EdDSA</code> (Ed25519)?</td><td class="rec">allow EdDSA only via a <em>validated module</em>; profile records standard + edition</td><td>FIPS 186-5 (2023-02-03) <strong>approves EdDSA</strong>; the real constraint is the validated module boundary (as Keycloak's separately-supplied BCFIPS shows). A blanket ban is wrong — still needs security sign-off</td></tr>
+            <tr><td class="qmark">Q7</td><td>Caching + invalidation</td><td class="rec">TTL cache keyed <code>tenantconfig:&lt;tenant_id&gt;</code>, value = raw <code>TenantConfig</code>, delete-on-write (<code>018</code> D4-A final)</td><td>mirrors D007 §8 Q5 decision-cache policy</td></tr>
+            <tr><td class="qmark">Q8</td><td>Add a MILESTONES row for this model?</td><td class="rec">yes — a global/testing task (agent proposes; only the user re-orders)</td><td>otherwise it has no owner/row and can drift</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap" style="margin-top:var(--s-4)">
+        <table class="data">
+          <caption class="sr-only">Recorded answers (empty until user responds)</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Question (who, date)</th><th scope="col">Answer</th><th scope="col">Resulting change</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>user · 2026-10-14 — multi-tenant SaaS, each org differs ⇒ everything extensible/configurable</td><td>requirement (origin of this doc)</td><td>created this doc; added D007 §4 principle; 016 §7.14 as first realization</td></tr>
+            <tr><td>2</td><td>user · 2026-10-14 — <strong>016 + 017 approved</strong></td><td>Q1–Q8 stand as recommended; <code>Status</code> → <code>APPROVED</code></td><td>this row; §13; <strong>grill debt</strong> logged (self-grill + critic owed before first implementation)</td></tr>
+            <tr><td>3</td><td>opencode · 2026-10-14 — self-grill full round run</td><td><strong>APPROVED WITH CHANGES</strong> — findings F1–F10 applied</td><td>§11 (F1–F10)</td></tr>
+            <tr><td>4</td><td>opencode · 2026-10-14 — independent critic run</td><td><strong>REWORK</strong> — 17 findings applied; research gap closed</td><td>§12 + research report</td></tr>
+            <tr><td>5</td><td>user · 2026-10-15 — build the model now inside <code>G1</code>; place the MILESTONES row; <strong>D4-A</strong> (unify authn onto <code>Effective</code>) instead of the earlier D4-B (coexist)</td><td><strong>Q8 resolved</strong> — row <code>G1</code> added (Global cross-cutting); <strong>D4-A approved</strong></td><td>MILESTONES <code>G1</code>; §5.6 rewritten to the D4-A migration plan</td></tr>
+            <tr><td>6</td><td>user · 2026-10-15 — Q6: <code>fips-140-3</code> ∋ EdDSA?</td><td><strong>still open</strong> (security sign-off; profile records standard + edition)</td><td>§13 Q6; <code>fips-140-3</code> ships the approved-subset bound</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tests" aria-labelledby="t-h">
+      <h2 id="t-h">Test plan (enumerated — every assertion)</h2>
+      <p class="prose"><strong>Unit</strong> (stdlib <code>testing</code>, no DB):</p>
+      <ol class="tight">
+        <li><code>Registry</code>: duplicate key ⇒ error; unknown key lookup ⇒ not found; defaults are the secure minimum.</li>
+        <li><code>Profiles</code>: a profile bound can only tighten; <code>fips-140-3</code> rejects a non-approved alg value.</li>
+        <li>Resolver layering: defaults &lt; profile &lt; tenant; <strong>monotonic tightening</strong> invariant holds.</li>
+        <li>Resolver fail-closed: unknown key ⇒ error; value failing <code>Validate</code> ⇒ error; value exceeding the profile bound ⇒ error (never a silent default).</li>
+        <li>Typed decode: <code>Bool</code>/<code>Duration</code>/<code>Strings</code> reject wrong types; round-trip stable.</li>
+        <li>Effective-config version increments on every write; cache key <code>tenantconfig:&lt;tenant_id&gt;</code> is stable across reads; a write changes the resolved <code>Effective</code> (<code>018</code> D4-A final).</li>
+      </ol>
+      <p class="prose"><strong>Integration</strong> (<code>-tags=integration</code>, Postgres):</p>
+      <ol class="tight" start="7">
+        <li><code>directory</code> migration up→down→up replay clean; RLS <code>FORCE</code> + policy present; PK on <code>tenant_id</code>.</li>
+        <li><strong>RLS isolation</strong>: tenant A's config is invisible under B's request path; history rows tenant-scoped.</li>
+        <li><strong>Atomic write</strong>: a config write writes <code>tenant_config</code> (+version) + <code>tenant_config_history</code> + <code>directory.outbox</code> (<code>iam.v1.tenant_config.updated</code>, same <code>event_id</code> as the audit row) + <code>audit.audit_log</code> in ONE tx; a forced failure rolls back all four (no partial config / no orphan event).</li>
+        <li><strong>Profile enforcement end-to-end</strong>: tenant on <code>fips-140-3</code> cannot set a non-approved algorithm (write rejected); the default tenant can.</li>
+        <li><strong>Consumption proof (first consumer)</strong>: the first consumer reads the token <em>policy</em> keys (D4-A); the fail-closed equivalent is proven at the policy seam (a JWE <code>id_token_format</code> or out-of-bound alg is rejected). A <em>capability</em>-level proof is owed to the first milestone that consumes a capability (M3+); see the §10.1 realization note.</li>
+        <li><strong>Export</strong>: M6 evidence query returns config + profile + history for a tenant (shape assertion).</li>
+      </ol>
+    </section>
+
+    <section id="verify" aria-labelledby="v-h">
+      <h2 id="v-h">Verify commands &amp; rollback</h2>
+      <ul class="tight">
+        <li><code>make check</code> (fmt, vet, lint, boundary, unit) green for <code>libs/tenantconfig</code> + <code>directory</code>.</li>
+        <li><code>make test-integration</code> green with the <code>directory</code> config tables.</li>
+        <li><strong>Rollback:</strong> the model is additive; drop the <code>directory</code> config tables + the <code>libs/tenantconfig</code> registrations in reverse; <code>authn</code>'s interim table (M2.1) is unaffected until Q4 unification.</li>
+      </ul>
+      <h3>10.1 · Verify record (2026-10-15 — <code>G1</code> first land, D4-A)</h3>
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Verify record</caption>
+          <thead><tr><th scope="col">Command</th><th scope="col">Result</th></tr></thead>
+          <tbody>
+            <tr><td><code>make check</code></td><td><span class="badge badge--ok">exit 0</span> — fmt/vet/lint clean; boundary OK (11 workspace modules, <code>libs/tenantconfig</code> now among them); all unit tests green</td></tr>
+            <tr><td><code>make test-integration</code></td><td><span class="badge badge--ok">exit 0</span> — all module packages green, incl. the new directory config suite + cmd/asmita config HTTP suite + directory migration replay through <code>000010</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <strong>§9 #11 realization note.</strong> The first consumer consumes the token <strong>policy</strong> keys (§5.6 D4-A: <code>authn.token.*</code>), not a <em>capability</em>; the illustrative capability <code>authn.oidc.jwe_id_token</code> (§3) is <strong>not</strong> wired at M2.1 (no milestone consumes a capability yet — §6). The fail-closed equivalent is proven at the policy seam (<code>ErrUnsupportedFormat</code>/<code>ErrUnsupportedAlg</code>). A capability-level consumption proof is owed to the first milestone that consumes a capability (M3+); recorded so §9 #11 is not silently claimed.
+      </div>
+      <div class="callout callout--warn">
+        <strong>Deviation (needs user sign-off).</strong> §5.5 names a single <code>cmd/asmita</code> resolution middleware as the only resolver; no generic tenant resolver exists on the request path pre-M2, so resolution is realized inside <code>authn</code>'s own <code>internal/mount</code> (after <code>issuer.WithTenant</code>: <code>ConfigReader.Effective</code> → <code>tenantconfig.Resolve</code> → <code>tenantconfig.WithEffective</code> on the ctx). The observable effect for the OP consumer is identical.
+      </div>
+    </section>
+
+    <section id="grills" aria-labelledby="g-h">
+      <h2 id="g-h">Grill status</h2>
+      <div class="callout">
+        <strong>Self-grill: done (full round 1–17, 2026-10-14) — APPROVED WITH CHANGES.</strong>
+        Findings F1–F10 applied in-doc: migration <strong>kept <code>000010</code></strong> (<code>000009</code> collides with the APPROVED <code>016</code> <code>000009_tenant_slug</code>); removed the invalid
+        text→uuid FK to <code>tenants</code>; event <code>directory.v1.tenant.config_updated →
+        iam.v1.tenant_config.updated</code>; audit action <code>tenant_config.update</code>;
+        fail-closed made monotonic; missing-row path; write-path PEP; retired-key behaviour;
+        <code>region</code> vs <code>residency</code>; stdlib-only contract.
+      </div>
+      <div class="callout">
+        <strong>Independent critic: done (2026-10-14) — <span class="badge badge--warn">REWORK</span> →
+        17 findings applied.</strong> Clients: added the <strong>per-client override layer</strong>
+        (D007 §4) + <code>ClientResolve</code>; added the missing <strong>outbox row</strong> in the tx
+        (rule 3); M6 export moved to a <code>directory</code> <strong>export API</strong> (rule 2); named the
+        <strong>resolution owner</strong> (<code>cmd/asmita</code> middleware, not the DB-less gateway);
+        contract kept <strong>stdlib-only</strong> (typed model in the lib); <code>016</code> unification
+        <strong>superseded by user decision 2026-10-15 → D4-A (unification)</strong> (was coexist D4-B);
+        profile lifecycle on
+        read (fail closed); exact signatures; naming/toolchain/doc fixes. Research gap closed with
+        <code>docs/research/2026-10-14-technical-tenant-configuration-models.md</code>.
+        <strong>All resolved (2026-10-16):</strong> Q6 (FIPS/EdDSA — EdDSA stays excluded), Q8 (MILESTONES row <code>G1</code>), the <code>mount</code>-vs-<code>cmd</code> resolution location (<strong>D4-A</strong> — injected resolver owned by <code>cmd/asmita</code>), and the cache addendum (<code>018</code> approved + landed).
+      </div>
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Self-grill full answers</caption>
+          <thead><tr><th scope="col">§</th><th scope="col">Point</th><th scope="col">Answer</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Goal</td><td>one resolution model for per-tenant capability/policy/compliance; non-goal: build every capability now, console UI, certification</td></tr>
+            <tr><td>2</td><td>Alternatives</td><td>§4 D1–D5 (each with cost + research evidence)</td></tr>
+            <tr><td>3</td><td>10x</td><td>breaks at config fan-out across modules (single resolution) and cache stampede (TTL + single-flight)</td></tr>
+            <tr><td>4</td><td>Contract/versioning</td><td><code>iam.v1.tenant_config.updated</code> (reserved now); no OpenAPI change until console</td></tr>
+            <tr><td>5</td><td>Immutability</td><td>history/audit append-only; version monotonic</td></tr>
+            <tr><td>6</td><td>Tenant/region</td><td>both tables carry <code>tenant_id</code>+<code>region</code>; no FK to <code>tenants</code> (uuid↔text)</td></tr>
+            <tr><td>7</td><td>PEP/PDP</td><td>reads not authz decisions; <strong>writes PEP-gated, deny-closed</strong></td></tr>
+            <tr><td>8</td><td>Secrets/PII</td><td>no secrets; PII-free; <code>updated_by</code> = subject id (pre-M2 <code>"admin"</code>)</td></tr>
+            <tr><td>9</td><td>Other DB</td><td>none; <code>directory</code> owns; M6 reads via export API</td></tr>
+            <tr><td>10</td><td>One tx</td><td>config + version + history + outbox + audit in ONE tx</td></tr>
+            <tr><td>11</td><td>Layout</td><td>new <code>libs/tenantconfig</code> (+go.work, STRUCTURE §1) + migration <code>000010</code></td></tr>
+            <tr><td>12</td><td>SPI</td><td>registry + <code>ConfigReader</code>; default = secure minimum</td></tr>
+            <tr><td>13</td><td>Deps</td><td>stdlib only</td></tr>
+            <tr><td>14</td><td>LOC</td><td>small: registry + resolver + one migration pair</td></tr>
+            <tr><td>15</td><td>Demo/verify</td><td>§9 #7–#12 + <code>make check</code> + <code>make test-integration</code></td></tr>
+            <tr><td>16</td><td>MILESTONES</td><td>Q8 resolved — row <code>G1</code> added (Global cross-cutting)</td></tr>
+            <tr><td>17</td><td>Extensiveness</td><td>buildable from the doc; Q6 (FIPS/EdDSA sign-off) remains open</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="approval" aria-labelledby="ap-h">
+      <h2 id="ap-h">Approval record</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Approval record</caption>
+          <thead><tr><th scope="col">Date</th><th scope="col">Who</th><th scope="col">Decision</th><th scope="col">Evidence</th></tr></thead>
+          <tbody>
+            <tr><td>2026-10-14</td><td>user</td><td>Directed creation of the tenant configuration/compliance model as a global design doc (fork 3 of the 2026-10-14 decisions)</td><td>chat</td></tr>
+            <tr><td>2026-10-14</td><td>opencode</td><td>v1 DRAFT written (model, options, resolution, schema, consumers, Q's)</td><td>this doc</td></tr>
+            <tr><td>2026-10-14</td><td><strong>user</strong></td><td><span class="badge badge--ok">APPROVED</span> — together with 016; Q1–Q8 stand as recommended. Grill debt to be cleared before the <strong>first implementation</strong></td><td>this record; §11/§12 note</td></tr>
+            <tr><td>2026-10-14</td><td>opencode</td><td>Self-grill full round → <strong>APPROVED WITH CHANGES</strong> (F1–F10 applied)</td><td>§11</td></tr>
+            <tr><td>2026-10-14</td><td>opencode</td><td>Independent critic → <strong>REWORK</strong>; 17 findings applied; research gap closed</td><td>§12 + research report</td></tr>
+            <tr><td>2026-10-15</td><td><strong>user</strong></td><td><strong>Q8 resolved</strong> — MILESTONES row <code>G1</code> added (Global cross-cutting); <strong>D4-A approved</strong> (authn reads <code>Effective</code>; <code>tenant_token_policy</code> becomes a projection)</td><td>§5.6 D4-A plan; MILESTONES <code>G1</code></td></tr>
+            <tr><td>2026-10-15</td><td>opencode</td><td><code>G1</code> first land built; §9 tests written; <code>make check</code> + <code>make test-integration</code> green (exit 0)</td><td>§10.1 verify record; MILESTONES <code>G1</code></td></tr>
+            <tr><td>2026-10-15</td><td>opencode</td><td><strong>Finding (needs user sign-off):</strong> D4-A resolution realized in <code>authn/internal/mount</code>, not the <code>cmd/asmita</code> middleware §5.5 names</td><td>§10.1 deviation note</td></tr>
+            <tr><td>2026-10-16</td><td>opencode</td><td>Independent <code>implementation-critic</code> on landed <code>G1</code> → <strong>REWORK</strong>; blockers + majors + TTL wiring applied; <code>make check</code> + <code>make test-integration</code> green</td><td>§10.2 verify record</td></tr>
+            <tr><td>2026-10-16</td><td><strong>user</strong></td><td><strong>Q6 resolved</strong> — keep EdDSA excluded from <code>fips-140-3</code>; <strong>#4 resolved</strong> — generic cache seam + Redis (Compose) first provider; <strong>#5b resolved</strong> — register + wire session TTL keys now</td><td>§8 rows 5/7/8</td></tr>
+            <tr><td>2026-10-16</td><td><strong>user</strong></td><td><strong>Resolution location resolved — D4-A</strong> (injected resolver owned by <code>cmd/asmita</code>); <strong><code>018</code> APPROVED</strong> before build</td><td><code>018</code> §4/§8</td></tr>
+            <tr><td>2026-10-16</td><td>opencode</td><td><code>018</code> landed: <code>libs/cache</code> + <code>plugins/cache-redis</code> + <code>cmd/asmita/internal/confres</code> + directory post-commit <code>OnConfigChange</code> + authn injected <code>ResolveEffective</code>; <strong>§5.5 (cache interface/key + fail-closed), §5.7, §8 Q7, §9#6 amended same-change</strong>; <code>make check</code> + <code>make test-integration</code> green</td><td>this row; <code>018</code> §8; STRUCTURE §1/§4/§5/§6/env</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="ddl" aria-labelledby="ddl-h">
+      <h2 id="ddl-h">Appendix A — exact DDL (idempotent; committed with M-first-consumer)</h2>
+      <details open>
+        <summary><code>modules/directory/migrations/000010_tenant_config.up.sql</code></summary>
+<pre>-- D017: per-tenant capability/policy/compliance config (owner: directory). Idempotent.
+-- NOTE: no FK to directory.tenants — tenants.id is uuid and every business table
+-- carries tenant_id text with no FK (M1.2 convention); a text->uuid FK is invalid and
+-- the (tenant_id,id) composite used by M1.6 is impossible on the namespace root.
+CREATE TABLE IF NOT EXISTS directory.tenant_config (
+  tenant_id       text PRIMARY KEY CHECK (tenant_id &lt;&gt; ''),
+  region          text NOT NULL,
+  residency       text NOT NULL DEFAULT 'global' CHECK (residency IN ('global','eu','us','ap')),
+  profile         text NOT NULL DEFAULT 'default',
+  profile_version integer NOT NULL DEFAULT 1,
+  capabilities    jsonb NOT NULL DEFAULT '{}'::jsonb,
+  policies        jsonb NOT NULL DEFAULT '{}'::jsonb,
+  version         bigint NOT NULL DEFAULT 1,
+  updated_at      timestamptz NOT NULL DEFAULT now(),
+  updated_by      text
+);
+
+-- Append-only config diff history (M6 evidence + console diff).
+CREATE TABLE IF NOT EXISTS directory.tenant_config_history (
+  tenant_id   text NOT NULL CHECK (tenant_id &lt;&gt; ''),
+  region      text NOT NULL,
+  version     bigint NOT NULL,
+  changed_keys text[] NOT NULL DEFAULT '{}',
+  before      jsonb,
+  after       jsonb,
+  actor       text,
+  corr_id     text NOT NULL,
+  recorded_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id, version)
+);
+
+DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['tenant_config','tenant_config_history'] LOOP
+    EXECUTE format('ALTER TABLE directory.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('ALTER TABLE directory.%I FORCE  ROW LEVEL SECURITY', t);
+    EXECUTE format('DROP POLICY IF EXISTS %I ON directory.%I', t||'_tenant', t);
+    EXECUTE format('CREATE POLICY %I ON directory.%I USING (tenant_id = current_setting(''app.tenant_id'', true)) WITH CHECK (tenant_id = current_setting(''app.tenant_id'', true))', t||'_tenant', t);
+  END LOOP;
+END $$;
+
+GRANT SELECT, INSERT, UPDATE ON directory.tenant_config TO tenant_app;
+GRANT SELECT, INSERT ON directory.tenant_config_history TO tenant_app;   -- append-only
+GRANT ALL ON directory.tenant_config, directory.tenant_config_history TO system_batch;</pre>
+      </details>
+
+      <details>
+        <summary><code>modules/directory/migrations/000010_tenant_config.down.sql</code></summary>
+<pre>DROP TABLE IF EXISTS directory.tenant_config_history;
+DROP TABLE IF EXISTS directory.tenant_config;</pre>
+      </details>
+    </section>
+  </main>
+</div>
+</div>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p style="margin:0 0 var(--s-1)">Source of truth: <code>docs/designs/00-global/017-tenant-configuration-and-compliance.md</code> (Markdown). This HTML is a readable companion view, generated ad-hoc. Research: <code>docs/research/2026-10-14-technical-tenant-configuration-models.md</code> + <code>2026-10-09-technical-iam-extensibility-and-entity-modeling.md</code>.</p>
+    <p style="margin:0">Asmita · global design 017 · v2 · 2026-10-14 · opens offline, no network required · no tenant/PII data embedded.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var store="asmita-theme";
+  try{var saved=localStorage.getItem(store); if(saved) root.setAttribute("data-theme",saved);}catch(e){}
+  var btn=document.getElementById("themeToggle");
+  function label(){
+    var t=root.getAttribute("data-theme");
+    if(!t||t==="auto"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}
+    btn.textContent="Theme: "+t+" (click to change)";
+  }
+  btn.addEventListener("click",function(){
+    var t=root.getAttribute("data-theme");
+    if(!t||t==="auto"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}
+    var next=t==="dark"?"light":"dark";
+    root.setAttribute("data-theme",next);
+    try{localStorage.setItem(store,next);}catch(e){}
+    label();
+  });
+  label();
+  document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+})();
+</script>
+</body>
+</html>

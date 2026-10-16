@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="en" data-theme="auto">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Design 016 — OIDC OP core (M2.1) · Asmita</title>
+<meta name="description" content="Readable companion for Asmita design 016: multi-tenant OIDC Provider on zitadel/oidc — issuer model, storage, keys, tokens. For reviewer sign-off." />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)" />
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:#ffffff; --surface:#f6f7f9; --surface-2:#eceef2; --border:#d7dae0;
+  --text:#15171c; --text-muted:#575c68;
+  --accent:oklch(.54 .15 264); --accent-contrast:#ffffff;
+  --ok:oklch(.55 .12 152); --warn:oklch(.60 .13 70); --danger:oklch(.55 .19 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,monospace;
+  --step--1:clamp(.80rem,.78rem + .1vw,.875rem);
+  --step-0:clamp(.95rem,.92rem + .15vw,1.05rem);
+  --step-1:clamp(1.12rem,1.07rem + .3vw,1.28rem);
+  --step-2:clamp(1.4rem,1.3rem + .6vw,1.75rem);
+  --step-3:clamp(1.85rem,1.6rem + 1.1vw,2.6rem);
+  --leading:1.62; --measure:72ch;
+  --s-1:.25rem;--s-2:.5rem;--s-3:.75rem;--s-4:1rem;--s-5:1.5rem;--s-6:2rem;--s-7:3rem;--s-8:4rem;
+  --radius:10px; --radius-sm:6px;
+  --shadow:0 1px 2px rgb(0 0 0/.06),0 8px 24px rgb(0 0 0/.06);
+  --ring:2px solid var(--accent); --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b0c0f; --surface:#141519; --surface-2:#1b1d22; --border:#2a2d33;
+    --text:#eef0f4; --text-muted:#9ea3ad;
+    --accent:oklch(.76 .13 264); --accent-contrast:#0b0c0f;
+    --ok:oklch(.72 .12 152); --warn:oklch(.78 .12 70); --danger:oklch(.70 .16 25);
+    --shadow:0 1px 2px rgb(0 0 0/.5),0 10px 30px rgb(0 0 0/.45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b0c0f; --surface:#141519; --surface-2:#1b1d22; --border:#2a2d33;
+  --text:#eef0f4; --text-muted:#9ea3ad;
+  --accent:oklch(.76 .13 264); --accent-contrast:#0b0c0f;
+  --ok:oklch(.72 .12 152); --warn:oklch(.78 .12 70); --danger:oklch(.70 .16 25);
+  --shadow:0 1px 2px rgb(0 0 0/.5),0 10px 30px rgb(0 0 0/.45);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance}
+:where(p,li){text-wrap:pretty}
+:where(a){color:var(--accent)}
+:where(code,kbd){font-family:var(--font-mono);font-size:.92em}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm)}
+.skip-link{position:absolute;left:-999px}
+.skip-link:focus{left:var(--s-4);top:var(--s-4);background:var(--surface);padding:var(--s-2) var(--s-3);z-index:50;border:1px solid var(--border);border-radius:var(--radius-sm)}
+.site-header{border-bottom:1px solid var(--border);background:var(--surface)}
+.site-header .inner,.site-footer .inner,main{max-width:84rem;margin-inline:auto;padding:var(--s-5)}
+.site-header h1{margin:0 0 var(--s-2);font-size:var(--step-3)}
+.eyebrow{font-family:var(--font-mono);font-size:var(--step--1);color:var(--text-muted);letter-spacing:.02em}
+.lead{max-width:var(--measure);color:var(--text-muted);margin:var(--s-2) 0 0}
+.metagrid{display:grid;gap:var(--s-3) var(--s-5);grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));margin-top:var(--s-4)}
+.metagrid div{font-size:var(--step--1)}
+.metagrid dt{color:var(--text-muted);margin:0}
+.metagrid dd{margin:2px 0 0}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4)}
+.btn{font:inherit;padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer}
+.btn:hover{background:color-mix(in oklch,var(--surface-2) 82%,var(--accent))}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent}
+.layout{display:block}
+.toc{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:var(--s-4);margin-bottom:var(--s-6)}
+.toc h2{font-size:var(--step--1);text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:0 0 var(--s-3)}
+.toc ol{margin:0;padding-left:var(--s-5);columns:2;column-gap:var(--s-6);font-size:var(--step--1)}
+.toc li{margin:2px 0;break-inside:avoid}
+@media (max-width:40rem){.toc ol{columns:1}}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-4)}
+section > h2{font-size:var(--step-2);margin:0 0 var(--s-3);padding-bottom:var(--s-2);border-bottom:1px solid var(--border)}
+section > h3{font-size:var(--step-1);margin:var(--s-5) 0 var(--s-2)}
+.prose{max-width:var(--measure)}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5)}
+.panel + .panel{margin-top:var(--s-4)}
+.stack{display:grid;gap:var(--s-4)}
+.cards{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(15rem,1fr))}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);font-weight:600}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border))}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border))}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border))}
+.badge--neutral{color:var(--text-muted)}
+table.data{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:var(--step--1)}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top}
+table.data thead th{background:var(--surface-2);font-weight:600;position:sticky;top:0}
+table.data code{word-break:break-word}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius)}
+ul.tight{margin:var(--s-2) 0;padding-left:var(--s-5)}
+.chip{font-family:var(--font-mono);font-size:var(--step--1);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:1px 6px}
+details{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:var(--s-3) var(--s-4);margin-top:var(--s-3)}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:var(--s-3)}
+pre{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--s-4);overflow:auto;font-family:var(--font-mono);font-size:.82rem;line-height:1.5;margin:0}
+.src{font-size:var(--step--1);color:var(--text-muted);margin-top:var(--s-2)}
+.src a{word-break:break-all}
+.callout{border-left:3px solid var(--accent);background:var(--surface);padding:var(--s-3) var(--s-4);border-radius:0 var(--radius-sm) var(--radius-sm) 0;margin:var(--s-4) 0}
+.callout strong{color:var(--text)}
+.pill{display:inline-block;font-family:var(--font-mono);font-size:var(--step--1);background:color-mix(in oklch,var(--accent) 12%,var(--surface));border:1px solid color-mix(in oklch,var(--accent) 35%,var(--border));border-radius:999px;padding:1px 8px}
+.qmark{font-family:var(--font-mono);font-weight:700;color:var(--accent)}
+.rec{color:var(--ok);font-weight:600}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1)}
+.site-footer .inner{padding-block:var(--s-5)}
+.grade{display:grid;gap:var(--s-3);grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));margin-top:var(--s-3)}
+.grade div{border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--s-3);background:var(--surface)}
+.grade .k{font-size:var(--step--1);color:var(--text-muted)}
+.grade .v{font-size:var(--step-1);font-weight:600}
+@media (min-width:64rem){
+  .layout{display:grid;grid-template-columns:16rem 1fr;gap:var(--s-6);align-items:start}
+  .toc{position:sticky;top:var(--s-4);margin-bottom:0;max-height:calc(100vh - 2rem);overflow:auto}
+  main{grid-template-columns:1fr}
+  .layout main{padding:0}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--accent:#000;--text-muted:#333;--shadow:none}
+  .site-header .actions,.no-print{display:none!important}
+  .layout{display:block}.toc{position:static;max-height:none;break-inside:avoid}
+  a[href]::after{content:" (" attr(href) ")";font-size:.82em;color:#555}
+  section{break-inside:avoid-page}
+  details{break-inside:avoid}details[open] summary ~ *{display:revert}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="inner">
+    <p class="eyebrow">Asmita · design 016 · Part 3 (M2 Authentication)</p>
+    <h1>OIDC OP core (M2.1) — multi-tenant issuer, <code>zitadel/oidc</code> wiring, keys, tokens</h1>
+    <p class="lead">A standards-conformant OpenID Provider built on the pooled, multi-tenant Asmita stack — without the shared-issuer / shared-key cross-tenant forgery defect, and with a login seam the later flow tasks (M2.5) own.</p>
+
+    <dl class="metagrid">
+      <div><dt>Status</dt><dd><span class="badge badge--ok">APPROVED — 2026-10-14</span></dd></div>
+      <div><dt>Task</dt><dd>M2.1 · <em>Done when:</em> OIDC login round-trip; secure token defaults (aud/iss/exp, no HS*)</dd></div>
+      <div><dt>Depends</dt><dd>M1 <span class="badge badge--ok">[x]</span></dd></div>
+      <div><dt>Revision</dt><dd>v6 · 2026-10-14 (4 critic rounds · +extensibility · +JOSE substrate)</dd></div>
+      <div><dt>Grills</dt><dd>self: <span class="badge badge--ok">APPROVED</span> · critic r4: <span class="badge badge--draft">APPROVED WITH CHANGES</span></dd></div>
+      <div><dt>Research</dt><dd><a href="../../research/2026-10-14-technical-oidc-op-core.md">2026-10-14-technical-oidc-op-core.md</a></dd></div>
+    </dl>
+
+    <div class="actions no-print">
+      <button class="btn btn--primary" type="button" id="themeToggle" aria-live="polite">Toggle theme</button>
+      <button class="btn" type="button" id="printBtn">Print / save as PDF</button>
+    </div>
+  </div>
+</header>
+
+<div class="inner" style="padding-block:0">
+<div class="layout">
+  <nav class="toc no-print" aria-label="Contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#why">Why we're building this</a></li>
+      <li><a href="#preconditions">Preconditions</a></li>
+      <li><a href="#scope">Scope</a></li>
+      <li><a href="#constraints">Constraints</a></li>
+      <li><a href="#options">Options considered</a></li>
+      <li><a href="#reasoning">Reasoning</a></li>
+      <li><a href="#standards">Standards</a></li>
+      <li><a href="#attacks">Attack vectors</a></li>
+      <li><a href="#design">Detailed design</a></li>
+      <li><a href="#tests">Test plan</a></li>
+      <li><a href="#verify">Verify &amp; rollback</a></li>
+      <li><a href="#grills">Grill verdicts</a></li>
+      <li><a href="#questions">Open questions Q1–Q12</a></li>
+      <li><a href="#approval">Approval record</a></li>
+      <li><a href="#ddl">Appendix A — DDL</a></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+    <div class="callout">
+      <strong>Gate.</strong> <span class="badge badge--ok">APPROVED</span> (user, 2026-10-14) — implementable.
+      Q1–Q13 resolved (Q13 = <strong>reserved seam now / build later</strong>: issuance M2.x, validation
+      M3.3 PEP, mTLS ingress/M6). <strong>Standing constraints:</strong> self-implementation escape hatch +
+      fallback trigger (§7.13) — if the engine blocks structural/extensibility/configurability adherence,
+      the agent proposes self-implementing the OP at that time.
+    </div>
+
+    <section id="why" aria-labelledby="why-h">
+      <h2 id="why-h">Why we're building this</h2>
+      <div class="cards">
+        <div class="panel">
+          <h3 style="margin-top:0">1 · Problem statement</h3>
+          <p style="margin:0">Asmita today has <strong>no authentication module</strong>. The <code>directory</code> module owns users, groups, attributes and credentials but by design <strong>does not authenticate anyone</strong>. There is no OIDC surface, no token issuance, no session. M2.1 makes Asmita <em>be</em> an OpenID Provider: serve <code>authorize</code>/<code>token</code>/<code>userinfo</code>/discovery/JWKS over <strong>Authorization Code + PKCE</strong>, issue ID + access + refresh tokens with secure defaults, and pass an OIDC conformance target — on a <strong>pooled, multi-tenant</strong> deployment without the shared-issuer/shared-key forgery defect.</p>
+        </div>
+        <div class="panel">
+          <h3 style="margin-top:0">2 · Value</h3>
+          <p style="margin:0">First task of Part 3 and the <em>Depends</em> predecessor of every authN sibling (M2.2–M2.8). Creates the <code>authn</code> module — the second bounded context after <code>directory</code> — and the contract seam the M5 console and M4 interop consume. Establishes the <strong>token trust root</strong>: correct <code>iss</code>/<code>aud</code>/<code>exp</code>, asymmetric-only algorithms, opaque reference tokens with introspection, per-tenant signing keys. Feeds the Part 3 proof gate.</p>
+        </div>
+        <div class="panel">
+          <h3 style="margin-top:0">3 · Criticality &amp; priority</h3>
+          <p style="margin:0"><strong>Critical, on the path, security keystone.</strong> If absent: no authentication, all downstream parts blocked. If wrong: the OP is the highest-value attack surface — the issuer/key model either prevents or <em>introduces</em> a cross-tenant forgery class, and token crypto is subject to live advisory GHSA-j8gq-92xf-382c. <strong>Class: product/domain</strong> (user-visible capability) ⇒ <strong>in initial scope, now.</strong> It is the Part 3 “small-libs ADR” gate.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="preconditions" aria-labelledby="pre-h">
+      <h2 id="pre-h">Preconditions — frozen facts this design builds on</h2>
+      <ol class="prose">
+        <li><strong>D007 decisions frozen</strong> (not re-litigated): library <code>zitadel/oidc</code>; opaque access tokens + RFC&nbsp;7662 introspection default (JWT opt-in); JWKS rotation grace = max access-token lifetime + forced/immediate; deny-closed; login owned via the <code>op.Storage</code> seam. <em>One D007 decision is deliberately reopened as Q11 (the OP-wrapper SPI), not silently sealed.</em></li>
+        <li><strong>Pinned version for transcribed signatures = <code>v3.51.14</code></strong> (security floor <code>≥ v3.47</code>). <code>op.NewProvider(config, storage, issuerFactory, opts...)</code> where <code>issuerFactory = func(insecure bool) (op.IssuerFromRequest, error)</code>; the returned <code>*Provider</code> is itself an <code>http.Handler</code> (no <code>RegisterServer</code>).</li>
+        <li><strong>Security floor:</strong> pin <code>≥ v3.47</code> + <code>op.WithCrypto(op.NewAES256GCMCrypto(envKey))</code> (32-byte env key) closes GHSA-j8gq-92xf-382c (opaque-token forge via introspection).</li>
+        <li><strong>Tenancy machinery</strong> (M1.1–M1.6, <code>[x]</code>): <code>libs/tenancy</code> <code>Tenant{ID,Region}</code>; <code>NewTenantPool</code> (role <code>tenant_app</code>, NOBYPASSRLS) for the request path; <code>NewSystemPool</code> (role <code>system_batch</code>, BYPASSRLS) for instance jobs <strong>only</strong>.</li>
+        <li><strong>Store convention:</strong> every business table uses <code>tenant_id text NOT NULL</code> + <code>region text NOT NULL</code>; RLS policy <code>tenant_id = current_setting('app.tenant_id', true)</code>.</li>
+        <li><strong>Module boundary law:</strong> a module imports another module only via its <code>contract/</code>; only <code>cmd/</code> wires all modules; <code>go.work</code> glues one <code>go.mod</code> per module.</li>
+        <li><strong>Composition root:</strong> routes are <code>contract.Route{Method,Path,Handler}</code>; gateway mounts each with chi <code>r.Method(...)</code> — chi patterns support wildcards, so a prefix route is mountable.</li>
+        <li><strong>Audit contract:</strong> <code>Recorder.RecordAudit(ctx, tx, Entry)</code> writes append-only <code>audit.audit_log</code> on the caller's tx; <code>Entry.EventID</code> required; <code>corr_id</code>/<code>op_id</code> NOT NULL. <code>tenant_app</code> holds USAGE+INSERT, so an <code>authn</code> tx can write it.</li>
+        <li><strong>No <code>authn</code> module exists</strong>; <code>016</code> is the next free global design number.</li>
+      </ol>
+    </section>
+
+    <section id="scope" aria-labelledby="scope-h">
+      <h2 id="scope-h">Scope</h2>
+      <div class="cards">
+        <div class="panel">
+          <h3 style="margin-top:0;color:var(--ok)">In scope</h3>
+          <ul class="tight">
+            <li>New <strong><code>modules/authn</code></strong> (one <code>go.mod</code>) added to <code>go.work</code>.</li>
+            <li><strong>Multi-tenant issuer resolution</strong> — request→tenant resolver + per-tenant issuer wired to <code>IssuerFromContext</code>, on a new NOBYPASSRLS <code>tenant_lookup</code> role (Q9).</li>
+            <li>One <strong><code>op.Storage</code> adapter</strong> over a new <code>authn</code> schema (RLS-scoped).</li>
+            <li>Endpoints: authorize, token, userinfo, discovery, JWKS, introspection, revocation, end-session.</li>
+            <li><strong>Code + PKCE S256</strong>, refresh rotation, client auth basic/post/none.</li>
+            <li><strong>Per-tenant signing keys</strong> + JWKS + D007 rotation state machine (created by <code>system_batch</code>, never lazily).</li>
+            <li>Client registry (manual + seeded conformance client); Argon2id-hashed secrets; per-client opaque|JWT.</li>
+            <li>Stub login route <code>/t/{tenant}/login</code> (seam M2.5 replaces).</li>
+            <li>New migration <code>000001_authn_op</code>; <code>make oidc-conformance</code> target.</li>
+            <li>Two small <code>directory</code> changes: <code>000009_tenant_slug</code> + <code>contract.TenantResolver</code>.</li>
+            <li><code>authn.v1.*</code> subjects <strong>reserved only</strong> (Q7).</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3 style="margin-top:0;color:var(--text-muted)">Out of scope (deferred)</h3>
+          <ul class="tight">
+            <li>Real login/registration/consent UI + attribute collection → <strong>M2.5</strong>.</li>
+            <li>Sessions/token lifecycle beyond OP core (lists, all-sessions logout) → <strong>M2.2</strong>.</li>
+            <li>Passkeys (M2.3), TOTP/MFA (M2.4); stub does no MFA.</li>
+            <li>SAML-SP (M2.6), authN audit taxonomy (M2.7), JWKS drill (M2.8).</li>
+            <li>DCR (7591), token exchange (8693), device (8628), PAR/RAR/DPoP, mTLS, JAR/JARM.</li>
+            <li><code>client_secret_jwt</code>/HMAC JOSE — unsupported by design.</li>
+            <li>Formal OIDF certification (paid) → M6.1; HSM/KMS custody → M6.</li>
+            <li>Generic OP-wrapper SPI → pending <strong>Q11</strong>; the <strong>import firewall</strong> (§7.13) is the enforced guarantee meanwhile.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="constraints" aria-labelledby="con-h">
+      <h2 id="con-h">Constraints (inherited)</h2>
+      <ul class="prose">
+        <li><strong>Rule 2</strong> — <code>authn</code> owns schema <code>authn</code>; no cross-schema read/JOIN; directory data via a contract interface (seed split, §7.8).</li>
+        <li><strong>Rule 3</strong> — M2.1 emits <em>no</em> events → mutations are state-only + audit-only via <code>RecordAudit</code> in-tx.</li>
+        <li><strong>Rule 4</strong> — every <code>authn</code> table carries <code>tenant_id</code>+<code>region</code>; tenant context only from the verified issuer/session/token.</li>
+        <li><strong>Rule 5/§5</strong> — new deps <code>zitadel/oidc</code> + direct <code>go-jose/v4</code> (storage signatures) added same-change.</li>
+        <li><strong>Rules 6/8</strong> — minimal diff, no speculative code; every SQL statement idempotent (Appendix A).</li>
+        <li><strong>Import firewall (rule 10)</strong> — <code>zitadel/oidc</code> importable <strong>only</strong> from <code>internal/{provider,opstorage,keystore}</code>; <code>go-jose</code> from those three <strong>+</strong> <code>internal/jose</code>, <code>internal/token</code>; enforced by <code>check-boundaries.sh</code> (incl. <code>cmd</code> ban) — the “not bound to the library” guarantee (§7.13).</li>
+        <li><strong><code>system_batch</code> never on the request path</strong> — the resolver uses <code>tenant_lookup</code> (Q9).</li>
+        <li><strong>Secrets env-only; no PII/token material in logs or events.</strong></li>
+      </ul>
+    </section>
+
+    <section id="options" aria-labelledby="opt-h">
+      <h2 id="opt-h">Options considered</h2>
+
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Decision D1: multi-tenant issuer model</caption>
+          <thead><tr><th scope="col">D1 — Issuer model <span class="pill">headline</span></th><th scope="col">Why considered</th><th scope="col">Verdict</th></tr></thead>
+          <tbody>
+            <tr><td><strong>A. Issuer-per-tenant, path</strong> <code>https://{host}/t/{tenant}</code></td><td>unique issuer + per-tenant keys on one host; no wildcard cert; <code>IssuerFromContext</code></td><td><span class="badge badge--ok">accept</span> recommended</td></tr>
+            <tr><td>B. Issuer-per-tenant, subdomain <code>{tenant}.{host}</code></td><td>conventional SaaS</td><td><span class="badge badge--neutral">config mode</span> (wildcard DNS+TLS)</td></tr>
+            <tr><td>C. Single issuer + tenant claim</td><td>simplest routing</td><td><span class="badge badge--danger">reject</span> shared keys ⇒ cross-tenant forgery</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap" style="margin-top:var(--s-4)">
+        <table class="data">
+          <caption class="sr-only">Decisions D2–D6</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Decision</th><th scope="col">Chosen</th><th scope="col">Rejected / deferred</th></tr></thead>
+          <tbody>
+            <tr><td>D2</td><td>OP storage &amp; hosting</td><td><strong><code>op.Storage</code> over Postgres in a new <code>authn</code> schema</strong></td><td>reuse directory schema (one-owner rule); in-memory/Redis (not durable)</td></tr>
+            <tr><td>D3</td><td>Access-token format</td><td><strong>Opaque default + RFC 7662 introspection; JWT per-client opt-in</strong> (D007)</td><td>always-JWT as default (no revocation)</td></tr>
+            <tr><td>D4</td><td>Client registration</td><td><strong>Manual + seeded conformance client</strong> (seed/CLI in M2.1)</td><td>RFC 7591 DCR now (not in <em>Done when</em>)</td></tr>
+            <tr><td>D5</td><td>Client-secret storage</td><td><strong>Argon2id hash (existing hasher); no <code>client_secret_jwt</code></strong></td><td>reversible secret (defer); plaintext (reject)</td></tr>
+            <tr><td>D6</td><td>Tenant id for issuer routing</td><td><strong>Add <code>directory.tenants.slug</code> via <code>000009</code>; resolve by slug</strong></td><td>reuse <code>name</code> (not URL-safe)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="reasoning" aria-labelledby="rea-h">
+      <h2 id="rea-h">Reasoning &amp; best practices</h2>
+      <ul class="prose">
+        <li><strong>Correctness first, library-owned protocol.</strong> We own the <em>storage</em> and <em>tenant/issuer</em> seams; the certified library owns the protocol state machine (small-libs; “never fork”).</li>
+        <li><strong>Isolation is the centre of gravity.</strong> Issuer, keys, clients, OP state are per-tenant by construction; tenant comes only from the verified issuer path.</li>
+        <li><strong>Reversibility.</strong> Three narrow seams — <code>op.Storage</code> adapter, issuer resolver, login route — contain change.</li>
+        <li><strong>Deny-closed &amp; secure defaults.</strong> PKCE S256; algorithm allow-list EdDSA/RS*/ES* (no HS*); opaque tokens; introspection needs client auth + audience; unknown tenant ⇒ deny.</li>
+        <li><strong>Least privilege on the request path.</strong> Resolver runs on a dedicated NOBYPASSRLS role that can read only <code>{id,name,region,slug}</code>.</li>
+      </ul>
+    </section>
+
+    <section id="standards" aria-labelledby="std-h">
+      <h2 id="std-h">Standards adherence</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Standards and how the design adheres</caption>
+          <thead><tr><th scope="col">Standard</th><th scope="col">How this design adheres</th><th scope="col">Later</th></tr></thead>
+          <tbody>
+            <tr><td>OIDC Core 1.0 / Discovery 1.0</td><td>library-served; per-request issuer</td><td>certification M6.1</td></tr>
+            <tr><td>OAuth 2.0 (6749) + PKCE (7636) S256</td><td><code>op.Config.CodeMethodS256</code></td><td>M2.1</td></tr>
+            <tr><td>RFC 9700 Security BCP</td><td>PKCE everywhere, no implicit, strict redirect match, refresh rotation, asymmetric signing only (no HS*)</td><td>M2.2/M2.8</td></tr>
+            <tr><td>RFC 7662 / RFC 7009</td><td>library endpoints over storage; client-auth required</td><td>M2.1</td></tr>
+            <tr><td>RFC 7517 / JOSE</td><td>per-tenant JWKS, <code>kid</code>, allow-list; no HS*</td><td>M2.8</td></tr>
+            <tr><td>NIST 800-63B / ASVS V7</td><td>asymmetric signing, secret hashing, TLS-only</td><td>M2/M6</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="prose" style="color:var(--text-muted)">Honest gaps: OIDF certificate later (M6.1); FAPI out of scope; <code>client_secret_jwt</code> unsupported; DCR not in M2.1.</p>
+    </section>
+
+    <section id="attacks" aria-labelledby="atk-h">
+      <h2 id="atk-h">Attack vectors (design perspective)</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Attack vectors and mitigation</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Vector</th><th scope="col">Mitigation</th><th scope="col">Residual</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Shared issuer ⇒ shared key ⇒ cross-tenant forgery</td><td>issuer-per-tenant + per-tenant keys; tenant from verified issuer</td><td><span class="badge badge--ok">Low</span></td></tr>
+            <tr><td>2</td><td>Opaque-token forge (GHSA-j8gq-92xf-382c)</td><td>pin ≥ v3.47; <code>op.WithCrypto(AES256GCM)</code></td><td><span class="badge badge--ok">Low</span> (key custody M6)</td></tr>
+            <tr><td>3</td><td>Client-derived tenant context</td><td>tenant only from issuer path/host; resolver validates; deny-closed</td><td><span class="badge badge--ok">Low</span></td></tr>
+            <tr><td>4</td><td>Code interception / PKCE downgrade</td><td>S256 enforced; code bound to client+redirect; single-use</td><td><span class="badge badge--ok">Low</span></td></tr>
+            <tr><td>5</td><td>Refresh replay</td><td>rotation + reuse detection; opaque; revocable</td><td><span class="badge badge--draft">Low–Med</span></td></tr>
+            <tr><td>6</td><td>Client-secret DB leak</td><td>Argon2id hash; never logged</td><td><span class="badge badge--ok">Low</span></td></tr>
+            <tr><td>7</td><td><code>alg=none</code> / HS* confusion</td><td>allow-list; <code>kid</code>+<code>alg</code> match; no symmetric signing</td><td><span class="badge badge--ok">Low</span></td></tr>
+            <tr><td>8</td><td>Token/PII in logs/audit/events</td><td>authN audit/events carry ids only</td><td><span class="badge badge--ok">Low</span></td></tr>
+            <tr><td>9</td><td>RLS bypass via pooled <code>SET</code></td><td>FORCE RLS + NOBYPASSRLS + per-tx <code>SET LOCAL</code> (M1.6 proof)</td><td><span class="badge badge--ok">Low</span></td></tr>
+            <tr><td>10</td><td>Auth-request/token storage growth (DoS)</td><td>TTL purge, indexes, code expiry; rate limits later</td><td><span class="badge badge--draft">Med (watch)</span></td></tr>
+            <tr><td>11</td><td>Supply chain of <code>zitadel/oidc</code></td><td>pinned floor; advisory watch (M6.4); adapter seam</td><td><span class="badge badge--draft">Med (standing)</span></td></tr>
+            <tr><td>12</td><td>Resolver as cross-tenant read vector</td><td>dedicated <code>tenant_lookup</code> role, NOBYPASSRLS, returns <code>{id,name,region,slug}</code> only</td><td><span class="badge badge--ok">Low</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="design" aria-labelledby="des-h">
+      <h2 id="des-h">Detailed design</h2>
+
+      <details open>
+        <summary>7.1 · Module layout (new <code>modules/authn</code>, one <code>go.mod</code>)</summary>
+        <pre>modules/authn/
+  go.mod                       module github.com/VinodAtwal/Asmita/modules/authn
+  doc.go                       package authn (doc only)
+  authn.go                     exported wire surface: OPRoutes(cfg, deps) []gatewaycontract.Route
+  contract/
+    userclaims.go              UserClaims interface (consumer-defined; stub in M2.1) + DTOs (zero deps)
+    recorder.go                re-export the audit contract alias used by authn
+  migrations/
+    000001_authn_op.up.sql     Appendix A (schema authn + tables + RLS + grants + roles idempotent)
+    000001_authn_op.down.sql
+  internal/
+    config/config.go           env parsing + validation
+    issuer/issuer.go           tenant+issuer resolver (path &amp; subdomain) -&gt; context
+    opstorage/                 storage.go · client.go · authrequest.go · token.go · userinfo.go · keys.go · models.go
+    keystore/keystore.go       signing-key generation/lifecycle + rotation (called by seed/tool)
+    jose/jose.go               JOSE substrate: JWS/JWE handler registry (§7.14)
+    token/token.go             token composer over the registry (JWS now; JWE phased)
+    provider/provider.go       op.Config assembly, op.NewProvider, op.WithCrypto, mount handler
+    mount/mount.go             chi wildcard route + resolver middleware + StripPrefix
+    loginstub/handler.go       M2.1 stub login route (replaced by M2.5)
+    httperr/                   error mapping to OIDC responses
+  README.md</pre>
+      </details>
+
+      <details>
+        <summary>7.2 · New schema <code>authn</code> — tables, RLS, grants</summary>
+        <ul class="tight">
+          <li><code>tenant_id text NOT NULL CHECK (tenant_id &lt;&gt; '')</code> on every table + <code>region text NOT NULL</code>.</li>
+          <li>Tables: <code>clients</code>, <code>auth_requests</code>, <code>auth_codes</code>, <code>access_tokens</code>, <code>refresh_tokens</code>, <code>signing_keys</code>, <code>tenant_token_policy</code> (§7.14).</li>
+          <li><code>signing_keys</code> PK = <code>(tenant_id, kid)</code>; <code>kid</code> tenant-unique (<code>t{tenant}-{uuidv7}</code>).</li>
+          <li>Roles created idempotently inside the migration so <code>up/down/up</code> replays on a fresh DB.</li>
+          <li>RLS: ENABLE + FORCE + drop-then-create policy on every table.</li>
+          <li>Request path is <strong>SELECT-only on <code>clients</code>/<code>signing_keys</code></strong>; missing key/client ⇒ fail closed.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>7.3 · Issuer &amp; tenant resolution + directory changes</summary>
+        <p class="prose">Modes: <strong>path</strong> (<code>/t/{tenant}/…</code>, default) and <strong>subdomain</strong> (<code>{tenant}.{host}</code>, opt-in), via <code>AUTHN_ISSUER_MODE</code> + <code>AUTHN_ISSUER_BASE</code>. Tenant registry lives in <code>directory.tenants</code>, so <code>authn</code> resolves through a <strong>directory contract interface</strong>:</p>
+        <pre>type Tenant struct { ID string; Region string; Slug string }
+var ErrTenantNotFound = errors.New("directory: tenant not found")
+type TenantResolver interface {
+    ResolveBySlug(ctx context.Context, slug string) (Tenant, error)
+}</pre>
+        <p class="prose" style="margin-top:var(--s-3)">Add <code>directory.tenants.slug</code> (<code>000009</code>, canonicalized + deduped), plus a request-path-safe <strong><code>tenant_lookup</code></strong> role: <code>NOLOGIN NOBYPASSRLS</code>, column-limited grant <code>{id,name,region,slug}</code> and a permissive read policy for that role only. <code>libs/tenancy</code> gains <code>NewLookupPool</code>; <code>cmd</code> wires it as a third pool. Concrete wiring: <code>GRANT tenant_lookup TO tenant_login</code> in <code>000009</code>; <code>newRolePool</code> switch accepts <code>"tenant_lookup"</code>; <code>LOOKUP_DATABASE_URL</code> env. <em>Alternative rejected for M2.1: seed <code>authn.tenant_index</code> from events (premature).</em></p>
+      </details>
+
+      <details>
+        <summary>7.4 · <code>op.Storage</code> adapter (exact signatures)</summary>
+        <pre>// AuthStorage
+CreateAuthRequest(ctx, *oidc.AuthRequest, string) (AuthRequest, error)
+AuthRequestByID(ctx, string) (AuthRequest, error)
+AuthRequestByCode(ctx, string) (AuthRequest, error)
+SaveAuthCode(ctx, authRequestID, code string) error
+DeleteAuthRequest(ctx, string) error
+CreateAccessToken(ctx, TokenRequest) (accessTokenID string, expiration time.Time, err error)
+CreateAccessAndRefreshTokens(ctx, TokenRequest, currentRefreshToken string) (accessTokenID, newRefreshToken string, expiration time.Time, err error)
+TokenRequestByRefreshToken(ctx, refreshToken string) (RefreshTokenRequest, error)
+TerminateSession(ctx, userID, clientID string) error
+RevokeToken(ctx, tokenOrTokenID, userID, clientID string) *oidc.Error
+GetRefreshTokenInfo(ctx, clientID, token string) (userID, tokenID string, err error)
+SigningKey(ctx) (SigningKey, error)
+SignatureAlgorithms(ctx) ([]jose.SignatureAlgorithm, error)
+KeySet(ctx) ([]Key, error)
+// OPStorage
+GetClientByClientID(ctx, clientID string) (Client, error)
+AuthorizeClientIDSecret(ctx, clientID, clientSecret string) error
+SetUserinfoFromScopes(...)   // deprecated -&gt; sets Subject only
+SetUserinfoFromToken(...)
+SetIntrospectionFromToken(...)
+GetPrivateClaimsFromScopes(...)
+GetKeyByIDAndClientID(...)
+ValidateJWTProfileScopes(...)
+// Health
+Health(ctx) error</pre>
+        <p class="prose" style="margin-top:var(--s-3)">Every method opens <code>tenancy.Begin(ctx, tenantPool, tenantFromCtx)</code>. <code>CreateAccessToken</code> supports only <code>AuthRequest</code>/refresh; others ⇒ <code>oidc.ErrUnsupportedGrantType</code>. Optional interfaces (client_credentials, token-exchange, device, DCR) are <strong>not</strong> implemented. FK/RI: the only modeled FK is the tenant-inclusive <code>auth_codes → auth_requests</code> (ADR-002); <code>refresh_tokens.parent_id</code> is a lineage column with no FK; every <code>client_id</code> reference is deliberately unconstrained (enforced in app code on the hot path).</p>
+        <p class="prose" style="margin-top:var(--s-3)"><strong>7.4b <code>UserClaims</code></strong> is consumer-defined inside <code>authn</code> (no directory contract in M2.1): a seeded-subject stub; the real directory-backed impl lands at M2.5.</p>
+      </details>
+
+      <details>
+        <summary>7.5–7.6 · Provider assembly, mounting &amp; login seam</summary>
+        <pre>opConfig := &amp;op.Config{ CodeMethodS256: true, GrantTypeRefreshToken: true, AuthMethodPost: true,
+    DefaultLogoutRedirectURI: cfg.defaultLogout }
+copy(opConfig.CryptoKey[:], cfg.tokenCryptoKey) // 32 bytes, validated
+provider, err := op.NewProvider(opConfig, storage, issuer.Factory(cfg),
+    op.WithCrypto(op.NewAES256GCMCrypto(cfg.tokenCryptoKey, "")),
+    maybeAllowInsecure(cfg.insecure))</pre>
+        <p class="prose" style="margin-top:var(--s-3)"><strong>Mounting:</strong> <code>authn.OPRoutes</code> registers the library handler once per HTTP method as a chi wildcard route <code>/t/{tenant}/*</code>; the handler extracts the tenant, resolves it into context, strips the prefix, then delegates. The login-UI return path is <code>/authorize/callback</code> (<code>op.AuthCallbackURL</code> = <code>{AuthorizationEndpoint}/callback</code>). <strong>Login seam:</strong> <code>GET/POST /t/{tenant}/login?authRequestID=…</code> sets the seeded test subject and redirects into the OP; guarded by <code>AUTHN_LOGIN_STUB=1</code>; replaced by M2.5.</p>
+      </details>
+
+      <details open>
+        <summary>7.6a · Interaction ownership — OTP / MFA / consent plug in here</summary>
+        <p class="prose">The library <strong>does not own login/interaction</strong> (its <code>NewProvider</code> doc: <em>“This does not include login. Login is handled with a redirect that includes the request ID.”</em>). Adding a step — one-time-password/TOTP, WebAuthn, consent, ToS, attribute collection — is a step in <strong>our</strong> login handler, not an engine change. Auth-code + PKCE:</p>
+        <pre>1. GET /t/{tenant}/authorize?response_type=code&amp;code_challenge=…&amp;acr_values=…
+     library parses+validates → Storage.CreateAuthRequest() (OURS) → 302 Client.LoginURL(authRequestID)  ← yields
+──────────────────────────────────────────────────────────────────────────────────────────
+2. THAT URL IS OUR UI — library runs nothing here:
+     step 1 password form  → verify (plugins/hasher)
+     step 2 OTP / TOTP     → verify + backup code            &lt;— THE “EXTRA STEP”
+     step 3 consent / ToS / attribute collection (optional)
+     → Storage.SetAuthRequestAuthorized(ctx, tenant, id, subject, amr, acr, authTime)  (OURS setter)
+     → 302 op.AuthCallbackURL(provider) = /t/{tenant}/authorize/callback?id=&lt;authRequestID&gt;
+──────────────────────────────────────────────────────────────────────────────────────────
+3. GET /t/{tenant}/authorize/callback?id=… → library checks Done() → creates code → 302 client ?code&amp;state
+4. POST /t/{tenant}/oauth/token (code + code_verifier) → tokens          ← normal PKCE exchange</pre>
+        <p class="prose" style="margin-top:var(--s-3)">Only <strong>four contract points</strong>: <code>Client.LoginURL(authRequestID)</code>, <code>AuthRequest.GetID()</code>, our storage setter, and <code>op.AuthCallbackURL(provider)</code>. The <code>AuthRequest</code> interface exposes <code>GetACR()/GetAMR()/GetAuthTime()</code>, so factors propagate onto tokens (<code>amr</code> e.g. <code>["pwd","otp"]</code>, <code>acr</code>, <code>auth_time</code>) — <strong>but only if we persist them</strong> (the <code>auth_requests</code> row stores <code>subject/amr/acr/auth_time</code>; the setter writes all four). Step-up inputs: <code>prompt=login</code> (forces <code>max_age=0</code>), <code>max_age</code>, <code>acr_values</code>. <strong>Pre-store validation is ours:</strong> <code>AuthorizeValidator</code> exists in the library but <code>op.NewProvider</code>’s <code>*Provider</code> never calls <code>ValidateAuthRequest</code>, so policy checks live in our <code>CreateAuthRequest</code>. M2.1 ships the stub; <strong>M2.3/M2.4/M2.5</strong> are each “another step in this handler + <code>amr</code>/<code>acr</code> bookkeeping” — <strong>no OP-core change</strong>.</p>
+      </details>
+
+      <details>
+        <summary>7.7 · Signing keys &amp; rotation</summary>
+        <ul class="tight">
+          <li>Keys created by <code>system_batch</code> at seed/provisioning, <strong>never lazily</strong>; missing active key ⇒ fail closed.</li>
+          <li><code>kid</code> = <code>t{tenantID}-{uuidv7}</code>; PK <code>(tenant_id, kid)</code>.</li>
+          <li>Default algorithm <strong>EdDSA (Ed25519)</strong>; RS256 fallback; allow-list EdDSA/RS256/384/512/ES256/384/512; no HS*.</li>
+          <li>Client↔key reconciliation: a client’s <code>id_token_signed_alg</code> must match the tenant’s active key family; default <code>EdDSA</code>; mismatch rejected at seed.</li>
+          <li><code>KeySet</code> = active + <code>retiring</code>; retiring drops after <code>created_at + max access-token lifetime</code>; forced rotation retires immediately. Tool: <code>asmita rotate-signing-key --tenant … [--force]</code> (M2.8 drill).</li>
+          <li>Private JWK encrypted at rest (AES-256-GCM under <code>AUTHN_SIGNING_KEY_MASTER</code>); public JWK plaintext; cache keyed <code>(tenant_id,kid)</code>.</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>7.8–7.9 · Seeding, composition root &amp; env</summary>
+        <p class="prose"><strong>Seeding split across the boundary:</strong> <code>authn</code> owns its clients + active key (<code>asmita seed-oidc-conformance</code>, <code>system_batch</code>); the directory tenant/subject is created by a <code>cmd</code>-level orchestrator calling the directory <code>Provisioner</code> contract (<code>EnsureTenant</code>/<code>EnsureSeedUser</code>) — <strong>no <code>authn</code> code writes <code>directory.*</code></strong>. <code>cmd</code> builds <code>authn</code> and appends <code>authn.OPRoutes(...)</code> when <code>AUTHN_ISSUER_BASE</code> is set (deny-closed otherwise).</p>
+        <div class="table-wrap" style="margin-top:var(--s-3)">
+          <table class="data">
+            <caption class="sr-only">Environment variables</caption>
+            <thead><tr><th scope="col">Var</th><th scope="col">Req</th><th scope="col">Default</th><th scope="col">Rule</th></tr></thead>
+            <tbody>
+              <tr><td><code>AUTHN_ISSUER_BASE</code></td><td>to enable</td><td>—</td><td>public https origin; unset ⇒ routes not mounted</td></tr>
+              <tr><td><code>AUTHN_ISSUER_MODE</code></td><td>no</td><td><code>path</code></td><td><code>path</code> | <code>subdomain</code></td></tr>
+              <tr><td><code>AUTHN_TOKEN_CRYPTO_KEY</code></td><td>yes</td><td>—</td><td>base64, exactly 32 bytes; else fatal</td></tr>
+              <tr><td><code>AUTHN_SIGNING_KEY_MASTER</code></td><td>yes</td><td>—</td><td>base64 32 bytes; wraps private JWKs</td></tr>
+              <tr><td><code>AUTHN_LOGIN_STUB</code></td><td>no</td><td><code>0</code></td><td><code>1</code> enables login stub (dev/conformance)</td></tr>
+              <tr><td><code>AUTHN_JWKS_CACHE_TTL</code></td><td>no</td><td><code>300s</code></td><td>Go duration</td></tr>
+              <tr><td><code>AUTHN_ACCESS_TOKEN_TTL</code></td><td>no</td><td><code>15m</code></td><td>feeds key-retire grace</td></tr>
+              <tr><td><code>AUTHN_REFRESH_TOKEN_TTL</code></td><td>no</td><td><code>720h</code></td><td>Go duration</td></tr>
+              <tr><td><code>AUTHN_INSECURE</code></td><td>no</td><td><code>0</code></td><td><code>1</code> ⇒ <code>op.WithAllowInsecure()</code> (local only)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details>
+        <summary>7.10 · Extension seams</summary>
+        <div class="table-wrap">
+          <table class="data">
+            <caption class="sr-only">Extension seams</caption>
+            <thead><tr><th scope="col">Extension point</th><th scope="col">Shape</th><th scope="col">Default shipped</th><th scope="col">Sealed?</th></tr></thead>
+            <tbody>
+              <tr><td>Tenant→issuer resolution</td><td>config mode + <code>TenantResolver</code></td><td>path mode + directory resolver</td><td>no</td></tr>
+              <tr><td>User claims for userinfo</td><td><code>authn/contract.UserClaims</code></td><td>seeded-subject stub</td><td>no (real impl M2.5)</td></tr>
+              <tr><td>Login / interaction (incl. <strong>OTP/MFA/consent</strong>)</td><td>our login handler + storage setter</td><td><code>internal/loginstub</code></td><td>no (M2.5 owns; §7.6a)</td></tr>
+              <tr><td>Signing algorithm set</td><td>per-tenant key + <code>tenant_token_policy.jws_algs</code></td><td>EdDSA, fallback RS256</td><td>no</td></tr>
+              <tr><td><strong>JOSE algorithm registry</strong> (JWS/JWE)</td><td><code>internal/jose.Registry</code> (§7.14)</td><td>JWS EdDSA/RS/ES/PS + opaque</td><td>no</td></tr>
+              <tr><td><strong>Token composer</strong> (JWS now, JWE phased)</td><td><code>internal/token</code> over the registry</td><td>JWS id_token + opaque access</td><td>no (JWE M2.x)</td></tr>
+              <tr><td>Signing-key provider</td><td><code>op.SigningKey</code> interface</td><td><code>internal/keystore</code> (PG)</td><td>no</td></tr>
+              <tr><td>Token crypto</td><td><code>op.Crypto</code> via <code>WithCrypto</code></td><td>AES-256-GCM + <code>CompositeCrypto</code> rotation</td><td>no</td></tr>
+              <tr><td>Access-token format</td><td><code>AccessTokenType</code> per client</td><td>opaque + RFC 7662</td><td>no</td></tr>
+              <tr><td>Client-auth method</td><td><code>op.Config.AuthMethod*</code></td><td><code>secret_basic</code>/<code>secret_post</code></td><td>no</td></tr>
+              <tr><td>Endpoint paths</td><td><code>op.WithCustom*Endpoint</code></td><td>library defaults under <code>/t/{tenant}</code></td><td>no</td></tr>
+              <tr><td>HTTP middleware on OP handlers</td><td><code>op.WithHttpInterceptors</code></td><td>none (gateway does corr-id)</td><td>no</td></tr>
+              <tr><td>Session model</td><td><code>op.SessionEnder</code> = the <strong>seam</strong>; our store = the default</td><td><strong>not implemented in M2.1</strong></td><td>no (deferred → M2.2)</td></tr>
+              <tr><td>Back-channel logout</td><td><code>op.Config.BackChannelLogout*Supported</code></td><td>off (M2.2)</td><td>no</td></tr>
+              <tr><td>Custom extensions (CIBA/PAR/DCR/device)</td><td><strong>our own endpoints beside the OP</strong></td><td>none in M2.1</td><td>no — additive</td></tr>
+              <tr><td><strong>The OIDC engine itself</strong></td><td><strong>import firewall (§2/§7.13)</strong></td><td><code>zitadel/oidc</code></td><td><span class="badge badge--draft">reopened — see Q11</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+
+      <details>
+        <summary>7.11 · In-tx authN audit (M2.1-minimal)</summary>
+        <p class="prose"><code>authn</code> calls <code>RecordAudit(ctx, tx, Entry)</code> on the <strong>same</strong> tx as the state write.</p>
+        <div class="table-wrap">
+          <table class="data">
+            <caption class="sr-only">Audit rows written by authn</caption>
+            <thead><tr><th scope="col">Trigger</th><th scope="col">Action</th><th scope="col">Actor</th><th scope="col">Entity</th><th scope="col">Payload</th></tr></thead>
+            <tbody>
+              <tr><td>access/refresh token issued</td><td><code>authn.token.issued</code></td><td><code>client_id</code></td><td>access-token id</td><td><code>{scopes,amr,grant}</code> (no token material)</td></tr>
+              <tr><td>token revoked</td><td><code>authn.token.revoked</code></td><td><code>client_id</code></td><td>token id</td><td><code>{}</code></td></tr>
+              <tr><td>client auth failure</td><td><code>authn.client.auth_failed</code></td><td><code>client_id</code>/<code>""</code></td><td><code>client_id</code></td><td><code>{}</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="prose" style="margin-top:var(--s-3)"><code>TenantID</code>/<code>Region</code> from the request tenant; <code>CorrID</code> from the gateway <code>X-Request-ID</code>; <code>OpID</code> from the OTel span id. No token/secret material ever enters a row. M2.7 owns the full taxonomy.</p>
+      </details>
+
+      <details>
+        <summary>7.12 · Conformance recipe</summary>
+        <p class="prose">Pinned <code>registry.gitlab.com/openid/conformance-suite</code> (<code>IMAGE_TAG</code> recorded), TLS, <code>extra_hosts: ["localhost.emobix.co.uk:127.0.0.1"]</code>. <code>make oidc-conformance</code> starts Asmita with <code>AUTHN_INSECURE=1 AUTHN_LOGIN_STUB=1</code>, seeds the conformance tenant/clients, drives the suite REST API for the <strong>Config OP</strong> (discovery) and <strong>Basic OP</strong> plans, tolerates browser-module skips, writes JSON/HTML results and <strong>fails on <code>FAILED</code></strong>. Formal certification remains M6.1.</p>
+      </details>
+
+      <details open>
+        <summary>7.13 · Extensibility &amp; non-binding guarantees <span class="pill">user requirement</span></summary>
+        <p class="prose">Requirement: <em>“we should not be bound with algorithm changes, flow modification, session management — everything should be flexible and extensible.”</em> Made a testable property, grounded in the pinned <code>v3.51.14</code> seams.</p>
+        <div class="table-wrap" style="margin-top:var(--s-3)">
+          <table class="data">
+            <caption class="sr-only">Per-axis freedom vs binding</caption>
+            <thead><tr><th scope="col">Axis</th><th scope="col">Who controls</th><th scope="col">Library seam</th><th scope="col">Bound?</th></tr></thead>
+            <tbody>
+              <tr><td>Signing algorithm</td><td><strong>us</strong></td><td><code>SigningKey.SignatureAlgorithm()</code> + <code>SignatureAlgorithms(ctx)</code> + <code>KeySet(ctx)</code></td><td><span class="badge badge--ok">free</span></td></tr>
+              <tr><td>Opaque-token crypto</td><td><strong>us</strong></td><td><code>op.Crypto</code> via <code>WithCrypto</code> (<code>CompositeCrypto</code> rotation)</td><td><span class="badge badge--ok">free</span></td></tr>
+              <tr><td><strong>JOSE algorithm registry</strong> (JWS/JWE alg per tenant)</td><td><strong>us</strong></td><td>our <code>internal/jose</code> registry + <code>tenant_token_policy</code> (§7.14)</td><td><span class="badge badge--ok">free</span></td></tr>
+              <tr><td><strong>id_token/userinfo encryption (JWE)</strong></td><td><strong>us (phased)</strong></td><td>our nested-JWT composer; library <strong>signs only</strong></td><td><span class="badge badge--warn">deferred M2.x</span></td></tr>
+              <tr><td>Token format (opaque↔JWT)</td><td><strong>us</strong></td><td><code>AccessTokenType</code> per client</td><td><span class="badge badge--ok">free</span></td></tr>
+              <tr><td>Client-auth method</td><td><strong>us</strong></td><td><code>AuthMethodPost</code>/<code>AuthMethodPrivateKeyJWT</code> + <code>AuthorizeClientIDSecret</code></td><td><span class="badge badge--ok">free</span></td></tr>
+              <tr><td>Login/interaction &amp; MFA/OTP/consent</td><td><strong>us</strong></td><td>login excluded by design (§7.6a)</td><td><span class="badge badge--ok">free</span> (M2.3–2.5)</td></tr>
+              <tr><td>Claims / userinfo</td><td><strong>us</strong></td><td><code>GetPrivateClaimsFromScopes</code>, <code>SetUserinfoFromToken</code></td><td><span class="badge badge--ok">free</span></td></tr>
+              <tr><td>Session management</td><td><strong>us</strong></td><td>library only <em>delegates</em>: <code>TerminateSession</code>/<code>CanTerminateSessionFromRequest</code></td><td><span class="badge badge--ok">free</span> (M2.2)</td></tr>
+              <tr><td>Grant set (client-cred / token-exch / device)</td><td><strong>us (toggle)</strong></td><td>enabled iff storage implements the optional interface</td><td><span class="badge badge--ok">free</span></td></tr>
+              <tr><td>Endpoint paths / HTTP middleware / issuer</td><td><strong>us</strong></td><td><code>WithCustom*Endpoint</code>, <code>WithHttpInterceptors</code>, <code>IssuerFromRequest</code></td><td><span class="badge badge--ok">free</span></td></tr>
+              <tr><td>Standard grant wire (code/refresh/PKCE)</td><td>library</td><td>certified protocol</td><td><span class="badge badge--warn">bound — by intent</span></td></tr>
+              <tr><td>A <strong>new</strong> custom grant (CIBA/PAR/RAR/DPoP/JARM)</td><td>neither</td><td>no library extension point</td><td><span class="badge badge--neutral">bounded — our endpoints beside the OP</span></td></tr>
+              <tr><td><strong>Self-implement the OIDC OP later</strong> (user 2026-10-14)</td><td><strong>us</strong></td><td>firewall isolates coupling to <code>internal/{provider,opstorage,keystore}</code>; state, JOSE, sessions, interaction are ours</td><td><span class="badge badge--ok">free — bounded rewrite of 3 packages</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="prose" style="margin-top:var(--s-3)"><strong>Structural guarantee — import firewall:</strong> two firewalled deps with separate allow-lists. <code>zitadel/oidc</code> importable <strong>only</strong> from <code>internal/{provider,opstorage,keystore}</code>; <code>go-jose</code> from those three <strong>+</strong> <code>internal/jose</code> (substrate) and <code>internal/token</code> (composer). Flow/session/claims/audit/resolver/mount/login-stub/<code>httperr</code>/<code>cmd</code> <strong>cannot</strong> reference either ⇒ swapping engines is a bounded rewrite of two-or-three packages. Enforced in <code>scripts/check-boundaries.sh</code> by a dedicated block (<code>go list -f</code> edge template + <code>is_allowed</code> helper; no subshell, so the violation counter survives) with test <strong>#17</strong>. Toggles (grants, client-auth, JAR, back-channel, check-session) are config-driven, defaulting to the secure minimum.</p>
+        <p class="prose" style="margin-top:var(--s-3)"><strong>Self-implementation escape hatch (user requirement, 2026-10-14):</strong> if Asmita later <em>must</em> replace <code>zitadel/oidc</code> with our <strong>own</strong> OIDC OP, that stays a <strong>bounded</strong> change — (1) <strong>confinement</strong>: only <code>internal/{provider,opstorage,keystore}</code> touch the engine; (2) <strong>we own the state</strong> (all <code>authn</code> tables; the library stores nothing); (3) <strong>we own the crypto</strong> (the §7.14 JOSE substrate signs/verifies/encrypts independently); (4) <strong>we own session, interaction, claims</strong> (§7.6a/§7.10). So a self-built OP = reimplementing the wire endpoints inside those 3 firewalled packages behind the same <code>http.Handler</code>/<code>contract</code> boundary. Correctness is gated by the library-independent <strong>OIDF conformance suite</strong>. <strong>No M2.1 work is added</strong> — it is a preserved option, proven by test §8 #17.</p>
+        <p class="prose" style="margin-top:var(--s-3)"><strong>Fallback trigger (user decision, 2026-10-14):</strong> if the engine (<code>zitadel/oidc</code>) ever prevents Asmita from staying <strong>perfectly structured, extensible and configurable</strong> — e.g. a required behavior forces library code outside the 3 firewalled packages, or a supported extension cannot be expressed as our endpoints/composer/PEP — the agent must <strong>surface a recommendation to self-implement the OIDC engine at that time</strong> (the escape hatch makes it a bounded change; the decision stays the user's).</p>
+        <p class="prose" style="margin-top:var(--s-3)"><strong>Honest boundary:</strong> the library owns the <em>standard</em> grant wire semantics (that is the price of “never fork the certified protocol”); <code>op.NewProvider</code> takes its <code>*Config</code> struct (fields + <code>With…</code> options are the toggles); new protocol extensions are our endpoints, not library plugins; and the library <strong>cannot encrypt an id_token/userinfo as JWE</strong> (<code>CreateIDToken</code> signs only) — JWE output is our nested-JWT composer (§7.14).</p>
+      </details>
+
+      <details>
+        <summary>7.14 · Token &amp; crypto substrate — JOSE (JWS/JWE/JWT/opaque), per-tenant configurable</summary>
+        <p class="prose"><strong>User requirement:</strong> “JWE/JWS/JWT every type and handling must be selectable/pluggable per tenant/client.” Asmita is a multi-tenant SaaS where each tenant carries a different compliance profile, so the <strong>algorithm/format policy is data, not code</strong>. A thin engine-independent substrate at <code>internal/jose</code> exposes a <strong>handler registry</strong> (<code>Signer</code>/<code>Verifier</code>/<code>Encrypter</code>/<code>Decrypter</code>; <code>RegisterJWS</code>/<code>RegisterJWE</code>); <code>internal/token</code> composes tokens from it. Neither imports <code>zitadel/oidc</code> (only <code>go-jose</code>).</p>
+        <p class="prose"><strong>M2.1 scope trim (user decision 2026-10-14).</strong> The registry above is the <em>target</em> substrate, not what M2.1 ships. In M2.1 the library performs id_token signing via <code>op.SigningKey</code>, so the <code>Signer</code>/<code>Verifier</code>/<code>Encrypter</code>/<code>Decrypter</code> composition surface has <strong>no caller yet</strong> — M2.1 ships only the algorithm <strong>allow-list</strong> + <strong>fail-closed</strong> JWE rejection, and introduces the registry with its callers and tests in the later M2.x composer task. No dead code.</p>
+        <div class="table-wrap" style="margin-top:var(--s-3)">
+          <table class="data">
+            <caption class="sr-only">JOSE phasing</caption>
+            <thead><tr><th scope="col">Capability</th><th scope="col">M2.1 ships</th><th scope="col">Phased (M2.x)</th></tr></thead>
+            <tbody>
+              <tr><td><strong>JWS</strong> signed id_token/JWT access/userinfo</td><td><span class="badge badge--ok">yes</span> EdDSA, RS256/384/512, ES256/384/512, PS256/384/512</td><td>—</td></tr>
+              <tr><td><strong>Opaque</strong> access/refresh</td><td><span class="badge badge--ok">yes</span> (library <code>Crypto</code> / AES-256-GCM)</td><td>—</td></tr>
+              <tr><td><strong>JWE</strong> nested-JWT id_token/userinfo</td><td>seam + policy fields only (no handler)</td><td><span class="badge badge--warn">M2.x</span> RSA-OAEP/A256GCMKW + A128GCM/A256GCM via <code>internal/token</code> (sign-then-encrypt)</td></tr>
+              <tr><td><strong>JARM</strong> encrypted/signed auth response</td><td>not shipped</td><td><span class="badge badge--warn">M2.x</span> our own endpoints beside the OP</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="prose" style="margin-top:var(--s-3)"><strong>Per-tenant policy</strong> in <code>authn.tenant_token_policy</code> (<code>jws_algs</code>, <code>jwe_algs</code>, <code>jwe_encs</code>, <code>id_token_format</code>, <code>access_token_format</code>, <code>compliance_profile</code>) with <strong>per-client metadata</strong> on <code>authn.clients</code> (signed/encrypted alg + enc). <strong>Fail-closed:</strong> a client alg must be a subset of the tenant policy; our <code>SigningKey(ctx)</code> maps client→alg (the library’s <code>Client</code> has <strong>no</strong> alg accessors). <strong>Honest gap:</strong> the library advertises JWE discovery fields as <code>omitempty</code> it never sets ⇒ M2.1 discovery honestly advertises JWS only; shipping JWE requires our composer <em>and</em> emitting those fields ourselves.</p>
+      </details>
+    </section>
+
+    <section id="tests" aria-labelledby="test-h">
+      <h2 id="test-h">Test plan (enumerated)</h2>
+      <details open>
+        <summary>Unit (stdlib <code>testing</code>, no DB)</summary>
+        <ol class="tight">
+          <li><strong>issuer</strong>: path mode parses <code>/t/{tenant}/…</code> → slug+issuer; subdomain mode parses <code>{tenant}.host</code>; malformed slug rejected before DB; issuer string matches OIDC Core URL rules.</li>
+          <li><strong>opstorage mappers</strong>: row→<code>op.Client</code>/<code>op.AuthRequest</code>/<code>op.SigningKey</code>/<code>op.Key</code>; public client ⇒ no secret; argon2id verify true/false; <code>StorageNotFoundError</code> on missing client/key.</li>
+          <li><strong>keystore</strong> state machine: active→retiring→next→active; retiring dropped after <code>retire_after</code>; forced ⇒ retired; <code>KeySet</code> excludes retired; allow-list rejects HS*; <code>kid</code> unique.</li>
+          <li><strong>token format</strong>: opaque client ⇒ opaque id; jwt client ⇒ verifiable RS256 JWT with iss/aud/exp/sub.</li>
+          <li><strong>config</strong>: 32-byte key validation (reject 31/33), issuer-mode enum, durations parse.</li>
+        </ol>
+      </details>
+      <details open>
+        <summary>Integration (<code>-tags=integration</code>, Postgres)</summary>
+        <ol class="tight" start="6">
+          <li><strong>migration replay</strong>: <code>000001_authn_op</code> up→down→up clean on a fresh DB; RLS ENABLE+FORCE; PK <code>(tenant_id,kid)</code> present.</li>
+          <li><strong>RLS isolation</strong>: tenant A cannot read tenant B’s rows; <code>system_batch</code> sees all; <code>tenant_lookup</code> sees all tenants but no <code>authn</code> rows.</li>
+          <li><strong>End-to-end code+PKCE round-trip</strong> (<em>Done when</em>): discovery; <code>/authorize</code> with challenge → stub login → code → <code>/token</code> returns access/id/refresh; id_token iss/aud/exp/sub/nonce correct; <code>/userinfo</code>; <code>/introspect</code> active within audience, inactive after revoke.</li>
+          <li><strong>PKCE downgrade rejected</strong>: <code>plain</code>/missing refused; code replay rejected.</li>
+          <li><strong>Refresh rotation</strong>: new refresh token invalidates the old; reuse fails.</li>
+          <li><strong>Cross-tenant token</strong>: token for A at B’s introspection/userinfo ⇒ inactive/error.</li>
+          <li><strong>No HS*</strong>: HS* client rejected; default id_token alg ∈ allow-list.</li>
+          <li><strong>Opaque-token integrity</strong> (GHSA regression): tampering ⇒ fail.</li>
+          <li><strong>AuthN audit in-tx</strong>: each trigger writes exactly one row with expected Action/Actor/Entity, tenant/region, non-empty corr/op, no token material.</li>
+          <li><strong>Library spike</strong>: assert the routes served by the <code>*Provider</code> returned from <code>op.NewProvider</code> (itself an <code>http.Handler</code>) match §7.5 against pinned <code>v3.51.14</code>; confirms <code>/authorize/callback</code>.</li>
+          <li><strong>Conformance smoke</strong> (target-gated): Config OP green; Basic OP with no <code>FAILED</code>.</li>
+          <li><strong>Import firewall</strong> (§7.13): <code>check-boundaries.sh</code> fails if any <code>authn</code> package outside the two allow-lists imports <code>zitadel/oidc</code> (allowed: <code>internal/{provider,opstorage,keystore}</code>) or <code>go-jose</code> (allowed: those three + <code>internal/jose</code>, <code>internal/token</code>); a negative fixture in <code>internal/flow</code> trips it, real tree passes (asserted in <code>make check</code>).</li>
+          <li><strong>JOSE registry extensibility</strong> (§7.14): a newly registered alg becomes selectable with no change outside <code>internal/jose</code>; a client alg not in the tenant’s <code>jws_algs</code> is rejected (fail closed).</li>
+          <li><strong>JWE phased honestly</strong>: a client declaring <code>id_token_format='jwe'</code> in M2.1 ⇒ clean error (never a silent JWS downgrade); discovery omits <code>id_token_encryption_alg_values_supported</code>.</li>
+          <li><strong>Per-tenant policy isolation</strong>: tenant A’s policy is never visible under B’s RLS; a client alg exceeding the profile bound is rejected.</li>
+        </ol>
+      </details>
+    </section>
+
+    <section id="verify" aria-labelledby="ver-h">
+      <h2 id="ver-h">Verify &amp; rollback</h2>
+      <div class="cards">
+        <div class="panel">
+          <h3 style="margin-top:0">Verify commands</h3>
+          <ul class="tight">
+            <li><code>make check</code> (fmt, vet, golangci, boundary test, unit) — all green.</li>
+            <li>Migration replay: <code>make migrate schema=authn …</code> requires <strong>directory first</strong>.</li>
+            <li><code>make test-integration</code> (migrate directory → audit → authn, provision logins, run).</li>
+            <li><code>asmita seed-oidc-conformance …</code> + manual curl discovery→authorize→token.</li>
+            <li><code>make oidc-conformance</code> — record result in §14.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3 style="margin-top:0">Rollback</h3>
+          <p style="margin:0">The <code>authn</code> module is additive and mounts only when <code>AUTHN_ISSUER_BASE</code> is set. Revert = unset it + <code>migrate -schema authn down</code> + drop <code>directory.tenants.slug</code>/<code>tenant_lookup</code> (<code>000009</code> down) — no impact on M1.</p>
+          <p style="margin:var(--s-3) 0 0"><strong>DoD / proof:</strong> <code>make check</code> + <code>make test-integration</code> green <em>and</em> tests #8 + #11/#12 passing; conformance result recorded. <em>(Filled with actual output at verification.)</em></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="grills" aria-labelledby="gr-h">
+      <h2 id="gr-h">Grill verdicts (generator ≠ evaluator)</h2>
+
+      <div class="grade">
+        <div><div class="k">Self-grill (§11)</div><div class="v" style="color:var(--ok)">APPROVED</div></div>
+        <div><div class="k">Critic round 1 (v1)</div><div class="v" style="color:var(--danger)">REWORK</div></div>
+        <div><div class="k">Critic round 2 (v2)</div><div class="v" style="color:var(--danger)">REWORK</div></div>
+        <div><div class="k">Critic round 3 (v3)</div><div class="v" style="color:var(--warn)">APPROVED W/ CHANGES</div></div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:var(--s-5)">
+        <table class="data">
+          <caption class="sr-only">Round 1 findings resolved in v2</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Round-1 finding (v1)</th><th scope="col">Resolution in v2</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><code>tenant_id uuid</code> vs store <code>text</code> ⇒ RLS predicate fails</td><td>all <code>tenant_id text NOT NULL CHECK (&lt;&gt; '')</code></td></tr>
+            <tr><td>2</td><td><code>authn</code> seed writes <code>directory.*</code></td><td>split: directory <code>Provisioner</code> contract via <code>cmd</code></td></tr>
+            <tr><td>3</td><td>resolver on <code>system_batch</code> (BYPASSRLS) request path</td><td>new <code>tenant_lookup</code> NOBYPASSRLS role + <code>NewLookupPool</code></td></tr>
+            <tr><td>4</td><td><code>ResolveBySlug</code> but no <code>slug</code> column</td><td>directory <code>000009</code> adds <code>slug</code> + canonicalization</td></tr>
+            <tr><td>5</td><td>signing key has no owner / <code>kid</code> collision</td><td>keys created by <code>system_batch</code>; PK <code>(tenant_id,kid)</code></td></tr>
+            <tr><td>6</td><td>D007-mandated engine seam silently sealed</td><td>reopened as <strong>Q11</strong></td></tr>
+            <tr><td>7</td><td>mount mechanism unspecified</td><td>chi wildcard mount + StripPrefix + spike test #15</td></tr>
+            <tr><td>8</td><td>same-change docs incomplete</td><td>§1.1 + §2 fixed</td></tr>
+            <tr><td>9</td><td><code>UserClaims</code> owner/signature undefined</td><td>consumer-defined in <code>authn/contract</code>, exact sig</td></tr>
+            <tr><td>10</td><td>DDL not complete despite “G1 fixed”</td><td><strong>Appendix A</strong> complete DDL</td></tr>
+            <tr><td>11</td><td>audit <code>Entry</code> fields unspecified</td><td>§7.11 table</td></tr>
+            <tr><td>12</td><td>migration ordering/roles</td><td>roles created idempotently; directory-first note</td></tr>
+            <tr><td>13</td><td>conformance recipe absent</td><td>concrete recipe §7.12</td></tr>
+            <tr><td>14</td><td>version pin stated inconsistently</td><td>pinned <code>v3.51.14</code> + floor <code>≥ v3.47</code></td></tr>
+            <tr><td>15</td><td>speculative <code>UserClaims</code> cross-module surface</td><td>stub kept in <code>authn</code>; directory impl M2.5</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap" style="margin-top:var(--s-4)">
+        <table class="data">
+          <caption class="sr-only">Round 2 findings resolved in v3</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Round-2 finding</th><th scope="col">Resolution in v3</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><span class="badge badge--danger">BLOCKER</span> single-column cross-tenant FK <code>auth_codes → auth_requests</code></td><td><code>UNIQUE (tenant_id,id)</code> + composite FK <code>(tenant_id,auth_request_id)</code></td></tr>
+            <tr><td>2</td><td><code>tenant_lookup</code> not wireable: no membership grant, switch rejects role, no DSN</td><td><code>GRANT tenant_lookup TO tenant_login</code>; <code>newRolePool</code> switch + <code>NewLookupPool</code>; <code>LOOKUP_DATABASE_URL</code></td></tr>
+            <tr><td>3</td><td>slug backfill emits rejected/duplicate slugs</td><td>canonical backfill (squeeze/trim/cap) + dedupe</td></tr>
+            <tr><td>4</td><td>client <code>id_token_signed_alg</code> RS256 vs default EdDSA key</td><td>default <code>EdDSA</code> + client↔key reconciliation rule</td></tr>
+            <tr><td>5</td><td>§7.2 grant contradicts DDL; wrong <code>signing_keys</code> comment</td><td>removed <code>tenant_lookup</code> grant; corrected comment</td></tr>
+            <tr><td>6</td><td><code>Provisioner</code>/<code>TenantResolver</code> ownership + signatures unstated</td><td><code>directory</code> owns both; exact signatures</td></tr>
+            <tr><td>7</td><td>CLI subcommands / dispatch not listed</td><td>§1.1 + §7.9</td></tr>
+            <tr><td>8</td><td>“manual registration” path undefined</td><td>D4 + §7.8 (seed/CLI in M2.1)</td></tr>
+            <tr><td>9</td><td>scope boundary with M2.2/M2.7</td><td>noted §1.1</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout" style="margin-top:var(--s-4)">
+        <strong>Round 3 (v3, bounded confirmation): APPROVED WITH CHANGES.</strong> The round-2 BLOCKER
+        (tenant-inclusive FK) and the lookup-wiring defect were confirmed <strong>correct</strong> against
+        the repo; no structural defect remains. Remaining low-severity items now applied (grant
+        reconcile, §5 wording, down-migration, FK notes, naming nits).
+      </div>
+    </section>
+
+    <section id="questions" aria-labelledby="q-h">
+      <h2 id="q-h">Open questions &amp; corrections (Q1–Q13)</h2>
+      <p class="prose">Each question carries a recommended answer. Recorded answers become rows in the design doc §13. Headline choices are highlighted.</p>
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Open questions with recommended answers</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Open question</th><th scope="col">Recommended</th><th scope="col">Why</th></tr></thead>
+          <tbody>
+            <tr><td class="qmark">Q1</td><td><strong>Issuer model</strong> (D1): path vs subdomain vs single-issuer</td><td class="rec">path now, subdomain as config mode</td><td>correct isolation, lowest friction; single-issuer rejected</td></tr>
+            <tr><td class="qmark">Q2</td><td>Access-token default (D3)</td><td class="rec">opaque + introspection, JWT opt-in</td><td>D007 default; revocation; no claim leakage</td></tr>
+            <tr><td class="qmark">Q3</td><td>Default signing algorithm</td><td class="rec">EdDSA (Ed25519), RS256 fallback</td><td>modern, small; allow-list excludes HS*</td></tr>
+            <tr><td class="qmark">Q4</td><td>Client registration in M2.1 (D4)</td><td class="rec">manual + seeded client; defer DCR</td><td>smallest surface; DCR not in <em>Done when</em></td></tr>
+            <tr><td class="qmark">Q5</td><td>Ship a stub login route in M2.1</td><td class="rec">yes, env-guarded, replaced by M2.5</td><td>unblocks the <em>Done when</em> round-trip</td></tr>
+            <tr><td class="qmark">Q6</td><td>Add directory <code>TenantResolver</code> + <code>Provisioner</code> now</td><td class="rec">yes</td><td>only boundary-legal way to resolve/seed</td></tr>
+            <tr><td class="qmark">Q7</td><td>Emit <code>authn.v1.*</code> events now vs reserve-only</td><td class="rec">reserve-only; emit at M2.7</td><td>M2.1 state isn’t a domain event yet</td></tr>
+            <tr><td class="qmark">Q8</td><td>Run OIDF suite in M2.1 vs defer</td><td class="rec">run Basic+Config locally; certify M6.1</td><td>de-risks early; not the certification</td></tr>
+            <tr><td class="qmark">Q9</td><td><strong>New <code>tenant_lookup</code> NOBYPASSRLS role + third pool</strong> for slug→id</td><td class="rec">yes</td><td>preserves “never <code>system_batch</code> on request path” while allowing the cross-tenant read; only <code>{id,name,region,slug,status}</code> exposed</td></tr>
+            <tr><td class="qmark">Q10</td><td><strong>Add <code>directory.tenants.slug</code></strong> via <code>000009</code></td><td class="rec">yes</td><td><code>name</code> is display-only/not URL-safe; issuer needs a canonical slug</td></tr>
+            <tr><td class="qmark">Q11</td><td><strong>D007’s “authN OIDC/SAML wrapper” SPI seam</strong></td><td class="rec">defer generic wrapper to M2.6 / first second engine — the <strong>import firewall</strong> (§7.13) is now the enforced extensibility guarantee (swap = bounded rewrite of 3 packages), so rule 10 holds</td><td>reconcile D007 vs rule 10; §7.13 gives the per-axis freedom matrix + enforced firewall instead of a speculative <code>libs/spi</code> registry. If you want an explicit runtime seam now, it is added in M2.1</td></tr>
+            <tr><td class="qmark">Q12</td><td><strong>Where does the per-tenant capability/compliance model live</strong>?</td><td class="rec">new global design doc <code>00-global/017</code> + a config-first principle in D007</td><td>Asmita is multi-tenant SaaS (each org differs) ⇒ cross-cutting (feeds M1.3, M3, M5.1, M6), not authn-local; <code>tenant_token_policy.compliance_profile</code> references it</td></tr>
+            <tr><td class="qmark">Q13</td><td><strong>Sender-constrained / proof-of-possession tokens</strong> (DPoP RFC 9449, mTLS-bound RFC 8705) — where do they land?</td><td class="rec">reserved seam now; build later</td><td>engine OP has <strong>zero</strong> PoP support (no <code>dpop</code>/<code>cnf</code>/<code>x5t</code> in <code>pkg/op</code>); issuance = M2.x, validation = M3.3 PEP, mTLS = ingress/M6; not in M2.1 <em>Done when</em> ⇒ defaults out of the M2.1 build</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap" style="margin-top:var(--s-4)">
+        <table class="data">
+          <caption class="sr-only">Recorded answers (empty until user responds)</caption>
+          <thead><tr><th scope="col">#</th><th scope="col">Question (who, date)</th><th scope="col">Answer</th><th scope="col">Resulting change</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>user · 2026-10-14 — <em>“not bound with algorithm changes, flow modification, session management — everything flexible &amp; extensible”</em></td><td>requirement (not yet a design answer)</td><td>added §7.13 (per-axis matrix + honest boundary), import firewall (§2) enforced by <code>check-boundaries.sh</code>, extended §7.10, test #17</td></tr>
+            <tr><td>2</td><td>user · 2026-10-14 — <em>“in auth-code/PKCE I want one OTP step — can we work with this lib?”</em></td><td>requirement</td><td>added §7.6a (interaction is ours; OTP/MFA/consent/step-up plug into our login handler; <code>amr</code>/<code>acr</code>/<code>auth_time</code> propagation)</td></tr>
+            <tr><td>3</td><td>user · 2026-10-14 — dependency strategy</td><td><code>go.mod</code>/<code>go.sum</code> only; no <code>vendor/</code></td><td>recorded in STRUCTURE §5; no repo artifact added</td></tr>
+            <tr><td>4</td><td>user · 2026-10-14 — JWE/JWS/JWT scope</td><td>design the JOSE seam now; ship JWS+opaque; phase JWE</td><td>added §7.14 (substrate + <code>tenant_token_policy</code> + per-client metadata + honest gap)</td></tr>
+            <tr><td>5</td><td>user · 2026-10-14 — config-model location</td><td>D007 principle + new global doc <code>017</code></td><td>Q12; same-change §1.1; <code>compliance_profile</code> reference</td></tr>
+            <tr><td>6</td><td>user · 2026-10-14 — <strong>016 v6 + 017 approved</strong></td><td><code>Status</code> → <code>APPROVED</code> for both; Q1–Q12 stand as recommended</td><td>this row; 017 §13; MILESTONES status note</td></tr>
+            <tr><td>7</td><td>user · 2026-10-14 — <em>“proof of possession — how will those be extended?”</em></td><td>Q13 pending — recommend reserved seam now, build later</td><td>Q13 added; §7.15 to follow on answer</td></tr>
+            <tr><td>8</td><td>user · 2026-10-14 — <em>“if later OIDC needs to be self-implemented, we will implement it ourselves if required”</em></td><td>constraint — keep self-implementation a <strong>bounded</strong> change</td><td>§7.13 self-implementation escape hatch + matrix row; no M2.1 work added</td></tr>
+            <tr><td>9</td><td>user · 2026-10-14 — Q13 + fallback trigger: go with recommended; if the zitadel lib blocks structural adherence, suggest self-implementing the engine then; project must stay perfectly structured/extensible/configurable</td><td><strong>Q13 accepted as recommended</strong>; <strong>fallback trigger accepted</strong></td><td>Q13 resolved; §7.13 escape-hatch trigger note added</td></tr>
+            <tr><td>10</td><td>user · 2026-10-14 — implementation-critic blocker: <code>ResolveBySlug</code> filters <code>status='active'</code> but the <code>tenant_lookup</code> grant excluded <code>status</code></td><td><strong>add <code>status</code> to the grant</strong> (keeps active-only filter; grant stays column-limited, non-PII)</td><td>§7.3 grant → <code>SELECT (id,name,region,slug,status)</code>; migration <code>000009</code> updated</td></tr>
+            <tr><td>11</td><td>user · 2026-10-14 — implementation-critic major: unused JOSE <code>Signer</code>/<code>Verifier</code>/<code>Encrypter</code>/<code>Decrypter</code> registry</td><td><strong>cut to used surface in M2.1; wire composer + JWE later</strong></td><td>§7.14 M2.1 scope-trim note; no dead code</td></tr>
+            <tr><td>12</td><td>agent · 2026-10-15 — M2.1 verify: Appendix A <code>000001_authn_op.down.sql</code> (<code>DROP SCHEMA authn CASCADE</code>) drops golang-migrate's in-schema <code>schema_migrations</code>, so <code>migrate -schema authn down</code> errors and §8 #6 / §10 rollback were unsatisfiable</td><td><strong>drop the OP tables but KEEP the <code>authn</code> schema + cluster roles</strong> (mirrors directory 000001)</td><td>Appendix A down-sql corrected; <code>000001_authn_op.down.sql</code> rewritten; <code>TestAuthnMigrationUpDownUp</code> added (§8 #6)</td></tr>
+            <tr><td>13</td><td>agent · 2026-10-15 — M2.1 verify: §7.5 listed <code>/oauth/revoke</code>, <code>/oauth/keys</code>, <code>/oidc/logout</code> but pinned <code>v3.51.14</code> serves <code>/revoke</code>, <code>/keys</code>, <code>/end_session</code></td><td><strong>correct §7.5 to the real paths</strong></td><td>§7.5 route list corrected; §8 #15 route-guard asserts real paths</td></tr>
+            <tr><td>14</td><td>agent · 2026-10-15 — M2.1 verify: <code>TestDirectoryMigrationUpDownUp</code> + <code>TestCatalogTenantsRootRLS</code> predated migration <code>000009</code></td><td><strong>update both for <code>000009</code></strong> (replay steps 000009→…→000005 then re-ups to v9; root-policy check allows the added <code>tenants_lookup</code> policy)</td><td><code>migrate_integration_test.go</code>, <code>isolation_integration_test.go</code></td></tr>
+            <tr><td>15</td><td>implementation-critic · 2026-10-15 — §7.4 described <code>SetUserinfoFromScopes</code> as “→ empty”, but the engine's <code>claims.SetUserInfo(userInfo)</code> assigns <code>t.Subject = userInfo.Subject</code>, so an empty userinfo blanks the id_token <code>sub</code></td><td><strong>set <code>userinfo.Subject = subject</code></strong> (implementation already did; doc corrected)</td><td>§7.4 corrected; <code>opstorage/userinfo.go</code>; §8 #8 asserts <code>sub</code></td></tr>
+            <tr><td>16</td><td>implementation-critic · 2026-10-15 — <code>tenant_token_policy.access_token_format</code> is loaded but <strong>not enforced</strong>; <code>token.Format.AccessTokenType</code> is unused (the JWT-vs-opaque switch is the per-client <code>clients.access_token_type</code> the engine consumes)</td><td><strong>pending user decision</strong> — enforce tenant-level format in M2.1, or record an explicit deferral</td><td>§8 verify record marks #4 deferred pending this decision</td></tr>
+            <tr><td>17</td><td>implementation-critic · 2026-10-15 — <code>keystore.Generate</code> is SELECT-then-INSERT (TOCTOU — two concurrent seed runs can mint two active keys) and <code>Rotate</code> was non-atomic (failure between retire and create left no active key). <strong>Ambiguity:</strong> §7.7 says both “one active key” and “a second active key for a different family”</td><td><strong>Rotate made atomic</strong> (one tx around retire→create→prune, applied — code only); <strong>Generate uniqueness left as pending user decision</strong> — partial unique index needs the invariant clarified first</td><td><code>keystore/keystore.go</code> (Rotate tx); §7.7 invariant to disambiguate before DDL</td></tr>
+            <tr><td>—</td><td>(pending)</td><td></td><td></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="approval" aria-labelledby="ap-h">
+      <h2 id="ap-h">Approval record</h2>
+      <div class="table-wrap">
+        <table class="data">
+          <caption class="sr-only">Approval record</caption>
+          <thead><tr><th scope="col">Date</th><th scope="col">Who</th><th scope="col">Decision</th></tr></thead>
+          <tbody>
+            <tr><td>2026-10-14</td><td>opencode</td><td>v1 draft for M2.1</td></tr>
+            <tr><td>2026-10-14</td><td>design-critic</td><td><span class="badge badge--danger">REWORK</span> (v1) — 6 structural findings</td></tr>
+            <tr><td>2026-10-14</td><td>opencode</td><td>v2 revision — all round-1 findings addressed</td></tr>
+            <tr><td>2026-10-14</td><td>design-critic</td><td><span class="badge badge--danger">REWORK</span> (v2) — BLOCKER cross-tenant FK + 8 more</td></tr>
+            <tr><td>2026-10-14</td><td>opencode</td><td>v3 revision — all round-2 findings addressed</td></tr>
+            <tr><td>2026-10-14</td><td>design-critic</td><td><span class="badge badge--warn">APPROVED WITH CHANGES</span> (v3, bounded)</td></tr>
+            <tr><td>2026-10-14</td><td>opencode</td><td>v4 — round-3 items applied</td></tr>
+            <tr><td>2026-10-14</td><td>user</td><td>v5 — extensibility requirements (import firewall, freedom matrix, interaction/OTP ownership)</td></tr>
+            <tr><td>2026-10-14</td><td>design-critic</td><td><span class="badge badge--warn">APPROVED WITH CHANGES</span> (v5 delta) — firewall sketch, <code>NewProvider</code> sig, callback path, override-proof honesty</td></tr>
+            <tr><td>2026-10-14</td><td>opencode</td><td>v6 — findings applied; JOSE substrate (§7.14) + per-tenant policy; pin → <code>v3.51.14</code>; config principle</td></tr>
+            <tr><td>2026-10-14</td><td><strong>user</strong></td><td><span class="badge badge--ok">APPROVED</span> — v6 accepted; Q1–Q12 stand as recommended; requested PoP extension track (Q13)</td></tr>
+            <tr><td>2026-10-14</td><td><strong>user</strong></td><td>Q13 → reserved seam now / build later; fallback trigger accepted (self-implement engine if structure blocked)</td></tr>
+            <tr><td>2026-10-14</td><td>implementation-critic</td><td><span class="badge badge--danger">REWORK</span> (M2.1 build) — 3 blockers (grant/query mismatch, missing §8 tests, hasher-registration order) + majors (conformance stub, dead JOSE surface) + minors</td></tr>
+            <tr><td>2026-10-14</td><td><strong>user</strong></td><td>post-build amendments approved — (1) add <code>status</code> to <code>tenant_lookup</code> grant; (2) cut JOSE registry to used surface now, wire later</td></tr>
+            <tr><td>2026-10-15</td><td><strong>user</strong></td><td><span class="badge badge--ok">REWORK corrections verified</span> — authn down fixed (drop tables, keep schema); §7.5 routes corrected to the pinned engine; migration replay + RLS tests updated for <code>000009</code>; remaining §8 tests added</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3 id="ap-verify">Verify record (M2.1)</h3>
+      <ul class="prose">
+        <li><code>make check</code> → <strong>exit 0</strong> (fmt, vet, golangci-lint, boundary test, unit tests, all modules).</li>
+        <li><code>make test-integration</code> → <strong>exit 0</strong> (migrate directory→audit→authn, provision logins, <code>-tags=integration -p 1 ./...</code>, all modules).</li>
+        <li>§8 coverage: #1–#3, #5 unit; #2 also the wrong-secret (argon2id verify-false) path + <code>authn.client.auth_failed</code> audit in <code>TestOIDCLoginRoundTrip</code>; #6 <code>TestAuthnMigrationUpDownUp</code> + <code>TestDirectoryMigrationUpDownUp</code>; #7 <code>TestAuthnRLSIsolation</code>; #8 <code>TestOIDCLoginRoundTrip</code>; #9 <code>TestOIDCPKCERequiredForPublicClient</code> + <code>TestOIDCAuthCodeReplayRejected</code>; #10 (rotation); #11 <code>TestOIDCCrossTenantTokenRejected</code>; #12 (HS* rejected); #13 <code>TestOIDCTamperedAccessTokenRejected</code>; #14 strengthened round-trip assertion (Action/Actor/Entity/tenant/region/corr_id/op_id + no-token-material); #15 <code>TestOIDCDiscoveryRoutes</code>; #17 <code>firewall_test.go</code>; #19/#20 <code>token_test.go</code> (+ #20 tenant-{EdDSA}-rejects-RS256 row). <strong>Deferred with a recorded rationale:</strong> #4 (<code>access_token_format</code> loaded but not yet enforced — §13 row 16) and #18 (§7.14 scope-trim, user amendment).</li>
+        <li>#16 conformance smoke: <code>make oidc-conformance</code> local discovery+JWKS smoke; full OIDF REST driving gated on <code>CONFORMANCE_API_TOKEN</code>.</li>
+      </ul>
+    </section>
+
+    <section id="ddl" aria-labelledby="ddl-h">
+      <h2 id="ddl-h">Appendix A — migration DDL (complete, idempotent)</h2>
+
+      <details>
+        <summary><code>modules/authn/migrations/000001_authn_op.up.sql</code></summary>
+<pre>-- D016 M2.1: OIDC OP core state (schema: authn). Idempotent by STRUCTURE rule 8.
+CREATE SCHEMA IF NOT EXISTS authn;
+
+-- Roles: created defensively so this migration replays standalone (mirror 000001 dir).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='tenant_app')  THEN CREATE ROLE tenant_app  NOLOGIN NOBYPASSRLS; END IF;
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='system_batch') THEN CREATE ROLE system_batch NOLOGIN BYPASSRLS;  END IF;
+END $$;
+
+CREATE TABLE IF NOT EXISTS authn.clients (
+  tenant_id           text NOT NULL CHECK (tenant_id &lt;&gt; ''),
+  region              text NOT NULL,
+  client_id           text NOT NULL,
+  secret_hash         text,
+  app_type            text NOT NULL CHECK (app_type IN ('web','native','spa')),
+  redirect_uris       text[] NOT NULL DEFAULT '{}',
+  post_logout_uris    text[] NOT NULL DEFAULT '{}',
+  grant_types         text[] NOT NULL DEFAULT '{authorization_code,refresh_token}',
+  response_types      text[] NOT NULL DEFAULT '{code}',
+  scopes              text[] NOT NULL DEFAULT '{openid,profile,email,offline_access}',
+  access_token_type   text NOT NULL DEFAULT 'opaque' CHECK (access_token_type IN ('opaque','jwt')),
+  id_token_signed_alg text NOT NULL DEFAULT 'EdDSA',
+  id_token_format        text NOT NULL DEFAULT 'jws' CHECK (id_token_format IN ('jws','jwe')),
+  id_token_encrypted_alg text,
+  id_token_encryption_enc text,
+  userinfo_signed_alg    text,
+  userinfo_encrypted_alg text,
+  userinfo_encryption_enc text,
+  created_at          timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (tenant_id, client_id),
+  CONSTRAINT clients_public_no_secret CHECK (app_type NOT IN ('web') OR secret_hash IS NOT NULL),
+  CONSTRAINT clients_spa_no_secret    CHECK (app_type NOT IN ('spa','native') OR secret_hash IS NULL)
+);
+
+CREATE TABLE IF NOT EXISTS authn.auth_requests (
+  tenant_id             text NOT NULL CHECK (tenant_id &lt;&gt; ''),
+  region                text NOT NULL,
+  id                    text PRIMARY KEY,
+  client_id             text NOT NULL,
+  subject               text,
+  scopes                text[] NOT NULL DEFAULT '{}',
+  response_type         text NOT NULL,
+  redirect_uri          text NOT NULL,
+  state                 text,
+  nonce                 text,
+  code_challenge        text,
+  code_challenge_method text,
+  prompt                text,
+  max_age               integer,
+  amr                   text[] NOT NULL DEFAULT '{}',
+  acr                   text,
+  auth_time             timestamptz,
+  done                  boolean NOT NULL DEFAULT false,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  expires_at            timestamptz NOT NULL,
+  CONSTRAINT auth_requests_pkce CHECK (code_challenge_method IS NULL OR code_challenge_method = 'S256'),
+  -- M1.6/ADR-002 pattern: RI checks bypass RLS, so any child FK must be
+  -- tenant-inclusive and the parent must expose (tenant_id, id).
+  CONSTRAINT auth_requests_tenant_id UNIQUE (tenant_id, id)
+);
+CREATE INDEX IF NOT EXISTS ix_auth_requests_tenant_client ON authn.auth_requests (tenant_id, client_id);
+CREATE INDEX IF NOT EXISTS ix_auth_requests_expires_at    ON authn.auth_requests (expires_at);
+
+CREATE TABLE IF NOT EXISTS authn.auth_codes (
+  tenant_id       text NOT NULL CHECK (tenant_id &lt;&gt; ''),
+  region          text NOT NULL,
+  code            text PRIMARY KEY,
+  auth_request_id text NOT NULL,
+  client_id       text NOT NULL,
+  subject         text NOT NULL,
+  expires_at      timestamptz NOT NULL,
+  used            boolean NOT NULL DEFAULT false,
+  -- tenant-inclusive FK (M1.6/ADR-002)
+  CONSTRAINT auth_codes_auth_request_fk
+    FOREIGN KEY (tenant_id, auth_request_id)
+    REFERENCES authn.auth_requests (tenant_id, id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS ix_auth_codes_tenant ON authn.auth_codes (tenant_id);
+
+CREATE TABLE IF NOT EXISTS authn.access_tokens (
+  tenant_id  text NOT NULL CHECK (tenant_id &lt;&gt; ''),
+  region     text NOT NULL,
+  id         text PRIMARY KEY,
+  client_id  text NOT NULL,
+  subject    text NOT NULL,
+  scopes     text[] NOT NULL DEFAULT '{}',
+  audience   text[] NOT NULL DEFAULT '{}',
+  issued_at  timestamptz NOT NULL DEFAULT now(),
+  expiration timestamptz NOT NULL,
+  revoked    boolean NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS ix_access_tokens_tenant_subject ON authn.access_tokens (tenant_id, subject);
+CREATE INDEX IF NOT EXISTS ix_access_tokens_expiration      ON authn.access_tokens (expiration);
+
+CREATE TABLE IF NOT EXISTS authn.refresh_tokens (
+  tenant_id       text NOT NULL CHECK (tenant_id &lt;&gt; ''),
+  region          text NOT NULL,
+  id              text PRIMARY KEY,
+  client_id       text NOT NULL,
+  subject         text NOT NULL,
+  auth_time       timestamptz NOT NULL,
+  scopes          text[] NOT NULL DEFAULT '{}',
+  audience        text[] NOT NULL DEFAULT '{}',
+  amr             text[] NOT NULL DEFAULT '{}',
+  expiration      timestamptz NOT NULL,
+  idle_expiration timestamptz,
+  parent_id       text,
+  revoked         boolean NOT NULL DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS ix_refresh_tokens_tenant_subject ON authn.refresh_tokens (tenant_id, subject);
+CREATE INDEX IF NOT EXISTS ix_refresh_tokens_expiration      ON authn.refresh_tokens (expiration);
+
+CREATE TABLE IF NOT EXISTS authn.signing_keys (
+  tenant_id    text NOT NULL CHECK (tenant_id &lt;&gt; ''),
+  region       text NOT NULL,
+  kid          text NOT NULL,                    -- tenant-unique: t{tenant}-{uuidv7}
+  algorithm    text NOT NULL CHECK (algorithm IN ('EdDSA','RS256','RS384','RS512','ES256','ES384','ES512')),
+  private_jwk  text NOT NULL,                    -- JWK, AES-256-GCM encrypted at rest
+  public_jwk   text NOT NULL,                    -- JWK, plaintext
+  state        text NOT NULL DEFAULT 'active' CHECK (state IN ('active','next','retiring','retired')),
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  retire_after timestamptz,
+  PRIMARY KEY (tenant_id, kid)
+);
+CREATE INDEX IF NOT EXISTS ix_signing_keys_state ON authn.signing_keys (tenant_id, state);
+
+-- Per-tenant token/crypto policy (§7.14). One row per tenant; absent ⇒ secure defaults in code.
+CREATE TABLE IF NOT EXISTS authn.tenant_token_policy (
+  tenant_id           text PRIMARY KEY CHECK (tenant_id &lt;&gt; ''),
+  region              text NOT NULL,
+  compliance_profile  text NOT NULL DEFAULT 'default',
+  jws_algs            text[] NOT NULL DEFAULT '{EdDSA,RS256,ES256}',
+  jwe_algs            text[] NOT NULL DEFAULT '{}',
+  jwe_encs            text[] NOT NULL DEFAULT '{}',
+  id_token_format     text NOT NULL DEFAULT 'jws' CHECK (id_token_format IN ('jws','jwe')),
+  access_token_format text NOT NULL DEFAULT 'opaque' CHECK (access_token_format IN ('opaque','jwt')),
+  updated_at          timestamptz NOT NULL DEFAULT now()
+);
+
+-- RLS: FORCE + drop-then-create tenant policy per table.
+DO $$
+DECLARE t text;
+BEGIN
+  FOREACH t IN ARRAY ARRAY['clients','auth_requests','auth_codes','access_tokens','refresh_tokens','signing_keys','tenant_token_policy'] LOOP
+    EXECUTE format('ALTER TABLE authn.%I ENABLE ROW LEVEL SECURITY', t);
+    EXECUTE format('ALTER TABLE authn.%I FORCE  ROW LEVEL SECURITY', t);
+    EXECUTE format('DROP POLICY IF EXISTS %I ON authn.%I', t||'_tenant', t);
+    EXECUTE format('CREATE POLICY %I ON authn.%I USING (tenant_id = current_setting(''app.tenant_id'', true)) WITH CHECK (tenant_id = current_setting(''app.tenant_id'', true))', t||'_tenant', t);
+  END LOOP;
+END $$;
+
+-- Grants: least privilege (request path DML on OP state; SELECT-only on registry/keys).
+GRANT USAGE ON SCHEMA authn TO tenant_app, system_batch;
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+  authn.auth_requests, authn.auth_codes, authn.access_tokens, authn.refresh_tokens TO tenant_app;
+GRANT SELECT ON authn.clients, authn.signing_keys, authn.tenant_token_policy TO tenant_app;
+GRANT ALL ON
+  authn.clients, authn.auth_requests, authn.auth_codes, authn.access_tokens,
+  authn.refresh_tokens, authn.signing_keys, authn.tenant_token_policy TO system_batch;</pre>
+      </details>
+
+      <details>
+        <summary><code>modules/authn/migrations/000001_authn_op.down.sql</code></summary>
+<pre>-- Drop the OP state but KEEP the authn schema: golang-migrate's schema_migrations
+-- bookkeeping lives inside this schema (search_path-scoped), so dropping the
+-- schema would break the down → up replay (mirrors directory 000001). Cluster
+-- roles are intentionally NOT dropped (shared with other schemas).
+DROP TABLE IF EXISTS authn.auth_codes;
+DROP TABLE IF EXISTS authn.auth_requests CASCADE;
+DROP TABLE IF EXISTS authn.access_tokens;
+DROP TABLE IF EXISTS authn.refresh_tokens;
+DROP TABLE IF EXISTS authn.signing_keys;
+DROP TABLE IF EXISTS authn.tenant_token_policy;
+DROP TABLE IF EXISTS authn.clients;</pre>
+      </details>
+
+      <details>
+        <summary><code>modules/directory/migrations/000009_tenant_slug.up.sql</code></summary>
+<pre>ALTER TABLE directory.tenants ADD COLUMN IF NOT EXISTS slug text;
+-- Backfill with the SAME canonicalization the resolver validates:
+-- lower, non-alnum -&gt; '-', squeeze repeats, trim leading/trailing '-', cap 63.
+WITH base AS (
+  SELECT id,
+         left(trim(both '-' FROM regexp_replace(lower(name), '[^a-z0-9]+', '-', 'g')), 63) AS s
+    FROM directory.tenants
+   WHERE slug IS NULL
+), dedup AS (
+  SELECT id,
+         CASE WHEN row_number() OVER (PARTITION BY s ORDER BY id) = 1
+              THEN s
+              ELSE left(s, 58) || '-' || (row_number() OVER (PARTITION BY s ORDER BY id) - 1)::text
+         END AS slug
+    FROM base
+)
+UPDATE directory.tenants t SET slug = d.slug FROM dedup d WHERE t.id = d.id;
+ALTER TABLE directory.tenants ALTER COLUMN slug SET NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS ux_tenants_slug ON directory.tenants (slug);
+
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname='tenant_lookup') THEN
+    CREATE ROLE tenant_lookup NOLOGIN NOBYPASSRLS;
+  END IF;
+END $$;
+GRANT USAGE ON SCHEMA directory TO tenant_lookup;
+GRANT SELECT (id, name, region, slug, status) ON directory.tenants TO tenant_lookup;
+DROP POLICY IF EXISTS tenants_lookup ON directory.tenants;
+CREATE POLICY tenants_lookup ON directory.tenants FOR SELECT TO tenant_lookup USING (true);
+-- Login-role membership so the lookup pool can SET ROLE tenant_lookup.
+GRANT tenant_lookup TO tenant_login;</pre>
+      </details>
+
+      <details>
+        <summary><code>modules/directory/migrations/000009_tenant_slug.down.sql</code></summary>
+<pre>DROP POLICY IF EXISTS tenants_lookup ON directory.tenants;
+REVOKE SELECT (id, name, region, slug, status) ON directory.tenants FROM tenant_lookup;
+REVOKE USAGE ON SCHEMA directory FROM tenant_lookup;
+REVOKE tenant_lookup FROM tenant_login;
+DROP INDEX IF EXISTS ux_tenants_slug;
+ALTER TABLE directory.tenants DROP COLUMN IF EXISTS slug;
+-- role tenant_lookup intentionally retained (cluster-level, mirrors 000001's roles).</pre>
+      </details>
+    </section>
+  </main>
+</div>
+</div>
+
+<footer class="site-footer">
+  <div class="inner">
+    <p style="margin:0 0 var(--s-1)">Source of truth: <code>docs/designs/M2-authentication/016-oidc-op-core.md</code> (Markdown). This HTML is a readable companion view, generated ad-hoc. Research: <code>docs/research/2026-10-14-technical-oidc-op-core.md</code>.</p>
+    <p style="margin:0">Asmita · design 016 · v4 · 2026-10-14 · opens offline, no network required · no tenant/PII data embedded.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var store="asmita-theme";
+  try{var saved=localStorage.getItem(store); if(saved) root.setAttribute("data-theme",saved);}catch(e){}
+  var btn=document.getElementById("themeToggle");
+  function label(){
+    var t=root.getAttribute("data-theme");
+    if(!t||t==="auto"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}
+    btn.textContent="Theme: "+t+" (click to change)";
+  }
+  btn.addEventListener("click",function(){
+    var t=root.getAttribute("data-theme");
+    if(!t||t==="auto"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}
+    var next=t==="dark"?"light":"dark";
+    root.setAttribute("data-theme",next);
+    try{localStorage.setItem(store,next);}catch(e){}
+    label();
+  });
+  label();
+  document.getElementById("printBtn").addEventListener("click",function(){window.print();});
+})();
+</script>
+</body>
+</html>
