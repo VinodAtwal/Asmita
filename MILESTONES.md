@@ -46,6 +46,13 @@
 > **UX design track added 2026-10-08** (user decision) — dedicated Product & UX design part
 > (milestone UX, tasks UX.0–UX.6) feeding M2.5 authN flows + M5.1 admin console; runs
 > design-first in parallel with Part 2; `ux-design` skill vendored.
+> **UX.0 `[x]` 2026-10-16** — page inventory & IA (`docs/designs/UX-design/019-page-inventory-and-ia.md`),
+> 56 pages / 5 families incl. operator Family E; Q1–Q12 answered.
+> **UX.1 `[x]` 2026-10-16** — design tokens & base components: four-doc set `020` (umbrella/S1–S7/`libs/ui`
+> layout) + `020a` (tokens/theming, OKLCH, branding seam, custom-CSS spec) + `020b` (base components) +
+> `020c` (layout shells) + ADR `003`; 2 grill rounds (self + independent `design-critic` REWORK → all 22
+> findings applied); all 6 open questions resolved (four-doc split · 9 branding keys · custom-CSS opt-in
+> off · §3 component inventory · htmx 4 + `hx-csp` · distinct operator shell); md + HTML companions clean.
 > **D016 (OIDC OP core, M2.1) `APPROVED` 2026-10-14** — approved at v6 after 4 `design-critic`
 > rounds (firewall, `NewProvider` wiring, JOSE substrate §7.14, per-tenant `tenant_token_policy`,
 > pin `zitadel/oidc v3.51.14`); Q1–Q13 resolved. **Q13** (sender-constrained/DPoP+mTLS tokens):
@@ -57,6 +64,27 @@
 > per-tenant capability/policy/compliance model (`00-global/017`); Q1–Q8 stand as recommended.
 > **Grill debt cleared 2026-10-14** — full self-grill (F1–F10) + independent critic (REWORK→17
 > findings applied) done in-doc (§11/§12); research `2026-10-14-technical-tenant-configuration-models.md`.
+> **G1 `[x]` 2026-10-17** — tenant configuration & compliance model built (design `00-global/017`):
+> `libs/tenantconfig` registry + profiles + `Effective` fail-closed resolution, `directory.tenant_config`
+> (+`_history`, migration `000010`) + `tenantconfigstore` + `contract.ConfigReader`, `cmd/asmita`
+> resolution middleware + `internal/confres` (singleflight/TTL/fail-closed) with `libs/cache` +
+> `plugins/cache-redis` (design `018`), authn wired to `Effective` (D4-A); independent
+> `implementation-critic` REWORK→applied (017 §12); verify green on `make check` + `make test-integration`
+> (017 §10.1/§10.2). First consumer (authn token policy `access_token_format`) enforced in M2.1.
+> **M2.1 `[x]` 2026-10-17** — OIDC OP core (design `016`): firewalled `modules/authn` packages
+> (config/issuer/jose/keystore/opstorage/provider/token/mount/loginstub), `Provider` is an `http.Handler`,
+> path-mode issuer `/t/{tenant}`, auth-code+PKCE+refresh, per-tenant token policy from `tenantconfig.Effective`,
+> opaque access tokens, JWS-only discovery, keystore (Generate/Rotate, `signing_keys` active/next/retiring/retired),
+> migration `000001`; pin `zitadel/oidc v3.51.14` + `scripts/oidc-conformance.sh`; independent
+> `implementation-critic` REWORK→applied (016 §13); verify green on `make check` + `make test-integration`
+> (016 §14). GH issue #78 closed. **Open item (016 §13 #17):** keystore "one active key" invariant
+> ambiguity — pending user decision before M2.8 rotation DDL.
+> **D023 (sessions & tokens, M2.2) `APPROVED` 2026-10-17** — umbrella `023` + sub-designs `023a`
+> (session data model), `023b` (refresh rotation + reuse eraser), `023c` (revocation & logout),
+> `023d` (access-token strategy); after deep-research (2026-10-17 report) + **10 independent
+> `design-critic` rounds** (1–5 REWORK · 6–8 APPROVED WITH CHANGES · 9–10 APPROVED — two consecutive
+> clean, gate met); Q1–Q14 + §8.1 #1–#8 all resolved; md + HTML companions clean. **M2.2 `[~]`** —
+> build next (issue #79).
 
 ## GitHub tracking
 
@@ -177,11 +205,11 @@ is generated as part of each page's design doc, not at the repo root).
 
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
-| UX.0 | Page inventory & IA: every page + route, mapped to owner (auth flow / self-service / console / error) | — | inventory table approved; URL/route map complete; every existing M-task mapping audited | [ ] |
-| UX.1 | Design tokens & base components: colors, type, spacing, focus/a11y, layout shells | UX.0 | token spec + component inventory in `docs/designs/UX-design/`; matches small-libs/self-host aesthetic | [ ] |
-| UX.2 | Auth-flow wireframes: login, registration + attribute collection, passkey/MFA enrollment, recovery | UX.0, UX.1 | wireframes for each page approved; feeds 2.3, 2.4, 2.5 | [ ] |
+| UX.0 | Page inventory & IA: every page + route, mapped to owner (auth flow / self-service / console / operator / error) | — | inventory table approved; URL/route map complete; every existing M-task mapping audited | [x] |
+| UX.1 | Design tokens & base components: colors, type, spacing, focus/a11y, layout shells | UX.0 | token spec + component inventory in `docs/designs/UX-design/`; matches small-libs/self-host aesthetic | [x] |
+| UX.2 | Auth-flow wireframes: login, registration + attribute collection, passkey/MFA enrollment, recovery | UX.0, UX.1 | wireframes for each page approved; feeds 2.3, 2.4, 2.5 | [x] |
 | UX.3 | Self-service wireframes: profile/attributes view-edit, sessions list/revoke, password change | UX.0, UX.1 | wireframes approved; feeds 2.5 | [ ] |
-| UX.4 | Console wireframes: users, groups, memberships, roles/permissions, attribute schema config, tenant settings | UX.0, UX.1 | wireframes approved; feeds 5.1 | [ ] |
+| UX.4 | Console wireframes: users, groups, memberships, roles/permissions, attribute schema config, tenant settings/branding, provisioning (SCIM) + compliance, **operator/platform console** | UX.0, UX.1 | wireframes approved; feeds 5.1 + 5.5 | [ ] |
 | UX.5 | Audit viewer + error/empty/loading states: audit log UI, 403/404, empty tables | UX.0 | wireframes + states approved; feeds 5.1 | [ ] |
 | UX.6 | Handoff spec: consolidated wireframe set + interaction notes, reviewable as one doc | UX.2, UX.3, UX.4, UX.5 | `docs/designs/UX-design/spec.md` approved by user; build tasks in 2.5/5.1 blocked until then | [ ] |
 
@@ -200,8 +228,8 @@ with attribute collection, SAML-SP.
 
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
-| 2.1 | OIDC OP core: authorize/token/userinfo, authorization code + PKCE, refresh; conformance target (OIDC) | M1 | OIDC login round-trip against a test client; token defaults secure (aud/iss/exp, no HS\* blindly) | [ ] |
-| 2.2 | Sessions & tokens: short-lived access, expiring refresh, revocation, all-sessions logout | 2.1 | sessions listable/revocable; refresh rotation enforced | [ ] |
+| 2.1 | OIDC OP core: authorize/token/userinfo, authorization code + PKCE, refresh; conformance target (OIDC) | M1 | OIDC login round-trip against a test client; token defaults secure (aud/iss/exp, no HS\* blindly) | [x] |
+| 2.2 | Sessions & tokens: short-lived access, expiring refresh, revocation, all-sessions logout | 2.1 | sessions listable/revocable; refresh rotation enforced | [~] |
 | 2.3 | Passkeys/WebAuthn (small lib or stdlib-assist): enrollment + login, resident keys | 2.1 | enroll → login round-trip; recovery path | [ ] |
 | 2.4 | TOTP MFA (legacy fallback) + per-tenant MFA policy (off/required) | 2.1 | policy enforced; TOTP verify + backup codes | [ ] |
 | 2.5 | Registration / login / account flows incl. **attribute collection** (the secondary-forms surface): render contract consumed by our own UI, server-side validation as the only authority | UX.6, 1.3, 2.2 | flows collect profile attributes per schema; validation rejections are server-side and safe | [ ] |
@@ -260,14 +288,16 @@ read-back mapped; outbound provisioned to mock target; failure paths logged.
 
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
-| 5.1 | Admin console: users, groups, roles/permissions, attribute-schema config, tenant settings; audit viewer | UX.6, M4 | admin completes the five flows in the UI; audit viewer shows every mutation | [ ] |
+| 5.1 | Admin console: users, groups, roles/permissions, attribute-schema config, tenant settings (+ **branding/custom-CSS**), audit viewer, **provisioning (SCIM) + compliance consoles** | UX.6, M4 | admin completes the flows in the UI; audit viewer shows every mutation; SCIM + compliance consoles render | [ ] |
 | 5.2 | OpenAPI contracts for admin APIs + client SDK generation + getting-started docs/examples | 1.5 | SDK generated from contract; example app runs against dev env | [ ] |
 | 5.3 | Webhooks + retries + dedupe (outbox-backed, `event_id` de-dupe) | 0.6 | delivery retried w/ backoff; duplicate suppressed by `event_id` | [ ] |
 | 5.4 | Self-serve tenant onboarding: provision tenant → RLS policies → seeds in one audited call | 1.1 | provision → usable tenant; everything audited | [ ] |
+| 5.5 | **Operator console** (`ops.{host}/platform/*`, own origin; UX.0/`019` Family E): tenant list/detail, create-tenant (onboarding), platform health, platform audit; separate operator identity | UX.6, 5.4 | operator completes tenant list/detail + onboarding in the UI; platform health + audit render; never reachable from a tenant session | [ ] |
 
 **Proof gate**: an admin manages a tenant's users/groups/roles/attribute schema in the UI and
-sees it in the audit log — through console and SDK.
-**Parallel-safe**: {5.2, 5.3, 5.4} after their deps; 5.1 tracks all.
+sees it in the audit log — through console and SDK; an operator manages tenants across the
+platform in the `ops` console (added 2026-10-16, approved UX.0 Q10).
+**Parallel-safe**: {5.2, 5.3, 5.4, 5.5} after their deps; 5.1 tracks all.
 
 ---
 
@@ -294,7 +324,7 @@ Tasks that span parts and are consumed by several milestones (design `docs/desig
 
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
-| G1 | Tenant configuration & compliance model (`00-global/017`): `libs/tenantconfig` registry + profiles, `directory.tenant_config` (+`tenant_config_history`, outbox `iam.v1.tenant_config.updated`), `directory/contract.ConfigReader`, `cmd/asmita` resolution middleware + cache; **authn wired to `Effective` (D4-A unification)** | M1.1 | `017` §9 tests green + `make check`/`make test-integration`; first consumer (authn token policy) reads `Effective`, `access_token_format` enforced; `016`/`017` docs reconciled | [ ] |
+| G1 | Tenant configuration & compliance model (`00-global/017`): `libs/tenantconfig` registry + profiles, `directory.tenant_config` (+`tenant_config_history`, outbox `iam.v1.tenant_config.updated`), `directory/contract.ConfigReader`, `cmd/asmita` resolution middleware + cache; **authn wired to `Effective` (D4-A unification)** | M1.1 | `017` §9 tests green + `make check`/`make test-integration`; first consumer (authn token policy) reads `Effective`, `access_token_format` enforced; `016`/`017` docs reconciled | [x] |
 
 **Proof gate**: a tenant's effective config resolves fail-closed across layers (defaults ⊂ profile ⊂
 tenant ⊂ client); a config write is atomic (config + history + outbox + audit, one tx); authn token
