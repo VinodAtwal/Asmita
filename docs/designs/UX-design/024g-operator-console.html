@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>024g — Operator console (UX.4) — Asmita design review</title>
+<meta name="description" content="Design review pack for Asmita task UX.4 (sub-design g): the operator/platform console wireframes (pages E1–E6) — separate operator sign-in, tenants list, tenant detail with suspend/activate, staged tenant onboarding, platform health, and cross-tenant platform audit." />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+.lead-p{color:var(--text-muted);max-width:var(--measure);}
+.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
+.panel h3{margin-top:0;}
+.panel p{max-width:none;}
+.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
+.kpi .n{font-size:var(--step-3);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
+.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.verdict h3{margin-top:0;}
+ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
+ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
+ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
+ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
+ol.q .rec b{color:var(--text);}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
+.checklist li{padding-left:1.6rem;position:relative;}
+.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="kicker">
+      <span class="badge badge--accent">Asmita · design review pack</span>
+      <span class="badge badge--draft">Status: DRAFT</span>
+      <span class="badge">Task UX.4 · sub-design g</span>
+    </div>
+    <h1 class="title">024g — Operator (platform) console wireframes</h1>
+    <p class="lede">Pages E1–E6 — the separate operator sign-in, the cross-tenant tenants list, tenant detail with explicit tenant labelling and suspend (no delete in v1), the staged onboarding progress page, platform health cards, and platform-wide audit. Design-only.</p>
+    <div class="crumbs" aria-label="UX.4 design set">
+      <a href="024-console-wireframes.html">024 Umbrella</a>
+      <a href="024a-users-groups-memberships.html">024a Users &amp; groups</a>
+      <a href="024b-roles-permissions.html">024b Roles</a>
+      <a href="024c-attribute-schema-config.html">024c Attribute schema</a>
+      <a href="024d-tenant-settings-branding.html">024d Settings &amp; branding</a>
+      <a href="024e-security-sessions-console.html">024e Security</a>
+      <a href="024f-provisioning-compliance.html">024f Provisioning</a>
+      <a href="024g-operator-console.html" aria-current="page">024g Operator</a>
+    </div>
+    <div class="metaline">
+      <span>Part: <code>UX</code></span>
+      <span>Parent: <code>024</code></span>
+      <span>Pages: <code>E1</code>–<code>E6</code></span>
+      <span>Feeds: <code>M5.5</code> (all), <code>M5.4</code> (E4 data)</span>
+      <span>Source: <code>docs/designs/UX-design/024g-operator-console.md</code></span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
+      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="Contents">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#why-we-re-building-this">Why we're building this</a></li>
+      <li><a href="#e1-operator-sign-in">E1 — Operator sign-in</a></li>
+      <li><a href="#e2-tenants-list">E2 — Tenants list</a></li>
+      <li><a href="#e3-tenant-detail-status">E3 — Tenant detail / status</a></li>
+      <li><a href="#e4-create-onboard-tenant">E4 — Create / onboard tenant</a></li>
+      <li><a href="#e5-platform-health">E5 — Platform health</a></li>
+      <li><a href="#e6-platform-audit-cross-tenant">E6 — Platform audit (cross-tenant)</a></li>
+      <li><a href="#e1-e6-cross-checks">E1–E6 cross-checks</a></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+
+    <div class="note">
+<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.4). Wireframes drawn (E1–E6); self-grill round 1 recorded in the parent (<code>024</code> §8.1); independent <code>design-critic</code> round and user approval pending.</p>
+<p><strong>Not yet approved.</strong></p>
+<p><strong>Parent</strong>: <a href="024-console-wireframes.html"><code>024-console-wireframes.md</code></a> — read §0–§7 first (shared contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC, §6.3 operator identity separation).</p>
+<p><strong>Pages</strong>: E1–E6 · <strong>Feeds</strong>: <code>M5.5</code> (all, new task approved <code>019</code> §8 Q10), <code>M5.4</code> (E4 onboarding data), <code>directory</code>/<code>authn</code> contracts (E2/E3 tenant rows), <code>UX.6</code>.</p>
+<p><strong>Research</strong>: <code>R</code> (cross-tenant operator IA), <code>019</code> §5.1/§5.2 Family E notes (own origin, <code>/platform/*</code>, separate operator identity — §8 Q9/Q11).</p>
+</div>
+
+    <p>All wireframes are drawn <strong>inside the operator shell</strong> (<code>020c</code> §3.5: own origin <code>ops.{host}</code>, platform mark + operator menu top bar, three-item nav <strong>Tenants · Platform health · Platform audit</strong>, <strong>default theme — never tenant-branded, no custom CSS</strong>). <code>020b</code> components by name only; fictional example data on <code>.example</code> and a fictional "Asmita Platform" mark, never a real brand (parent constraints 4/9, S11).</p>
+
+    <section id="why-we-re-building-this">
+      <h2><span class="num">01</span>Why we're building this</h2>
+<h3>Problem statement</h3>
+<p>Family E — the cross-tenant operator console on its own origin — has no wireframes, and it is the surface where <strong>one identity acts on every tenant</strong>: list and inspect tenants, onboard a new one through <code>M5.4</code>'s single audited call, watch platform health, read platform-wide audit. Six pages built without a design is where the isolation cues break (an operator screen that looks like a tenant console, a tenant cross-over with no explicit tenant label), where the onboarding call gets rendered as a blocking spinner over a multi-step operation, and where "Delete tenant" gets shipped by default because no one drew the reversible path first.</p>
+<h3>Value</h3>
+<p>Drawing E1–E6 on the shared patterns with the <strong>operator-specific amendments</strong> — visually distinct shell (own origin, default theme, platform mark), <strong>tenant labelled explicitly in every cross- tenant page header</strong>, staged onboarding progress with result summary (parent Q10), <strong>suspend instead of delete in v1</strong> (parent Q9) — gives <code>M5.5</code> a complete render contract and keeps the operator/tenant confusion attack (parent §6.3 attack 3) out of the UI by construction.</p>
+<h3>Criticality &amp; priority</h3>
+<p><em>Product</em>, part of <code>UX.4</code>, <strong>now</strong> — <code>M5.5</code>'s proof gate is "an operator manages tenants across the platform in the <code>ops</code> console", and <code>019</code> §6 assigns E1–E6 to <code>UX.4</code>. Blast radius if absent/wrong: cross-tenant actions designed casually are an <strong>isolation defect</strong> (wrong-tenant suspend), a misrendered onboarding hides a partial provision (tenant usable but unprotected), and health without text status invites colour-only reading. <strong>Task id + Depends → Done when:</strong> <code>UX.4</code> · <code>UX.0</code>, <code>UX.1</code> → <em>wireframes approved; feeds 5.1 + 5.5</em>. Design-only; parallel-safe with <code>UX.2</code>/<code>UX.3</code>/ <code>UX.5</code>.</p>
+    </section>
+    <section id="e1-operator-sign-in">
+      <h2><span class="num">02</span>E1 — Operator sign-in</h2>
+<p><code>GET/POST /platform/login</code> (<code>ops.{host}</code>) · UI owner <code>M5.5</code> · <code>019</code> §5.1 E1</p>
+<p><strong>Purpose.</strong> The <strong>separate operator identity's</strong> entry (parent §6.3, <code>019</code> §8 Q11): minimal operator-shell header (platform mark + "Platform operations"), identifier + password, and an on-screen statement that <strong>MFA is required</strong> for operators (stronger-MFA posture) — rendered in the operator shell's default theme, <strong>no tenant branding anywhere</strong> (this origin never emits <code>ui.branding.*</code>, <code>020c</code> §3.5). A tenant admin session cookie on this origin is simply not accepted (origin-scoped separately) — the UI never offers "sign in with your tenant account".</p>
+<p><strong>Slots.</strong> <code>Title</code> "Platform sign-in" · form: operator identifier, password (<code>a-password</code> — paste/autofill allowed, <code>020b</code> §5), <code>Sign in</code> · required-MFA note · error summary + field (generic credential error — no enumeration) · help slot (platform docs).</p>
+<p><strong>Wireframe</strong></p>
+<pre><code>+---------------------------------------------------------------------+
+| ◧ Asmita Platform                                   ops menu         |
+|                                    +----------------------------+    |
+|                                    | Platform sign-in           |    |
+|                                    | ─────────────────────────  |    |
+|                                    | Operator [ alex@ops.example]|    |
+|                                    | Password [ ••••••••  ]      |    |
+|                                    | [=== Sign in ===]          |    |
+|                                    | MFA is required for all    |    |
+|                                    | platform operators.        |    |
+|                                    +----------------------------+    |
++---------------------------------------------------------------------+
+   (step 2 = MFA challenge (TOTP/passkey); generic error: "Sign-in failed…")</code></pre>
+<p><strong>States (V2).</strong> loading = submit button busy. empty = n/a. error = <code>a-form-summary</code> + field, copy coarse and non-enumerating ("Sign-in failed. Check your details and try again."); lockout uses the rate-limited row of the parent §5.3 taxonomy. This page is Family E but is drawn <strong>shell-less/centered like an auth page</strong>; the D-family error treatment for it comes from <code>UX.5</code>.</p>
+    </section>
+    <section id="e2-tenants-list">
+      <h2><span class="num">03</span>E2 — Tenants list</h2>
+<p><code>GET /platform/tenants</code> · UI owner <code>M5.5</code> · <code>019</code> §5.1 E2 · pattern <strong>P1</strong></p>
+<p><strong>Purpose.</strong> Cross-tenant list: slug, name, region, status, created — the operator's landing page after E1. <code>Create tenant</code> → E4. Because every row is a different tenant, the <strong>slug column is the primary key visually</strong> (it is what the operator says out loud), and status is text+dot, never colour-only (C6).</p>
+<p><strong>Slots.</strong> <code>Title</code> "Tenants" + <code>Create tenant</code> CTA · <code>Toolbar</code> search (slug/name) + status filter + count · <code>Table</code>: Tenant (slug + name), Region, Status (<code>a-badge</code> active/suspended/provisioning), Created, action <code>View</code> → E3 · <code>a-pagination</code> · <code>LiveRegion</code> · fixed help slot.</p>
+<p><strong>Wireframe</strong></p>
+<pre><code>+---------------------------------------------------------------------+
+| ◧ Asmita Platform                                  alex ▾    Help    |
++-------------------+-------------------------------------------------+
+| Tenants (here)    |  ▼ Tenants                      [ + Create tenant]|
+| Platform health   |  ─────────────────────────────────────────────── |
+| Platform audit    |  [ Search slug or name        ] [ status ▾ ] 24  |
+|                   |  ─────────────────────────────────────────────── |
+|                   |  | Tenant (slug)     Region   Status     Act    | |
+|                   |  | northwind  Northwind    eu-1  ● active  View | |
+|                   |  | contoso    Contoso      us-1  ● active  View | |
+|                   |  | fabrikam   Fabrikam     eu-1  ○ susp.   View | |
+|                   |  | acme-labs  Acme Labs    ap-1  ○ prov.   View | |
+|                   |  +-----------------------------------------------+ |
+|                   |  ‹ 1  2 ›                                           |
+|                   |   Need help?  Platform operations guide            |
++-------------------+-------------------------------------------------+
+   (every row's View opens E3 with that slug as the explicit tenant label)</code></pre>
+<p><strong>States (V2).</strong> loading = rows <code>a-skeleton</code>. empty = <code>a-empty-state</code> "No tenants yet" + primary <code>Create tenant</code>. error = alert + retry above the table; never an empty 200 (parent attack 10). Status badges carry visible text (<code>active</code>/<code>suspended</code>/<code>provisioning</code>) alongside the dot (C6).</p>
+    </section>
+    <section id="e3-tenant-detail-status">
+      <h2><span class="num">04</span>E3 — Tenant detail / status</h2>
+<p><code>GET /platform/tenants/{id}</code> · UI owner <code>M5.5</code> · <code>019</code> §5.1 E3 · patterns <strong>P2 + P4</strong></p>
+<p><strong>Purpose.</strong> The cross-tenant detail: <strong>the tenant is named in the page header</strong> on every view (parent §6.3 attack 3 — an operator must never wonder which tenant they are looking at). Summary strip (region, config profile, users/groups counts, created, status) → read-only <strong>effective config</strong> glance (grouped key/value, same source chips as C14 — view here, edit goes to the tenant's own C14 by the tenant admin, not the operator) → actions: <strong>Suspend</strong> (light confirm, reversible — parent Q9) / <strong>Activate</strong> → <strong>danger zone</strong>: <code>Cancel onboarding</code> only while <code>provisioning</code> (light confirm); <strong>no delete-tenant in v1</strong> (parent Q9 — the ladder may add it later without redesign).</p>
+<p><strong>Slots.</strong> <code>Title</code> "northwind (eu-1)" + status badge + "Platform view" chip (shell cue) · summary strip · <strong>Configuration</strong> read-only panels (profile, capabilities on/off) · <strong>Console URL</strong> (<code>a-code</code> copy-chip — where this tenant's admins sign in) · actions <code>Suspend</code>/<code>Activate</code> · danger zone (cancel provisioning only) · <code>Notice</code> · <code>LiveRegion</code>.</p>
+<p><strong>Wireframe</strong></p>
+<pre><code>+---------------------------------------------------------------------+
+| ◧ Asmita Platform                                  alex ▾    Help    |
++-------------------+-------------------------------------------------+
+| Tenants           |  Tenants / northwind                             |
+| Platform health   |  ▼ northwind  eu-1  [● active]  [ Platform view ] |
+| Platform audit    |  ─────────────────────────────────────────────── |
+|                   |  4,102 users · 88 groups · profile eu-standard   |
+|                   |  created 2026-06-02 · console:                   |
+|                   |  https://app.example/t/northwind (copy)           |
+|                   |  ─────────────────────────────────────────────── |
+|                   |  +-- Effective configuration (read-only) -------+ |
+|                   |  | self_registration  on      source: profile   | |
+|                   |  | scim_provisioning  off     source: default   | |
+|                   |  +--------------------------------------------+ |
+|                   |  ( Suspend )   ( Activate )                       |
+|                   |  ── Danger zone ─────────────────────────────── |
+|                   |  ( Cancel onboarding )   [only while provisioning] |
+|                   |   Need help?  Platform operations guide           |
++-------------------+-------------------------------------------------+
+   (Suspend → a-confirm-dialog "Suspend northwind? Its users cannot sign in until reactivated.")</code></pre>
+<p><strong>States (V2).</strong> loading = summary + config <code>a-skeleton</code>. empty = unknown slug → the D6 surface (<code>UX.5</code>), not an empty tenant card. error = suspend/activate failure restores status + <code>a-alert</code>; status shown is always the server's latest after a swap (<code>LiveRegion</code> announces). A tenant in <code>provisioning</code> shows the staged state and only the cancel action (parent §5.2 relation-style empty for config: "Configuration loads when onboarding completes").</p>
+    </section>
+    <section id="e4-create-onboard-tenant">
+      <h2><span class="num">05</span>E4 — Create / onboard tenant</h2>
+<p><code>GET/POST /platform/tenants/new</code> · UI owner <code>M5.5</code> (data <code>M5.4</code>) · <code>019</code> §5.1 E4 · pattern <strong>P3 + staged job (parent Q10)</strong></p>
+<p><strong>Purpose.</strong> Form (slug, display name, region select, config profile select) → submit performs <code>M5.4</code>'s <strong>one audited call</strong>, and the page becomes a <strong>staged progress view</strong> — the three stages <code>M5.4</code>'s Done-when names (<strong>provision → RLS → seeds</strong>) render as they complete (§5.1: honest latency, never a blocking spinner that can outlive the request; htmx polls the status region) → <strong>result summary</strong>: slug, region, console URL (copy-chip). Failure names the failed stage and what was/was not created (job-failure taxonomy).</p>
+<p><strong>Slots.</strong> <code>Title</code> "Create tenant" · <code>Forms</code>: slug (pattern hint, immutable after create), display name, region select, profile select · <code>Submit</code> <code>Create tenant</code> · <strong>progress region</strong> (<code>a-progress</code> + stage list with per-stage <code>a-badge</code> pending/running/done) · <strong>result</strong> <code>a-panel</code> (slug, region, console URL, "View tenant →" to E3) · <code>Error</code> summary + field + stage-failure copy · <code>LiveRegion</code>.</p>
+<p><strong>Wireframe</strong></p>
+<pre><code>+---------------------------------------------------------------------+
+| ◧ Asmita Platform                                  alex ▾    Help    |
++-------------------+-------------------------------------------------+
+| Tenants           |  Tenants / Create tenant                         |
+| Platform health   |  ▼ Create tenant                                 |
+| Platform audit    |  ─────────────────────────────────────────────── |
+|                   |  Slug *      [ contoso-electric               ] |
+|                   |  Display *   [ Contoso Electric               ] |
+|                   |  Region *    [ eu-1 ▾ ]   Profile [ default ▾ ]  |
+|                   |  [=== Create tenant ===]  ( Cancel )              |
+|                   |  ── Onboarding (after submit) ────────────────── |
+|                   |  1. Provision schema      ● done                 |
+|                   |  2. Apply RLS policies    ● done                 |
+|                   |  3. Seed defaults         ◐ running              |
+|                   |  Usually takes under a minute.                   |
+|                   |  ── Result (on success) ─────────────────────── |
+|                   |  contoso-electric · eu-1                         |
+|                   |  https://app.example/t/contoso-electric (copy)   |
+|                   |  ( View tenant → )                               |
+|                   |   Need help?  Platform operations guide          |
++-------------------+-------------------------------------------------+
+   (success → audited one-call done; result panel + LiveRegion "Tenant created")</code></pre>
+<p><strong>States (V2).</strong> loading = button busy + stage list in progress (poll announced politely). empty = n/a (form). error = field validation (slug pattern/duplicate — amber conflict: "A tenant with that slug already exists."); <strong>stage failure</strong> is red and states exactly which stage stopped, that earlier stages completed, and the recovery path ("Seeding failed after the schema was provisioned. Retry seeding, or contact platform engineering." — never "something went wrong"); submit disabled during submit with reason-free busy state, inputs stay enabled (C5).</p>
+    </section>
+    <section id="e5-platform-health">
+      <h2><span class="num">06</span>E5 — Platform health</h2>
+<p><code>GET /platform/health</code> · UI owner <code>M5.5</code> · <code>019</code> §5.1 E5</p>
+<p><strong>Purpose.</strong> Operator-facing render of the platform health matrix (the gateway's extended <code>/health/details</code> data, surfaced as HTML here): one card per component (gateway, Postgres, migration version, outbox relay, cache) with <strong>text status + detail</strong> — never colour alone (C6) — plus a last-checked timestamp and manual <code>Refresh</code>. This is the page an operator loads <em>before</em> E4 on a flaky morning.</p>
+<p><strong>Slots.</strong> <code>Title</code> "Platform health" · <code>Refresh</code> secondary + last-checked time · <code>a-card</code> grid: component name, status text (<code>ok</code>/<code>degraded</code>/<code>down</code> as <code>a-badge</code> + word), one detail line (version, latency, migration count), optional <code>a-alert</code> banner when anything is degraded · <code>LiveRegion</code> announces refresh results.</p>
+<p><strong>Wireframe</strong></p>
+<pre><code>+---------------------------------------------------------------------+
+| ◧ Asmita Platform                                  alex ▾    Help    |
++-------------------+-------------------------------------------------+
+| Tenants           |  ▼ Platform health        checked 12:04 (Refresh)|
+| Platform health   |  ─────────────────────────────────────────────── |
+| Platform audit    |  ! Relay lag 42s (degraded) — still within SLO.   |
+|                   |  +-- Gateway ----+ +-- Postgres ----------+ +-- |
+|                   |  | ● ok          | | ● ok   16 · 3.1 ms    | | |
+|                   |  | v0.8.4        | | migrations 000010     | | |
+|                   |  +---------------+ +-----------------------+ | |
+|                   |  +-- Outbox relay+ +-- Cache --------------+     |
+|                   |  | ● degraded    | | ● ok                  |     |
+|                   |  | lag 42s       | | hit 96%               |     |
+|                   |  +---------------+ +-----------------------+     |
+|                   |   Need help?  Platform operations guide           |
++-------------------+-------------------------------------------------+</code></pre>
+<p><strong>States (V2).</strong> loading = cards <code>a-skeleton</code> with <code>aria-busy</code>. empty = n/a (health always has components); a missing component row is <code>unknown</code> with text, never an absent card. error = if the health query itself fails: <code>a-alert</code> danger "Health data unavailable" + Refresh — <strong>never</strong> a grid of implied-OK cards (parent attack 10: silent deny reads as healthy).</p>
+    </section>
+    <section id="e6-platform-audit-cross-tenant">
+      <h2><span class="num">07</span>E6 — Platform audit (cross-tenant)</h2>
+<p><code>GET /platform/audit</code> · UI owner <code>M5.5</code> · <code>019</code> §5.1 E6 · pattern <strong>P1</strong></p>
+<p><strong>Purpose.</strong> The cross-tenant read of the append-only audit log (<code>M1.7</code>): same row vocabulary and filters as the tenant's C13 viewer — which lives in <strong><code>UX.5</code></strong> (parent §3: C13 is not redrawn here) — plus the <strong>Tenant column and tenant filter</strong>, because every row on this page belongs to <em>some</em> tenant. It is a P1 list: time, tenant, actor, action, result, pagination; <code>Export</code> mirrors <code>UX.5</code>'s export affordance if/when C13 defines one (contract cross-reference, not a new query shape).</p>
+<p><strong>Slots.</strong> <code>Title</code> "Platform audit" · <code>Toolbar</code> tenant select (all/one), action-class filter, date range, count · <code>Table</code>: Time, Tenant (slug), Actor, Action, Result (<code>a-badge</code> allow/deny) · <code>a-pagination</code> · <code>LiveRegion</code> · fixed help slot.</p>
+<p><strong>Wireframe</strong></p>
+<pre><code>+---------------------------------------------------------------------+
+| ◧ Asmita Platform                                  alex ▾    Help    |
++-------------------+-------------------------------------------------+
+| Tenants           |  ▼ Platform audit                                |
+| Platform health   |  ─────────────────────────────────────────────── |
+| Platform audit    |  [ Tenant ▾ ] [ action ▾ ] [ from ▾ to ▾ ]  1.2k |
+| (here)            |  ─────────────────────────────────────────────── |
+|                   |  | Time     Tenant      Actor        Act   Res  | |
+|                   |  | 12:04    northwind   admin@…     user  allow| |
+|                   |  | 11:58    contoso     admin@…     role  allow| |
+|                   |  | 11:52    fabrikam    admin@…     user  deny  | |
+|                   |  +-----------------------------------------------+ |
+|                   |  ‹ 1  2  3 … 41  ›                                  |
+|                   |   Need help?  Platform operations guide           |
++-------------------+-------------------------------------------------+
+   (row vocabulary, filters and copy follow UX.5's C13 contract — same audit table, tenant-scoped view)</code></pre>
+<p><strong>States (V2).</strong> loading = rows <code>a-skeleton</code>. empty = filter-result empty ("No audit entries match these filters" + Clear filters); a true global empty (fresh platform) shows the empty note — both distinguished from error (parent §5.2/attack 10). error = alert + retry, table not rendered as empty success. <code>deny</code> rows are text + badge (C6); no PII beyond actor id and resource id per rule 9.</p>
+    </section>
+    <section id="e1-e6-cross-checks">
+      <h2><span class="num">08</span>E1–E6 cross-checks</h2>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>Check</th><th>E1</th><th>E2</th><th>E3</th><th>E4</th><th>E5</th><th>E6</th></tr></thead>
+<tbody>
+<tr><td>V1 wireframe drawn (boxed, named slots, default state)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>V2a loading/running drawn</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>V2b empty state drawn where reachable</td><td>n/a</td><td>✓</td><td>✓</td><td>n/a</td><td>✓</td><td>✓</td></tr>
+<tr><td>V2c error channel drawn</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>V3 only <code>020b</code> §3 components</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>V4 ladder: light confirm (suspend/cancel); <strong>no delete in v1</strong> (Q9)</td><td>n/a</td><td>n/a</td><td>✓</td><td>✓</td><td>n/a</td><td>n/a</td></tr>
+<tr><td>V5 PRG + <code>M1.5</code> idempotency + only submit disables</td><td>✓</td><td>n/a</td><td>✓</td><td>✓</td><td>n/a</td><td>n/a</td></tr>
+<tr><td>V7 render-time RBAC + separate operator identity stated</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>V8 no real tenant/PII; fictional platform mark; <code>.example</code> everywhere</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>Operator shell: default theme, no custom CSS, 3-item nav</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>Cross-tenant header labels the tenant (attack 3)</td><td>n/a</td><td>✓</td><td>✓</td><td>✓</td><td>n/a</td><td>✓</td></tr>
+</tbody>
+</table>
+</div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita — 024g Operator console · task UX.4 · generated 2026-10-17</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/024g-operator-console.md</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var btn=document.getElementById('themeBtn');
+  var saved=null;
+  try{saved=localStorage.getItem('asmita-theme');}catch(e){}
+  if(saved){root.setAttribute('data-theme',saved);}
+  if(btn){btn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+    var next = cur==='dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('asmita-theme',next);}catch(e){}
+  });}
+
+  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var map={};
+  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s){map[id]=a;} });
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting && map[en.target.id]){
+          links.forEach(function(a){a.classList.remove('active');});
+          map[en.target.id].classList.add('active');
+        }
+      });
+    },{rootMargin:'-20% 0px -70% 0px',threshold:0});
+    Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
+  }
+})();
+</script>
+</body>
+</html>

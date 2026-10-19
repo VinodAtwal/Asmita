@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>024b — Roles &amp; permissions (UX.4) — Asmita design review</title>
+<meta name="description" content="Design review pack for Asmita task UX.4 (sub-design b): the roles and permissions wireframe (page C7) — two-level role list with read-only permission catalog, role detail with permissions and assignments, and the delete-role danger zone." />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+.lead-p{color:var(--text-muted);max-width:var(--measure);}
+.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
+.panel h3{margin-top:0;}
+.panel p{max-width:none;}
+.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
+.kpi .n{font-size:var(--step-3);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
+.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.verdict h3{margin-top:0;}
+ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
+ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
+ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
+ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
+ol.q .rec b{color:var(--text);}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
+.checklist li{padding-left:1.6rem;position:relative;}
+.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="kicker">
+      <span class="badge badge--accent">Asmita · design review pack</span>
+      <span class="badge badge--draft">Status: DRAFT</span>
+      <span class="badge">Task UX.4 · sub-design b</span>
+    </div>
+    <h1 class="title">024b — Roles &amp; permissions wireframes</h1>
+    <p class="lede">Page C7 — the roles list with a read-only permission catalog on the same route, and the role detail with its permission list, principal assignments and destructive delete. UI-facing shape only; M3.1 owns the catalog data. Design-only.</p>
+    <div class="crumbs" aria-label="UX.4 design set">
+      <a href="024-console-wireframes.html">024 Umbrella</a>
+      <a href="024a-users-groups-memberships.html">024a Users &amp; groups</a>
+      <a href="024b-roles-permissions.html" aria-current="page">024b Roles</a>
+      <a href="024c-attribute-schema-config.html">024c Attribute schema</a>
+      <a href="024d-tenant-settings-branding.html">024d Settings &amp; branding</a>
+      <a href="024e-security-sessions-console.html">024e Security</a>
+      <a href="024f-provisioning-compliance.html">024f Provisioning</a>
+      <a href="024g-operator-console.html">024g Operator</a>
+    </div>
+    <div class="metaline">
+      <span>Part: <code>UX</code></span>
+      <span>Parent: <code>024</code></span>
+      <span>Pages: <code>C7</code></span>
+      <span>Feeds: <code>M5.1</code> (UI), <code>M3.1</code> (data contract)</span>
+      <span>Source: <code>docs/designs/UX-design/024b-roles-permissions.md</code></span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
+      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="Contents">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#why-we-re-building-this">Why we're building this</a></li>
+      <li><a href="#c7-roles-list-route-get-post-admin-roles-list-view">C7 — Roles list (route <code>GET/POST …/admin/roles</code>, list view)</a></li>
+      <li><a href="#c7-role-detail-assignments-permissions">C7 — Role detail (assignments + permissions)</a></li>
+      <li><a href="#c7-cross-checks">C7 cross-checks</a></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+
+    <div class="note">
+<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.4). Wireframe drawn (C7); self-grill round 1 recorded in the parent (<code>024</code> §8.1); independent <code>design-critic</code> round and user approval pending.</p>
+<p><strong>Not yet approved.</strong></p>
+<p><strong>Parent</strong>: <a href="024-console-wireframes.html"><code>024-console-wireframes.md</code></a> — read §0–§7 first (shared contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC).</p>
+<p><strong>Pages</strong>: C7 · <strong>Feeds</strong>: <code>M5.1</code> (UI), <strong><code>M3.1</code> (catalog + assignment data — contract caveat below)</strong>, <code>M3.2</code>/<code>M3.3</code> (render-time RBAC reads this catalog), <code>UX.6</code>.</p>
+<p><strong>Research</strong>: <code>R</code> (Keycloak/ZITADEL role management is two-level; flat pages do not scale).</p>
+</div>
+
+    <p>Drawn <strong>inside the console shell</strong> (<code>020c</code> §3.4); <code>020b</code> components by name only; fictional example data on <code>.example</code> (parent constraints 4/9).</p>
+<div class="note">
+<p><strong>Contract caveat (parent §8.1 S3, binding on <code>M3.1</code>).</strong> No <code>M3.1</code> design exists yet. This doc pins the <strong>UI-facing shape only</strong> — the role list columns, the permission-catalog columns, the assignment relation and the states/actions. <code>M3.1</code>'s design must satisfy that shape or raise a finding against this doc before <code>M5.1</code> builds. No database column, type or API is invented here.</p>
+</div>
+
+    <section id="why-we-re-building-this">
+      <h2><span class="num">01</span>Why we're building this</h2>
+<h3>Problem statement</h3>
+<p>C7 is the console page where <strong>privilege is defined</strong>: roles, the permissions they carry, and the users/groups they are assigned to — the data <code>M3.1</code> owns and every <code>M3.3</code> decision reads. It has no wireframe, and it is the page most likely to be built badly: a flat, single-screen role editor cannot scale past a handful of roles; inline permission "chips" invite accidental over-grant; and a missing confirmation ladder on <strong>Delete role</strong> revokes access across every assigned principal at once. The catalog shape is also a cross-task contract — <code>M3.2</code>/<code>M3.4</code>/<code>M5.1</code> all read it.</p>
+<h3>Value</h3>
+<p>Fixing the <strong>two-level structure</strong> (roles list → role detail with permissions + assignments, plus a read-only permission catalog) once matches how the upstream consoles (Keycloak, ZITADEL) organise this surface, gives <code>M3.1</code> a concrete UI contract to design against, and bakes in the read-only catalog, the assignment search and the destructive ladder before any of it exists in code.</p>
+<h3>Criticality &amp; priority</h3>
+<p><em>Product</em>, part of <code>UX.4</code>, <strong>now</strong> — feeds the <code>M5.1</code> proof gate ("grant roles; a decision is denied unless permitted" is <code>M3</code>'s, and the admin's way to it is C7). Blast radius if absent/wrong: this is <strong>privilege administration</strong> — an improvised design risks an assignment control rendered without a render-time RBAC check, permissions shown as freely editable rather than catalog-driven, or a delete without confirmation. <strong>Task id + Depends → Done when:</strong> <code>UX.4</code> · <code>UX.0</code>, <code>UX.1</code> → <em>wireframes approved; feeds 5.1 + 5.5</em>. Design-only; parallel-safe with <code>UX.2</code>/<code>UX.3</code>/<code>UX.5</code>.</p>
+    </section>
+    <section id="c7-roles-list-route-get-post-admin-roles-list-view">
+      <h2><span class="num">02</span>C7 — Roles list (route <code>GET/POST …/admin/roles</code>, list view)</h2>
+<p><code>GET /t/{tenant}/admin/roles</code> · UI owner <code>M5.1</code> (data <code>M3.1</code>) · <code>019</code> §5.1 C7 · pattern <strong>P1</strong></p>
+<p><strong>Purpose.</strong> Top level of the two-level structure (parent Q5): an <code>a-table</code> of roles with a <strong>permission catalog as a read-only anchored section below it</strong> — the catalog is a second <code>&lt;h2&gt;</code> on the same route (the <code>019</code> route set is sealed; no new URL), so a role admin can scan "what exists" and "what is granted" on one page. <code>Create role</code> is the header CTA (render-time RBAC).</p>
+<p><strong>Slots.</strong> <code>Title</code> "Roles &amp; permissions" + <code>Create role</code> CTA · <code>Toolbar</code> search + result count · <code>Table</code> columns: Role (name + description), Permissions, Assigned (principals count), Updated, action <code>View</code> → role detail · <code>a-pagination</code> · <strong>Permission catalog</strong> section: read-only <code>a-table</code> (Permission, Resource, Description, Bound to — count of roles) with its own search · <code>LiveRegion</code> · fixed help slot.</p>
+<p><strong>Wireframe</strong></p>
+<pre><code>+---------------------------------------------------------------------+
+| ◧ Northwind IAM   ·   northwind.example                   admin ▾    |
++-------------------+-------------------------------------------------+
+| Dashboard         |  ▼ Roles &amp; permissions                           |
+| Users             |  ─────────────────────────────────────────────── |
+| Groups            |  [ Search roles                       ] 12 roles |
+| Roles &amp; perm.(here)| ────────────────────────────────────────────── |
+| Attribute schema  |  | Role                Perm. Assigned Updated  | |
+| Sessions          |  | Engineering-lead    8    6       2026-09 View| |
+| Security          |  | Support-agent       4    31      2026-08 View| |
+|  Signing keys     |  | Billing-admin       6    2       2026-10 View| |
+|  Id. providers    |  +-----------------------------------------------+ |
+|  Clients          |  ‹ 1  2  ›                                           |
+| Audit log         |  ── Permission catalog (read-only) ────────────── |
+| Provisioning      |  | [ Search permissions            ]  37 total    | |
+| Compliance        |  | users.read     user   List users           9  | |
+| Settings          |  | users.write    user   Create/edit users    4  | |
+|                   |  | roles.write    role   Create/edit roles    2  | |
+|                   |  ⋯                                                   |
+|                   |   Need help?  Console documentation               |
++-------------------+-------------------------------------------------+
+   (catalog rows are read-only — permissions are granted *through* roles, never edited here)</code></pre>
+<p><strong>States (V2).</strong> loading = rows <code>a-skeleton</code>. empty = <code>a-empty-state</code> "No roles yet" + primary <code>Create role</code>; the catalog section renders its own empty note if the catalog is empty (a genuine system fault for <code>M3.1</code> — alert, not silence). error = <code>a-alert</code> + retry above each table; never an empty 200 (parent attack 10).</p>
+    </section>
+    <section id="c7-role-detail-assignments-permissions">
+      <h2><span class="num">03</span>C7 — Role detail (assignments + permissions)</h2>
+<p><code>GET/POST …/admin/roles/{role}</code> rendered from the C7 route's detail view · UI owner <code>M5.1</code> (data <code>M3.1</code>) · <code>019</code> §5.1 C7 · patterns <strong>P2 + P4</strong></p>
+<div class="note">
+<p><strong>Route note.</strong> <code>019</code> §5.1 gives C7 one route (<code>…/admin/roles</code>). The detail view is that route's detail state (e.g. <code>…/admin/roles/{id}</code> as a sub-path of the same resource) — it is drawn here because a role <em>cannot</em> be administered from a list row alone; if the user prefers the detail to live at an explicit route, that is a <code>019</code> amendment (parent Q5-adjacent), not a new page.</p>
+</div>
+<p><strong>Purpose.</strong> Breadcrumb + <code>&lt;h1&gt;</code> (role name + assigned count) → summary strip → <strong>Permissions section</strong> (the role's permissions as a read-only list with <code>Add permission</code> opening a picker over the catalog; remove per row behind a light confirm — removing a permission <em>narrows</em> access and is reversible) → <strong>Assignments section</strong> (users + groups holding this role, add via <code>a-combobox</code>, remove per row, light confirm) → <strong>danger zone</strong>: <code>Delete role</code> behind the destructive ladder (typed phrase: role name) because deleting a role revokes access for every assigned principal.</p>
+<p><strong>Slots.</strong> <code>Title</code> role name + badge (system role ⇒ no delete, disabled with reason — C5) · summary strip (permissions, assigned users/groups, updated) · <strong>Permissions</strong> list + <code>Add permission</code> (<code>a-combobox</code> over the catalog) + per-row <code>Remove</code> · <strong>Assignments</strong> two tables (Users, Groups) + add form · <strong>Danger zone</strong> <code>Delete role</code> (typed phrase) · <code>Notice</code> · <code>LiveRegion</code>.</p>
+<p><strong>Wireframe</strong></p>
+<pre><code>+---------------------------------------------------------------------+
+| ◧ Northwind IAM   ·   northwind.example                   admin ▾    |
++-------------------+-------------------------------------------------+
+| Dashboard         |  Roles &amp; permissions / Engineering-lead          |
+| Users             |  ▼ Engineering-lead   8 permissions              |
+| Groups            |  ─────────────────────────────────────────────── |
+| Roles &amp; perm.(here)| 8 perms · 6 users · 2 groups · updated 2026-09-18|
+| Attribute schema  |  ─────────────────────────────────────────────── |
+| Sessions          |  +-- Permissions -----------------------------+ |
+| Security          |  | [ Search catalog to add     ] [ Add ]        | |
+|  Signing keys     |  | users.read      user   ( Remove )            | |
+|  Id. providers    |  | groups.write    group  ( Remove )            | |
+|  Clients          |  | ⋯ 6 more                                     | |
+| Audit log         |  +--------------------------------------------+ |
+| Provisioning      |  +-- Assigned to -----------------------------+ |
+| Compliance        |  | Users: Alice Anderson      ( Remove )         | |
+| Settings          |  |        Bob Nakamura        ( Remove )         | |
+|                   |  | Groups: Engineering         ( Remove )         | |
+|                   |  ── Danger zone ─────────────────────────────── |
+|                   |  ! 6 users and 1 group lose this access.         |
+|                   |    ( Delete role )                               |
+|                   |   Need help?  Console documentation             |
++-------------------+-------------------------------------------------+
+   (Delete → a-confirm-dialog--danger + typed phrase "Engineering-lead"; Cancel default focus)</code></pre>
+<p><strong>States (V2).</strong> loading = summary + sections <code>a-skeleton</code>. empty = inline <code>a-empty-state</code> on Permissions ("No permissions yet — Add permission") and on Assignments ("Not assigned to anyone") (parent §5.2). error = <code>a-form-summary</code> at top + field errors in <code>a-field</code>; assignment conflict copy states the conflict plainly ("That group already has this role."). A system/built-in role renders its destructive control <strong>disabled with a visible reason</strong> or omits it entirely under render-time RBAC (parent C5/C6.3) — never silently inert.</p>
+    </section>
+    <section id="c7-cross-checks">
+      <h2><span class="num">04</span>C7 cross-checks</h2>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>Check</th><th>C7 list</th><th>C7 detail</th></tr></thead>
+<tbody>
+<tr><td>V1 wireframe drawn (boxed, named slots, default state)</td><td>✓</td><td>✓</td></tr>
+<tr><td>V2a loading state drawn/annotated</td><td>✓</td><td>✓</td></tr>
+<tr><td>V2b empty state drawn where reachable (§5.2)</td><td>✓</td><td>✓</td></tr>
+<tr><td>V2c error channel drawn</td><td>✓</td><td>✓</td></tr>
+<tr><td>V3 only <code>020b</code> §3 components / <code>022</code> §9.2 <code>a-confirm-dialog</code></td><td>✓</td><td>✓</td></tr>
+<tr><td>V4 destructive ladder + typed phrase (Delete role)</td><td>n/a</td><td>✓</td></tr>
+<tr><td>V5 PRG + <code>M1.5</code> idempotency + only submit disables</td><td>✓</td><td>✓</td></tr>
+<tr><td>V7 render-time RBAC stated (forbidden control not rendered)</td><td>✓</td><td>✓</td></tr>
+<tr><td>V8 no real tenant/PII — examples on <code>.example</code></td><td>✓</td><td>✓</td></tr>
+<tr><td>Contract caveat: UI shape only, <code>M3.1</code> owns the data</td><td>✓</td><td>✓</td></tr>
+</tbody>
+</table>
+</div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita — 024b Roles &amp; permissions · task UX.4 · generated 2026-10-17</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/024b-roles-permissions.md</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var btn=document.getElementById('themeBtn');
+  var saved=null;
+  try{saved=localStorage.getItem('asmita-theme');}catch(e){}
+  if(saved){root.setAttribute('data-theme',saved);}
+  if(btn){btn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+    var next = cur==='dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('asmita-theme',next);}catch(e){}
+  });}
+
+  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var map={};
+  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s){map[id]=a;} });
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting && map[en.target.id]){
+          links.forEach(function(a){a.classList.remove('active');});
+          map[en.target.id].classList.add('active');
+        }
+      });
+    },{rootMargin:'-20% 0px -70% 0px',threshold:0});
+    Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
+  }
+})();
+</script>
+</body>
+</html>

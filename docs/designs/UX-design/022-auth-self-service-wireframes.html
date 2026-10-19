@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>022 — Self-service wireframes (UX.3) — Asmita design review</title>
+<meta name="description" content="Design review pack for Asmita task UX.3: the umbrella and shared contract for the Family B self-service wireframe set (pages B1–B10) — account-center model, render contract, state triad, step-up, confirmations, standards and attack vectors. Children: 022a, 022b, 022c." />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+.lead-p{color:var(--text-muted);max-width:var(--measure);}
+.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
+.panel h3{margin-top:0;}
+.panel p{max-width:none;}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.82rem;line-height:1.6;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.verdict h3{margin-top:0;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
+.checklist li{padding-left:1.6rem;position:relative;}
+.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="kicker">
+      <span class="badge badge--accent">Asmita · design review pack</span>
+      <span class="badge badge--draft">Status: DRAFT</span>
+      <span class="badge">Task UX.3 · umbrella</span>
+    </div>
+    <h1 class="title">022 — Self-service wireframes</h1>
+    <p class="lede">The umbrella and shared contract for the Family B self-service wireframe set — the account-center model, the single render contract every page obeys, the state triad, step-up reuse, the confirmation-dialog contract, and the standards and attack vectors. Design-only.</p>
+    <div class="crumbs" aria-label="UX.3 design set">
+      <a href="022-auth-self-service-wireframes.html" aria-current="page">022 Umbrella</a>
+      <a href="022a-overview-profile.html">022a Overview &amp; profile</a>
+      <a href="022b-factors-sessions.html">022b Factors &amp; sessions</a>
+      <a href="022c-danger-zone.html">022c Danger zone</a>
+    </div>
+    <div class="metaline">
+      <span>Part: <code>UX</code></span>
+      <span>Depends: <code>UX.0</code>, <code>UX.1</code></span>
+      <span>Feeds: <code>M2.5</code>, <code>M2.2</code>, <code>M2.3</code>, <code>M2.4</code>, <code>M1.3</code>, <code>M1.4</code>, <code>M1.2</code>, <code>M2.1</code>, <code>UX.6</code></span>
+      <span>Pages: <code>B1</code>–<code>B10</code></span>
+      <span>Source: <code>docs/designs/UX-design/022-auth-self-service-wireframes.md</code></span>
+      <span>Research: <code>docs/research/2026-10-17-product-self-service-ux-patterns.md</code></span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
+      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="Contents">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#why-we-re-building-this">Why we're building this</a></li>
+      <li><a href="#scope">Scope</a></li>
+      <li><a href="#constraints">Constraints (inherited — none may be re-litigated here)</a></li>
+      <li><a href="#account-center-model">The account-center model</a></li>
+      <li><a href="#render-contract">Shared render contract</a></li>
+      <li><a href="#state-triad">The state triad every page must draw</a></li>
+      <li><a href="#cross-cutting">Cross-cutting behaviours</a></li>
+      <li><a href="#standards">Standards &amp; attack vectors</a></li>
+      <li><a href="#grilling-record">Grilling record</a></li>
+      <li><a href="#open-questions">Open questions</a></li>
+      <li><a href="#test-plan">Test plan (how the user reviews this design)</a></li>
+      <li><a href="#approval-record">Approval record</a></li>
+      <li><a href="#consequences">Consequences &amp; rollback</a></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+
+    <div class="note">
+<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.3). Grilled: self-grill r1/r3 + independent <code>design-critic</code> r2, r4–r10 (see §8); residual r9/r10 items are cosmetic (see §8.3). <strong>Not yet approved.</strong></p>
+<p><strong>Part</strong>: <code>UX</code> · <strong>Task</strong>: <code>UX.3</code> · <strong>Depends</strong>: <code>UX.0</code> (<code>019</code>), <code>UX.1</code> (<code>020</code>/<code>020a</code>/<code>020b</code>/<code>020c</code>)</p>
+<p><strong>Feeds</strong>: <code>M2.5</code> (account flows, B1–B4/B10), <code>M2.2</code> (sessions, B8), <code>M2.3</code> (passkeys, B5), <code>M2.4</code> (TOTP + backup codes, B6/B7), <code>M1.3</code> (attribute schema → profile, B2), <code>M1.4</code> (password policy, B3), <code>M1.2</code> (lifecycle, B10), <code>M2.1</code>/<code>M2.2</code> (grants, B9), and <code>UX.6</code> (handoff spec).</p>
+<p><strong>Research</strong>: <code>docs/research/2026-10-17-product-self-service-ux-patterns.md</code> (<code>R</code>).</p>
+</div>
+
+    <p><strong>This doc is the deliverable for <code>UX.3</code>: the wireframe set for Family B (pages B1–B10).</strong> It is split into an umbrella (here — the shared contract every self-service page obeys) plus three grouping sub-designs, each independently reviewable and approvable:</p>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>Sub-design</th><th>Pages</th><th>Covers</th></tr></thead>
+<tbody>
+<tr><td><a href="022a-overview-profile.html"><code>022a-overview-profile.md</code></a></td><td>B1–B4</td><td>Account overview/security hub, profile (schema-driven), password change, identifiers</td></tr>
+<tr><td><a href="022b-factors-sessions.html"><code>022b-factors-sessions.md</code></a></td><td>B5–B9</td><td>Passkeys, authenticator app (TOTP), backup codes, sessions &amp; devices, connected apps</td></tr>
+<tr><td><a href="022c-danger-zone.html"><code>022c-danger-zone.md</code></a></td><td>B10</td><td>Danger zone — deactivate / delete account, confirmation ladder (grace/purge deferred, G1)</td></tr>
+</tbody>
+</table>
+</div>
+
+    <section id="why-we-re-building-this">
+      <h2><span class="num">00</span>Why we're building this</h2>
+<h3>Problem statement</h3>
+<p>Family B — the authenticated self-service account center (B1–B10, <code>019</code> §5.1) — has no wireframe. These are the pages a signed-in user lives in: the overview/security hub, the schema-driven profile, password and identifier change, the credential/method hub (passkeys, TOTP, backup codes), sessions, connected apps, and the danger zone. They are served by <code>authn</code> (<code>M2.5</code>, with <code>M2.2</code>/<code>M2.3</code>/<code>M2.4</code>/<code>M1.3</code>/<code>M1.2</code> panels per <code>019</code> §5.1) and live in the <strong>account shell</strong> (<code>020c</code> §3.3), but no screen has been designed — every engineer would improvise the hub shape, the profile render (editable vs read-only vs hidden attributes), the step-up moments, the destructive-confirmation pattern and the empty/error states. These are exactly the surfaces where a wrong default is a <strong>security defect</strong> (no re-auth before a password/email change, a bare "Are you sure?" before account deletion) rather than a cosmetic one.</p>
+<h3>Value</h3>
+<p>A single, evidence-based wireframe set for the whole self-service family turns the B1–B10 inventory in <code>019</code> §5.1 into concrete, reviewable screens on the approved <code>020</code> token/component/shell contract. It settles the account-center architecture once — <strong>state before controls</strong>, a <strong>list-of-methods</strong> hub, and a <strong>reusable step-up (A13) + confirmation</strong> pattern — so that <code>M2.5</code>/<code>M2.2</code>/<code>M2.3</code>/<code>M2.4</code> build <em>render decisions</em> rather than re-architectures, and it bakes in the WCAG 2.2 AA, step-up and verify-before-change requirements that are expensive to retrofit. It is the "design done" input that unblocks <code>UX.6</code> and, with it, the account-center builds.</p>
+<h3>Criticality &amp; priority</h3>
+<p><em>Product</em>, part of <code>UX.3</code>, <strong>now</strong> — it is the design gate for the account-center surfaces that the <code>M2</code> authentication proof gate and the <code>M5</code> console proof gate both consume. Blast radius if absent/wrong: the self-service center is where credentials and identifiers are changed and where an account is destroyed, so a weak design is a <strong>security and accessibility defect at the same time</strong> (credential change without step-up, identifier change without verify-before-change, destructive action without a confirmation ladder, WCAG failures on forms and dialogs auditors inspect first), and a late change to the hub/step-up/confirmation architecture re-ripples through <code>M2.2</code>–<code>M2.5</code>. <strong>Task id + Depends → Done when:</strong> <code>UX.3</code> · <code>UX.0</code>, <code>UX.1</code> → <em>wireframes approved; feeds 2.5</em>. Design-only; parallel-safe with <code>UX.2</code>/<code>UX.4</code>/<code>UX.5</code>.</p>
+    </section>
+
+    <section id="scope">
+      <h2><span class="num">01</span>Scope</h2>
+<p><strong>In scope:</strong> the wireframe (layout, slots, states, copy principles, component/token usage) for every Family B page B1–B10, plus the shared self-service contract they all obey (§3–§6 below) — the account shell contract, the navigation model, the state triad, the step-up (A13) reuse, and the confirmation (alert-dialog) contract.</p>
+<p><strong>Out of scope (deferred):</strong> the <em>implementation</em> of any page (<code>M2.2</code>/<code>M2.3</code>/<code>M2.4</code>/<code>M2.5</code> own that); Family A auth-flow wireframes (<code>UX.2</code>, <code>021</code> — some components are shared, all are referenced, none re-specified); the console/operator shells and pages (<code>UX.4</code>); the consolidated handoff spec (<code>UX.6</code>); the per-grant <strong>last-used recording</strong> build dependency behind B9 (<code>R</code> Q6), the custom-CSS sanitizer implementation (<code>M5.1</code>/<code>019</code> §5.7), and the email delivery/template ownership (<code>M2.7</code>).</p>
+    </section>
+
+    <section id="constraints">
+      <h2><span class="num">02</span>Constraints (inherited — none may be re-litigated here)</h2>
+<ol>
+<li><strong><code>019</code> §5.1 owns the page inventory, ids, routes and owner.</strong> This doc does not add, remove, rename or re-route any page; it draws them. Ownership follows <code>019</code> §5.1: <code>M2.5</code> renders B1–B4 and B10; <code>M2.3</code> renders B5; <code>M2.4</code> renders B6/B7; <code>M2.2</code> renders B8; <code>M2.1</code>/<code>M2.2</code> own the grants behind B9 — all through the shared account shell and the shared contract defined in §4.</li>
+<li><strong><code>020c</code> §3.3 owns the account shell</strong> (top bar product name · user menu · sign out; left nav; single <code>max-inline-size: 48rem</code> content column; responsive collapse to a menu under <code>md</code>). Every wireframe below is drawn <em>inside</em> that shell and does not re-specify it.</li>
+<li><strong>The nav list is frozen by <code>019</code> §3.3/§5.3</strong> — the ten items are quoted, not re-invented; <code>UX.3</code> may not silently rename or drop one (nav <em>grouping</em> is raised as a question, §9 Q9, not applied).</li>
+<li><strong><code>020b</code> owns the component inventory.</strong> Wireframes reference <code>a-*</code> components by name; they do not invent new ones. If a page appears to need a component that does not exist, that is a finding to raise — never a new component invented in this doc. The reusable confirmation dialog (§6.2) is a <strong>composition of existing <code>020b</code> primitives</strong>, named <strong><code>a-confirm-dialog</code></strong> (recorded as a <code>020b</code> amendment in §9.2 F4/N11); genuinely-new components remain findings, not inventions.</li>
+<li><strong>Branding is Layer 1 tokens + opt-in Layer 2 custom CSS</strong>, and custom CSS is <strong>scoped to the shell wrapper and never overlays or restyles security controls</strong> (<code>019</code> §5.7; <code>020c</code> §3.4; <code>020</code> S5). On Family B this means a tenant stylesheet can restyle chrome but must never be able to hide, move or disguise a security control — that is a rendering-control property, not a styling preference.</li>
+<li><strong>Server-rendered <code>html/template</code> + htmx 4 + strict CSP</strong> (ADR <code>003</code>, <code>020</code> S1/S6). No inline <code>style=</code>; no <code>hx-on:</code>/<code>js:</code>; every interactive behaviour is a real <code>&lt;form&gt;</code>/<code>&lt;a&gt;</code> upgraded by htmx. Content swaps use <code>aria-live</code> status regions (WCAG 4.1.3, <code>R</code> §9).</li>
+<li><strong>Sensitive actions require step-up (A13), and identifiers require verify-before-change.</strong> Both are fixed by this contract (§6): the action set and assurance level come from the <code>D017</code> tenant policy read through the <code>M3.2</code> <code>Check</code> seam, falling back to the contract's built-in <strong>v1 default set</strong> (§6.1) when no policy key exists — never an <em>unoverridable</em> or <em>fail-open</em> action list, never an optimistic default.</li>
+<li><strong>Every page is authenticated and tenant-scoped.</strong> The <code>{tenant}</code> path segment is a routing hint only, never an authority (<code>019</code> §5.2 deny-closed tenant rule); render-time RBAC and the server-side re-check (<code>019</code> §5.6) apply.</li>
+<li><strong>No tenant/PII data in any artifact</strong> (STRUCTURE rule 7). Every address, device and app name shown in the wireframes is a <strong>fictional example</strong> on a reserved example TLD (<code>.example</code> / <code>.test</code>). Real tenant data never appears in a design doc or its HTML companion.</li>
+</ol>
+    </section>
+
+    <section id="account-center-model">
+      <h2><span class="num">03</span>The account-center model (the shape all ten pages sit in)</h2>
+<p>Family B is not a flow — it is a <strong>set of independent, re-enterable pages</strong> under one shell, reached from the account nav (B1–B10). Two structural rules from <code>019</code> §3.2 govern every page:</p>
+<pre><code>   account shell (020c §3.3):  top bar (product · user menu · sign out)
+        │
+        ▼
+   [ B1 overview / security hub ]  ── state summary strip  →  task-grouped panels linking B2–B10
+        │                             (show STATE before CONTROLS; danger zone separated)
+        ├── B2 Profile ──────────── schema-driven attributes (editable/read-only/hidden)
+        ├── B3 Password change ──── step-up → new+confirm → submit
+        ├── B4 Identifiers ──────── step-up → new value → verify-before-change → pending → apply
+        ├── B5 Passkeys ─────────── list-of-methods (add / rename / remove; lock-out guard)
+        ├── B6 Authenticator app ── status card + setup wizard; remove behind step-up
+        ├── B7 Backup codes ─────── view (single-show) / regenerate behind step-up (first generation: no step-up)
+        ├── B8 Sessions ─────────── table, current marked; per-row revoke + revoke-all-others
+        ├── B9 Connected apps ───── grant list + Revoke access
+        └── B10 Danger zone ─────── deactivate (reversible) / delete (→ deleted tombstone; grace deferred, G1) — separated, confirmation ladder
+                                              │
+   sensitive action  ───────────────────────►┘  [ A13 step-up modal ]  (021c — reused, not redrawn)</code></pre>
+<p><strong>Invariants the account center must hold (design-level, binding on <code>M2.x</code>):</strong></p>
+<ul>
+<li><strong>I1 — PRG everywhere.</strong> Every mutating POST redirects (303) to the page's GET (or the B1 hub on a page-level change); fragments use the htmx <code>200</code> convention (<code>019</code> §5.2). No page renders as the response to its own POST.</li>
+<li><strong>I2 — state before controls (<code>019</code> §3.2).</strong> B1 leads with a <strong>status summary</strong> (passkeys on · MFA on · password set · N sessions) rendered <em>above</em> any control; the danger zone is visually separated.</li>
+<li><strong>I3 — one shell, frozen nav (<code>020c</code> §3.3).</strong> Every page renders the account shell with the same landmarks and the same nav list (<code>019</code> §5.3), current item marked <code>aria-current="page"</code> (WCAG 3.2.3 Consistent Navigation).</li>
+<li><strong>I4 — no sensitive operation without step-up (§6.1).</strong> A sensitive change is denied-closed on PDP timeout/error; the UI never degrades to "no confirmation required".</li>
+<li><strong>I5 — no identifier change without verify-before-change (§6.3).</strong> The old identifier stays valid until the new one is confirmed; there is a visible <strong>pending</strong> state.</li>
+<li><strong>I6 — no destructive action without a confirmation ladder (§6.2).</strong> Consequences → step-up → typed phrase → destructive button (not default focus); Cancel is prominent and distinct from close.</li>
+<li><strong>I7 — render ≠ enforce.</strong> A control the principal cannot use is <strong>not rendered</strong> (M3.3); the server re-checks on submit regardless (<code>019</code> §5.6). Nothing sensitive is authorised by hiding a button.</li>
+</ul>
+    </section>
+
+    <section id="render-contract">
+      <h2><span class="num">04</span>Shared render contract (what every account page receives)</h2>
+<p>Each of the ten pages is one template over a <strong>single, shared <code>AccountPageData</code></strong> (plus page-specific sub-structs). <code>AccountPageData</code> <strong>is the <code>Page.Data</code> payload</strong> (<code>020c</code> §4 <code>Page{Title,Branding,Nonce,Data,Nav}</code>); page title, branding, nonce and nav live on <code>Page</code>, <strong>not</strong> here (F2/F17). Defining the payload once is what keeps <code>022a</code>–<code>022c</code> short: each sub-design only specifies the slots a page fills and the states it draws, never the plumbing.</p>
+<pre><code>AccountPageData {                 // == 020c §4 Page.Data
+    ID         : PageID           // B1..B10 — drives analytics, focus target
+    Form       : []FormSpec       // nil/empty for read-only pages; per-group forms (B2 has several), each {name, action, method, fields, submit label}
+    Notice     : *NoticeSpec      // success/neutral banner (e.g. "Password changed") — a-alert
+    Error      : *ErrorSpec       // nil, or { summary?, field errors, role } — see §5.3
+    State      : LoadingState     // idle | submitting | done — see §5
+    LiveRegion : *LiveRegionSpec  // always-present status region (role="status", aria-live="polite", aria-atomic="true") for HTMX swaps (F6)
+    Help       : LinkSpec         // fixed help slot (WCAG 3.2.6), same position as the shell
+    // page-specific sub-structs (filled in the sub-designs):
+    Summary    : *HealthSummary   // B1 only: the state-before-controls strip
+    AttrSchema : []AttrField      // B2 only: compiled tenant attribute schema (M1.3), already validated
+    Factors    : []FactorRow      // B5/B6/B7 only: list-of-methods rows (status, last-used)
+    Sessions   : []SessionRow     // B8 only: a-session-row entries (device, location, last active, current)
+    Grants     : []GrantRow       // B9 only: app name, grouped scopes, authorised, last used
+    Danger     : *DangerState     // B10 only: lifecycle status, restore-until, confirmation stage
+}</code></pre>
+<p><strong>Contract rules (binding on every Family B template):</strong></p>
+<ul>
+<li><strong>C1 — fields are real <code>&lt;input&gt;</code>/<code>&lt;select&gt;</code>/<code>&lt;textarea&gt;</code> with correct <code>autocomplete</code>.</strong> B3/B4 new values use <code>new-password</code> / <code>email</code>; the step-up re-auth (§6.1) reuses A13's <code>current-password</code>. Correct tokens reduce phishing surface; they are not optional polish.</li>
+<li><strong>C2 — every field label is visible and <code>&lt;label for&gt;</code>-associated.</strong> Placeholder text is never the only label (WCAG 3.3.2); tenant-configurable <em>labels</em> come from tenant config, not hard-coded.</li>
+<li><strong>C3 — one <code>&lt;h1&gt;</code> per page</strong>, and it is the shell <code>Page.Title</code> (<code>020c</code> §4); heading order never skips. The shell chrome is not a heading.</li>
+<li><strong>C4 — errors render in two places, always both</strong> (WCAG 3.3.1 + 3.3.3): a page-level <code>a-form-summary</code> at the top (<code>role="alert"</code>, receives focus) <strong>and</strong> a field-level error inside the <code>a-field</code> wrapper, linked by <code>aria-describedby</code>/<code>aria-invalid</code>.</li>
+<li><strong>C5 — HTMX swaps announce.</strong> Any partial update (per-group profile save, revoke row, regenerate) writes its result into an always-present <code>LiveRegion</code> (<code>role="status"</code>, <code>aria-live="polite"</code>, <code>aria-atomic="true"</code>) (WCAG 4.1.3) and moves focus per <code>020c</code> §6 (F6).</li>
+<li><strong>C6 — no control is disabled without a visible reason.</strong> A disabled action ships with an adjacent <code>role="status"</code> explaining why (WCAG 3.2.6/4.1.3) — or is removed from the DOM when policy forbids it entirely.</li>
+<li><strong>C7 — no color-only signal.</strong> Status (on/off, enabled, pending) always carries text/icon, not colour alone (WCAG 1.4.1) — <code>a-badge</code>/<code>a-status-dot</code> include an <code>sr-only</code>/visible label.</li>
+<li><strong>C8 — help slot fixed.</strong> The help slot is in the same screen position on all ten pages (WCAG 3.2.6); content varies, position does not.</li>
+</ul>
+<p><strong>i18n (as <code>021</code> §4).</strong> Every copy string in <code>022a</code>–<code>022c</code> is <strong>illustrative English source text</strong>, not a literal requirement. <code>M2.5</code> owns the string catalog and i18n mechanism; this doc fixes the <em>phrasing principles</em> (plain-language scope wording, honest destructive copy, latency honesty), not exact wording.</p>
+    </section>
+
+    <section id="state-triad">
+      <h2><span class="num">05</span>The state triad every page must draw</h2>
+<p>Every one of the ten wireframes in <code>022a</code>–<code>022c</code> explicitly draws <strong>three non-happy states</strong> in addition to the default. <code>019</code> §5.6 fixes that every list page defines empty + loading; this section specifies the self-service shape once.</p>
+<h3>5.1 Loading (<code>State: submitting</code> / fragment swap)</h3>
+<ul>
+<li>A submitting form's button becomes <code>a-button</code> in its busy state — <strong>label stays visible</strong> (never a bare spinner that hides what was clicked); an <code>a-spinner</code> sits beside the label.</li>
+<li>Only the <strong>submit button</strong> is disabled during submit (<code>hx-disabled-elt</code> scoped to the button, with an <code>a-button</code> busy state); <strong>value-bearing inputs stay enabled</strong> but <code>readonly</code> so their values are still serialized (F19; <code>aria-disabled</code> is deliberately <strong>not</strong> used — it would contradict "stay enabled" for AT), and the form is guarded against double submit; progress is announced via the <code>LiveRegion</code> (F6, N10). The earlier "enabled but aria-disabled" contradiction is resolved.</li>
+<li>Panel/table regions loaded by htmx use <code>a-skeleton</code> (B1 panels, B5/B8/B9 lists) with <code>aria-busy</code> on the container and <code>aria-hidden</code> on the skeleton — skeletons are never announced.</li>
+</ul>
+<h3>5.2 Empty (<code>State: done</code>, nothing to show)</h3>
+<p>Self-service empty states, which are genuinely reachable (D7/D8):</p>
+<ul>
+<li><strong>B5/B6/B7 "no factor of this kind yet"</strong> — an <code>a-empty-state</code> with the add/enrol CTA, never a bare empty list. (B7 has no "empty" in the same sense — it shows the generate CTA, not a list.)</li>
+<li><strong>B8 "one session only"</strong> — the table renders the current session; per-row revoke for it is the "sign out" affordance, and "revoke all other sessions" is hidden until there is another session.</li>
+<li><strong>B9 "no connected apps"</strong> — <code>a-empty-state</code> "No apps have access to your account".</li>
+<li><strong>B2 "all attributes admin-managed"</strong> — a read-only profile with an explanatory note, not a form with no fields.</li>
+</ul>
+<h3>5.3 Error (<code>Error: ErrorSpec</code>)</h3>
+<p>Two error <em>channels</em>, both always drawn (rule C4):</p>
+<ol>
+<li><strong>Page summary</strong> — <code>a-form-summary</code> at the top, <code>role="alert"</code>, receives focus after the swap. Shown for form-level failures (wrong current password on step-up, invalid new value, verification failed).</li>
+<li><strong>Field inline</strong> — rendered by <strong><code>a-field</code></strong> under the specific input (<code>020b</code> §3.2). Shown only when the field is at fault <em>and</em> naming it does not leak information. <strong>Not <code>a-inline-error</code></strong>, which is the error-<em>page</em> component for the D family.</li>
+</ol>
+<p><strong>Copy taxonomy (binding, drawn per page in <code>022a</code>–<code>022c</code>):</strong></p>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>Class</th><th>Copy rule</th><th>Example</th></tr></thead>
+<tbody>
+<tr><td>Step-up failure (wrong current password/factor)</td><td><strong>one</strong> generic message for the whole form; never names which factor failed</td><td>"That didn't work. Try again."</td></tr>
+<tr><td>Policy rejection (new password fails rule)</td><td>explains the <em>category</em> so the user can self-fix; no composition-rule nagging (NIST)</td><td>"That password is too short. Minimum is 15 characters."</td></tr>
+<tr><td>Verification pending (B4)</td><td>states plainly that the change is <strong>not yet active</strong> and that the old value still works</td><td>"Check your new email to confirm the change. Until then, use your old email."</td></tr>
+<tr><td>Conflict (B4 — address already in use)</td><td>non-enumerating; offers the next step</td><td>"We can't use that email. If you already have an account with it, sign in instead."</td></tr>
+<tr><td>Rate-limited</td><td>coarse, human, no retry-count leak; always offers the path forward</td><td>"Too many attempts. Try again in a few minutes."</td></tr>
+<tr><td>System fault</td><td><strong>red</strong> is reserved for genuine faults (system down, <code>server_error</code>)</td><td>"Something went wrong on our end."</td></tr>
+</tbody>
+</table>
+</div>
+    </section>
+
+    <section id="cross-cutting">
+      <h2><span class="num">06</span>Cross-cutting behaviours (fixed here, reused by every sub-design)</h2>
+<h3>6.1 Step-up — reuse A13, never redraw it</h3>
+<p>Every sensitive mutation on Family B is gated by the <strong>A13 step-up modal defined in <code>021c</code></strong> — this doc <strong>reuses</strong> it, it does not redraw it. The contract:</p>
+<ul>
+<li><strong>A13 is a focus-trapped <code>a-modal</code></strong> (<code>021c</code> A13) that <strong>names the protected action</strong> ("before changing your password"), accepts only an <strong>already-bound</strong> factor, restores focus to the interrupted form on success, and never silently completes the action on Esc/Cancel. The confirmation dialog for destructive actions uses <code>role="alertdialog"</code> with Cancel receiving initial focus (WCAG 2.4.7/2.4.11).</li>
+<li><strong>The PEP owns the gate.</strong> The PEP (<code>M3.3</code>) is the route guard on the self-service (Family B) routes; the <strong>PDP</strong> (<code>M3.2</code> <code>Check</code> seam) decides <em>whether</em> an action requires a step-up and at what level, reading the <strong><code>D017</code></strong> tenant policy when a key exists, otherwise the contract's built-in <strong>v1 default set</strong> (§6.1, step-up policy bullet) — never an unoverridable or fail-open list.</li>
+<li><strong>Deny-closed.</strong> On PDP timeout/error the action is <strong>denied</strong> (STRUCTURE rule 7) and the user sees the neutral A13 interstitial; the machine never degrades to "no confirmation required".</li>
+<li><strong>Step-up policy (F7).</strong> The D017 policy registry (<code>00-global/017</code>) does <strong>not</strong> yet include explicit step-up policy keys for self-service actions (G1 dependency, N1). Therefore, for <strong>UX.3 v1</strong>, the gated action set is treated as a <strong>hard-coded, reviewable v1 set</strong> (consistent with §5/§8 in <code>R</code> and this doc's action list) to avoid fabricating keys that do not exist: v1 gated actions include B3 password change, B4 identifier change, B5 passkey add/remove, B6 TOTP remove, B7 backup-code <strong>regenerate</strong> (first-time generation is not gated — nothing to invalidate), B10 deactivate/delete. <strong>Revoke-all-other-sessions (B8)</strong> and <strong>revoke a grant (B9)</strong> are in the same v1 default set (step-up required); a future <code>D017</code> key may relax or tighten either per tenant, and an <em>unset/unreadable</em> key must resolve <strong>fail-closed to the v1 default</strong>, never to "no step-up" (F21). <strong>Revoking a single other session (B8, per-row) is confirmation-only in v1</strong> (targeted, visible, individually confirmed) and revoking the <em>current</em> session is the sign-out confirmation; neither is step-up-gated (NEW-3). The <strong>fresh step-up carrier/context</strong> for post-step-up verification (e.g. <code>auth_time</code>/<code>acr</code>/<code>amr</code> and step-up inputs consistent with <code>016</code> §7.6, <code>prompt/max_age/acr_values</code>) is carried as the <strong>A13 step-up session state</strong> (name: <strong>fresh-step-up carrier</strong>) returned to the protected form on success. See §9 (Decision F7) for registering the required step-up policy keys via G1.</li>
+<li><strong>Timing.</strong> Step-up is enforced <strong>at the mutation endpoint</strong> as well as in the UI (render ≠ enforce, I7). A direct POST without a fresh step-up is rejected server-side.</li>
+</ul>
+<p>The wireframes in <code>022a</code>–<code>022c</code> show only the <em>trigger</em> (a button that opens A13) and the <em>return</em> (focus restored, <code>Notice</code> shown) — the modal itself lives in <code>021c</code>.</p>
+<h3>6.2 Confirmations — one reusable alert-dialog contract</h3>
+<p>Cross-provider norm (<code>R</code> §8) and WCAG 2.2 SC <strong>3.3.4 Error Prevention (Legal/Financial/Data)</strong> for destructive actions. One <strong>reusable confirmation dialog</strong> is shared by <strong>B5/B6/B7/B8/B9/B10</strong> (research Q8) — B4 uses step-up + pending only, no destructive dialog. The <strong>destructive variant</strong> (<code>a-confirm-dialog--danger</code>) is used by B5 remove, B7 regenerate, B9 revoke, B10 delete; the <strong>lighter confirm</strong> (<code>a-confirm-dialog</code>, no modifier) is used by B6 remove and B8 sign-out/revoke-all (F5):</p>
+<ul>
+<li><strong>Role &amp; labelling.</strong> <code>role="alertdialog"</code> + <code>aria-modal="true"</code>, labelled by its heading; the heading <strong>names the consequence</strong>, not "Are you sure?".</li>
+<li><strong>Focus.</strong> Initial focus lands on <strong>Cancel</strong> (the safe action); focus is trapped while open; focus returns to the triggering control on close/success (WCAG 2.4.7/2.4.11).</li>
+<li><strong>Labels.</strong> Buttons are <strong>specific verbs</strong> ("Remove passkey", "Delete my account"), never "OK/Cancel" ambiguity; the destructive button is <code>a-button--danger</code> and is <strong>never the default focus</strong>.</li>
+<li><strong>Cancel ≠ close.</strong> A real, prominent Cancel distinct from a close affordance (<code>R</code> §8; NN/g). Esc always closes without performing the action.</li>
+<li><strong>Built on <code>020b</code> primitives</strong> (<code>a-modal</code> variant <code>confirm-destructive</code>, <code>a-button</code> danger). This composition is named <strong><code>a-confirm-dialog</code></strong> and recorded as a <code>020b</code> amendment in §9.2 (F4/N11); this doc references that name throughout.</li>
+</ul>
+<p>The <strong>B10 typed-confirmation ladder</strong> (consequences → step-up → typed phrase → destructive button) is this same dialog <em>plus</em> a type-to-confirm field and is specified in <code>022c</code>.</p>
+<h3>6.3 Verify-before-change — the identifier rule (B4)</h3>
+<p>Identifier changes (B4) follow the canonical OWASP "Changing Registered Email Address" flow (<code>R</code> §4): step-up → collect new value → <strong>verify the new value before it takes effect</strong> (a verify link/nonce to the new address, a "not me"/reversal notice to the old) → a visible <strong>pending</strong> state where the old identifier stays valid → apply → notify the old address → invalidate other sessions. Anti-enumeration copy is mandatory. Full wireframes live in <code>022a</code>; B4 is named here because <strong>no identifier page may skip the pending state</strong> (I5).</p>
+<h3>6.4 PEP/PDP posture (deny-closed)</h3>
+<p>Family B is the primary <strong>citizen-facing authorization surface</strong> of the platform. The wireframes do not draw the PEP/PDP; they pin the <em>user-visible consequence of a deny</em>: a sensitive action a policy forbids is <strong>not rendered</strong> (render-time RBAC, M3.3), a direct POST is <strong>rejected server-side</strong>, and a PDP outage yields the neutral denied state — never an optimistic default.</p>
+    </section>
+
+    <section id="standards">
+      <h2><span class="num">07</span>Standards &amp; attack vectors</h2>
+<h3>7.1 Standards adherence (what the wireframes must satisfy)</h3>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>Standard</th><th>Requirement</th><th>Where it binds</th></tr></thead>
+<tbody>
+<tr><td><strong>WCAG 2.2 AA</strong> 3.3.4</td><td>error prevention (legal/financial/data) on destructive actions</td><td>§6.2, <code>022c</code> B10</td></tr>
+<tr><td><strong>WCAG 2.2 AA</strong> 3.3.1 / 3.3.3</td><td>error identification + suggestion</td><td>§5.3, C4</td></tr>
+<tr><td><strong>WCAG 2.2 AA</strong> 3.3.2 / 1.3.1</td><td>visible labels, programmatic association</td><td>C2</td></tr>
+<tr><td><strong>WCAG 2.2 AA</strong> 3.2.3 / 3.2.6</td><td>consistent navigation + consistent help</td><td>I3, C8</td></tr>
+<tr><td><strong>WCAG 2.2 AA</strong> 4.1.3</td><td>status messages on HTMX swaps</td><td>C5, §5.1</td></tr>
+<tr><td><strong>WCAG 2.2 AA</strong> 1.4.1 / 1.4.3 / 1.4.11</td><td>not colour-only; contrast on controls</td><td>C7, <code>020a</code> §6.1</td></tr>
+<tr><td><strong>WCAG 2.2 AA</strong> 2.4.7 / 2.4.11</td><td>focus visible + not obscured</td><td>§6.2 dialog focus</td></tr>
+<tr><td><strong>WCAG 2.2 AA</strong> 3.3.7 / 3.3.8</td><td>no redundant entry; accessible auth</td><td>C1, B3/B4</td></tr>
+<tr><td><strong>NIST SP 800-63B-4</strong></td><td>no composition rules, no rotation, allow paste/manager, length+blocklist</td><td>B3</td></tr>
+<tr><td><strong>OWASP</strong> (email change, auth cheatsheets)</td><td>re-auth + verify-before-change, anti-enumeration, rate-limit</td><td>§6.3, B4</td></tr>
+<tr><td><strong>RFC 7009</strong></td><td>token revocation under grant revoke</td><td>B9</td></tr>
+<tr><td><strong>CSP Level 3</strong> (strict, <code>020</code> S6)</td><td>no <code>unsafe-inline</code>/<code>unsafe-eval</code>; nonce'd style only</td><td>constraint 6</td></tr>
+</tbody>
+</table>
+</div>
+<h3>7.2 Attack vectors this design defends against</h3>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>#</th><th>Vector</th><th>Control in this design</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><strong>Credential/identifier change without re-auth</strong> (session-riding attacker)</td><td>§6.1 step-up on B3/B4 (deny-closed); server-side enforcement I7</td></tr>
+<tr><td>2</td><td><strong>Identifier takeover via unverified change</strong></td><td>§6.3 verify-before-change + pending state + old-address notice (I5)</td></tr>
+<tr><td>3</td><td><strong>Credit-harvesting overlay via tenant custom CSS</strong></td><td>constraint 5: custom CSS scoped, never restyles security controls (<code>019</code> §5.7)</td></tr>
+<tr><td>4</td><td><strong>Account enumeration via identifier change (B4)</strong></td><td>non-enumerating conflict copy (§5.3); uniform response shape</td></tr>
+<tr><td>5</td><td><strong>Irreversible accidental deletion</strong></td><td>§6.2 + B10 confirmation ladder, typed phrase (I6); a timed grace period is deferred to G1 and not shown in v1</td></tr>
+<tr><td>6</td><td><strong>Cross-tenant / IDOR by session or path tampering</strong></td><td><code>019</code> §5.2 deny-closed tenant rule; query tenant from verified <code>TenantCtx</code></td></tr>
+<tr><td>7</td><td><strong>CSRF on state-changing POSTs</strong></td><td>same-origin + CSRF/<code>SameSite</code> posture owned by <code>M2.5</code>/<code>M5.1</code> (<code>020b</code> §8)</td></tr>
+<tr><td>8</td><td><strong>XSS via reflected profile/grant/device values</strong></td><td>all dynamic text via <code>html/template</code> auto-escaping; no <code>style=</code>/<code>hx-on:</code></td></tr>
+<tr><td>9</td><td><strong>Clickjacking of confirmation dialogs</strong></td><td><code>frame-ancestors 'none'</code> (<code>020</code> S6)</td></tr>
+<tr><td>10</td><td><strong>MFA/factor removal to weaken the account</strong></td><td>B5/B6 lock-out guard: explicit "you may lose access" acknowledgement (research §5)</td></tr>
+</tbody>
+</table>
+</div>
+    </section>
+
+    <section id="grilling-record">
+      <h2><span class="num">08</span>Grilling record</h2>
+<p><em>(self-grill recorded below; the independent <code>design-critic</code> round 2 is in §8.2, later critic rounds in §8.3)</em></p>
+<h3>8.1 Self-grill (design-grill answers 0–17)</h3>
+<p>Re-run 2026-10-17 (round 3) with the <code>design-grill</code> skill against the four-doc <code>022</code> set as it now stands — umbrella + <code>022a</code>/<code>022b</code>/<code>022c</code> carrying per-page <code>Wireframe</code> sections, the always-present <code>LiveRegion</code>, the named <code>a-confirm-dialog</code> amendment, a hard-coded v1 step-up set with explicit G1 dependencies, design-level consumer-defined contracts, and an <code>M1.2</code>-mapped lifecycle. Wireframe design-only, so the DB/event/OpenAPI answers stay <em>none</em>; the substance is §0 extensiveness and §0b seams. The re-grill retains the F1–F13 series (statused below) and surfaces <strong>F14–F22</strong>.</p>
+<p><strong>F1 — CLOSED (2026-10-17 drawing pass).</strong> All ten pages (B1–B10) are now drawn as <strong>boxed wireframes</strong> matching the <code>021a</code>–<code>021c</code> fidelity; the scaffold status lines are cleared, and V1 is satisfied. <strong>F20 (the fidelity gate) is closed by the same pass.</strong></p>
+<p><strong>Status of the round-1 series after the rework:</strong></p>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>ID</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td class="id">F1</td><td><strong>Closed</strong> — B1–B10 drawn (F20 closed by the drawing pass).</td></tr>
+<tr><td class="id">F2</td><td><strong>Closed</strong> — §4 rewritten as the <code>020c</code> <code>Page.Data</code> payload; <code>Shell</code>/<code>Title</code>/<code>Breadcrumb</code> removed (F17 applied).</td></tr>
+<tr><td class="id">F3</td><td>Closed — <code>Breadcrumb</code> removed from §4.</td></tr>
+<tr><td class="id">F4</td><td>Closed (design level) — <code>a-confirm-dialog</code> amendment recorded in §9.2; V3 qualified (F18).</td></tr>
+<tr><td class="id">F5</td><td>Closed — §6.2/Q8 scope reconciled to B5/B6/B7/B8/B9/B10 with destructive vs lighter variants named.</td></tr>
+<tr><td class="id">F6</td><td>Closed — <code>LiveRegion</code> slot added (§4, C5).</td></tr>
+<tr><td class="id">F7</td><td>Closed — fresh-step-up carrier named (§6.1); G1 dep recorded. But it contradicts §2 constraint 7 → <strong>F14</strong>.</td></tr>
+<tr><td class="id">F8</td><td>Closed — B2 uses <code>a-attribute-list</code>.</td></tr>
+<tr><td class="id">F9</td><td>Closed — B9 uses <code>a-consent-scopes</code>.</td></tr>
+<tr><td class="id">F10</td><td>Closed — Q10 added (rename in v1).</td></tr>
+<tr><td class="id">F11</td><td>Closed — §9.2 F11 display-once.</td></tr>
+<tr><td class="id">F12</td><td>Closed — §9.2 F12, B8 device + last-active default.</td></tr>
+<tr><td class="id">F13</td><td>Closed (design level) — self-deactivate maps to <code>disabled</code>; grace/purge deferred to G1.</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Answers 0–17 (re-grill 2026-10-17):</strong></p>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>#</th><th>Answer</th></tr></thead>
+<tbody>
+<tr><td class="id">0</td><td><strong>Extensiveness.</strong> Per-page <strong>boxed <code>Wireframe</code>s</strong> now exist for B1–B10; the umbrella contract is present and cross-referenced. F14–F22 applied.</td></tr>
+<tr><td class="id">0b</td><td><strong>Seams (consumed, not invented).</strong> (i) attribute render from the compiled <code>M1.3</code> schema; (ii) factor rows from <code>M2.3</code>/<code>M2.4</code>; (iii) step-up policy from <code>D017</code> via the <code>M3.2</code> <code>Check</code> seam; (iv) branding via <code>020a</code>/<code>tenant_config</code>; (v) scope catalogue + grants from <code>authn</code>. No <em>new</em> SPI seam. Consumer-defined contracts named at design level (<code>AttributeSchemaReader</code>/<code>IdentifierStore</code>/<code>SelfServiceLifecycle</code>, N2); signatures deferred to <code>M2.5</code>.</td></tr>
+<tr><td class="id">1</td><td>Goal: approved wireframes B1–B10 + the shared self-service contract. Non-goal: implementing any page. Interface: <code>AccountPageData</code> (§4). Touches: design docs only.</td></tr>
+<tr><td class="id">2</td><td><strong>Alternatives.</strong> (a) <em>State-before-controls hub</em> (chosen) vs <em>control-first dashboard</em>. (b) <em>List-of-methods credential hub</em> (chosen) vs <em>one form per factor</em>. (c) <em>One reusable alert-dialog</em> (chosen) vs <em>ad-hoc dialog per page</em>. (d) <em>Umbrella + 3 sub-designs</em> vs <em>monolith</em>.</td></tr>
+<tr><td class="id">3</td><td><strong>10× break.</strong> Not throughput-bound; the limit is template/state count — 10 pages over one shell + one shared struct. Revisit if pages exceed ~16.</td></tr>
+<tr><td class="id">4</td><td><strong>Contracts.</strong> Events: none · OpenAPI: none · DB: none. Cross-task commitments: nav grouping → <code>019</code> amendment (Q9); <code>alertdialog</code> role → <code>020b</code> amendment (F4); scope catalogue ownership → <code>authn</code> (Q6); B10 lifecycle values + grace → <code>M1.2</code>/<code>017</code> (F13).</td></tr>
+<tr><td class="id">5</td><td>Nothing becoming non-immutable. B10 is a <strong>status transition</strong> audited append-only via <code>M1.7</code> (<code>022c</code>).</td></tr>
+<tr><td class="id">6</td><td>No rows — design only. Every page is tenant-scoped (constraint 8); a B10 transition writes through the <code>M1.2</code> tenant-scoped table.</td></tr>
+<tr><td class="id">7</td><td><strong>PEP/PDP.</strong> §6.4 pins PEP = <code>M3.3</code> route guard on Family B routes, PDP = <code>M3.2</code> <code>Check</code> reading <code>D017</code>; deny-closed on timeout/error; a forbidden action is not rendered (I7). <strong>F21 resolved:</strong> B8 revoke-all-others + B9 revoke are in the v1 default set, single-other-session/current-session revoke are not, and an unset/unreadable key resolves <strong>fail-closed</strong>.</td></tr>
+<tr><td class="id">8</td><td><strong>Secrets/PII.</strong> Fictional example data only (constraint 9). <code>a-session-row</code> advertises IP by default → default device+last-active, IP/location policy-gated (<strong>F12</strong>).</td></tr>
+<tr><td class="id">9</td><td>No other service's DB — pages are served by <code>authn</code>; B10 goes through the <code>M1.2</code> contract/status transition.</td></tr>
+<tr><td class="id">10</td><td>DB write + outbox in ONE tx — yes: the B10 transition writes status + outbox + audit in one tx (<code>M1.7</code>).</td></tr>
+<tr><td class="id">11</td><td>No new <code>go.mod</code>; templates live in the already-approved <code>libs/ui</code> (<code>020</code>/<code>020c</code>).</td></tr>
+<tr><td class="id">12</td><td>Seams: see 0b — consume, don't invent; no swappable account template (sealed); confirmation dialog is a composition, not a seam.</td></tr>
+<tr><td class="id">13</td><td>No new dependency (stdlib + <code>libs/ui</code> + existing seams).</td></tr>
+<tr><td class="id">14</td><td>No code — minimal diff is the four docs, plus drawing the ten wireframes (F1).</td></tr>
+<tr><td class="id">15</td><td><strong>Verify/rollback.</strong> V1–V10 checklist + <code>UX.6</code> renders the set; rollback = docs only.</td></tr>
+<tr><td class="id">16</td><td>Serves <strong><code>UX.3</code></strong> (<em>wireframes approved; feeds 2.5</em>).</td></tr>
+<tr><td class="id">17</td><td><strong>Buildable from the doc alone?</strong> Yes once F14–F22 are applied; residual improvisation is <code>M2.5</code>'s own task design, correctly out of scope for a wireframe set.</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>Findings (round 1):</strong></p>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>ID</th><th>Finding</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td class="id">F1</td><td>Ten wireframes undrawn; V1 requires a wireframe per page; sub-design cross-check ✓s pre-ticked</td><td><strong>Draw B1–B10 in <code>022a</code>–<code>022c</code></strong>; tick cross-check rows only once drawn. <strong>Blocking.</strong></td></tr>
+<tr><td class="id">F2</td><td><code>AccountPageData.Shell</code> + a separate <code>Nav</code> duplicate shell state vs <code>020c</code> §4</td><td>State that <code>AccountPageData</code> is the page-specific <code>Data</code> payload; drop the duplication; reconcile <code>021</code> §4.</td></tr>
+<tr><td class="id">F3</td><td><code>Breadcrumb</code> in <code>AccountPageData</code> though only the console shell has one</td><td>Drop <code>Breadcrumb</code> (one-level pages; nav marks current).</td></tr>
+<tr><td class="id">F4</td><td>§6.2 requires <code>role="alertdialog"</code>; <code>020b</code> <code>a-modal</code> ships <code>dialog</code> only</td><td>Add an <code>alertdialog</code> role (named <code>a-confirm-dialog</code>) as a <code>020b</code> amendment.</td></tr>
+<tr><td class="id">F5</td><td>§6.2/Q8 scope the dialog to B4/B5/B7/B10; <code>022b</code> also uses it on B6/B8/B9</td><td>Reconcile to <strong>B5/B6/B7/B8/B9/B10</strong> (B4 = step-up + pending only); distinguish destructive vs lighter.</td></tr>
+<tr><td class="id">F6</td><td>Always-present <code>aria-live</code> region required but no slot in the contract</td><td>Add a <code>LiveRegion</code> slot (mirror <code>021</code> §5.1).</td></tr>
+<tr><td class="id">F7</td><td>"Fresh step-up" rejection has no named carrier</td><td>Name the freshness carrier + window source (<code>D017</code>); flag to <code>M2.5</code>/<code>M2.2</code>.</td></tr>
+<tr><td class="id">F8</td><td>B2 does not reference <code>020b</code> <code>a-attribute-list</code></td><td>Reference <code>a-attribute-list</code> (+ <code>a-fieldset</code>/<code>a-field</code>) — one profile renderer.</td></tr>
+<tr><td class="id">F9</td><td>B9 plain-language scopes don't reference <code>a-consent-scopes</code></td><td>Reference <code>a-consent-scopes</code>; tie to the <code>authn</code> scope catalogue.</td></tr>
+<tr><td class="id">F10</td><td>B5 passkey rename ambiguous</td><td>Decide (recommend rename in v1, <code>R</code> §5) or add to §9.</td></tr>
+<tr><td class="id">F11</td><td>B7 shows "remaining-count" though codes are single-show</td><td>Clarify display-once with no persistent count.</td></tr>
+<tr><td class="id">F12</td><td><code>a-session-row</code> shows IP; no location by default, no PII</td><td>Default device + last-active; IP/location only when tenant policy enables it.</td></tr>
+<tr><td class="id">F13</td><td><code>Q1</code> lifecycle not supported by shipped <code>M1.2</code> schema (<code>CHECK (status IN ('active','disabled','deleted'))</code>; no grace column/key)</td><td>Map self-deactivate onto <code>disabled</code>; defer grace/purge to G1/<code>M1.2</code>.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="verdict">
+<h3>Verdict (round 1): APPROVED WITH CHANGES</h3>
+<p>F1 is blocking; F2–F13 required. The umbrella's why-preamble, render contract, state triad, A13 reuse, verify-before-change, PEP/PDP and attack-vector sections are sound; the required changes are additive (draw + reconcile), not architectural.</p>
+</div>
+<p><strong>Findings (re-grill, 2026-10-17):</strong></p>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>ID</th><th>Finding</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td class="id">F14</td><td>§2 constraint 7 says step-up reads <code>D017</code> <em>"never a hard-coded action list"</em>, but §6.1/F7 defines a hard-coded v1 set</td><td>Allow a hard-coded <strong>v1 default that is <code>D017</code>-overridable and fail-closed</strong>; rephrase constraint 7.</td></tr>
+<tr><td class="id">F15</td><td><strong>B2 step-up contradiction</strong> — B2 requires step-up but is not in §6.1's set; B5 rename likewise</td><td>No step-up on ordinary B2 save or B5 rename; require it only for sensitivity=security fields. Align wireframe, §6.1 set, cross-check.</td></tr>
+<tr><td class="id">F16</td><td><strong>B3 double-collects the current password</strong> while §4 C1 says A13 owns re-auth (WCAG 3.3.7)</td><td>Remove <code>current-password</code> from the B3 form; A13 owns re-auth.</td></tr>
+<tr><td class="id">F17</td><td><code>AccountPageData</code> still duplicates <code>020c</code> <code>Page</code> (<code>Shell</code>, <code>Title</code>)</td><td>Rewrite §4 to drop <code>Shell</code>/<code>Title</code>; state how <code>Page.Data</code> carries it; reconcile <code>021</code> §4.</td></tr>
+<tr><td class="id">F18</td><td><strong>V3 fails as written</strong> — <code>a-confirm-dialog</code> not in <code>020b</code> §3</td><td>Land the <code>020b</code> <code>a-confirm-dialog</code>/<code>alertdialog</code> amendment; qualify V3 ("<code>020b</code> §3 <strong>or</strong> §9.2 amendments").</td></tr>
+<tr><td class="id">F19</td><td><strong><code>hx-disabled-elt</code> on value-bearing inputs can drop the POST body</strong></td><td>Disable only the submit button; <code>readonly</code> on value-bearing inputs; keep the double-submit guard.</td></tr>
+<tr><td class="id">F20</td><td><strong>F1 not closed (fidelity)</strong> — sub-designs still render bullet lists</td><td>Draw B1–B10 as boxed wireframes. <strong>Gate for approval.</strong></td></tr>
+<tr><td class="id">F21</td><td><strong>B8/B9 unset step-up default is undefined</strong> (reads as fail-open)</td><td>State the fail-closed default explicitly; register the keys in G1.</td></tr>
+<tr><td class="id">F22</td><td><strong>Minor consistency</strong> — V2 ✓ on n/a pages; duplicate <code>§8.2</code> headings; Q-list/§8 drift</td><td>Split V2 (loading/error vs empty); renumber the critic headings; sync the Q-list; annotate Q1.</td></tr>
+</tbody>
+</table>
+</div>
+<div class="verdict">
+<h3>Verdict (round 3): APPROVED WITH CHANGES</h3>
+<p>The contract, seams and architecture remain sound; F14–F17 are required, F18–F22 minor, and <strong>F20 is the approval gate</strong> (the deliverable is a drawn wireframe set).</p>
+</div>
+<p><strong>Resolution (2026-10-17 fix pass).</strong> All findings applied in-scope: <strong>F14</strong> (constraint 7 → v1 default set, <code>D017</code>-overridable, fail-closed) · <strong>F15</strong> (no step-up on ordinary B2 save or B5 rename) · <strong>F16</strong> (B3 no longer collects the current password) · <strong>F17</strong> (§4 rewritten as the <code>Page.Data</code> payload) · <strong>F18</strong> (V3 qualifies §9.2 amendments) · <strong>F19</strong> (only the submit button disables) · <strong>F20</strong> (B1–B10 drawn) · <strong>F21</strong> (fail-closed default) · <strong>F22</strong> (V2 split into V2a/V2b; headings renumbered; Q-list synced).</p>
+<h3>8.2 Independent critic (design-critic) — round 2</h3>
+<p>The independent <code>design-critic</code> (2026-10-17, round 2) returned <strong>REWORK</strong> with findings <strong>N1–N14</strong> overlapping F1–F13. Addressed in-scope: drawing wireframes (F1), aligning <code>AccountPageData</code> to <code>020c</code> (F2–F3), step-up policy + fresh-step-up carrier (F7, N1), lifecycle schema dependency (F13, N3), <code>a-confirm-dialog</code> amendment (F4, N11), live-region slot (F6, N10), <code>a-session-row</code> IP policy (F12), <code>a-attribute-list</code>/<code>a-consent-scopes</code> (F8–F9), B10 restore entry point (N7). The N-series decisions are carried in §9.2.</p>
+<h3>8.3 Independent critic — rounds 4–10 (post-fix)</h3>
+<p>Round numbering: <strong>r1</strong> = self-grill (F1–F13, §8.1) · <strong>r2</strong> = independent critic (N1–N14, §8.2) · <strong>r3</strong> = self-grill re-pass (F14–F22, §8.1 answers 0–17) · <strong>r4–r10</strong> = independent critic post-fix (below).</p>
+<p><strong>Round 4:</strong> APPROVED WITH CHANGES — <strong>NEW-1</strong> (added the B10 cross-check table to <code>022c</code>), <strong>NEW-3</strong> (single-other-session revoke = confirmation-only; current-session = sign-out confirmation; only revoke-all-others gated), <strong>NEW-5</strong> (grilling-record terminology). All applied.</p>
+<p><strong>Round 5:</strong> APPROVED WITH CHANGES — required <strong>R1–R3</strong> and minor <strong>M1–M5</strong> applied: R1 (fail-closed v1 default + NEW-3 carve-out in §9.2 F7/N1), R2 (<code>022a</code> B3 F19 wording), R3 (§6.2/Q8 dialog scope B5/B6/B7/B8/B9/B10), M1 (§8 preamble/renumber), M2 (r1 status table refreshed), M3 (cross-check tables aligned), M4 (§3 diagram "rename?" dropped), M5 (B7 generate vs regenerate unified).</p>
+<p><strong>Round 6:</strong> <strong>CLEAN</strong> — zero new findings.</p>
+<p><strong>Round 7:</strong> NOT CLEAN — 6 findings <strong>F-A–F-F</strong> (B5 add+remove gated; B6 V2b ✓; added decision <strong>N9</strong>; B10 v1 tombstone truth, no grace; B2 Phone read-only; status lines refreshed). All applied.</p>
+<p><strong>Round 8:</strong> NOT CLEAN — 4 findings <strong>F-G–F-J</strong> (B2 wireframe editable <code>name</code> + read-only <code>username</code>; B10 wireframe/alert/ladder + umbrella §3/§7.2 aligned to v1; §6.2 states <code>a-confirm-dialog</code> named; <code>021c</code> A13 extension recorded as a <code>021</code> amendment via N13). All applied.</p>
+<p><strong>Round 9:</strong> NOT CLEAN — 7 findings <strong>F-1–F-7</strong>: F-1 (§2 constraint 4 dialog naming), F-2 (<code>022c</code> preamble + umbrella table v1 reality), F-3 (two distinct ladders), F-4 (B8 current row → <code>[ Sign out ]</code>), F-5 (B10 delete card copy), F-6 (<code>Form : []FormSpec</code>), F-7 (status lines refreshed). All applied.</p>
+<p><strong>Round 10:</strong> NOT CLEAN — 4 cosmetic findings <strong>F-8–F-11</strong> + 1 historical note <strong>F-12</strong>: F-8 (status-line round chasing → name the grill span), F-9 (dropped <code>aria-disabled</code>, <code>readonly</code> only), F-10 (relabelled the ladders by stages), F-11 (named the lighter variant <code>a-confirm-dialog</code>), F-12 (§8.1 is a historical snapshot — not edited). Applied except F-12.</p>
+<div class="callout">
+<p><strong>Grill frozen at r10 (user decision 2026-10-17).</strong> The exit condition ("two consecutive clean rounds") was <strong>not</strong> met by auto-looping: r6 was clean, but r7–r10 each surfaced new issues, and after r8 the findings were uniformly cosmetic (round-number bookkeeping, AT wording, label counts, variant naming, historical-record conventions) — the design itself was already stable. Per the user's decision the loop was stopped and the set advanced to <strong>user review</strong> rather than chased to convergence. Residual items above are closed or recorded; any further issue the user raises in review is handled as a normal counter-question (§9).</p>
+</div>
+    </section>
+
+    <section id="open-questions">
+      <h2><span class="num">09</span>Open questions</h2>
+<p>Asked one at a time; each with a recommended answer. Q1–Q8 are <strong>drawn from the research's open questions</strong> (<code>docs/research/2026-10-17-product-self-service-ux-patterns.md</code>). Q9 is flagged by this draft; Q10 folds F10. Decisions land in this table after the user review.</p>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>#</th><th>Question</th><th>Recommended</th></tr></thead>
+<tbody>
+<tr><td class="id">Q1</td><td><strong>B10 deactivate vs delete semantics</strong> — one destructive "delete", or a two-state lifecycle?</td><td><strong>Three states</strong> — <em>active → deactivated (reversible)</em> and <em>deletion request → grace period → purge</em>. Evidence: Atlassian/Okta (<code>R</code> §8). <strong>v1 note (F13):</strong> the shipped <code>M1.2</code> CHECK is <code>('active','disabled','deleted')</code> with no grace column/key, so <strong>UX.3 v1 maps self-deactivate onto <code>status='disabled'</code></strong> and defers grace/purge to G1; the three-state model remains the target.</td></tr>
+<tr><td class="id">Q2</td><td><strong>B2 sensitive/optional attributes</strong> — inline, disclosed, or hidden? And required-but-admin-only?</td><td><strong>Inline with a sensitivity note</strong> for read/write attributes; a <strong><code>&lt;details&gt;</code> disclosure</strong> only for long optional groups; <strong>never hide a required attribute</strong>. Required-but-admin-only → read-only "set by your organisation" + block submit with a clear message (<code>R</code> §2).</td></tr>
+<tr><td class="id">Q3</td><td><strong>B7 backup-code count &amp; regeneration UX</strong> — how many, and what gates regeneration?</td><td><strong>16 codes</strong> (user decision 2026-10-17 — GitHub-style, overrides the researched 10), single-show, regeneration requiring <strong>step-up</strong> and offering other-session termination. Inherited from <code>021</code> A10 gate semantics.</td></tr>
+<tr><td class="id">Q4</td><td><strong>B5 passkey cap</strong> — maximum count, and restricted-recovery state?</td><td><strong>Configurable</strong> (user decision 2026-10-17): a per-tenant <code>D017</code> config key, <strong>default 10, fail-closed when unset</strong>; reaching the cap disables add with an explanation; soft prompt to add a second key. <strong>No</strong> restricted-recovery state in v1 — warn instead (<code>R</code> §5).</td></tr>
+<tr><td class="id">Q5</td><td><strong>B8 session device naming fidelity</strong> — geolocation? user-visible rename?</td><td><strong>Approximate location (IP-derived) on by default</strong> for the user's own sessions (user decision 2026-10-17; overrides F12); tenant policy can disable; device = parsed User-Agent label + last-active; <strong>no user-visible rename for v1</strong> (<code>R</code> §6).</td></tr>
+<tr><td class="id">Q6</td><td><strong>B9 scope wording source, and is per-grant last-used in scope?</strong></td><td>A <strong>plain-language scope catalogue owned by <code>authn</code></strong> (grouped); <strong>last-used tracking is a build dependency</strong> — confirm whether it ships in the first authn build (flag to <code>M2.1</code>/<code>M2.2</code>) (<code>R</code> §7).</td></tr>
+<tr><td class="id">Q7</td><td><strong>B4 delivery &amp; copy</strong> — flow, and who owns email delivery/templates?</td><td><strong>Verify-before-change with a pending state and two nonces</strong>; <strong><code>authn</code> owns delivery</strong> (<code>M2.7</code>); anti-enumeration copy confirmed (<code>R</code> §4).</td></tr>
+<tr><td class="id">Q8</td><td><strong>Confirmation-dialog component</strong> — one reusable <code>alertdialog</code>, or ad-hoc per page?</td><td><strong>One reusable <code>alertdialog</code></strong> shared by <strong>B5/B6/B7/B8/B9/B10</strong> (B4 = step-up + pending only), built on <code>020b</code> primitives (<code>R</code> §8).</td></tr>
+<tr><td class="id">Q9</td><td><strong>Account nav grouping</strong> — keep the frozen 10-item list (<code>019</code> §5.3), or group into 5 task groups?</td><td><strong>Keep the frozen 10-item list</strong> — <code>019</code> §5.3/<code>020c</code> §3.3 freeze nav. If grouping is wanted, it is an <strong><code>019</code> amendment</strong> the user must approve, not a <code>UX.3</code> change.</td></tr>
+<tr><td class="id">Q10</td><td><strong>Passkey rename (B5)</strong> — support rename in v1?</td><td><strong>Support rename in v1</strong> (explicit action), per <code>R</code> §5. (folds F10/N4)</td></tr>
+</tbody>
+</table>
+</div>
+<h3>9.1 User decisions (user review, 2026-10-17)</h3>
+<p>Recorded verbatim as the user's answers (one at a time); the resulting change is noted where it deviates from the draft. These supersede the corresponding "Recommended" cells above.</p>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>#</th><th>User answer</th><th>Resulting change</th></tr></thead>
+<tbody>
+<tr><td class="id">Q1</td><td><strong>Two actions now, grace deferred</strong></td><td>No change — matches draft (F13/N3).</td></tr>
+<tr><td class="id">Q2</td><td><strong>Inline + sensitivity note; never hide required</strong></td><td>No change — matches draft.</td></tr>
+<tr><td class="id">Q3</td><td><strong>16 codes, single-show, step-up</strong></td><td><strong>Deviation</strong> — B7 count 10→16; wireframe redrawn; Q3 row updated.</td></tr>
+<tr><td class="id">Q4</td><td><strong>Configurable cap (config key, default 10)</strong></td><td><strong>Deviation</strong> — B5 add-cap is a <code>D017</code> key (default 10, fail-closed); wireframe gains a cap-guard line; new G1 item.</td></tr>
+<tr><td class="id">Q5</td><td><strong>Geo on by default, user's own sessions, policy can disable</strong></td><td><strong>Deviation / override of F12</strong> — B8 gains an approximate-location column (on by default) + source note; F12 rewritten; location kept as classified PII.</td></tr>
+<tr><td class="id">Q6</td><td><strong>authn-owned catalogue; last-used as build dep</strong></td><td>No change — matches draft.</td></tr>
+<tr><td class="id">Q7</td><td><strong>Verify-before-change, authn owns delivery</strong></td><td>No change — matches draft.</td></tr>
+<tr><td class="id">Q8</td><td><strong>One reusable <code>a-confirm-dialog</code></strong></td><td>No change — matches draft (F4/N11).</td></tr>
+<tr><td class="id">Q9</td><td><strong>Keep frozen 10-item list</strong></td><td>No change — matches draft (no <code>019</code> amendment).</td></tr>
+<tr><td class="id">Q10</td><td><strong>Support rename in v1</strong></td><td>No change — matches draft (F10).</td></tr>
+</tbody>
+</table>
+</div>
+<h3>9.2 Decisions from F1–F13 and N1–N14 (in-scope)</h3>
+<p>Design-level decisions recorded here; changes to referenced docs (020b/021) are <strong>amendments</strong> listed below, not code.</p>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>Ref</th><th>Decision</th></tr></thead>
+<tbody>
+<tr><td class="id">F2–F3</td><td><strong>AccountPageData alignment to 020c.</strong> <code>Breadcrumb</code> removed; <code>AccountPageData</code> no longer duplicates <code>Nav</code>/<code>Shell</code> as siblings. Alignment decision (no change to <code>020c</code> itself).</td></tr>
+<tr><td class="id">F4, N11</td><td><strong><code>a-confirm-dialog</code> variant.</strong> Add to <code>020b</code> (amendment): a named <code>a-confirm-dialog</code> composition (built on <code>a-modal</code>) with <code>role="alertdialog"</code>, initial focus on <strong>Cancel</strong>, focus trap+return, specific verb labels, destructive button never default focus. Destructive variant: <code>a-confirm-dialog--danger</code>.</td></tr>
+<tr><td class="id">F5</td><td><strong>Dialog scopes per page.</strong> Each page specifies the scoped consequences in the dialog heading/body (not global). The reusable <code>a-confirm-dialog</code> contract is per-trigger.</td></tr>
+<tr><td class="id">F6, N10</td><td><strong>Live region slot.</strong> <code>AccountPageData.LiveRegion</code> is always-present. Submit disables <strong>only the submit button</strong>; value-bearing inputs stay enabled/<code>readonly</code> so they serialize (F19).</td></tr>
+<tr><td class="id">F7, N1</td><td><strong>Step-up policy (v1 default set + G1 dependency).</strong> For UX.3 v1 the gated set is the hard-coded v1 default (B3,B4,B5 add/remove,B6 remove,B7 regenerate,B10 deactivate/delete, <strong>B8 revoke-all-other-sessions, B9 revoke a grant</strong>); single-other-session revoke + revoke-current-session are <strong>not</strong> gated. An <strong>unset/unreadable</strong> key resolves <strong>fail-closed to this v1 default</strong> (F21). <strong>Amendment to <code>021c</code> A13 (per N13):</strong> this set <strong>extends</strong> A13's own "v1 actions" list. Dependency to G1: register step-up policy keys (exact names TBD, fail-closed).</td></tr>
+<tr><td class="id">F8</td><td><strong>Attribute rendering.</strong> B2 uses <code>a-attribute-list</code> (with <code>a-field</code>/<code>a-fieldset</code>), including redacted states (M3.4).</td></tr>
+<tr><td class="id">F9</td><td><strong>Consent/scopes.</strong> B9 uses <code>a-consent-scopes</code>, tied to the authn plain-language scope catalogue.</td></tr>
+<tr><td class="id">F10</td><td><strong>Passkey rename.</strong> Q10 recommends support in v1.</td></tr>
+<tr><td class="id">F11</td><td><strong>B7 remaining-count vs display-once.</strong> Codes are single-show/display-once; show only status/state, no persistent count.</td></tr>
+<tr><td class="id">F12</td><td><strong><code>a-session-row</code> location visibility (amended by Q5).</strong> Default device + approximate location + last-active. Location is IP-derived, shown <strong>only to the authenticated user on their own session list</strong>, <strong>on by default</strong>; tenant policy can disable it. Location is classified PII (STRUCTURE rule 7).</td></tr>
+<tr><td class="id">F13, N3</td><td><strong>Lifecycle mapping to M1.2.</strong> v1 maps <strong>self-deactivate</strong> onto <code>status='disabled'</code>; <strong>delete → <code>status='deleted'</code></strong> (immediate tombstone; no purge/grace). Dependency to G1/<code>M1.2</code> for the full grace/purge UI.</td></tr>
+<tr><td class="id">N2</td><td><strong>Consumer-defined interfaces (design-level).</strong> <code>AttributeSchemaReader</code>, <code>IdentifierStore</code>, <code>SelfServiceLifecycle</code> — naming is implementation-ready; signatures deferred to <code>M2.5</code>.</td></tr>
+<tr><td class="id">N4</td><td><strong>Identifier policy.</strong> Rendered per <code>login_policy.enabled_identifier_types</code>; exactly-one-username; <code>verified=false</code> → visible <strong>pending</strong>. Reference <code>000004</code>.</td></tr>
+<tr><td class="id">N5</td><td><strong>V2 states.</strong> Loading + error always drawn; empty only where reachable (§5.2).</td></tr>
+<tr><td class="id">N6</td><td><strong>V4 scope.</strong> Page scope per sub-design; cross-checks not pre-ticked aspirationally.</td></tr>
+<tr><td class="id">N7</td><td><strong>B10 restore entry point.</strong> Restore path described at UI level; B10 reflects <code>restore_until</code> when present. Full grace UI deferred per F13/N3.</td></tr>
+<tr><td class="id">N8</td><td><strong>B3 session policy default.</strong> On password change, default side-effect is <strong>sign out all other sessions except current</strong>.</td></tr>
+<tr><td class="id">N9</td><td><strong>B2 synthesized fixed fields.</strong> B2 renders the compiled <code>M1.3</code> schema merged with synthesized fixed fields (<code>name</code>, <code>email</code>, <code>username</code>) that are column/identifier-backed outside the attribute schema. Login identifiers (<code>email</code>/<code>username</code>/<code>phone</code>) are <strong>read-only on B2</strong> with a "[ Change in Identifiers → ]" link (changed via B4, I5); <code>name</code> is editable on B2.</td></tr>
+<tr><td class="id">N10</td><td><strong>Submit guard.</strong> Only the submit button disables; value-bearing inputs stay enabled/<code>readonly</code> (F19); double-submit guarded; live region announces progress.</td></tr>
+<tr><td class="id">N11</td><td><strong><code>a-confirm-dialog</code> named variant.</strong> See F4.</td></tr>
+<tr><td class="id">N12</td><td><strong>R citation fix.</strong> References to <code>R</code> sections maintained consistently.</td></tr>
+<tr><td class="id">N13</td><td><strong>Amendments consolidated.</strong> All <code>020b</code>/<code>021</code> amendments recorded here (§9): F4/N11 (<code>a-confirm-dialog</code>); F12 (<code>a-session-row</code> IP default); <strong>F7/N1</strong> (self-service v1 step-up set extends <code>021c</code> A13). No silent edits to 020b/021.</td></tr>
+<tr><td class="id">N14</td><td><strong>HTML companions.</strong> Built ad-hoc for the four docs (umbrella + <code>022a</code>–<code>022c</code>) per AGENTS rule; Markdown remains source of truth. All four <code>.html</code> files are written and pass the structural check.</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>What must go to G1 (<code>00-global/017</code>):</strong></p>
+<ol>
+<li><strong>Step-up policy keys</strong> for self-service actions (B3,B4,B5,B6,B7,B10,B8/B9 as applicable) — to replace the v1 hard-coded set (F7/N1).</li>
+<li><strong>Lifecycle/grace keys</strong> (<code>pending_deletion</code>, <code>restore_until</code>, grace window, purge timing) + any schema enablement alignment with <code>M1.2</code> (F13/N3).</li>
+<li><strong>Session location visibility policy</strong> toggle for <code>a-session-row</code> location display, <strong>default on</strong> (Q5/F12); location is PII.</li>
+<li><strong>Passkey maximum</strong> per-tenant config key, <strong>default 10</strong>, fail-closed (Q4).</li>
+</ol>
+<p>These are explicitly <strong>dependencies</strong> (not fabricated here), with fail-closed behavior.</p>
+    </section>
+
+    <section id="test-plan">
+      <h2><span class="num">10</span>Test plan (how the user reviews this design)</h2>
+<p>There is no code to test; the "done when" is user approval of each wireframe. The review checklist below makes that approval evidence-based rather than a glance.</p>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>#</th><th>Check</th><th>Applies to</th></tr></thead>
+<tbody>
+<tr><td class="id">V1</td><td>Every page B1–B10 has a <strong>drawn boxed wireframe</strong> (account shell + content, named slots) with a default state — matching the <code>021a</code>–<code>021c</code> fidelity</td><td><code>022a</code>–<code>022c</code></td></tr>
+<tr><td class="id">V2a</td><td>Every page draws the <strong>loading</strong> and <strong>error</strong> states</td><td>§5, all</td></tr>
+<tr><td class="id">V2b</td><td>Every page draws an <strong>empty</strong> state <em>where reachable</em> (§5.2); genuinely unreachable empties are marked <code>n/a</code></td><td>§5.2, all</td></tr>
+<tr><td class="id">V3</td><td>Every page references only <code>a-*</code> components that exist in <code>020b</code> §3 <strong>or</strong> the amendments recorded in §9.2 (notably <code>a-confirm-dialog</code>)</td><td>§4 C-rules, all</td></tr>
+<tr><td class="id">V4</td><td>Every sensitive/capturing page (B2–B10) uses the error taxonomy of §5.3</td><td>B2, B3, B4, B5, B6, B7, B8, B9, B10</td></tr>
+<tr><td class="id">V5</td><td>Every sensitive mutation shows the A13 step-up trigger + return (§6.1)</td><td>B3, B4, B5, B6, B7, B8, B9, B10</td></tr>
+<tr><td class="id">V6</td><td>B4 shows the verify-before-change pending state; old identifier stays valid (I5)</td><td>B4</td></tr>
+<tr><td class="id">V7</td><td>B10 uses the confirmation ladder; Cancel prominent; destructive button not default focus</td><td>B10, §6.2</td></tr>
+<tr><td class="id">V8</td><td>The nav list matches <code>019</code> §5.3 exactly; current item marked <code>aria-current</code></td><td>all, I3</td></tr>
+<tr><td class="id">V9</td><td>The help slot is in the same position on all ten pages (C8)</td><td>all</td></tr>
+<tr><td class="id">V10</td><td>No wireframe depends on custom CSS restyling a security control (constraint 5)</td><td>all</td></tr>
+</tbody>
+</table>
+</div>
+    </section>
+
+    <section id="approval-record">
+      <h2><span class="num">11</span>Approval record</h2>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead>
+<tbody>
+</tbody>
+</table>
+</div>
+    </section>
+
+    <section id="consequences">
+      <h2><span class="num">12</span>Consequences &amp; rollback</h2>
+<ul>
+<li><strong>Harder:</strong> committing to state-before-controls (I2), a list-of-methods hub and a shared step-up/confirmation pattern up front means <code>M2.5</code> must render the hub and dialogs as first-class surfaces rather than bolting them on — more up-front work, deferred cost avoided later.</li>
+<li><strong>Watch:</strong> the nav-grouping recommendation (<code>R</code> §9) conflicts with the frozen <code>019</code> list; the decision (Q9) is the user's, and adopting grouping would be an <code>019</code> amendment, not a <code>UX.3</code> edit.</li>
+<li><strong>Revert:</strong> wireframes are documentation — nothing in the codebase breaks if a page is redrawn. The expensive-to-reverse commitments are the <em>architectural</em> ones (state-before-controls, the A13 reuse contract, verify-before-change), which bind <code>M2.2</code>–<code>M2.5</code>.</li>
+<li><strong>Proof:</strong> realised when <code>M2.5</code> (with <code>M2.2</code>/<code>M2.3</code>/<code>M2.4</code>) renders pages a user can walk end-to-end (edit profile, change password with step-up, verify a new email, manage passkeys/TOTP/backup codes, revoke sessions/apps, deactivate the account) on the token/component/shell contract, and the <code>UX.6</code> handoff spec renders the set without a missing screen.</li>
+</ul>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita · UX.3 design review pack · generated 2026-10-17</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/022-auth-self-service-wireframes.md</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var t=document.getElementById('themeBtn');
+  if(!t)return;
+  function cur(){var a=document.documentElement.getAttribute('data-theme');if(a)return a;return window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
+  t.addEventListener('click',function(){document.documentElement.setAttribute('data-theme',cur()==='dark'?'light':'dark');});
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
+})();
+</script>
+</body>
+</html>
