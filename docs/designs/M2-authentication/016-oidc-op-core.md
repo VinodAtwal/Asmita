@@ -464,6 +464,9 @@ Semantics bound to the implementation:
   `oidc.ErrUnsupportedGrantType`.
 - `CreateAccessAndRefreshTokens` returns the **refresh token value** (id == credential) stored in
   `authn.refresh_tokens.id`; rotation invalidates the prior row when `currentRefreshToken != ""`.
+  *(**Amended 2026-10-17 by `023` §8.1 #1:** the refresh **value** is now a random 32-byte base64url
+  string and `authn.refresh_tokens.id` is its **sha256 hex** — the raw value is never stored. M2.2
+  owns this change; the rotation semantics here still hold, only the at-rest form changes.)*
 - `GetRefreshTokenInfo` returns `op.ErrInvalidRefreshToken` for non-refresh tokens.
 - `SignatureAlgorithms` excludes `HS*`; `KeySet` returns active + retiring public keys.
 - `GetClientByClientID`/`GetKeyByIDAndClientID` return an error implementing `op.StorageNotFoundError`
@@ -861,6 +864,11 @@ point the registry is introduced with its callers and tests in the same change. 
 **Per-tenant policy** (`authn.tenant_token_policy`, Appendix A): `jws_algs text[]`, `jwe_algs text[]`,
 `jwe_encs text[]`, `id_token_format text` (`jws`|`jwe`), `access_token_format text`
 (`opaque`|`jwt`), plus a `compliance_profile text` reference (the global model, new design doc §13 Q12).
+*(**Amended 2026-10-17 by `023` §8.1 #6:** `authn.token.access_token_format` is now a **set**
+⊆ `{opaque,jwt}` (default `{opaque}`) rather than this scalar enum; a client `access_token_type` must be
+a **member** of the tenant's effective set, and JWT additionally requires a confidential client and obeys
+a hard ≤5 m cap. `016`'s column is a projection of the `017` registry value; the scalar shape above is
+superseded. M2.2/`023d` owns the change.)*
 **Per-client metadata** (Appendix A `authn.clients`): `id_token_signed_alg`, `id_token_format`,
 `id_token_encrypted_alg`, `id_token_encryption_enc`, `userinfo_signed_alg`, `userinfo_encrypted_alg`,
 `userinfo_encryption_enc`, `access_token_type`. **Enforcement is fail-closed at the storage boundary:**
@@ -1156,6 +1164,9 @@ the 1st). Findings F1–F4 / N1–N7, all applied in v6:
 | 2026-10-14 | **user** | post-build amendments approved — (1) add `status` to `tenant_lookup` grant; (2) cut JOSE registry to used surface now, wire later | §7.3; §7.14 scope-trim; §13 rows 10–11 |
 | 2026-10-15 | **user** | **REWORK corrections verified** — authn down fixed (drop tables, keep schema) per decision; §7.5 routes corrected to the pinned engine; migration replay + RLS tests updated for `000009`; remaining §8 tests added | §13 rows 12–14; §10 verify record |
 | 2026-10-16 | opencode | `G1`/D4-A landed — `access_token_format` now enforced via `Effective`/`token.Validate`; §13 row 16 **resolved**, §8 #4 no longer deferred | 017 §5.6/§10.2; §13 row 16 |
+| 2026-10-17 | opencode | **`M2.1` closed** — re-verified at HEAD `98049e9` (`make check` + `make test-integration` both exit 0); MILESTONES `M2.1` → `[x]`; GH issue **#78** closed with the verify evidence | this row; MILESTONES `M2.1`; GH #78 |
+| 2026-10-17 | **user** | **§7.4 amended by `023` §8.1 #1** — refresh token now stored as `sha256(value)` (row id = hash), not the raw value; M2.2 owns the change | §7.4 inline amendment; `023` §8.1/§5.4; `023b` §0/§7.2 |
+| 2026-10-17 | **user** | **§7.7 amended by `023` §8.1 #6** — `authn.token.access_token_format` becomes a **set** ⊆ `{opaque,jwt}` (default `{opaque}`), not the scalar enum of §7.7/Appendix A; a client `access_token_type` must be a **member** of the tenant set (JWT additionally confidential-only + ≤5 m cap). M2.2/`023d` owns the change; the `016` column is a projection of the `017` registry value | §7.7 inline amendment; `023` §8.1/§5.3; `023d` §7.2; `017` §5.6 |
 
 ### Verify record (M2.1)
 

@@ -519,7 +519,9 @@ func subsetOrWithin(reg *Registry, v, bound any) bool   // unregistered key ⇒ 
           <code>jws_algs → authn.token.jws_algs</code>, <code>jwe_algs → authn.token.jwe_algs</code>,
           <code>jwe_encs → authn.token.jwe_encs</code>, <code>id_token_format →
           authn.token.id_token_format</code>, <code>access_token_format →
-          authn.token.access_token_format</code>, and TTLs (<code>authn.session.*</code>) as
+          authn.token.access_token_format</code> (<em>amended by <code>023</code> §8.1 #6, 2026-10-17:
+          becomes a <strong>set</strong> ⊆ <code>{opaque,jwt}</code>, default <code>{opaque}</code></em>),
+          and TTLs (<code>authn.session.*</code>) as
           <code>duration</code>. Naming: <code>016</code>'s <code>compliance_profile</code> ≡
           <code>017</code>'s <code>profile</code>.</li>
           <li><strong>Who writes.</strong> <code>authn</code> no longer writes
@@ -764,6 +766,7 @@ func subsetOrWithin(reg *Registry, v, bound any) bool   // unregistered key ⇒ 
             <tr><td>2026-10-16</td><td><strong>user</strong></td><td><strong>Q6 resolved</strong> — keep EdDSA excluded from <code>fips-140-3</code>; <strong>#4 resolved</strong> — generic cache seam + Redis (Compose) first provider; <strong>#5b resolved</strong> — register + wire session TTL keys now</td><td>§8 rows 5/7/8</td></tr>
             <tr><td>2026-10-16</td><td><strong>user</strong></td><td><strong>Resolution location resolved — D4-A</strong> (injected resolver owned by <code>cmd/asmita</code>); <strong><code>018</code> APPROVED</strong> before build</td><td><code>018</code> §4/§8</td></tr>
             <tr><td>2026-10-16</td><td>opencode</td><td><code>018</code> landed: <code>libs/cache</code> + <code>plugins/cache-redis</code> + <code>cmd/asmita/internal/confres</code> + directory post-commit <code>OnConfigChange</code> + authn injected <code>ResolveEffective</code>; <strong>§5.5 (cache interface/key + fail-closed), §5.7, §8 Q7, §9#6 amended same-change</strong>; <code>make check</code> + <code>make test-integration</code> green</td><td>this row; <code>018</code> §8; STRUCTURE §1/§4/§5/§6/env</td></tr>
+            <tr><td>2026-10-17</td><td>opencode</td><td><strong><code>G1</code> closed</strong> — re-verified at HEAD <code>98049e9</code> (<code>make check</code> + <code>make test-integration</code> both exit 0); MILESTONES <code>G1</code> → <code>[x]</code>; GH issue <strong>#107</strong> opened + closed. First consumer (authn <code>access_token_format</code>) landed with M2.1</td><td>this row; MILESTONES <code>G1</code>; GH #107</td></tr>
           </tbody>
         </table>
       </div>

@@ -413,9 +413,15 @@ model — not the authority**. There is no dual authority.
 1. **Key mapping.** `016`'s per-tenant typed columns map to registry keys:
    `jws_algs → authn.token.jws_algs` (`[]string`), `jwe_algs → authn.token.jwe_algs` (`[]string`),
    `jwe_encs → authn.token.jwe_encs` (`[]string`), `id_token_format → authn.token.id_token_format`
-   (`string`), `access_token_format → authn.token.access_token_format` (`string`), and TTLs
-   (`authn.session.access_ttl`, `authn.session.refresh_ttl`, `authn.session.id_ttl`) as `duration`.
+   (`string`), `access_token_format → authn.token.access_token_format` (`string` → **amended by
+   `023` §8.1 #6, 2026-10-17: becomes a `set` ⊆ `{opaque,jwt}`, default `{opaque}`**), and TTLs
+   (`authn.session.access_ttl`, `authn.session.refresh_ttl`) as `duration`.
    Naming: `016`'s `compliance_profile` ≡ `017`'s `profile`.
+
+   > **Correction (critic round-3 M3, 2026-10-17).** An earlier revision listed
+   > `authn.session.id_ttl` among the registered keys. It is **not** registered — the id_token
+   > lifetime is the **env** `IDTokenTTL` (`opstorage` default `15m`, `client.go:137`), not a registry
+   > key (`RegisterConfig`, `policy.go:88-120`, has no `id_ttl`). Removed here and in `023` §0/§5.3.
 2. **Who writes.** `authn` no longer writes `authn.tenant_token_policy` on the request path; the model
    owns writes (`directory.tenant_config`, admin/PEP-gated §5.8). The `authn` table remains readable as
    a **projection cache**: `authn`'s read path prefers `Effective` and falls back to the projection only
@@ -767,6 +773,7 @@ it. Summarised into §4 options (evidence + gaps) in this round.
 | 2026-10-16 | **user** | **#5b resolved** — register + wire session TTL keys now | §8 row 8 |
 | 2026-10-16 | **user** | **resolution location resolved — D4-A** (injected resolver owned by `cmd/asmita`); **`018` APPROVED** before build | `018` §4/§8; HTML companion |
 | 2026-10-16 | opencode | `018` landed: `libs/cache` + `plugins/cache-redis` + `cmd/asmita/internal/confres` + directory post-commit `OnConfigChange` hook + authn injected `ResolveEffective`; **017 §5.5 (cache interface/key + fail-closed), §5.7, §8 Q7, §9#6 amended same-change** to the byte-oriented `libs/cache` key `tenantconfig:<tenant_id>` + delete-on-write/fail-closed-authoritative wording; `make check` + `make test-integration` green | this §13 row; `018` §8 exact-text block; STRUCTURE §1/§4/§5/§6/env |
+| 2026-10-17 | opencode | **`G1` closed** — re-verified at HEAD `98049e9` (`make check` + `make test-integration` both exit 0); MILESTONES `G1` → `[x]`; GH issue **#107** opened + closed with the verify evidence. First consumer (authn `access_token_format`) landed with M2.1. | this row; MILESTONES `G1`; GH #107 |
 
 ---
 
