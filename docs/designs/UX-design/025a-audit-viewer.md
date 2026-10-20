@@ -1,6 +1,8 @@
 # 025a — Audit log viewer wireframes (UX.5, page C13)
 
-> **Status**: `DRAFT` — self-grill recorded in §7; independent `design-critic` + user approval pending.
+> **Status**: `DRAFT` — self-grill recorded in §7.1; independent `design-critic` round recorded
+> 2026-10-19 in the parent (`025` §7.2, APPROVED WITH CHANGES, findings applied); user approval
+> pending (only the user flips this).
 > **Parent**: [`025-audit-and-states.md`](025-audit-and-states.md) — read §2–§6 first (constraints,
 > the shared decisions **S1 row contract · S2 reader · S3 pagination/filters · S4 drawer · S5 error
 > channels · S6 copy rules**, the action taxonomy and the attack vectors all live there).
@@ -73,9 +75,9 @@ belong to* — filterable, deep-linkable, read-only. Deliberately **no mutation 
 |                           |                                                            |
 |                           | Time             Actor   Action           Resource  Outcome Corr  |
 |                           | 2026-10-18 09:41 admin   User created     user·0193… ●Success 0193f2…|
-|                           | 2026-10-18 09:38 admin   Member removed   member·71c… ●Success 5aa40d…|
-|                           | 2026-10-18 09:30 web-app Sign-in failed   client·web ●Failed  88ab10…|
-|                           | 2026-10-17 22:14 admin   Tenant settings updated setting·… ●Success 7f02aa…|
+|                           | 2026-10-18 09:38 admin   Member removed   membership·71c… ●Success 5aa40d…|
+|                           | 2026-10-18 09:30 web-app Sign-in failed   —          ●Failed  88ab10…|
+|                           | 2026-10-17 22:14 admin   Tenant settings updated tenant·… ●Success 7f02aa…|
 |                           | ⋯                                                           |
 |                           |                                                   ◂  Older ▸ |
 +---------------------------+------------------------------------------------------------+

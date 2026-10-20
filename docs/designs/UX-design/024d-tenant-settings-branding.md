@@ -1,8 +1,9 @@
 # 024d — Tenant settings & branding wireframes (UX.4, page C14)
 
 > **Status**: `DRAFT` (2026-10-17 — UX.4). Wireframe drawn (C14: settings + branding surfaces);
-> self-grill round 1 recorded in the parent (`024` §8.1); independent `design-critic` round and
-> user approval pending. **Not yet approved.**
+> self-grill round 1 recorded in the parent (`024` §8.1); independent `design-critic` round
+> recorded 2026-10-19 in the parent (`024` §8.2, APPROVED WITH CHANGES, findings applied); user
+> approval pending. **Not yet approved.**
 > **Parent**: [`024-console-wireframes.md`](024-console-wireframes.md) — read §0–§7 first (shared
 > contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC, §6.5 branding).
 > **Pages**: C14 (two surfaces on the `019` route pair) · **Feeds**: `M5.1` (UI + custom-CSS
@@ -28,7 +29,8 @@ capability is authored: token-slot knobs plus, opt-in, **custom CSS on a shared 
 most dangerous input field in the console (parent attack 4: an overlay that hides an authorization
 control). Neither surface has a wireframe. Without one, `M5.1` ships either a raw key/value dump of
 `tenant_config` (unusable and error-prone) or a CSS box with no sanitizer feedback loop, and the
-"never on sign-in/MFA/consent/operator" rule has nowhere visible to live.
+"never on login/MFA/consent/recovery/step-up pages or the operator console" rule has nowhere
+visible to live.
 
 ### Value
 
@@ -114,8 +116,9 @@ brand font) with a **live preview region** of the console shell chrome (branded)
 **opt-in custom CSS** block: an explicit enable toggle (off by default), a `a-textarea` editor, and
 the **sanitizer result states** — *accepted* (applied to preview) or *rejected with the reason*
 ("position: fixed is not allowed") — per `019` §5.7 (rejection is explicit, never silently applied).
-The scope note is on screen, not in docs only: **"Custom CSS never applies to sign-in, MFA,
-consent, recovery or the operator console."** `Reset to defaults` sits in the danger zone as a
+The scope note is on screen, not in docs only: **"Custom CSS never applies to login, MFA,
+consent, recovery or step-up pages, or the operator console."** (exact `019` §5.7 enumeration).
+`Reset to defaults` sits in the danger zone as a
 **light confirm** (reversible — parent §6.2).
 
 **Slots.** `Title` "Branding & appearance" + link back to General · **Token slots** form (logo
@@ -146,8 +149,8 @@ text) · **Danger zone**: `Reset branding to defaults` (light confirm) · `Notic
 | Provisioning      |  +----------------------------+                  |
 | Compliance        |  ── Custom CSS (opt-in) ──────────────────────── |
 | Settings (here)   |  [ ] Enable custom CSS                            |
-|                   |  ! Never applies to sign-in, MFA, consent,        |
-|                   |    recovery, or the operator console.             |
+|                   |  ! Never applies to login, MFA, consent, recovery,|
+|                   |    step-up pages, or the operator console.       |
 |                   |  ── Danger zone ─────────────────────────────── |
 |                   |  ( Reset branding to defaults )                   |
 |                   |   Need help?  Console documentation               |
@@ -180,3 +183,14 @@ announces via `LiveRegion` and re-renders the preview with defaults.
 | V8 no real tenant/PII — examples on `.example` | ✓ | ✓ |
 | §5.7 guardrails on screen (scope note, sanitizer states, off by default) | n/a | ✓ |
 | Operator shell never receives this surface / custom CSS | ✓ | ✓ |
+
+---
+
+## 13. Approval record
+
+| Date | Who | Decision | Evidence |
+| --- | --- | --- | --- |
+
+Grilling record lives in the parent: self-grill `024` §8.1, independent `design-critic` round
+`024` §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are
+recorded in `024` §8.3 (this doc: R4 settings-tab sub-routes).

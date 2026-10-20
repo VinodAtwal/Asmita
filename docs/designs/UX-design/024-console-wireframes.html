@@ -201,7 +201,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   <main id="main">
 
     <div class="note">
-<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.4). Self-grill round 1 recorded (§8.1); independent <code>design-critic</code> round and user approval pending. <strong>Not yet approved.</strong></p>
+<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.4). Self-grill round 1 recorded (§8.1); independent <code>design-critic</code> round recorded 2026-10-19 — APPROVED WITH CHANGES, findings 1–13 applied (§8.2); user approval pending. <strong>Not yet approved.</strong></p>
 <p><strong>Part</strong>: <code>UX</code> · <strong>Task</strong>: <code>UX.4</code> · <strong>Depends</strong>: <code>UX.0</code> (<code>019</code>), <code>UX.1</code> (<code>020</code>/<code>020a</code>/<code>020b</code>/<code>020c</code>)</p>
 <p><strong>Feeds</strong>: <code>M5.1</code> (admin console, C1–C16 minus C13), <code>M5.5</code> (operator console, E1–E6), <code>M3.1</code> (roles/permissions contract), <code>M1.3</code> (attribute schema admin), <code>G1</code>/<code>017</code> (tenant settings, branding), <code>M4</code> (SCIM console), <code>M6.1</code> (compliance console), and <code>UX.6</code> (handoff spec).</p>
 <p><strong>Research</strong>: <code>R</code> = <code>docs/research/2026-10-16-technical-iam-ui-ia-and-rendering.md</code> (upstream console IA — ZITADEL/Keycloak feature areas, group-by-consequence, render-time authz). <em>Gap: no dedicated console-patterns deep-research report exists yet (<code>UX.2</code>/<code>UX.3</code> each had one) — flagged in §8.1 S2 and §9 Q-review; the design is grounded in <code>R</code>, the <code>019</code>/<code>020</code> contracts and upstream knowledge.</em></p>
@@ -241,7 +241,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <section id="constraints-inherited-none-may-be-re-litigated-here">
       <h2><span class="num">03</span>Constraints (inherited — none may be re-litigated here)</h2>
 <ol>
-<li><strong><code>019</code> §5.1 owns the page inventory, ids, routes and owner.</strong> This doc does not add, remove, rename or re-route any page; it draws them. UI ownership follows <code>019</code> §5.4: <code>M5.1</code> renders C1–C16 (minus C13 → <code>UX.5</code>); <code>M5.5</code> renders E1–E6 — all through the shells <code>020c</code> owns and the shared contract defined in §4. Data/contract ownership stays with the earlier task (<code>019</code> §8 Q4): <code>M3.1</code> owns C7's catalog, <code>M1.3</code> owns C8's schema, <code>M2.x</code> own C9–C12, <code>G1</code>/<code>017</code> own C14, <code>M4</code> owns C15's jobs, <code>M6.1</code> owns C16's export, <code>M5.4</code> owns E4's onboarding.</li>
+<li><strong><code>019</code> §5.1 owns the page inventory, ids, routes and owner.</strong> This doc does not add, remove, rename or re-parent any page; it draws them. Where a wireframe needs a <strong>detail-route or copy refinement</strong> the <code>019</code> §5.2 index-level route map does not spell out (e.g. <code>…/users/{user}</code> vs <code>…/admin/users/{id}</code>), it is recorded as an amendment in §8.3 rather than applied silently. UI ownership follows <code>019</code> §5.4: <code>M5.1</code> renders C1–C16 (minus C13 → <code>UX.5</code>); <code>M5.5</code> renders E1–E6 — all through the shells <code>020c</code> owns and the shared contract defined in §4. Data/contract ownership stays with the earlier task (<code>019</code> §8 Q4): <code>M3.1</code> owns C7's catalog, <code>M1.3</code> owns C8's schema, <code>M2.x</code> own C9–C12, <code>G1</code>/<code>017</code> own C14, <code>M4</code> owns C15's jobs, <code>M6.1</code> owns C16's export, <code>M5.4</code> owns E4's onboarding.</li>
 <li><strong><code>020c</code> §3.4 owns the console shell</strong> (top bar tenant+user menu · persistent left nav · breadcrumb page header · content region) and <strong><code>020c</code> §3.5 owns the operator shell</strong> (own origin, default theme, platform mark, three-item nav). Every wireframe below is drawn <em>inside</em> one of those two shells and does not re-specify it.</li>
 <li><strong>The console/operator nav lists are frozen by <code>019</code> §3.3/§5.3 and <code>020c</code> §3.4/§3.5</strong> — quoted, not re-invented; this doc may not silently rename or drop an item (nav <em>grouping</em> is raised as a question, §9 Q2-adjacent, not applied).</li>
 <li><strong><code>020b</code> owns the component inventory.</strong> Wireframes reference <code>a-*</code> components by name; they do not invent new ones. A page that appears to need a component that does not exist is a finding to raise — never a component invented here. Reusable compositions named by <code>022</code> (<code>a-confirm-dialog</code>) are referenced as-is.</li>
@@ -284,7 +284,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </tbody>
 </table>
 </div>
-<p><strong>Scope decision recorded (§8.1 S1, open as Q1):</strong> the <code>MILESTONES.md</code> UX.4 row enumerates a <em>subset</em> of Family C (users/groups/memberships, roles, schema, settings/branding, SCIM, compliance + operator), while <code>019</code> §6 assigns the <strong>whole</strong> Family C + E set to <code>UX.4</code>. This set follows <code>019</code> and also draws <strong>C1</strong> (dashboard) and <strong>C9–C12</strong> (sessions/security) as sub-design <code>024e</code>; C13 stays with <code>UX.5</code>. The user may trim <code>024e</code>/C1 at review (§9 Q1/Q2) — trimming leaves those pages undesigned and must be logged as a <code>019</code>/<code>UX.6</code> gap.</p>
+<p><strong>Scope decision recorded (§8.1 S1, open as Q1):</strong> the <code>MILESTONES.md</code> UX.4 row enumerates a <em>subset</em> of Family C (users/groups/memberships, roles, schema, settings/branding, SCIM, compliance + operator), while <code>019</code> §6 assigns the <strong>whole</strong> Family C + E set to <code>UX.4</code>. This set follows <code>019</code> and also draws <strong>C1</strong> (dashboard) and <strong>C9–C12</strong> (sessions/security) as sub-design <code>024e</code>; C13 stays with <code>UX.5</code>. The user may trim <code>024a</code>'s C1 or <code>024e</code> (C9–C12) at review (§9 Q1/Q2) — trimming leaves those pages undesigned and must be logged as a <code>019</code>/<code>UX.6</code> gap.</p>
     </section>
     <section id="shared-console-render-contract-what-every-c-e-page-receives">
       <h2><span class="num">05</span>Shared console render contract (what every C/E page receives)</h2>
@@ -365,7 +365,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>P1 — List page</strong> (C2, C5, C7-roles, C9, C11, C12, C15-jobs, C13→<code>UX.5</code>, E2, E6): page header (<code>&lt;h1&gt;</code> + primary action) → <code>a-table-toolbar</code> (search + filters + result count) → <code>a-table</code> with per-row actions → <code>a-pagination</code>. Empty/loading/error per §5.</li>
 <li><strong>P2 — Detail page</strong> (C3, C6, C7-role, C8, C10, C12-client, C15-job, E3): breadcrumb + <code>&lt;h1&gt;</code> (resource name + <code>a-badge</code> status) → summary strip (<code>a-panel</code> key/value) → sections (relation tables, editors) → <strong>separated danger zone</strong> (<code>Danger</code>). <code>019</code> §3.2: state before controls.</li>
 <li><strong>P3 — Form page / drawer</strong> (C4, C14, C11-editor, C12-editor, E4, plus inline editors): real <code>&lt;form&gt;</code> → PRG (303 redirect on full-page POST, htmx <code>200</code> fragment for partials — <code>019</code> §5.2) → the <code>M1.5</code> idempotency key on every mutating submit. Editors for a sub-resource of a detail page render as a <strong>full page</strong> in v1; <code>a-drawer</code> is reserved for the attribute editor (C8) and may be adopted by later editors without a redesign (020b Q1: <code>a-drawer</code> is console-only).</li>
-<li><strong>P4 — Danger zone</strong> (C3, C6, C7-role, C10, C12, C14-reset, E3, E4-cancel): visually separated section at the bottom of a detail page; destructive verbs only; each action goes through the confirmation ladder (§6.2). Never rendered at the same weight as routine actions (<code>R</code> pitfalls).</li>
+<li><strong>P4 — Danger zone</strong> (C3, C6, C7-role, C12, C14-reset, E3, E4-cancel): visually separated section at the bottom of a detail page; destructive verbs only; each action goes through the confirmation ladder (§6.2). Never rendered at the same weight as routine actions (<code>R</code> pitfalls).</li>
 </ul>
 <h3>6.2 Confirmation ladder (reuse <code>a-confirm-dialog</code> from <code>022</code> §6.2 — never redraw it)</h3>
 <ul>
@@ -384,7 +384,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <p>The two places the console shows a secret — the <strong>SCIM bearer token</strong> (C15) and the <strong>OIDC client secret</strong> (C12) — use <code>a-secret</code> (reveal-once, explicit reveal, copy-chip that clears, never logged, never in the URL) exactly as <code>020b</code> §3.3 specifies. A regenerated secret invalidates the old one and says so before the confirm.</p>
 <h3>6.5 Branding &amp; custom CSS on these surfaces</h3>
 <ul>
-<li>The <strong>console shell</strong> is branded (Layer 1 tokens always; Layer 2 custom CSS only when the tenant enabled it — <code>019</code> §5.7, <code>020c</code> §3.4). The C14 authoring surface (<code>024d</code>) draws the token-slot fields, the custom-CSS textarea with its enable toggle, the sanitizer result states (accepted / rejected-with-reason) and the <strong>"never applies to sign-in, MFA, consent or the operator console"</strong> note.</li>
+<li>The <strong>console shell</strong> is branded (Layer 1 tokens always; Layer 2 custom CSS only when the tenant enabled it — <code>019</code> §5.7, <code>020c</code> §3.4). The C14 authoring surface (<code>024d</code>) draws the token-slot fields, the custom-CSS textarea with its enable toggle, the sanitizer result states (accepted / rejected-with-reason) and the <strong>"never applies to login, MFA, consent, recovery or step-up pages, or the operator console"</strong> note (exact <code>019</code> §5.7 enumeration).</li>
 <li>The <strong>operator shell</strong> never emits <code>ui.branding.*</code> and never honours custom CSS (<code>020c</code> §3.5, <code>020c</code> test S5) — no C14 surface exists on <code>ops.{host}</code>.</li>
 </ul>
 <h3>6.6 Audit visibility</h3>
@@ -431,7 +431,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     </section>
     <section id="grilling-record">
       <h2><span class="num">09</span>Grilling record</h2>
-<p><em>(self-grill round 1 recorded below; the independent <code>design-critic</code> round is §8.2 — pending)</em></p>
+<p><em>(self-grill round 1 is §8.1; the independent <code>design-critic</code> round is §8.2 — recorded 2026-10-19)</em></p>
 <h3>8.1 Self-grill (design-grill answers 0–17)</h3>
 <p>Run 2026-10-17 with the <code>design-grill</code> skill against the eight-doc draft. Wireframe design-only, so the DB/event/OpenAPI answers are legitimately <em>none</em>; the substance sits in the extensiveness (§0) and seam (§0b) checks. The grill surfaced eleven findings (<strong>S1–S11</strong>), all applied before this record.</p>
 <div class="tablewrap">
@@ -466,7 +466,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <thead><tr><th>ID</th><th>Finding</th><th>Fix</th></tr></thead>
 <tbody>
 <tr><td><strong>S1</strong></td><td>Scope conflict: <code>MILESTONES</code> UX.4 row enumerates a Family C <em>subset</em>; <code>019</code> §6 assigns <strong>all</strong> of C1–C16 + E1–E6 to <code>UX.4</code></td><td>Follow <code>019</code>: C1 + C9–C12 drawn as <code>024e</code>; C13 stays <code>UX.5</code>; the conflict is surfaced as <strong>Q1/Q2</strong> for the user to confirm or trim</td></tr>
-<tr><td><strong>S2</strong></td><td>No dedicated console-patterns deep-research report (<code>UX.2</code>/<code>UX.3</code> each had one)</td><td>Design grounded in <code>R</code> (upstream console IA) + <code>019</code>/<code>020</code>/<code>021</code>/<code>022</code> contracts + upstream knowledge; gap recorded in the header and <strong>Q12-adjacent</strong> note — a bounded research pass may still run before <code>M5.1</code> build</td></tr>
+<tr><td><strong>S2</strong></td><td>No dedicated console-patterns deep-research report (<code>UX.2</code>/<code>UX.3</code> each had one)</td><td>Design grounded in <code>R</code> (upstream console IA) + <code>019</code>/<code>020</code>/<code>021</code>/<code>022</code> contracts + upstream knowledge; gap recorded in the header — <strong>tracked action: the bounded console-patterns research pass must run before the <code>M5.1</code> build design, result appended to §8.2</strong></td></tr>
 <tr><td><strong>S3</strong></td><td>C7 drawn against an <code>M3.1</code> design that does not exist</td><td>C7 wireframes name the <strong>UI-facing shape only</strong> (role list, permission catalog, assignment); a "contract caveat" note binds <code>M3.1</code> to satisfy it or raise a finding; no column/type invented</td></tr>
 <tr><td><strong>S4</strong></td><td>C3 could be tabs or sections; not decided</td><td><strong>Q3</strong> — recommended anchored sections; <code>a-tabs</code> stays available</td></tr>
 <tr><td><strong>S5</strong></td><td>C4 initial credential: admin-set password vs invite — but the email/notification seam is deferred (<code>019</code> §5.5.4)</td><td>v1 = admin-set temporary password + force-change-on-first-login flag; invite flow flagged for when the email seam lands (<strong>Q4</strong>)</td></tr>
@@ -481,7 +481,54 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </div>
 <p><strong>Verdict (round 1): APPROVED WITH CHANGES</strong> — the eleven findings above; all applied; the changed sections re-grilled clean. The independent <code>design-critic</code> round (§8.2) runs before user review.</p>
 <h3>8.2 Independent critic round (<code>design-critic</code>)</h3>
-<p><em>Pending — to be run by the main agent after this draft (generator ≠ evaluator). Findings and disposition will be recorded here.</em></p>
+<p>Independent design-critic round (2026-10-19): verdict <strong>APPROVED WITH CHANGES</strong>; findings 1–13 applied same day; Status stays <code>DRAFT</code> pending user review. The grilling record lives here; the sub-designs carry only a pointer (§13 of each).</p>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>#</th><th>Finding (critic)</th><th>Disposition</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Detail routes for sub-resources (role detail, C11/C12 editors, C14 tabs) were drawn but never recorded as amendments against the <code>019</code> §5.2 index-level route map; §2 constraint 1 claimed no re-routing</td><td><strong>Applied</strong> — new §8.3 amendment table (R1–R4) records each detail route; constraint 1 rewritten to acknowledge recorded refinements</td></tr>
+<tr><td>2</td><td>C15 has no sync-history/diff view despite <code>M4.6</code>'s "sync history + reconciliation" Done-when and C15's own title ("import / sync / diff")</td><td><strong>Applied</strong> — <code>024f</code> gains a sync-runs list + reconciliation-diff detail view (added/changed/missing per <code>M4.6</code>); decision recorded §8.3</td></tr>
+<tr><td>3</td><td>C15's import uses <code>a-file-upload</code>, but <code>020b</code> §3 <code>a-file-upload</code> is specced for a logo (<code>accept="image/*"</code>) — CSV/JSON upload needed an amendment</td><td><strong>Applied</strong> — amendment A1 (<code>024</code> §8.3, per the <code>022</code> §9.2 precedent) extends <code>a-file-upload</code> to a document kind; <code>024f</code> V3 row + import slot updated</td></tr>
+<tr><td>4</td><td>The <code>019</code> §5.7 custom-CSS exclusion was quoted inconsistently ("sign-in, MFA, consent or the operator console" vs the <code>019</code> enumeration)</td><td><strong>Applied</strong> — the exact <code>019</code> §5.7 enumeration is now used in §6.5, <code>024d</code>'s purpose text and <code>024d</code>'s drawing</td></tr>
+<tr><td>5</td><td>E1 (operator sign-in) was drawn as a bare page with no shell; <code>020c</code> §3.5 pins the operator shell — and login is the one page inside it that is <em>not</em> chrome-framed</td><td><strong>Applied</strong> — E1 drawn in the operator shell's sign-in variant (amendment A2, §8.3); <code>024g</code> updated</td></tr>
+<tr><td>6</td><td>E1 showed no MFA step despite the operator console having its own authN; and E1/E5 were assigned to page patterns loosely</td><td><strong>Applied</strong> — <code>024g</code> adds a real MFA step-2 frame for E1; E1 → P3 (form), E5 → P2-lite (single-panel view) recorded</td></tr>
+<tr><td>7</td><td>C10's <strong>Promote next</strong> / <strong>Generate next</strong> had two placements (keys table row actions <em>and</em> a danger-zone block) — double affordance for the same confirmed action</td><td><strong>Applied</strong> — one placement: below the keys table with the consequence sentence; C10's danger-zone block removed from <code>024e</code>, C10 dropped from the §6.1 P4 list and §10 V4 list</td></tr>
+<tr><td>8</td><td>§6.5/<code>024d</code> paraphrased the <code>019</code> §5.7 exclusion list</td><td><strong>Applied</strong> — exact enumeration quoted (see #4)</td></tr>
+<tr><td>9</td><td>§8.1 S2 recorded the missing console-patterns research pass as a note; it should be a tracked action</td><td><strong>Applied</strong> — S2 now states the pass <strong>must run before the <code>M5.1</code> build design</strong>, result appended to §8.2</td></tr>
+<tr><td>10</td><td>Sub-designs had no approval-record section while AGENTS.md requires one per design doc</td><td><strong>Applied</strong> — each of <code>024a</code>–<code>024g</code> gained a minimal §13 approval record pointing at this umbrella's §8.2/§11</td></tr>
+<tr><td>11</td><td>§10 V3 referenced only <code>022</code> §9.2 component amendments; A1/A2 now also exist</td><td><strong>Applied</strong> — V3 row updated to include this set's §8.3 amendments</td></tr>
+<tr><td>12</td><td>C1 ownership was ambiguous in the scope note (§3 says "trim <code>024e</code>/C1" but C1 is <code>024a</code>)</td><td><strong>Applied</strong> — scope note corrected</td></tr>
+<tr><td>13</td><td>Header promised the critic round as "pending"</td><td><strong>Applied</strong> — header line updated</td></tr>
+</tbody>
+</table>
+</div>
+<h3>8.3 Amendments recorded against inherited contracts (<code>019</code>/<code>020b</code>/<code>020c</code>)</h3>
+<p>Every refinement this set needs against the frozen <code>019</code>/<code>020</code> contracts, recorded here rather than applied silently (precedent: <code>022</code> §9.2). Each is additive — no page, nav item or shell is added, removed or re-parented.</p>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>ID</th><th>Contract</th><th>Amendment</th><th>Where it binds</th></tr></thead>
+<tbody>
+<tr><td>R1</td><td><code>019</code> §5.2 route map (C7)</td><td>Role detail = <code>GET/POST …/admin/roles/{role}</code> (list stays <code>…/admin/roles</code>), with the <code>{role}</code> segment conditional on the roles list existing</td><td><code>024b</code></td></tr>
+<tr><td>R2</td><td><code>019</code> §5.2 route map (C11)</td><td>IdP editor = <code>…/admin/security/idp/{id}</code></td><td><code>024e</code></td></tr>
+<tr><td>R3</td><td><code>019</code> §5.2 route map (C12)</td><td>Client editor = <code>…/admin/security/clients/{id}</code></td><td><code>024e</code></td></tr>
+<tr><td>R4</td><td><code>019</code> §5.2 route map (C14)</td><td>Settings tabs = sub-routes of <code>…/admin/settings</code> (e.g. <code>…/settings/branding</code>, already in <code>019</code>)</td><td><code>024d</code></td></tr>
+<tr><td>A1</td><td><code>020b</code> §3 <code>a-file-upload</code> (logo, <code>accept="image/*"</code>)</td><td>Extended to a <strong>document kind</strong> for C15 import: <code>accept=".csv,.json"</code>, no image preview, filename + size + replace/remove affordance only</td><td><code>024f</code></td></tr>
+<tr><td>A2</td><td><code>020c</code> §3.5 operator shell</td><td>E1 renders in the operator shell's <strong>sign-in variant</strong>: platform mark + centered card, no left nav/top bar (the one operator page without chrome)</td><td><code>024g</code></td></tr></tbody>
+</table>
+</div>
+<p><strong>Cross-design reconciliation with <code>UX.5</code> (2026-10-19).</strong> §6.6 binds C1's
+recent-activity affordance and E6's platform-audit rows to the <strong><code>025</code> §3 S1 audit
+row contract</strong> (&ldquo;never a second audit query shape&rdquo;). Reviewing the two sets
+together (integration pass after both critic rounds) surfaced three drawings that had not been
+reconciled to S1: <code>024a</code> C1's recent-activity rows rendered the actor as an
+<strong>email</strong> (<code>admin@northwind.example</code>) and the action as a <strong>raw
+token</strong> (<code>user.updated</code>), and <code>024g</code> E6 rendered the actor as
+<code>admin@…</code> and the action as a resource word (<code>user</code>/<code>role</code>). All
+three were corrected to S1's rules — actor is the <strong>raw actor id</strong> (never an email;
+PII-free rows), action is the <strong>human label</strong> — in <code>024a</code> +
+<code>024g</code> (and their companions); the corrections are also recorded in each sub-design's
+§13. No shape, route or component changed. This is a <em>reconciliation</em>, not a new amendment
+against <code>019</code>/<code>020b</code>/<code>020c</code>.</p>
     </section>
     <section id="open-questions">
       <h2><span class="num">10</span>Open questions</h2>
@@ -517,8 +564,8 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <tr><td>V1</td><td>Every page C1–C12, C14–C16 and E1–E6 has a drawn wireframe with named slots and a default state (C13 → <code>UX.5</code>)</td><td><code>024a</code>–<code>024g</code></td></tr>
 <tr><td>V2a</td><td>Every page draws a <strong>loading</strong> state</td><td>all</td></tr>
 <tr><td>V2b</td><td>Every <strong>list</strong> page draws an <strong>empty</strong> state; every page draws an <strong>error</strong> state</td><td>§5, all</td></tr>
-<tr><td>V3</td><td>Every page references only <code>a-*</code> components that exist in <code>020b</code> §3 <strong>or</strong> the amendments recorded in <code>022</code> §9.2 (<code>a-confirm-dialog</code>)</td><td>§4, all</td></tr>
-<tr><td>V4</td><td>Every destructive action uses the §6.2 ladder (typed phrase on irreversible deletes); no destructive button is default-focused</td><td>C3, C6, C7, C10, C12, C14, E3</td></tr>
+<tr><td>V3</td><td>Every page references only <code>a-*</code> components that exist in <code>020b</code> §3 <strong>or</strong> the amendments recorded in <code>022</code> §9.2 (<code>a-confirm-dialog</code>) and §8.3 above (A1 file-upload, A2 operator sign-in variant)</td><td>§4, all</td></tr>
+<tr><td>V4</td><td>Every destructive action uses the §6.2 ladder (typed phrase on irreversible deletes); no destructive button is default-focused</td><td>C3, C6, C7, C12, C14, E3</td></tr>
 <tr><td>V5</td><td>Every mutating page shows PRG + the <code>M1.5</code> idempotency contract and disables <strong>only</strong> the submit button on submit</td><td>P3, C5</td></tr>
 <tr><td>V6</td><td>The two secret surfaces (C12, C15) use <code>a-secret</code> reveal-once and never show a persisted secret</td><td>§6.4</td></tr>
 <tr><td>V7</td><td>Render-time RBAC posture is stated on every page with controls (forbidden control not rendered; direct POST rejected; PDP-down ⇒ D2)</td><td>§6.3</td></tr>

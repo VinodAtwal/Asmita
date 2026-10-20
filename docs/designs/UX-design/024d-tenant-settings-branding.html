@@ -185,13 +185,14 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <li><a href="#c14-settings-tenant-config-capabilities-policies-compliance">C14 — Settings (tenant config: capabilities / policies / compliance)</a></li>
       <li><a href="#c14-branding-appearance-token-slots-custom-css">C14 — Branding &amp; appearance (token slots + custom CSS)</a></li>
       <li><a href="#c14-cross-checks">C14 cross-checks</a></li>
+      <li><a href="#approval-record">Approval record</a></li>
     </ol>
   </nav>
 
   <main id="main">
 
     <div class="note">
-<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.4). Wireframe drawn (C14: settings + branding surfaces); self-grill round 1 recorded in the parent (<code>024</code> §8.1); independent <code>design-critic</code> round and user approval pending. <strong>Not yet approved.</strong></p>
+<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.4). Wireframe drawn (C14: settings + branding surfaces); self-grill round 1 recorded in the parent (<code>024</code> §8.1); independent <code>design-critic</code> round recorded 2026-10-19 in the parent (<code>024</code> §8.2, APPROVED WITH CHANGES, findings applied); user approval pending. <strong>Not yet approved.</strong></p>
 <p><strong>Parent</strong>: <a href="024-console-wireframes.html"><code>024-console-wireframes.md</code></a> — read §0–§7 first (shared contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC, §6.5 branding).</p>
 <p><strong>Pages</strong>: C14 (two surfaces on the <code>019</code> route pair) · <strong>Feeds</strong>: <code>M5.1</code> (UI + custom-CSS sanitizer build), <strong><code>G1</code>/<code>017</code> (<code>tenant_config</code> + <code>Effective</code> — data)</strong>, <code>020a</code> (token slots, custom-CSS guardrails), <code>UX.6</code>.</p>
 <p><strong>Research</strong>: <code>R</code>; <code>019</code> §5.7 (branding/custom-CSS security — binding-status precondition recorded there: the sanitizer allowlist is a bounded research pass before <code>M5.1</code> treats §5.7 as a build spec).</p>
@@ -202,7 +203,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <section id="why-we-re-building-this">
       <h2><span class="num">01</span>Why we're building this</h2>
 <h3>Problem statement</h3>
-<p>C14 is where a tenant admin edits the configuration <code>017</code>'s registry defines (capabilities, policies, compliance profile — resolved through <code>Effective</code>, fail-closed) <strong>and</strong> where the SaaS branding capability is authored: token-slot knobs plus, opt-in, <strong>custom CSS on a shared origin</strong> — the single most dangerous input field in the console (parent attack 4: an overlay that hides an authorization control). Neither surface has a wireframe. Without one, <code>M5.1</code> ships either a raw key/value dump of <code>tenant_config</code> (unusable and error-prone) or a CSS box with no sanitizer feedback loop, and the "never on sign-in/MFA/consent/operator" rule has nowhere visible to live.</p>
+<p>C14 is where a tenant admin edits the configuration <code>017</code>'s registry defines (capabilities, policies, compliance profile — resolved through <code>Effective</code>, fail-closed) <strong>and</strong> where the SaaS branding capability is authored: token-slot knobs plus, opt-in, <strong>custom CSS on a shared origin</strong> — the single most dangerous input field in the console (parent attack 4: an overlay that hides an authorization control). Neither surface has a wireframe. Without one, <code>M5.1</code> ships either a raw key/value dump of <code>tenant_config</code> (unusable and error-prone) or a CSS box with no sanitizer feedback loop, and the "never on login/MFA/consent/recovery/step-up pages or the operator console" rule has nowhere visible to live.</p>
 <h3>Value</h3>
 <p>Two deliberate surfaces — a <strong>grouped settings form over the effective config</strong> (with profile vs tenant override shown, so an admin can see <em>why</em> a value is what it is) and a <strong>guarded branding editor</strong> (token slots first, custom CSS behind an explicit enable toggle with accepted/rejected sanitizer states and the scope note on screen) — turn <code>017</code>'s fail-closed model and <code>019</code> §5.7's guardrails into reviewable UI instead of implicit server behaviour. The sanitizer states drawn here are the contract the <code>M5.1</code> build must satisfy.</p>
 <h3>Criticality &amp; priority</h3>
@@ -240,7 +241,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <section id="c14-branding-appearance-token-slots-custom-css">
       <h2><span class="num">03</span>C14 — Branding &amp; appearance (token slots + custom CSS)</h2>
 <p><code>GET/POST /t/{tenant}/admin/settings/branding</code> · UI owner <code>M5.1</code> (data <code>G1</code>/<code>017</code> <code>ui.branding.*</code>) · <code>019</code> §5.1 C14 + §5.7 · pattern <strong>P3</strong> + <strong>light confirm</strong> on reset</p>
-<p><strong>Purpose.</strong> The SaaS branding authoring surface, <strong>token slots first</strong> (logo upload via <code>a-file-upload</code>, product/tenant name, favicon, primary + accent colour, light/dark mode, optional brand font) with a <strong>live preview region</strong> of the console shell chrome (branded), then the <strong>opt-in custom CSS</strong> block: an explicit enable toggle (off by default), a <code>a-textarea</code> editor, and the <strong>sanitizer result states</strong> — <em>accepted</em> (applied to preview) or <em>rejected with the reason</em> ("position: fixed is not allowed") — per <code>019</code> §5.7 (rejection is explicit, never silently applied). The scope note is on screen, not in docs only: <strong>"Custom CSS never applies to sign-in, MFA, consent, recovery or the operator console."</strong> <code>Reset to defaults</code> sits in the danger zone as a <strong>light confirm</strong> (reversible — parent §6.2).</p>
+<p><strong>Purpose.</strong> The SaaS branding authoring surface, <strong>token slots first</strong> (logo upload via <code>a-file-upload</code>, product/tenant name, favicon, primary + accent colour, light/dark mode, optional brand font) with a <strong>live preview region</strong> of the console shell chrome (branded), then the <strong>opt-in custom CSS</strong> block: an explicit enable toggle (off by default), a <code>a-textarea</code> editor, and the <strong>sanitizer result states</strong> — <em>accepted</em> (applied to preview) or <em>rejected with the reason</em> ("position: fixed is not allowed") — per <code>019</code> §5.7 (rejection is explicit, never silently applied). The scope note is on screen, not in docs only: <strong>"Custom CSS never applies to login, MFA, consent, recovery or step-up pages, or the operator console."</strong> (exact <code>019</code> §5.7 enumeration). <code>Reset to defaults</code> sits in the danger zone as a <strong>light confirm</strong> (reversible — parent §6.2).</p>
 <p><strong>Slots.</strong> <code>Title</code> "Branding &amp; appearance" + link back to General · <strong>Token slots</strong> form (logo upload with alt-text field, name, favicon, two colour inputs with hex, mode select, font select) · <strong>Preview</strong> (<code>a-panel</code> showing top-bar + nav chrome with the current/effective values) · <strong>Custom CSS</strong> (<code>a-switch</code> "Enable custom CSS" default off → enables <code>a-textarea</code> + <code>Apply &amp; preview</code>; result <code>a-alert</code> success "Accepted — applied to the console and account shells." or danger "Rejected: <code>display: none</code> on <code>.a-nav</code> is not allowed." with the offending rule quoted) · scope note (static text) · <strong>Danger zone</strong>: <code>Reset branding to defaults</code> (light confirm) · <code>Notice</code> · <code>LiveRegion</code>.</p>
 <p><strong>Wireframe</strong></p>
 <pre><code>+---------------------------------------------------------------------+
@@ -260,8 +261,8 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 | Provisioning      |  +----------------------------+                  |
 | Compliance        |  ── Custom CSS (opt-in) ──────────────────────── |
 | Settings (here)   |  [ ] Enable custom CSS                            |
-|                   |  ! Never applies to sign-in, MFA, consent,        |
-|                   |    recovery, or the operator console.             |
+|                   |  ! Never applies to login, MFA, consent, recovery,|
+|                   |    step-up pages, or the operator console.       |
 |                   |  ── Danger zone ─────────────────────────────── |
 |                   |  ( Reset branding to defaults )                   |
 |                   |   Need help?  Console documentation               |
@@ -290,6 +291,17 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </tbody>
 </table>
 </div>
+    </section>
+    <section id="approval-record">
+      <h2><span class="num">04</span>Approval record</h2>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead>
+<tbody>
+</tbody>
+</table>
+</div>
+<p>Grilling record lives in the parent: self-grill <code>024</code> §8.1, independent <code>design-critic</code> round <code>024</code> §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are recorded in <code>024</code> §8.3 (this doc: R4 settings-tab sub-routes).</p>
     </section>
 
   </main>

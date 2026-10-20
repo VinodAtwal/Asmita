@@ -1,7 +1,8 @@
 # 024b — Roles & permissions wireframes (UX.4, page C7)
 
 > **Status**: `DRAFT` (2026-10-17 — UX.4). Wireframe drawn (C7); self-grill round 1 recorded in
-> the parent (`024` §8.1); independent `design-critic` round and user approval pending.
+> the parent (`024` §8.1); independent `design-critic` round recorded 2026-10-19 in the parent
+> (`024` §8.2, APPROVED WITH CHANGES, findings applied); user approval pending.
 > **Not yet approved.**
 > **Parent**: [`024-console-wireframes.md`](024-console-wireframes.md) — read §0–§7 first (shared
 > contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC).
@@ -102,10 +103,10 @@ empty 200 (parent attack 10).
 `GET/POST …/admin/roles/{role}` rendered from the C7 route's detail view · UI owner `M5.1` (data
 `M3.1`) · `019` §5.1 C7 · patterns **P2 + P4**
 
-> **Route note.** `019` §5.1 gives C7 one route (`…/admin/roles`). The detail view is that route's
-> detail state (e.g. `…/admin/roles/{id}` as a sub-path of the same resource) — it is drawn here
-> because a role *cannot* be administered from a list row alone; if the user prefers the detail to
-> live at an explicit route, that is a `019` amendment (parent Q5-adjacent), not a new page.
+> **Route note (recorded as amendment R1, parent §8.3).** `019` §5.1 gives C7 one route
+> (`…/admin/roles`). The detail view is that route's detail state — `…/admin/roles/{role}`, with the
+> `{role}` segment conditional on the roles list existing — recorded here as a `019` §5.2 route-map
+> refinement rather than a new page, because a role *cannot* be administered from a list row alone.
 
 **Purpose.** Breadcrumb + `<h1>` (role name + assigned count) → summary strip → **Permissions
 section** (the role's permissions as a read-only list with `Add permission` opening a picker over
@@ -171,3 +172,14 @@ render-time RBAC (parent C5/C6.3) — never silently inert.
 | V7 render-time RBAC stated (forbidden control not rendered) | ✓ | ✓ |
 | V8 no real tenant/PII — examples on `.example` | ✓ | ✓ |
 | Contract caveat: UI shape only, `M3.1` owns the data | ✓ | ✓ |
+
+---
+
+## 13. Approval record
+
+| Date | Who | Decision | Evidence |
+| --- | --- | --- | --- |
+
+Grilling record lives in the parent: self-grill `024` §8.1, independent `design-critic` round
+`024` §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are
+recorded in `024` §8.3 (this doc: R1 role-detail route).

@@ -189,13 +189,14 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <li><a href="#c5-groups-list">C5 — Groups list</a></li>
       <li><a href="#c6-group-detail-members">C6 — Group detail / members</a></li>
       <li><a href="#c1-c6-cross-checks">C1–C6 cross-checks</a></li>
+      <li><a href="#approval-record">Approval record</a></li>
     </ol>
   </nav>
 
   <main id="main">
 
     <div class="note">
-<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.4). Wireframes drawn (C1–C6); self-grill round 1 recorded in the parent (<code>024</code> §8.1); independent <code>design-critic</code> round and user approval pending.</p>
+<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.4). Wireframes drawn (C1–C6); self-grill round 1 recorded in the parent (<code>024</code> §8.1); independent <code>design-critic</code> round recorded 2026-10-19 in the parent (<code>024</code> §8.2, APPROVED WITH CHANGES, findings applied); user approval pending.</p>
 <p><strong>Not yet approved.</strong></p>
 <p><strong>Parent</strong>: <a href="024-console-wireframes.html"><code>024-console-wireframes.md</code></a> — read §0–§7 first (the shared <code>ConsolePageData</code> contract, four page patterns, state triad, confirmation ladder, render-time RBAC posture and standards all live there).</p>
 <p><strong>Pages</strong>: C1, C2, C3, C4, C5, C6 · <strong>Feeds</strong>: <code>M5.1</code> (all), <code>M1.2</code>/<code>M1.5</code> (directory CRUD), <code>M1.3</code> (profile attributes on C3/C4), <code>M3.1</code>/<code>M3.4</code> (role + attribute visibility), <code>UX.6</code>.</p>
@@ -218,7 +219,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <h2><span class="num">02</span>C1 — Dashboard (counts + recent audit)</h2>
 <p><code>GET /t/{tenant}/admin</code> · UI owner <code>M5.1</code> · <code>019</code> §5.1 C1 · pattern P1-lite</p>
 <p><strong>Purpose.</strong> Landing page after sign-in: four count cards (from directory contracts), a <strong>recent activity</strong> panel that <strong>links to C13</strong> (never a second audit query shape — parent §6.6), and two primary creation shortcuts. Counts are honest: a failed count renders an alert + retry, <strong>never zeros</strong> (parent attack 10).</p>
-<p><strong>Slots.</strong> <code>Title</code> "Dashboard" · four <code>a-card</code> stat tiles (Users, Groups, Active sessions, Roles) · "Recent activity" panel (last 5 audit rows: time, actor, action — link "View audit log" → C13) · quick actions <code>Create user</code> / <code>Create group</code> (render-time RBAC: not rendered without Users/Groups · Write) · <code>LiveRegion</code> for the count/audit fragment swap · fixed help slot.</p>
+<p><strong>Slots.</strong> <code>Title</code> "Dashboard" · four <code>a-card</code> stat tiles (Users, Groups, Active sessions, Roles) · "Recent activity" panel (last 5 audit rows rendering the sanctioned <code>025</code> §3 S1 subset <strong>time · actor · action</strong> — actor as the <strong>raw actor id</strong>, never an email; action as the <strong>human label</strong>, per the same row contract C13 uses; link "View audit log" → C13) · quick actions <code>Create user</code> / <code>Create group</code> (render-time RBAC: not rendered without Users/Groups · Write) · <code>LiveRegion</code> for the count/audit fragment swap · fixed help slot.</p>
 <p><strong>Wireframe</strong></p>
 <pre><code>+---------------------------------------------------------------------+
 | ◧ Northwind IAM   ·   northwind.example                   admin ▾    |
@@ -235,9 +236,9 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 |  Clients          |  +------------------+                             |
 | Audit log         |  ─────────────────────────────────────────────── |
 | Provisioning      |  Recent activity                     (View all →) |
-| Compliance        |  | 12:04  admin@northwind.example  user.updated   | |
-| Settings          |  | 11:58  admin@northwind.example  group.member   | |
-|                   |  | 11:31  ops@northwind.example    user.created   | |
+| Compliance        |  | 12:04  admin   User updated    | |
+| Settings          |  | 11:58  admin   Member added    | |
+|                   |  | 11:31  ops     User created    | |
 |                   |  [=== Create user ===]  ( Create group )          |
 |                   |   Need help?  Console documentation               |
 +-------------------+-------------------------------------------------+
@@ -275,7 +276,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <section id="c3-user-detail-edit">
       <h2><span class="num">04</span>C3 — User detail / edit</h2>
 <p><code>GET/POST /t/{tenant}/admin/users/{id}</code> · UI owner <code>M5.1</code> · <code>019</code> §5.1 C3 · patterns <strong>P2 + P4</strong></p>
-<p><strong>Purpose.</strong> One page, <strong>anchored sections</strong> (parent §8.1 S4 / Q3 — not tabs in v1): breadcrumb + <code>&lt;h1&gt;</code> (name + <code>a-badge</code> status) → <strong>summary strip first</strong> (<code>019</code> §3.2: state before controls) → anchor row (Profile · Credentials · Roles · Groups · Sessions · Danger zone) → sections → <strong>separated danger zone</strong>. Profile attributes render per the compiled <code>M1.3</code> schema through <code>a-attribute-list</code>; sensitive values redacted as <code>[hidden]</code>, never blank (<code>M3.4</code>, parent §7.1). Edit is inline per section (each section is its own <code>&lt;form&gt;</code> → htmx fragment → PRG/<code>200</code>).</p>
+<p><strong>Purpose.</strong> One page, <strong>anchored sections</strong> (parent §8.1 S4 / Q3 — not tabs in v1): breadcrumb + <code>&lt;h1&gt;</code> (name + <code>a-badge</code> status) → <strong>summary strip first</strong> (<code>019</code> §3.2: state before controls) → anchor row (Profile · Credentials · Roles · Groups · Sessions — the danger zone is deliberately <strong>not</strong> an anchor target; it is the separated final section, P4) → sections → <strong>separated danger zone</strong>. Profile attributes render per the compiled <code>M1.3</code> schema through <code>a-attribute-list</code>; sensitive values redacted as <code>[hidden]</code>, never blank (<code>M3.4</code>, parent §7.1). Edit is inline per section (each section is its own <code>&lt;form&gt;</code> → htmx fragment → PRG/<code>200</code>).</p>
 <p><strong>Slots.</strong> <code>Title</code> name + status badge · summary strip (<code>a-panel</code> key/value: status, email, MFA, created, last active) · anchor nav · <strong>Profile</strong> (<code>a-attribute-list</code>, editable per schema + read-only system fields) · <strong>Credentials</strong> (<code>Reset password</code> → sends user to recovery — no plaintext ever; <code>Require change at next sign-in</code> checkbox; <code>Deactivate</code>/<code>Reactivate</code>) · <strong>Roles</strong> (assigned roles list + <code>Add role</code> → <code>a-combobox</code>; remove per row) · <strong>Groups</strong> (membership list + add/remove) · <strong>Sessions</strong> (count + link to C9 filtered by this user) · <strong>Danger zone</strong> (<code>Delete user</code> — destructive ladder, typed phrase <code>alice@northwind.example</code>) · <code>Notice</code> after mutation · <code>LiveRegion</code>.</p>
 <p><strong>Wireframe</strong></p>
 <pre><code>+---------------------------------------------------------------------+
@@ -287,7 +288,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 | Roles &amp; perm.     |  Status active · MFA on · created 2026-08-14     |
 | Attribute schema  |  last active 2 min ago · 3 sessions              |
 | Sessions          |  ─────────────────────────────────────────────── |
-| Security          |  Profile · Credentials · Roles · Groups · Danger  |
+| Security          |  Profile · Credentials · Roles · Groups · Sessions|
 |  Signing keys     |  ─────────────────────────────────────────────── |
 |  Id. providers    |  +-- Profile ---------------------------------+ |
 |  Clients          |  | Display name   [ Alice Anderson          ] | |
@@ -413,6 +414,18 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </tbody>
 </table>
 </div>
+    </section>
+    <section id="approval-record">
+      <h2><span class="num">09</span>Approval record</h2>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead>
+<tbody>
+</tbody>
+</table>
+</div>
+<p>Grilling record lives in the parent: self-grill <code>024</code> §8.1, independent <code>design-critic</code> round <code>024</code> §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are recorded in <code>024</code> §8.3.</p>
+<p><strong>Cross-design reconciliation (2026-10-19, <code>UX.4</code>⇄<code>UX.5</code>):</strong> C1's recent-activity rows were reconciled to the <code>025</code> §3 S1 audit row contract that <code>024</code> §6.6 binds them to — the actor cell now renders the <strong>raw actor id</strong> (never an email, per S1) and the action cell the <strong>human label</strong> (raw token in the drawer), replacing the earlier <code>admin@northwind.example</code> / <code>user.updated</code> example values. No shape changed; the widget remains the sanctioned <em>time · actor · action</em> subset.</p>
     </section>
 
   </main>

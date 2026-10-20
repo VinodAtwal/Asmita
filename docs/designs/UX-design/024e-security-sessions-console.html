@@ -187,13 +187,14 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <li><a href="#c11-security-identity-providers-federation">C11 — Security — identity providers (federation)</a></li>
       <li><a href="#c12-security-clients-oidc-apps-redirect-uris">C12 — Security — clients (OIDC apps / redirect URIs)</a></li>
       <li><a href="#c9-c12-cross-checks">C9–C12 cross-checks</a></li>
+      <li><a href="#approval-record">Approval record</a></li>
     </ol>
   </nav>
 
   <main id="main">
 
     <div class="note">
-<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.4). Wireframes drawn (C1 is in <code>024a</code>; C9–C12 here); self-grill round 1 recorded in the parent (<code>024</code> §8.1); independent <code>design-critic</code> round and user approval pending. <strong>Not yet approved.</strong></p>
+<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.4). Wireframes drawn (C1 is in <code>024a</code>; C9–C12 here); self-grill round 1 recorded in the parent (<code>024</code> §8.1); independent <code>design-critic</code> round recorded 2026-10-19 in the parent (<code>024</code> §8.2, APPROVED WITH CHANGES, findings applied); user approval pending. <strong>Not yet approved.</strong></p>
 <p><strong>Parent</strong>: <a href="024-console-wireframes.html"><code>024-console-wireframes.md</code></a> — read §0–§7 first (shared contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC, §6.4 secrets).</p>
 <p><strong>Pages</strong>: C9, C10, C11, C12 (C1 → <code>024a</code>) · <strong>Feeds</strong>: <code>M5.1</code> (UI), <code>M2.2</code> (C9 sessions), <code>M2.8</code>/<code>G1</code> (C10 keys + token policy), <code>M2.6</code> (C11), <code>M2.1</code> (C12), <code>016</code> §13 open item, <code>UX.6</code>.</p>
 <p><strong>Research</strong>: <code>R</code> (security group is its own console area — keys/tokens/federation/clients).</p>
@@ -244,8 +245,8 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <section id="c10-security-signing-keys-token-policy">
       <h2><span class="num">03</span>C10 — Security — signing keys / token policy</h2>
 <p><code>GET/POST /t/{tenant}/admin/security/keys</code> · UI owner <code>M5.1</code> (data <code>M2.8</code>/<code>G1</code>) · <code>019</code> §5.1 C10 · pattern <strong>P2 + confirmed actions</strong></p>
-<p><strong>Purpose.</strong> Status-before-controls (<code>019</code> §3.2): a <strong>keystore state table</strong> using the shipped vocabulary — <code>active</code> / <code>next</code> / <code>retiring</code> / <code>retired</code> (<code>M2.1</code>) — with the <strong>token policy</strong> read from <code>Effective</code> shown beside it (read-only here; edits belong to C14 policy groups). Two <strong>distinct</strong> confirmed actions (parent Q8): <strong>Generate next</strong> (create a staged key — light confirm) and <strong>Promote next</strong> (make <code>next</code> active, old key moves to retiring — light confirm, with the consequence sentence). <strong>Annotated as open:</strong> final one-active-key semantics await the <code>016</code> §13/#17 decision; this wireframe draws the shipped four-state model and must be amended in the same change if <code>M2.8</code>'s DDL decides otherwise (parent S6).</p>
-<p><strong>Slots.</strong> <code>Title</code> "Signing keys &amp; token policy" · summary strip (JWKS endpoint, keys on file) · <strong>Keys</strong> <code>a-table</code>: Key ID (short), State (<code>a-badge</code> with text — never colour alone, C6), Created, Active from, action (<code>Generate next</code> when absent; <code>Promote next</code> when exactly one <code>next</code> exists — disabled with reason otherwise, C5) · <strong>Token policy</strong> <code>a-panel</code> key/value (access token format, TTLs — effective value + source, read-only) · <code>Error</code> + <code>Notice</code> · <code>LiveRegion</code> (rotation progress — never a bare spinner for a rotation, parent §5.1).</p>
+<p><strong>Purpose.</strong> Status-before-controls (<code>019</code> §3.2): a <strong>keystore state table</strong> using the shipped vocabulary — <code>active</code> / <code>next</code> / <code>retiring</code> / <code>retired</code> (<code>M2.1</code>) — with the <strong>token policy</strong> read from <code>Effective</code> shown beside it (read-only here; edits belong to C14 policy groups). Two <strong>distinct</strong> confirmed actions (parent Q8), with a <strong>single placement</strong>: both render <strong>directly below the keys table</strong> — <code>Generate next</code> (create a staged key — light confirm) and <code>Promote next</code> (make <code>next</code> active, old key moves to retiring — light confirm), with the promote consequence sentence sitting beside them; neither is ever repeated as a danger-zone action (critic round #7). <strong>Annotated as open:</strong> final one-active-key semantics await the <code>016</code> §13/#17 decision; this wireframe draws the shipped four-state model and must be amended in the same change if <code>M2.8</code>'s DDL decides otherwise (parent S6).</p>
+<p><strong>Slots.</strong> <code>Title</code> "Signing keys &amp; token policy" · summary strip (JWKS endpoint, keys on file) · <strong>Keys</strong> <code>a-table</code>: Key ID (short), State (<code>a-badge</code> with text — never colour alone, C6), Created, Active from — <strong>no per-row action</strong>; below the table, the two confirmed actions (<code>Generate next</code> when absent; <code>Promote next</code> when exactly one <code>next</code> exists — disabled with reason otherwise, C5) with the promote consequence sentence · <strong>Token policy</strong> <code>a-panel</code> key/value (access token format, TTLs — effective value + source, read-only) · <code>Error</code> + <code>Notice</code> · <code>LiveRegion</code> (rotation progress — never a bare spinner for a rotation, parent §5.1).</p>
 <p><strong>Wireframe</strong></p>
 <pre><code>+---------------------------------------------------------------------+
 | ◧ Northwind IAM   ·   northwind.example                   admin ▾    |
@@ -261,21 +262,20 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 |  Id. providers    |  | 91be…04  ● retiring   2026-10   —  (waits)    | |
 |  Clients          |  +--------------------------------------------+ |
 | Audit log         |  ( Generate next )   ( Promote next )              |
-| Provisioning      |  ── Token policy (effective) ──────────────────── |
-| Compliance        |  | access_token_format  opaque     source: tenant | |
-| Settings          |  | access_token_ttl     15m        source: profile | |
-|                   |  ── Danger zone ─────────────────────────────── |
-|                   |  ! Promote signs the old key to retiring; apps    |
-|                   |    must fetch JWKS again (light confirm).        |
+| Provisioning      |  ! Promote signs the old key to retiring; apps    |
+| Compliance        |    must fetch JWKS again (light confirm).        |
+| Settings          |  ── Token policy (effective) ──────────────────── |
+|                   |  | access_token_format  opaque     source: tenant | |
+|                   |  | access_token_ttl     15m        source: profile | |
 |                   |   Need help?  Console documentation              |
 +-------------------+-------------------------------------------------+
-   (Promote next → a-confirm-dialog; Generate next → a-confirm-dialog; no typed phrase — reversible)</code></pre>
+   (single placement below the keys table — never a danger zone; both light confirms, no typed phrase)</code></pre>
 <p><strong>States (V2).</strong> loading = table <code>a-skeleton</code>; promotion shows the button busy + live-region "Rotating…" with latency honesty ("usually takes under a minute"). empty = no keys is a <strong>fault</strong> (healthy tenants always have ≥1 active key) → <code>a-alert</code> danger + retry, never an empty table. error = promotion failure keeps the previous states and says which action failed and that <strong>no key state changed</strong> (parent §5.3 integrity copy). Policy rows render from <code>Effective</code>; an unresolved policy is fail-closed to defaults, shown as <code>default</code> source — never blank.</p>
     </section>
     <section id="c11-security-identity-providers-federation">
       <h2><span class="num">04</span>C11 — Security — identity providers (federation)</h2>
 <p><code>GET/POST /t/{tenant}/admin/security/idp</code> · UI owner <code>M5.1</code> (data <code>M2.6</code>) · <code>019</code> §5.1 C11 · patterns <strong>P1 (list) + P3 (editor) + P4 (delete)</strong></p>
-<p><strong>Purpose.</strong> List of configured identity providers (SAML/OIDC — <code>M2.6</code> is SAML-SP), plus a <strong>full-page editor</strong> for a provider (v1; <code>a-drawer</code> stays reserved for C8 per parent P3). Delete uses the <strong>destructive ladder</strong> (typed phrase: provider name) because it strands users who sign in only through that IdP; disable is the reversible primary path.</p>
+<p><strong>Purpose.</strong> List of configured identity providers (SAML/OIDC — <code>M2.6</code> is SAML-SP), plus a <strong>full-page editor</strong> for a provider (v1; <code>a-drawer</code> stays reserved for C8 per parent P3). The editor lives at the detail route <code>…/admin/security/idp/{id}</code> — recorded as amendment R2 (parent §8.3). Delete uses the <strong>destructive ladder</strong> (typed phrase: provider name) because it strands users who sign in only through that IdP; disable is the reversible primary path.</p>
 <p><strong>Slots (list).</strong> <code>Title</code> "Identity providers" + <code>Add identity provider</code> CTA · <code>Table</code>: Name, Protocol (<code>a-badge</code> SAML/OIDC), Status (enabled/disabled), Sign-in users count?, action <code>Edit</code> · <code>a-pagination</code> · <code>LiveRegion</code>. <strong>Slots (editor).</strong> <code>Title</code> "Add/Edit identity provider" · <code>Forms</code>: name, protocol select, SAML metadata URL (or upload) / OIDC discovery URL, entity ID, attribute mapping (read-only note pointing at the schema), <code>Enable</code> checkbox · <code>Submit</code> + <code>( Cancel )</code> · <code>Error</code> summary + field (URL validation: "Metadata URL must be an absolute https:// URL.").</p>
 <p><strong>Wireframe</strong></p>
 <pre><code>+---------------------------------------------------------------------+
@@ -302,7 +302,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <section id="c12-security-clients-oidc-apps-redirect-uris">
       <h2><span class="num">05</span>C12 — Security — clients (OIDC apps / redirect URIs)</h2>
 <p><code>GET/POST /t/{tenant}/admin/security/clients</code> · UI owner <code>M5.1</code> (data <code>M2.1</code>) · <code>019</code> §5.1 C12 · patterns <strong>P1 (list) + P2 (detail) + P3 (create) + P4 (delete)</strong></p>
-<p><strong>Purpose.</strong> List → detail for OIDC clients. <strong>Client secret is reveal-once</strong>: creation returns to the detail page with the secret in an <code>a-alert</code> warning band + <code>a-secret</code> (explicit reveal, copy-chip that clears, never logged, never in the URL — parent §6.4/Q7); afterwards the secret is <strong>not listed anywhere</strong>; rotation is a later action that invalidates the old secret and says so before the confirm. Redirect URIs are a relation list with per-row remove (light confirm) and strict validation copy. <strong>Delete client</strong> = destructive ladder (typed phrase: client name).</p>
+<p><strong>Purpose.</strong> List → detail for OIDC clients; the detail route is <code>…/admin/security/clients/{id}</code> — recorded as amendment R3 (parent §8.3). <strong>Client secret is reveal-once</strong>: creation returns to the detail page with the secret in an <code>a-alert</code> warning band + <code>a-secret</code> (explicit reveal, copy-chip that clears, never logged, never in the URL — parent §6.4/Q7); afterwards the secret is <strong>not listed anywhere</strong>; rotation is a later action that invalidates the old secret and says so before the confirm. Redirect URIs are a relation list with per-row remove (light confirm) and strict validation copy. <strong>Delete client</strong> = destructive ladder (typed phrase: client name).</p>
 <p><strong>Slots (list).</strong> <code>Title</code> "Clients" + <code>Create client</code> CTA · <code>Table</code>: Application (name), Client ID (<code>a-code</code> copy-chip), Type (public/confidential <code>a-badge</code>), Redirect URIs count, Status, <code>Edit</code>/<code>View</code>. <strong>Slots (detail).</strong> summary strip (type, status, created) · <strong>Redirect URIs</strong> list + add form (absolute-URI validation) · <strong>Grant types / scopes</strong> (checkbox fieldsets, read-only where the OP pins them) · one-time secret band (only immediately after create/rotate) · <strong>Danger zone</strong> <code>Delete client</code> (typed phrase).</p>
 <p><strong>Wireframe (list + create result)</strong></p>
 <pre><code>+---------------------------------------------------------------------+
@@ -347,6 +347,18 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </tbody>
 </table>
 </div>
+    </section>
+
+    <section id="approval-record">
+      <h2><span class="num">07</span>Approval record</h2>
+<div class="tablewrap">
+<table class="table data">
+<thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead>
+<tbody>
+</tbody>
+</table>
+</div>
+<p>Grilling record lives in the parent: self-grill <code>024</code> §8.1, independent <code>design-critic</code> round <code>024</code> §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are recorded in <code>024</code> §8.3 (this doc: R2 IdP-editor route, R3 client-detail route).</p>
     </section>
 
   </main>

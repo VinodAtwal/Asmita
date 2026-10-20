@@ -1,7 +1,8 @@
 # 024c — Attribute schema wireframes (UX.4, page C8)
 
 > **Status**: `DRAFT` (2026-10-17 — UX.4). Wireframe drawn (C8); self-grill round 1 recorded in
-> the parent (`024` §8.1); independent `design-critic` round and user approval pending.
+> the parent (`024` §8.1); independent `design-critic` round recorded 2026-10-19 in the parent
+> (`024` §8.2, APPROVED WITH CHANGES, findings applied); user approval pending.
 > **Not yet approved.**
 > **Parent**: [`024-console-wireframes.md`](024-console-wireframes.md) — read §0–§7 first (shared
 > contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC).
@@ -123,3 +124,14 @@ Publishing with no draft disables the button **with a visible reason** (C5).
 | V7 render-time RBAC stated (schema · Write not rendered otherwise) | ✓ |
 | V8 no real tenant/PII — examples on `.example` | ✓ |
 | Versions immutable / publish append-only matches `M1.3` | ✓ |
+
+---
+
+## 13. Approval record
+
+| Date | Who | Decision | Evidence |
+| --- | --- | --- | --- |
+
+Grilling record lives in the parent: self-grill `024` §8.1, independent `design-critic` round
+`024` §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are
+recorded in `024` §8.3 (none bind this doc).

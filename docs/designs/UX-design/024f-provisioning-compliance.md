@@ -1,11 +1,13 @@
 # 024f — Provisioning & compliance console wireframes (UX.4, pages C15–C16)
 
 > **Status**: `DRAFT` (2026-10-17 — UX.4). Wireframes drawn (C15, C16); self-grill round 1 recorded
-> in the parent (`024` §8.1); independent `design-critic` round and user approval pending.
+> in the parent (`024` §8.1); independent `design-critic` round recorded 2026-10-19 in the parent
+> (`024` §8.2, APPROVED WITH CHANGES, findings applied); user approval pending.
 > **Not yet approved.**
 > **Parent**: [`024-console-wireframes.md`](024-console-wireframes.md) — read §0–§7 first (shared
 > contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC, §6.4 secrets).
-> **Pages**: C15, C16 · **Feeds**: `M5.1` (UI), **`M4` (SCIM jobs/diff — data contract)**,
+> **Pages**: C15, C16 · **Feeds**: `M5.1` (UI), **`M4` (SCIM jobs, sync history + reconciliation
+> diff — data contract)**,
 > **`M6.1` (evidence bundle — data contract)**, `G1`/`017` (compliance profile → `Effective`),
 > `UX.6`.
 > **Research**: `R`; `019` §8 Q7 (both consoles added to v1 by user decision 2026-10-16).
@@ -59,19 +61,29 @@ approved; feeds 5.1 + 5.5*. Design-only; parallel-safe with `UX.2`/`UX.3`/`UX.5`
 **Purpose.** Three regions on the jobs view: (1) the **SCIM endpoint panel** — base URL
 (`a-code` copy-chip) + bearer token as **`a-secret` reveal-once** with `Regenerate` behind a light
 confirm that states the old token stops working (parent §6.4); (2) **New import** — `a-file-upload`
-(CSV/JSON) with **mode radio: Dry run (default, selected) / Live import**; live requires an explicit
-opt-in checkbox-confirmation ("I understand a live import writes to the directory") (parent Q11 —
-dry-run-first is `M4.3`'s Done-when); (3) **jobs table** → job detail. The job detail carries
-progress, the **reconciliation diff** (added / changed / missing buckets) and the honest failure
-copy from the parent §5.3 taxonomy.
+in its **document kind** (CSV/JSON — `024` §8.3 A1, per the `022` §9.2 precedent) with **mode radio:
+Dry run (default, selected) / Live import**; live requires an explicit opt-in checkbox-confirmation
+("I understand a live import writes to the directory") (parent Q11 — dry-run-first is `M4.3`'s
+Done-when); (3) **jobs table** → job detail, with a **Kind** column separating `import` jobs from
+`sync` runs (`M4.6`). An import job's detail carries progress and the honest failure copy from the
+parent §5.3 taxonomy; a **sync run's** detail is the **reconciliation diff** — source ↔ destination
+in three buckets (**added / changed / missing**) — and every run stays listed as sync history
+(`M4.6`).
 
 **Slots (jobs view).** `Title` "Provisioning" · `Panel` endpoint + `a-secret` token + `Regenerate` ·
-`Forms` upload + mode radio + live opt-in + `Start import` · `Table` jobs: Job, Mode
-(`a-badge` dry-run/live), State (running/completed/failed/stopped), Progress (imported/total),
+`Forms` `a-file-upload` (document kind, CSV/JSON — A1) + mode radio + live opt-in + `Start import` ·
+`Table` jobs: Kind (`a-badge` import/sync), Job, Mode (`a-badge` dry-run/live), State
+(running/completed/failed/stopped), Progress (imported/total for import; compared/total for sync),
 Started, action `View` · `a-pagination` · `LiveRegion` (polls running jobs — §5.1).
-**Slots (job detail).** summary strip (state, mode, counts) · `a-progress` while running ·
-**Results** table or three-bucket diff summary (added/changed/missing) · `Download error report`
-(`a-code`/link) when partial · `Notice`/`Error` (job-failure copy: names job, failed step, recovery).
+
+**Slots (import job detail).** summary strip (state, mode, counts) · `a-progress` while running ·
+**Results** table · `Download error report` (`a-code`/link) when partial · `Notice`/`Error`
+(job-failure copy: names job, failed step, recovery).
+
+**Slots (sync run detail).** summary strip (state, ran-at, compared count) · **Reconciliation
+diff**: `+N added` / `~N changed` / `!N missing` summary + bucket table (bucket, externalId, source,
+destination, note) · `Download diff report` (`a-code`/link) · sync-history line (past runs stay
+listed; select one to re-read its diff) · `Notice`/`Error` (job taxonomy).
 
 **Wireframe (jobs view)**
 
@@ -91,9 +103,10 @@ Started, action `View` · `a-pagination` · `LiveRegion` (polls running jobs —
 |  Clients          |  |     [x] I understand a live import writes…   | |
 | Audit log         |  |            [=== Start import ===]            | |
 | Provisioning(here)|  ── Jobs ─────────────────────────────────────── |
-| Compliance        |  | Job      Mode    State      Progress    View | |
-| Settings          |  | #184     dry     completed  213/213     View | |
-|                   |  | #183     live    failed     213/400     View | |
+| Compliance        |  | Kind Job      Mode State     Progress   View | |
+| Settings          |  | imp  #184     dry  completed 213/213    View | |
+|                   |  | imp  #183     live failed    213/400    View | |
+|                   |  | sync #S-184   —    completed 418/418    View | |
 |                   |  ─────────────────────────────────────────────── |
 |                   |   Need help?  Console documentation             |
 +-------------------+-------------------------------------------------+
@@ -119,9 +132,31 @@ Started, action `View` · `a-pagination` · `LiveRegion` (polls running jobs —
 +-------------------+-------------------------------------------------+
 ```
 
+**Wireframe (sync run detail — reconciliation, `M4.6`)**
+
+```
++-------------------+-------------------------------------------------+
+|  Provisioning / sync run #S-184                                       |
+|  ▼ #S-184   sync run   ● completed                                    |
+|  ─────────────────────────────────────────────────────────────────── |
+|  Ran 2026-10-18 02:00 · 418 records compared · source ← SCIM endpoint |
+|  ─────────────────────────────────────────────────────────────────── |
+|  Diff: +3 added   ~12 changed   ! 5 missing                           |
+|  | bucket    externalId  source → destination  note             |     |
+|  | added     usr-0421    present → absent      source only      |     |
+|  | changed   usr-0007    J. Doe → Jane Doe     value differs    |     |
+|  | missing   usr-0011    absent → present      destination only |     |
+|  ⋯                                                                    |
+|  ( Download diff report )                                             |
+|  Sync history keeps every run — pick a past run to re-read its diff.  |
++-------------------+-------------------------------------------------+
+```
+
 **States (V2).** loading = table `a-skeleton`; running job shows `a-progress` + polite live-region
 poll (latency honesty: "usually takes a few minutes for large files"). empty = `a-empty-state`
-"No imports yet — upload a file to dry-run" (parent §5.2). error = job failure uses the parent §5.3
+"No imports yet — upload a file to dry-run" (parent §5.2); a sync run with nothing to reconcile
+says so plainly ("Everything matches — source and destination agree") instead of an empty table.
+error = job failure uses the parent §5.3
 **job copy** (job name, failed step, recovery, partial progress stated honestly — red is
 legitimate); upload type/size errors are textual `a-file-upload` errors; regenerate-token failure
 keeps the old token and says so. A live import with the opt-in unchecked disables `Start import`
@@ -192,7 +227,7 @@ rendered separately (parent §6.3).
 | V2a loading/running drawn (progress + latency honesty) | ✓ | ✓ | ✓ |
 | V2b empty state drawn | ✓ | n/a | ✓ |
 | V2c error channel drawn (job-failure taxonomy) | ✓ | ✓ | ✓ |
-| V3 only `020b` §3 components (`a-file-upload`, `a-secret`, `a-progress`) | ✓ | ✓ | ✓ |
+| V3 only `020b` §3 components (`a-file-upload` document kind per `024` §8.3 A1, `a-secret`, `a-progress`) | ✓ | ✓ | ✓ |
 | V4 confirm ladder (token regenerate = light) | ✓ | n/a | n/a |
 | V5 PRG + `M1.5` idempotency + only submit disables | ✓ | n/a | ✓ |
 | V6 secret surface uses `a-secret` reveal-once (SCIM token) | ✓ | n/a | n/a |
@@ -200,3 +235,16 @@ rendered separately (parent §6.3).
 | V8 no real tenant/PII — examples on `.example` | ✓ | ✓ | ✓ |
 | Contract caveat: UI shape only, `M4`/`M6.1` own the data | ✓ | ✓ | ✓ |
 | Dry-run default + explicit live opt-in (parent Q11 / `M4.3`) | ✓ | ✓ | n/a |
+| Sync runs listed + reconciliation diff drawn (added/changed/missing, `M4.6`) | ✓ | ✓ | n/a |
+
+---
+
+## 13. Approval record
+
+| Date | Who | Decision | Evidence |
+| --- | --- | --- | --- |
+
+Grilling record lives in the parent: self-grill `024` §8.1, independent `design-critic` round
+`024` §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are
+recorded in `024` §8.3 (this doc: A1 `a-file-upload` document kind; sync-runs + reconciliation-diff
+view per finding 2).

@@ -1,8 +1,9 @@
 # 024e — Sessions & security console wireframes (UX.4, pages C1, C9–C12)
 
 > **Status**: `DRAFT` (2026-10-17 — UX.4). Wireframes drawn (C1 is in `024a`; C9–C12 here);
-> self-grill round 1 recorded in the parent (`024` §8.1); independent `design-critic` round and
-> user approval pending. **Not yet approved.**
+> self-grill round 1 recorded in the parent (`024` §8.1); independent `design-critic` round
+> recorded 2026-10-19 in the parent (`024` §8.2, APPROVED WITH CHANGES, findings applied); user
+> approval pending. **Not yet approved.**
 > **Parent**: [`024-console-wireframes.md`](024-console-wireframes.md) — read §0–§7 first (shared
 > contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC, §6.4 secrets).
 > **Pages**: C9, C10, C11, C12 (C1 → `024a`) · **Feeds**: `M5.1` (UI), `M2.2` (C9 sessions),
@@ -109,16 +110,19 @@ pattern **P2 + confirmed actions**
 **Purpose.** Status-before-controls (`019` §3.2): a **keystore state table** using the shipped
 vocabulary — `active` / `next` / `retiring` / `retired` (`M2.1`) — with the **token policy** read
 from `Effective` shown beside it (read-only here; edits belong to C14 policy groups). Two
-**distinct** confirmed actions (parent Q8): **Generate next** (create a staged key — light confirm)
-and **Promote next** (make `next` active, old key moves to retiring — light confirm, with the
-consequence sentence). **Annotated as open:** final one-active-key semantics await the `016`
+**distinct** confirmed actions (parent Q8), with a **single placement**: both render **directly
+below the keys table** — `Generate next` (create a staged key — light confirm) and `Promote next`
+(make `next` active, old key moves to retiring — light confirm), with the promote consequence
+sentence sitting beside them; neither is ever repeated as a danger-zone action (critic round #7).
+**Annotated as open:** final one-active-key semantics await the `016`
 §13/#17 decision; this wireframe draws the shipped four-state model and must be amended in the same
 change if `M2.8`'s DDL decides otherwise (parent S6).
 
 **Slots.** `Title` "Signing keys & token policy" · summary strip (JWKS endpoint, keys on file) ·
 **Keys** `a-table`: Key ID (short), State (`a-badge` with text — never colour alone, C6), Created,
-Active from, action (`Generate next` when absent; `Promote next` when exactly one `next` exists —
-disabled with reason otherwise, C5) · **Token policy** `a-panel` key/value (access token format,
+Active from — **no per-row action**; below the table, the two confirmed actions (`Generate next`
+when absent; `Promote next` when exactly one `next` exists — disabled with reason otherwise, C5)
+with the promote consequence sentence · **Token policy** `a-panel` key/value (access token format,
 TTLs — effective value + source, read-only) · `Error` + `Notice` · `LiveRegion` (rotation progress —
 never a bare spinner for a rotation, parent §5.1).
 
@@ -139,15 +143,14 @@ never a bare spinner for a rotation, parent §5.1).
 |  Id. providers    |  | 91be…04  ● retiring   2026-10   —  (waits)    | |
 |  Clients          |  +--------------------------------------------+ |
 | Audit log         |  ( Generate next )   ( Promote next )              |
-| Provisioning      |  ── Token policy (effective) ──────────────────── |
-| Compliance        |  | access_token_format  opaque     source: tenant | |
-| Settings          |  | access_token_ttl     15m        source: profile | |
-|                   |  ── Danger zone ─────────────────────────────── |
-|                   |  ! Promote signs the old key to retiring; apps    |
-|                   |    must fetch JWKS again (light confirm).        |
+| Provisioning      |  ! Promote signs the old key to retiring; apps    |
+| Compliance        |    must fetch JWKS again (light confirm).        |
+| Settings          |  ── Token policy (effective) ──────────────────── |
+|                   |  | access_token_format  opaque     source: tenant | |
+|                   |  | access_token_ttl     15m        source: profile | |
 |                   |   Need help?  Console documentation              |
 +-------------------+-------------------------------------------------+
-   (Promote next → a-confirm-dialog; Generate next → a-confirm-dialog; no typed phrase — reversible)
+   (single placement below the keys table — never a danger zone; both light confirms, no typed phrase)
 ```
 
 **States (V2).** loading = table `a-skeleton`; promotion shows the button busy + live-region
@@ -165,7 +168,9 @@ policy is fail-closed to defaults, shown as `default` source — never blank.
 patterns **P1 (list) + P3 (editor) + P4 (delete)**
 
 **Purpose.** List of configured identity providers (SAML/OIDC — `M2.6` is SAML-SP), plus a
-**full-page editor** for a provider (v1; `a-drawer` stays reserved for C8 per parent P3). Delete
+**full-page editor** for a provider (v1; `a-drawer` stays reserved for C8 per parent P3). The
+editor lives at the detail route `…/admin/security/idp/{id}` — recorded as amendment R2 (parent
+§8.3). Delete
 uses the **destructive ladder** (typed phrase: provider name) because it strands users who sign in
 only through that IdP; disable is the reversible primary path.
 
@@ -213,7 +218,8 @@ metadata that fails to parse is red (genuine fault) with copy naming the failed 
 `GET/POST /t/{tenant}/admin/security/clients` · UI owner `M5.1` (data `M2.1`) · `019` §5.1 C12 ·
 patterns **P1 (list) + P2 (detail) + P3 (create) + P4 (delete)**
 
-**Purpose.** List → detail for OIDC clients. **Client secret is reveal-once**: creation returns to
+**Purpose.** List → detail for OIDC clients; the detail route is `…/admin/security/clients/{id}`
+— recorded as amendment R3 (parent §8.3). **Client secret is reveal-once**: creation returns to
 the detail page with the secret in an `a-alert` warning band + `a-secret` (explicit reveal, copy-chip
 that clears, never logged, never in the URL — parent §6.4/Q7); afterwards the secret is **not listed
 anywhere**; rotation is a later action that invalidates the old secret and says so before the confirm.
@@ -275,3 +281,14 @@ placeholder that invites guessing).
 | V7 render-time RBAC stated | ✓ | ✓ | ✓ | ✓ |
 | V8 no real tenant/PII; IP per policy; examples on `.example` | ✓ | ✓ | ✓ | ✓ |
 | Open item flagged (`016` §13 one-active-key invariant) | — | ✓ | — | — |
+
+---
+
+## 13. Approval record
+
+| Date | Who | Decision | Evidence |
+| --- | --- | --- | --- |
+
+Grilling record lives in the parent: self-grill `024` §8.1, independent `design-critic` round
+`024` §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are
+recorded in `024` §8.3 (this doc: R2 IdP-editor route, R3 client-detail route).

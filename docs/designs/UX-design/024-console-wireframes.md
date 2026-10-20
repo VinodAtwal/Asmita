@@ -1,7 +1,8 @@
 # 024 — Console wireframes (UX.4) — umbrella & shared contract
 
 > **Status**: `DRAFT` (2026-10-17 — UX.4). Self-grill round 1 recorded (§8.1); independent
-> `design-critic` round and user approval pending. **Not yet approved.**
+> `design-critic` round recorded 2026-10-19 — APPROVED WITH CHANGES, findings 1–13 applied (§8.2);
+> user approval pending. **Not yet approved.**
 > **Part**: `UX` · **Task**: `UX.4` · **Depends**: `UX.0` (`019`), `UX.1` (`020`/`020a`/`020b`/`020c`)
 > **Feeds**: `M5.1` (admin console, C1–C16 minus C13), `M5.5` (operator console, E1–E6), `M3.1`
 > (roles/permissions contract), `M1.3` (attribute schema admin), `G1`/`017` (tenant settings,
@@ -95,7 +96,10 @@ design level, flagged where they bind).
 ## 2. Constraints (inherited — none may be re-litigated here)
 
 1. **`019` §5.1 owns the page inventory, ids, routes and owner.** This doc does not add, remove,
-   rename or re-route any page; it draws them. UI ownership follows `019` §5.4: `M5.1` renders
+   rename or re-parent any page; it draws them. Where a wireframe needs a **detail-route or copy
+   refinement** the `019` §5.2 index-level route map does not spell out (e.g. `…/users/{user}` vs
+   `…/admin/users/{id}`), it is recorded as an amendment in §8.3 rather than applied silently. UI
+   ownership follows `019` §5.4: `M5.1` renders
    C1–C16 (minus C13 → `UX.5`); `M5.5` renders E1–E6 — all through the shells `020c` owns and the
    shared contract defined in §4. Data/contract ownership stays with the earlier task (`019` §8 Q4):
    `M3.1` owns C7's catalog, `M1.3` owns C8's schema, `M2.x` own C9–C12, `G1`/`017` own C14,
@@ -166,7 +170,7 @@ wireframe below maps to an inventory row.
 *subset* of Family C (users/groups/memberships, roles, schema, settings/branding, SCIM,
 compliance + operator), while `019` §6 assigns the **whole** Family C + E set to `UX.4`. This set
 follows `019` and also draws **C1** (dashboard) and **C9–C12** (sessions/security) as sub-design
-`024e`; C13 stays with `UX.5`. The user may trim `024e`/C1 at review (§9 Q1/Q2) — trimming leaves
+`024e`; C13 stays with `UX.5`. The user may trim `024a`'s C1 or `024e` (C9–C12) at review (§9 Q1/Q2) — trimming leaves
 those pages undesigned and must be logged as a `019`/`UX.6` gap.
 
 ---
@@ -307,7 +311,7 @@ Every C/E page is one of four shapes; naming them once is what keeps the sub-des
   the `M1.5` idempotency key on every mutating submit. Editors for a sub-resource of a detail page
   render as a **full page** in v1; `a-drawer` is reserved for the attribute editor (C8) and may be
   adopted by later editors without a redesign (020b Q1: `a-drawer` is console-only).
-- **P4 — Danger zone** (C3, C6, C7-role, C10, C12, C14-reset, E3, E4-cancel): visually separated
+- **P4 — Danger zone** (C3, C6, C7-role, C12, C14-reset, E3, E4-cancel): visually separated
   section at the bottom of a detail page; destructive verbs only; each action goes through the
   confirmation ladder (§6.2). Never rendered at the same weight as routine actions (`R` pitfalls).
 
@@ -349,8 +353,8 @@ says so before the confirm.
 - The **console shell** is branded (Layer 1 tokens always; Layer 2 custom CSS only when the tenant
   enabled it — `019` §5.7, `020c` §3.4). The C14 authoring surface (`024d`) draws the token-slot
   fields, the custom-CSS textarea with its enable toggle, the sanitizer result states
-  (accepted / rejected-with-reason) and the **"never applies to sign-in, MFA, consent or the
-  operator console"** note.
+  (accepted / rejected-with-reason) and the **"never applies to login, MFA, consent, recovery or
+  step-up pages, or the operator console"** note (exact `019` §5.7 enumeration).
 - The **operator shell** never emits `ui.branding.*` and never honours custom CSS (`020c` §3.5,
   `020c` test S5) — no C14 surface exists on `ops.{host}`.
 
@@ -399,7 +403,7 @@ shape.
 
 ## 8. Grilling record
 
-*(self-grill round 1 recorded below; the independent `design-critic` round is §8.2 — pending)*
+*(self-grill round 1 is §8.1; the independent `design-critic` round is §8.2 — recorded 2026-10-19)*
 
 ### 8.1 Self-grill (design-grill answers 0–17)
 
@@ -435,7 +439,7 @@ record.
 | ID | Finding | Fix |
 | --- | --- | --- |
 | **S1** | Scope conflict: `MILESTONES` UX.4 row enumerates a Family C *subset*; `019` §6 assigns **all** of C1–C16 + E1–E6 to `UX.4` | Follow `019`: C1 + C9–C12 drawn as `024e`; C13 stays `UX.5`; the conflict is surfaced as **Q1/Q2** for the user to confirm or trim |
-| **S2** | No dedicated console-patterns deep-research report (`UX.2`/`UX.3` each had one) | Design grounded in `R` (upstream console IA) + `019`/`020`/`021`/`022` contracts + upstream knowledge; gap recorded in the header and **Q12-adjacent** note — a bounded research pass may still run before `M5.1` build |
+| **S2** | No dedicated console-patterns deep-research report (`UX.2`/`UX.3` each had one) | Design grounded in `R` (upstream console IA) + `019`/`020`/`021`/`022` contracts + upstream knowledge; gap recorded in the header — **tracked action: the bounded console-patterns research pass must run before the `M5.1` build design, result appended to §8.2** |
 | **S3** | C7 drawn against an `M3.1` design that does not exist | C7 wireframes name the **UI-facing shape only** (role list, permission catalog, assignment); a "contract caveat" note binds `M3.1` to satisfy it or raise a finding; no column/type invented |
 | **S4** | C3 could be tabs or sections; not decided | **Q3** — recommended anchored sections; `a-tabs` stays available |
 | **S5** | C4 initial credential: admin-set password vs invite — but the email/notification seam is deferred (`019` §5.5.4) | v1 = admin-set temporary password + force-change-on-first-login flag; invite flow flagged for when the email seam lands (**Q4**) |
@@ -451,8 +455,51 @@ sections re-grilled clean. The independent `design-critic` round (§8.2) runs be
 
 ### 8.2 Independent critic round (`design-critic`)
 
-*Pending — to be run by the main agent after this draft (generator ≠ evaluator). Findings and
-disposition will be recorded here.*
+Independent design-critic round (2026-10-19): verdict **APPROVED WITH CHANGES**; findings 1–13
+applied same day; Status stays `DRAFT` pending user review. The grilling record lives here; the
+sub-designs carry only a pointer (§13 of each).
+
+| # | Finding (critic) | Disposition |
+| --- | --- | --- |
+| 1 | Detail routes for sub-resources (role detail, C11/C12 editors, C14 tabs) were drawn but never recorded as amendments against the `019` §5.2 index-level route map; §2 constraint 1 claimed no re-routing | **Applied** — new §8.3 amendment table (R1–R4) records each detail route; constraint 1 rewritten to acknowledge recorded refinements |
+| 2 | C15 has no sync-history/diff view despite `M4.6`'s "sync history + reconciliation" Done-when and C15's own title ("import / sync / diff") | **Applied** — `024f` gains a sync-runs list + reconciliation-diff detail view (added/changed/missing per `M4.6`); decision recorded §8.3 |
+| 3 | C15's import uses `a-file-upload`, but `020b` §3 `a-file-upload` is specced for a logo (`accept="image/*"`) — CSV/JSON upload needed an amendment | **Applied** — amendment A1 (`024` §8.3, per the `022` §9.2 precedent) extends `a-file-upload` to a document kind; `024f` V3 row + import slot updated |
+| 4 | The `019` §5.7 custom-CSS exclusion was quoted inconsistently ("sign-in, MFA, consent or the operator console" vs the `019` enumeration) | **Applied** — the exact `019` §5.7 enumeration is now used in §6.5, `024d`'s purpose text and `024d`'s drawing |
+| 5 | E1 (operator sign-in) was drawn as a bare page with no shell; `020c` §3.5 pins the operator shell — and login is the one page inside it that is *not* chrome-framed | **Applied** — E1 drawn in the operator shell's sign-in variant (amendment A2, §8.3); `024g` updated |
+| 6 | E1 showed no MFA step despite the operator console having its own authN; and E1/E5 were assigned to page patterns loosely | **Applied** — `024g` adds a real MFA step-2 frame for E1; E1 → P3 (form), E5 → P2-lite (single-panel view) recorded |
+| 7 | C10's **Promote next** / **Generate next** had two placements (keys table row actions *and* a danger-zone block) — double affordance for the same confirmed action | **Applied** — one placement: below the keys table with the consequence sentence; C10's danger-zone block removed from `024e`, C10 dropped from the §6.1 P4 list and §10 V4 list |
+| 8 | §6.5/`024d` paraphrased the `019` §5.7 exclusion list | **Applied** — exact enumeration quoted (see #4) |
+| 9 | §8.1 S2 recorded the missing console-patterns research pass as a note; it should be a tracked action | **Applied** — S2 now states the pass **must run before the `M5.1` build design**, result appended to §8.2 |
+| 10 | Sub-designs had no approval-record section while AGENTS.md requires one per design doc | **Applied** — each of `024a`–`024g` gained a minimal §13 approval record pointing at this umbrella's §8.2/§11 |
+| 11 | §10 V3 referenced only `022` §9.2 component amendments; A1/A2 now also exist | **Applied** — V3 row updated to include this set's §8.3 amendments |
+| 12 | C1 ownership was ambiguous in the scope note (§3 says "trim `024e`/C1" but C1 is `024a`) | **Applied** — scope note corrected |
+| 13 | Header promised the critic round as "pending" | **Applied** — header line updated |
+
+### 8.3 Amendments recorded against inherited contracts (`019`/`020b`/`020c`)
+
+Every refinement this set needs against the frozen `019`/`020` contracts, recorded here rather than
+applied silently (precedent: `022` §9.2). Each is additive — no page, nav item or shell is added,
+removed or re-parented.
+
+| ID | Contract | Amendment | Where it binds |
+| --- | --- | --- | --- |
+| R1 | `019` §5.2 route map (C7) | Role detail = `GET/POST …/admin/roles/{role}` (list stays `…/admin/roles`), with the `{role}` segment conditional on the roles list existing | `024b` |
+| R2 | `019` §5.2 route map (C11) | IdP editor = `…/admin/security/idp/{id}` | `024e` |
+| R3 | `019` §5.2 route map (C12) | Client editor = `…/admin/security/clients/{id}` | `024e` |
+| R4 | `019` §5.2 route map (C14) | Settings tabs = sub-routes of `…/admin/settings` (e.g. `…/settings/branding`, already in `019`) | `024d` |
+| A1 | `020b` §3 `a-file-upload` (logo, `accept="image/*"`) | Extended to a **document kind** for C15 import: `accept=".csv,.json"`, no image preview, filename + size + replace/remove affordance only | `024f` |
+| A2 | `020c` §3.5 operator shell | E1 renders in the operator shell's **sign-in variant**: platform mark + centered card, no left nav/top bar (the one operator page without chrome) | `024g` |
+
+**Cross-design reconciliation with `UX.5` (2026-10-19).** §6.6 binds C1's recent-activity affordance
+and E6's platform-audit rows to the **`025` §3 S1 audit row contract** ("never a second audit query
+shape"). Reviewing the two sets together (integration pass after both critic rounds) surfaced three
+drawings that had not been reconciled to S1: `024a` C1's recent-activity rows rendered the actor as
+an **email** (`admin@northwind.example`) and the action as a **raw token** (`user.updated`), and
+`024g` E6 rendered the actor as `admin@…` and the action as a resource word (`user`/`role`). All
+three were corrected to S1's rules — actor is the **raw actor id** (never an email; PII-free rows),
+action is the **human label** — in `024a` + `024g` (and their companions); the corrections are also
+recorded in each sub-design's §13. No shape, route or component changed. This is a *reconciliation*,
+not a new amendment against `019`/`020b`/`020c`.
 
 ---
 
@@ -490,8 +537,8 @@ below makes that approval evidence-based rather than a glance.
 | V1 | Every page C1–C12, C14–C16 and E1–E6 has a drawn wireframe with named slots and a default state (C13 → `UX.5`) | `024a`–`024g` |
 | V2a | Every page draws a **loading** state | all |
 | V2b | Every **list** page draws an **empty** state; every page draws an **error** state | §5, all |
-| V3 | Every page references only `a-*` components that exist in `020b` §3 **or** the amendments recorded in `022` §9.2 (`a-confirm-dialog`) | §4, all |
-| V4 | Every destructive action uses the §6.2 ladder (typed phrase on irreversible deletes); no destructive button is default-focused | C3, C6, C7, C10, C12, C14, E3 |
+| V3 | Every page references only `a-*` components that exist in `020b` §3 **or** the amendments recorded in `022` §9.2 (`a-confirm-dialog`) and §8.3 above (A1 file-upload, A2 operator sign-in variant) | §4, all |
+| V4 | Every destructive action uses the §6.2 ladder (typed phrase on irreversible deletes); no destructive button is default-focused | C3, C6, C7, C12, C14, E3 |
 | V5 | Every mutating page shows PRG + the `M1.5` idempotency contract and disables **only** the submit button on submit | P3, C5 |
 | V6 | The two secret surfaces (C12, C15) use `a-secret` reveal-once and never show a persisted secret | §6.4 |
 | V7 | Render-time RBAC posture is stated on every page with controls (forbidden control not rendered; direct POST rejected; PDP-down ⇒ D2) | §6.3 |

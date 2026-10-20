@@ -1,7 +1,8 @@
 # 024a — Dashboard, users & groups wireframes (UX.4, pages C1–C6)
 
 > **Status**: `DRAFT` (2026-10-17 — UX.4). Wireframes drawn (C1–C6); self-grill round 1 recorded
-> in the parent (`024` §8.1); independent `design-critic` round and user approval pending.
+> in the parent (`024` §8.1); independent `design-critic` round recorded 2026-10-19 in the parent
+> (`024` §8.2, APPROVED WITH CHANGES, findings applied); user approval pending.
 > **Not yet approved.**
 > **Parent**: [`024-console-wireframes.md`](024-console-wireframes.md) — read §0–§7 first (the
 > shared `ConsolePageData` contract, four page patterns, state triad, confirmation ladder,
@@ -64,9 +65,11 @@ primary creation shortcuts. Counts are honest: a failed count renders an alert +
 zeros** (parent attack 10).
 
 **Slots.** `Title` "Dashboard" · four `a-card` stat tiles (Users, Groups, Active sessions, Roles) ·
-"Recent activity" panel (last 5 audit rows: time, actor, action — link "View audit log" → C13) ·
-quick actions `Create user` / `Create group` (render-time RBAC: not rendered without Users/Groups
-· Write) · `LiveRegion` for the count/audit fragment swap · fixed help slot.
+"Recent activity" panel (last 5 audit rows rendering the sanctioned `025` §3 S1 subset
+**time · actor · action** — actor as the **raw actor id**, never an email; action as the **human
+label**, per the same row contract C13 uses; link "View audit log" → C13) · quick actions
+`Create user` / `Create group` (render-time RBAC: not rendered without Users/Groups · Write) ·
+`LiveRegion` for the count/audit fragment swap · fixed help slot.
 
 **Wireframe**
 
@@ -86,9 +89,9 @@ quick actions `Create user` / `Create group` (render-time RBAC: not rendered wit
 |  Clients          |  +------------------+                             |
 | Audit log         |  ─────────────────────────────────────────────── |
 | Provisioning      |  Recent activity                     (View all →) |
-| Compliance        |  | 12:04  admin@northwind.example  user.updated   | |
-| Settings          |  | 11:58  admin@northwind.example  group.member   | |
-|                   |  | 11:31  ops@northwind.example    user.created   | |
+| Compliance        |  | 12:04  admin   User updated    | |
+| Settings          |  | 11:58  admin   Member added    | |
+|                   |  | 11:31  ops     User created    | |
 |                   |  [=== Create user ===]  ( Create group )          |
 |                   |   Need help?  Console documentation               |
 +-------------------+-------------------------------------------------+
@@ -157,7 +160,8 @@ area not rendered as empty success (parent attack 10). Row-status is text + dot,
 
 **Purpose.** One page, **anchored sections** (parent §8.1 S4 / Q3 — not tabs in v1): breadcrumb +
 `<h1>` (name + `a-badge` status) → **summary strip first** (`019` §3.2: state before controls) →
-anchor row (Profile · Credentials · Roles · Groups · Sessions · Danger zone) → sections →
+anchor row (Profile · Credentials · Roles · Groups · Sessions — the danger zone is deliberately
+**not** an anchor target; it is the separated final section, P4) → sections →
 **separated danger zone**. Profile attributes render per the compiled `M1.3` schema through
 `a-attribute-list`; sensitive values redacted as `[hidden]`, never blank (`M3.4`, parent §7.1).
 Edit is inline per section (each section is its own `<form>` → htmx fragment → PRG/`200`).
@@ -182,7 +186,7 @@ destructive ladder, typed phrase `alice@northwind.example`) · `Notice` after mu
 | Roles & perm.     |  Status active · MFA on · created 2026-08-14     |
 | Attribute schema  |  last active 2 min ago · 3 sessions              |
 | Sessions          |  ─────────────────────────────────────────────── |
-| Security          |  Profile · Credentials · Roles · Groups · Danger  |
+| Security          |  Profile · Credentials · Roles · Groups · Sessions|
 |  Signing keys     |  ─────────────────────────────────────────────── |
 |  Id. providers    |  +-- Profile ---------------------------------+ |
 |  Clients          |  | Display name   [ Alice Anderson          ] | |
@@ -366,3 +370,20 @@ D2/D404, never a partial render.
 | V7 render-time RBAC stated (forbidden control not rendered) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | V8 no real tenant/PII — all examples on `.example` | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Help slot fixed in the same position | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+---
+
+## 13. Approval record
+
+| Date | Who | Decision | Evidence |
+| --- | --- | --- | --- |
+
+Grilling record lives in the parent: self-grill `024` §8.1, independent `design-critic` round
+`024` §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are
+recorded in `024` §8.3.
+
+**Cross-design reconciliation (2026-10-19, `UX.4`⇄`UX.5`):** C1's recent-activity rows were
+reconciled to the `025` §3 S1 audit row contract that `024` §6.6 binds them to — the actor cell now
+renders the **raw actor id** (never an email, per S1) and the action cell the **human label** (raw
+token in the drawer), replacing the earlier `admin@northwind.example` / `user.updated` example
+values. No shape changed; the widget remains the sanctioned *time · actor · action* subset.

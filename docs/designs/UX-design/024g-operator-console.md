@@ -1,7 +1,8 @@
 # 024g — Operator (platform) console wireframes (UX.4, pages E1–E6)
 
 > **Status**: `DRAFT` (2026-10-17 — UX.4). Wireframes drawn (E1–E6); self-grill round 1 recorded in
-> the parent (`024` §8.1); independent `design-critic` round and user approval pending.
+> the parent (`024` §8.1); independent `design-critic` round recorded 2026-10-19 in the parent
+> (`024` §8.2, APPROVED WITH CHANGES, findings applied); user approval pending.
 > **Not yet approved.**
 > **Parent**: [`024-console-wireframes.md`](024-console-wireframes.md) — read §0–§7 first (shared
 > contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC, §6.3 operator
@@ -13,7 +14,9 @@
 
 All wireframes are drawn **inside the operator shell** (`020c` §3.5: own origin `ops.{host}`,
 platform mark + operator menu top bar, three-item nav **Tenants · Platform health · Platform
-audit**, **default theme — never tenant-branded, no custom CSS**). `020b` components by name only;
+audit**, **default theme — never tenant-branded, no custom CSS**) — except **E1**, which renders
+the shell's **sign-in variant**: platform mark + centered card, no left nav/top bar, the one
+operator page without chrome (`024` §8.3 A2). `020b` components by name only;
 fictional example data on `.example` and a fictional "Asmita Platform" mark, never a real brand
 (parent constraints 4/9, S11).
 
@@ -53,24 +56,31 @@ text status invites colour-only reading. **Task id + Depends → Done when:** `U
 
 ## E1 — Operator sign-in
 
-`GET/POST /platform/login` (`ops.{host}`) · UI owner `M5.5` · `019` §5.1 E1
+`GET/POST /platform/login` (`ops.{host}`) · UI owner `M5.5` · `019` §5.1 E1 · pattern **P3 (form)**
 
-**Purpose.** The **separate operator identity's** entry (parent §6.3, `019` §8 Q11): minimal
-operator-shell header (platform mark + "Platform operations"), identifier + password, and an
-on-screen statement that **MFA is required** for operators (stronger-MFA posture) — rendered in the
-operator shell's default theme, **no tenant branding anywhere** (this origin never emits
-`ui.branding.*`, `020c` §3.5). A tenant admin session cookie on this origin is simply not accepted
-(origin-scoped separately) — the UI never offers "sign in with your tenant account".
+**Purpose.** The **separate operator identity's** entry (parent §6.3, `019` §8 Q11): the operator
+shell's **sign-in variant** (`024` §8.3 A2) — platform mark + centered card, **no left nav/top bar**
+(the one operator page without chrome, `020c` §3.5) — identifier + password, and an on-screen
+statement that **MFA is required** for operators (stronger-MFA posture). Sign-in is a two-step flow:
+after the credentials step, step 2 is a **real MFA frame** (TOTP code or passkey), drawn below —
+not an annotation. Rendered in the shell's default theme, **no tenant branding anywhere** (this
+origin never emits `ui.branding.*`, `020c` §3.5). A tenant admin session cookie on this origin is
+simply not accepted (origin-scoped separately) — the UI never offers "sign in with your tenant
+account".
 
 **Slots.** `Title` "Platform sign-in" · form: operator identifier, password (`a-password` —
 paste/autofill allowed, `020b` §5), `Sign in` · required-MFA note · error summary + field (generic
 credential error — no enumeration) · help slot (platform docs).
 
-**Wireframe**
+**Slots (step 2 — MFA).** `Title` "Verify it's you" · one-time code field + `Verify` ·
+`Use a passkey` secondary · carried identity (`alex@ops.example`) + `Back to sign-in` · error
+summary (wrong/expired code — generic, no enumeration).
+
+**Wireframe (credentials step)**
 
 ```
 +---------------------------------------------------------------------+
-| ◧ Asmita Platform                                   ops menu         |
+| ◧ Asmita Platform                                                    |
 |                                    +----------------------------+    |
 |                                    | Platform sign-in           |    |
 |                                    | ─────────────────────────  |    |
@@ -81,13 +91,33 @@ credential error — no enumeration) · help slot (platform docs).
 |                                    | platform operators.        |    |
 |                                    +----------------------------+    |
 +---------------------------------------------------------------------+
-   (step 2 = MFA challenge (TOTP/passkey); generic error: "Sign-in failed…")
+   (operator-shell sign-in variant: platform mark + centered card, no chrome — 024 §8.3 A2)
+```
+
+**Wireframe (step 2 — MFA challenge)**
+
+```
++---------------------------------------------------------------------+
+| ◧ Asmita Platform                                                    |
+|                                    +----------------------------+    |
+|                                    | Verify it's you            |    |
+|                                    | ─────────────────────────  |    |
+|                                    | Code [ •••••• ]            |    |
+|                                    | [=== Verify ===]           |    |
+|                                    | ( Use a passkey )          |    |
+|                                    | alex@ops.example           |    |
+|                                    | ( Back to sign-in )        |    |
+|                                    +----------------------------+    |
++---------------------------------------------------------------------+
+   (wrong/expired code → generic a-form-summary, no account enumeration)
 ```
 
 **States (V2).** loading = submit button busy. empty = n/a. error = `a-form-summary` + field, copy
 coarse and non-enumerating ("Sign-in failed. Check your details and try again."); lockout uses the
-rate-limited row of the parent §5.3 taxonomy. This page is Family E but is drawn **shell-less/centered
-like an auth page**; the D-family error treatment for it comes from `UX.5`.
+rate-limited row of the parent §5.3 taxonomy. Step 2 errors use the same summary pattern: a wrong or
+expired code is amber and generic ("That code isn't valid. Try again."), never an account hint. This
+page is Family E but is drawn in the operator shell's **sign-in variant** (platform mark + centered
+card, no chrome — `024` §8.3 A2); the D-family error treatment for it comes from `UX.5`.
 
 ---
 
@@ -238,7 +268,7 @@ submit with reason-free busy state, inputs stay enabled (C5).
 
 ## E5 — Platform health
 
-`GET /platform/health` · UI owner `M5.5` · `019` §5.1 E5
+`GET /platform/health` · UI owner `M5.5` · `019` §5.1 E5 · pattern **P2-lite (single-panel view)**
 
 **Purpose.** Operator-facing render of the platform health matrix (the gateway's extended
 `/health/details` data, surfaced as HTML here): one card per component (gateway, Postgres, migration
@@ -290,7 +320,8 @@ here) — plus the **Tenant column and tenant filter**, because every row on thi
 `UX.5`'s export affordance if/when C13 defines one (contract cross-reference, not a new query shape).
 
 **Slots.** `Title` "Platform audit" · `Toolbar` tenant select (all/one), action-class filter, date
-range, count · `Table`: Time, Tenant (slug), Actor, Action, Result (`a-badge` allow/deny) ·
+range, count · `Table`: Time, Tenant (slug), Actor (**raw actor id**, never an email — `UX.5` §3 S1),
+Action (**human label**, raw token in the row's detail), Result (`a-badge` allow/deny) ·
 `a-pagination` · `LiveRegion` · fixed help slot.
 
 **Wireframe**
@@ -304,9 +335,9 @@ range, count · `Table`: Time, Tenant (slug), Actor, Action, Result (`a-badge` a
 | Platform audit    |  [ Tenant ▾ ] [ action ▾ ] [ from ▾ to ▾ ]  1.2k |
 | (here)            |  ─────────────────────────────────────────────── |
 |                   |  | Time     Tenant      Actor        Act   Res  | |
-|                   |  | 12:04    northwind   admin@…     user  allow| |
-|                   |  | 11:58    contoso     admin@…     role  allow| |
-|                   |  | 11:52    fabrikam    admin@…     user  deny  | |
+|                   |  | 12:04    northwind   admin      User created  allow| |
+|                   |  | 11:58    contoso     admin      Role updated  allow| |
+|                   |  | 11:52    fabrikam    svc-provisioner  User updated deny | |
 |                   |  +-----------------------------------------------+ |
 |                   |  ‹ 1  2  3 … 41  ›                                  |
 |                   |   Need help?  Platform operations guide           |
@@ -336,3 +367,22 @@ success. `deny` rows are text + badge (C6); no PII beyond actor id and resource 
 | V8 no real tenant/PII; fictional platform mark; `.example` everywhere | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Operator shell: default theme, no custom CSS, 3-item nav | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Cross-tenant header labels the tenant (attack 3) | n/a | ✓ | ✓ | ✓ | n/a | ✓ |
+| E1 in operator-shell sign-in variant + real MFA step-2 frame (`024` §8.3 A2) | ✓ | n/a | n/a | n/a | n/a | n/a |
+| Patterns recorded: E1 = P3, E5 = P2-lite (`024` §8.2 finding 6) | ✓ | n/a | n/a | n/a | ✓ | n/a |
+
+---
+
+## 13. Approval record
+
+| Date | Who | Decision | Evidence |
+| --- | --- | --- | --- |
+
+Grilling record lives in the parent: self-grill `024` §8.1, independent `design-critic` round
+`024` §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are
+recorded in `024` §8.3 (this doc: A2 operator-shell sign-in variant).
+
+**Cross-design reconciliation (2026-10-19, `UX.4`⇄`UX.5`):** E6's audit rows were reconciled to
+the `025` §3 S1 audit row contract its own purpose text adopts ("same row vocabulary … as C13") —
+the actor cell now renders the **raw actor id** (never an email) and the action cell the **human
+label**, replacing the earlier `admin@…` / `user` example values. The Actor/Action slot text names
+both rules explicitly.
