@@ -207,6 +207,15 @@ Construction maps to the library `Config` (v0.18.2):
 ```
 `RPOrigins` carries exactly one origin per tenant — no cross-tenant origin is ever in the list.
 
+> **Build note (M2.3, 2026-10-21).** Per the build (and critic finding A7), the cached
+> `*webauthn.WebAuthn` carries **only** the tenant-invariant, RP-ID-derived fields (`RPID`,
+> `RPDisplayName`, `RPOrigins`). The per-tenant ceremony posture is applied **per ceremony**
+> from the resolved policy, so a tenant-config change is never pinned by the memoisation
+> cache. The policy plumbing (`PasskeyPolicy` + `FromEffective`, `026d` §7.2) lands now in
+> `internal/webauthn/policy.go` with the shipped fail-closed defaults
+> (UV/`residentKey`=`required`, attestation=`none`); `026d` adds the registry keys that
+> populate it and the ceremony-time application.
+
 ### 7.4 Boot-time wiring (composition root)
 - **WebAuthn availability is a global, boot-resolved deployment switch** (user clarification,
   2026-10-20): it follows `AUTHN_ISSUER_MODE` — wired under `subdomain`, deny-closed under `path`. It is
@@ -273,7 +282,13 @@ Delete `internal/webauthn/tenant.go`+`manager.go` and the wiring; no persistent 
 this sub-design (the store lands in `026b`).
 
 ## 11. Verify record
-_Not started (design stage)._
+**2026-10-21 — `026a` built + verified.** `gofmt -l modules/authn` clean · `go build` / `go vet`
+exit 0 · `go test -count=1 -race ./modules/authn/internal/webauthn/...` **ok** · `make check`
+**exit 0** · `make test-integration` **exit 0**. `tenant_test.go` covers the §8 derivation matrix
+(malformed base, unknown mode, subdomain/path/`localhost`/dev-override, slug + RP-ID validation,
+manager per-scope isolation under concurrency). `policy_test.go` covers `FromEffective` fail-closed
+defaults + overrides + enum mapping. The `Enabled()`-gated **route wiring** assertion (§8 #12) is
+`026c`'s and remains open.
 
 ## 12. Grill verdict
 **Round 1 (self-grill, 2026-10-20).** Verdict: **APPROVED**. RP ID derived from the verified issuer

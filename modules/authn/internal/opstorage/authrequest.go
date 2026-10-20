@@ -241,7 +241,12 @@ func (s *Storage) DeleteAuthRequest(ctx context.Context, id string) error {
 // one transaction. A login-time session-creation failure is fail-closed — the
 // request is not completed (no session ⇒ no tokens) and a
 // `authn.session.create_failed` audit row is recorded out-of-band.
-func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.Tenant, id, subject string, amr []string, acr string, authTime time.Time, device session.SessionInput) error {
+//
+// Since M2.3 the AAL is passed explicitly (`026` §8.1 #3, amending 023a §7.8):
+// WebAuthn's `amr` always has two elements, so deriving AAL from `len(amr)`
+// would record aal=2 for a UP-only passkey and defeat D7. `acr` also lands on
+// the session now.
+func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) error {
 	if tenant.ID == "" {
 		var ok bool
 		if tenant, ok = issuer.TenantFromContext(ctx); !ok {
@@ -260,6 +265,9 @@ func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.T
 	if amr == nil {
 		amr = []string{}
 	}
+	if aal == 0 {
+		aal = 1
+	}
 	// ClientID comes from the auth request row (the engine's pending request is
 	// read-only); needed to bind the session to its initiating client.
 	var clientID string
@@ -276,7 +284,8 @@ func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.T
 	sess, err := s.deps.Sessions.Create(ctx, tx, session.NewSession{
 		Subject:    subject,
 		AMR:        amr,
-		AAL:        aalFromAMR(amr),
+		AAL:        aal,
+		ACR:        acr,
 		AuthMethod: primaryAMR(amr),
 		ClientID:   clientID,
 		Device:     device.Device,
@@ -319,15 +328,6 @@ func (s *Storage) recordCreateFailed(ctx context.Context, tenant tenancy.Tenant,
 	if err := tx.Commit(ctx); err != nil {
 		s.deps.Log.ErrorContext(ctx, "authn: could not commit session create failure audit", slog.Any("error", err))
 	}
-}
-
-// aalFromAMR maps the authentication methods to an authenticator assurance
-// level (single factor = 1, multi = 2) — 023a §7.2.
-func aalFromAMR(amr []string) int {
-	if len(amr) >= 2 {
-		return 2
-	}
-	return 1
 }
 
 // primaryAMR is the session's auth-method discriminator: the first method.

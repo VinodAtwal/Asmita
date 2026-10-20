@@ -159,7 +159,7 @@ func TestSessionTokenLinkage(t *testing.T) {
 
 	ctx = issuer.WithTenant(ctx, tenant, "t")
 	if err := st.SetAuthRequestAuthorized(ctx, tenant, authReqID, "user-9",
-		[]string{"pwd"}, "", time.Now().UTC(), session.SessionInput{
+		[]string{"pwd"}, "", 1, time.Now().UTC(), session.SessionInput{
 			Device:   contract.DeviceInfo{Family: "Chrome", OS: "Windows", DeviceType: "desktop", Browser: "Chrome"},
 			UAHash:   "abc123",
 			IP:       "198.51.100.4",
@@ -297,7 +297,7 @@ func TestSessionCreateFailClosed(t *testing.T) {
 
 	ctx = issuer.WithTenant(ctx, tenant, "t")
 	err := st.SetAuthRequestAuthorized(ctx, tenant, authReqID, "user-10",
-		[]string{"pwd"}, "", time.Now().UTC(), session.SessionInput{
+		[]string{"pwd"}, "", 1, time.Now().UTC(), session.SessionInput{
 			Device: contract.DeviceInfo{Family: "Chrome", OS: "Windows", DeviceType: "desktop", Browser: "Chrome"},
 		})
 	if err == nil {

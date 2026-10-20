@@ -110,6 +110,17 @@
 > `replace`, STRUCTURE env inventory, grant read-model `Scopes`, §11 record corrections). Verify green
 > on `make check` + `make test-integration`; §11 records + §8.1 deviations in `023a`–`023d`; GH issue
 > #79. Open item carried forward: keystore "one active key" invariant (016 §13 #17) before M2.8.
+> **M2.3 `[~]` 2026-10-21** — passkeys/WebAuthn (designs `026`/`026a`–`026d` + ADR `004`, APPROVED
+> 2026-10-20). **Partial build complete + verified:** the `023a` §7.8 seam widening (`aal int` +
+> `authn.sessions.acr`), `026a` (per-tenant RP-ID `Deriver` + memoised `Manager` + `PasskeyPolicy`/
+> `FromEffective` fail-closed posture), `026b` (credential + ceremony store, read model
+> `contract.PasskeyReader`, migration `000003_authn_webauthn` with `system_batch` grants + RLS
+> `FORCE`, `go-webauthn v0.18.2` firewall). Independent `implementation-critic` = **REWORK →
+> APPROVED WITH CHANGES** (A1 manager policy hardcoding, A2 audit taxonomy rename, A4/A5/A6 store
+> refinements, B1/B2 docs — all applied). Verify green on `make check` (exit 0) + `make
+> test-integration` (exit 0); records in `026a`/`026b` §11. **Remaining: `026c`** (routes/ceremonies/
+> login wiring + `mount.Deps.WebAuthn`) and **`026d`** (policy registry keys, AAGUID name map,
+> attestation/MDS, recovery boundary).
 
 ## GitHub tracking
 

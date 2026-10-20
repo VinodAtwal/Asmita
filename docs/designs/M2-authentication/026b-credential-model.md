@@ -343,6 +343,13 @@ expiry). `model.go` owns `toCredential(row)` / `fromCredential(c)` mapping (incl
 `NewCredentialFlags`/`ProtocolValue` round-trip and `aaguid` byte slice). `ErrNoCeremony` =
 `errors.New("authn/webauthn: no ceremony")`.
 
+> **Build note (M2.3, 2026-10-21).** Two implementation details settled during the build:
+> (a) `CredentialByID` resolves the credential **and** its owner subject in a single query
+> (`SELECT subject, rp_id, id, …`), so it opens one transaction, not two; (b)
+> `contract.PasskeyCredential.AAGUIDName` ships as `""` until `026d` lands the in-code AAGUID
+> name map (§7.5) — the field and its test assertion (§8 #15) are satisfied by the map in
+> `026d`, and the store populates every other field now.
+
 ### 7.5a Verbatim DML (every store statement — critic #4)
 All statements run inside `tenancy.Begin(ctx, pool, t)`; every bind that writes a row sets `region =
 t.Region` and `tenant_id` comes from the RLS GUC (still written explicitly for clarity). Identifiers
@@ -401,7 +408,10 @@ SET sign_count      = $3,
     user_verified   = user_verified OR $7,   -- uvInitialized: monotone false→true
     backup_state    = $8,
     last_used_at    = now()
-WHERE tenant_id = $1 AND id = $2;            -- $1 tenant_id, $2 credential row id
+WHERE tenant_id = $1 AND rp_id = $2 AND credential_id = $9;
+-- $1 tenant_id, $2 rp_id, $9 credential_id. The rp_id conjunct is the deployed
+-- form (M2.3 build): it adds the RP-ID scope guard on top of the unique
+-- (tenant_id, rp_id, credential_id) key, so a cross-RP write cannot match.
 
 -- RemoveCredential: idempotent delete + honest remaining count.
 DELETE FROM authn.webauthn_credentials
@@ -478,7 +488,21 @@ adopted; ceremony state is a short-lived queue. **Rollback.** `000003.down.sql` 
 (schema/roles retained); no other object depends on them at this stage.
 
 ## 11. Verify record
-_Not started (design stage)._
+**2026-10-21 — partial build (`026a` + `026b` + `023a` §7.8 seam).** All commands run from the repo
+root with `export PATH="$PATH:$(go env GOPATH)/bin"` and the dev stack up (`make dev`):
+
+| Command | Result |
+| --- | --- |
+| `gofmt -l modules/authn` | clean (empty) |
+| `go build ./modules/authn/...` | exit 0 |
+| `go vet ./modules/authn/...` | exit 0 |
+| `go test -count=1 -race ./modules/authn/internal/webauthn/...` | **ok** (1.7s) |
+| `make check` | **exit 0** — build + vet + lint + boundary (13 modules) + unit tests |
+| `make test-integration` | **exit 0** — `ok modules/authn/internal/webauthn 0.950s` incl. `TestSaveCredentialRoundTrip` (audit taxonomy), `TestPasskeyReader` (RPID), `TestRLSIsolation` |
+
+Migration `000003` applied via `go run ./cmd/asmita migrate -schema authn … up` on the dev DB; the
+integration suite exercises the store end-to-end on the `tenant_app`/`system_batch` pools.
+`026c`/`026d` remain unbuilt (routes/ceremonies/policy keys) — their verify records stay open.
 
 ## 12. Grill verdict
 **Round 1 (self-grill, 2026-10-20).** Verdict: **APPROVED WITH CHANGES** (applied). **S3:** removed the
@@ -496,6 +520,20 @@ three tables, RLS `FORCE`d, composite `(tenant_id, rp_id, …)` uniqueness. No c
 - **#11 (minor)** enumerated the accepted `AttestationType`/`AttestationFormat` value set.
 - **#8 (minor)** `TouchCredential` uses `Flags.UpdateWithUVInitialization` (monotone) — see §7.5a.
 Dropped (not substantiated): #9 ceremony `subject=""` uniqueness — no defect.
+
+**Implementation critic (independent, post-build, 2026-10-21).** Verdict: **REWORK** →
+**APPROVED WITH CHANGES** — findings applied:
+- **A1 (material)** the pre-`026d` `Manager` hardcoded UV/`residentKey` and ignored the `eff`
+  argument. Fixed: `policy.go` (`PasskeyPolicy` + `FromEffective`, fail-closed defaults);
+  `Manager.For` caches only RP-ID-derived fields; ceremony-time posture applied from policy
+  (§7.5a build note, `026a` §7.3 build note).
+- **A2 (material)** audit actions renamed to the approved taxonomy: `authn.webauthn.registered`
+  / `authn.webauthn.removed` (`026` §2, `026d` §7.8); assertion added to §8 (audit taxonomy).
+- **A4 (minor)** `CredentialByID` folded into one query/tx (§7.5a build note).
+- **A5 (minor)** `PasskeyCredential.RPID` now populated; `AAGUIDName` deferral recorded (§7.5a).
+- **A6 (minor)** `TouchCredential` `rp_id` conjunct kept and mirrored into §7.5a.
+- **B1/B2 (docs)** `AUTHN_WEBAUTHN_DEV_RPID` added to `STRUCTURE.md` §6; `023a` §7.8 amendment
+  marked user-decided.
 
 ## 13. Approval record
 | Role | Name | Decision | Date | Note |

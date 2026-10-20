@@ -73,7 +73,7 @@ func (e *rotateEnv) login(t *testing.T, clientID string) (authReqID, sessionID s
 		t.Fatalf("seed auth request: %v", err)
 	}
 	if err := e.st.SetAuthRequestAuthorized(e.ctx, e.tenant, authReqID, e.subject,
-		[]string{"pwd"}, "", time.Now().UTC(), session.SessionInput{
+		[]string{"pwd"}, "", 1, time.Now().UTC(), session.SessionInput{
 			Device: contract.DeviceInfo{Family: "Chrome", OS: "Windows", DeviceType: "desktop", Browser: "Chrome"},
 			UAHash: "abc123", IP: "198.51.100.4",
 			Location: &contract.Location{Country: "DE", City: "Berlin"},

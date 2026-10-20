@@ -112,6 +112,9 @@ if [ -d modules/authn ]; then
 		github.com/go-jose/*)
 			is_allowed "$pkg" '*/internal/provider' '*/internal/opstorage' '*/internal/keystore' '*/internal/jose' '*/internal/token' ||
 				note "$pkg imports JOSE $imp (import firewall, design 016 §7.13)" ;;
+		github.com/go-webauthn/*)
+			is_allowed "$pkg" '*/internal/webauthn' ||
+				note "$pkg imports WebAuthn $imp (import firewall, design 026 D12)" ;;
 		esac
 	done
 	IFS=$old_ifs

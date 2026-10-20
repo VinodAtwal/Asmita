@@ -13,6 +13,7 @@ require (
 	github.com/VinodAtwal/Asmita/modules/gateway v0.0.0-00010101000000-000000000000
 	github.com/go-chi/chi/v5 v5.3.2
 	github.com/go-jose/go-jose/v4 v4.1.4
+	github.com/go-webauthn/webauthn v0.18.2
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.9.2
 	github.com/medama-io/go-useragent v1.0.2

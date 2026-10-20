@@ -87,6 +87,7 @@ type NewSession struct {
 	Subject    string
 	AMR        []string
 	AAL        int
+	ACR        string
 	AuthMethod string
 	ClientID   string
 	Device     contract.DeviceInfo
@@ -109,6 +110,7 @@ type Session struct {
 	EndReason     *string
 	AMR           []string
 	AAL           int
+	ACR           string
 	AuthMethod    string
 }
 
@@ -223,10 +225,10 @@ func (s *Store) Create(ctx context.Context, tx pgx.Tx, in NewSession) (Session, 
 	if _, err := tx.Exec(ctx, `
 INSERT INTO authn.sessions
   (tenant_id, region, id, subject, client_id, active, authenticated_at, issued_at, last_active_at,
-   idle_expires_at, expires_at, aal, amr, auth_method, remember_me, ended_at, end_reason, version)
-VALUES ($1,$2,$3,$4,$5,true,$6,$7,$8,$9,$10,$11,$12,$13,false,NULL,NULL,0)`,
+   idle_expires_at, expires_at, aal, acr, amr, auth_method, remember_me, ended_at, end_reason, version)
+VALUES ($1,$2,$3,$4,$5,true,$6,$7,$8,$9,$10,$11,NULLIF($12,''),$13,$14,false,NULL,NULL,0)`,
 		t.ID, t.Region, id, in.Subject, in.ClientID, now, now, now, idleExp, exp,
-		in.AAL, in.AMR, in.AuthMethod); err != nil {
+		in.AAL, in.ACR, in.AMR, in.AuthMethod); err != nil {
 		return Session{}, err
 	}
 
@@ -310,11 +312,11 @@ func (s *Store) Get(ctx context.Context, id string) (Session, error) {
 	var endReason *string
 	err = tx.QueryRow(ctx, `
 SELECT id, subject, active, version, issued_at, last_active_at, idle_expires_at, expires_at,
-       ended_at, end_reason, aal, amr, auth_method
+       ended_at, end_reason, aal, COALESCE(acr,''), amr, auth_method
 FROM authn.sessions
 WHERE tenant_id=$1 AND id=$2`, t.ID, id).
 		Scan(&sess.ID, &sess.Subject, &sess.Active, &sess.Version, &sess.CreatedAt, &sess.LastActiveAt,
-			&sess.IdleExpiresAt, &sess.ExpiresAt, &endedAt, &endReason, &sess.AAL, &sess.AMR, &sess.AuthMethod)
+			&sess.IdleExpiresAt, &sess.ExpiresAt, &endedAt, &endReason, &sess.AAL, &sess.ACR, &sess.AMR, &sess.AuthMethod)
 	if err != nil {
 		return Session{}, err
 	}

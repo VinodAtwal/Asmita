@@ -122,7 +122,9 @@ carries a third-party dep and should stay out of `libs/spi` — `libs/cache` (in
 > **not** by a runtime `libs/spi` wrapper yet. A generic engine-wrapper registry is deferred to the
 > first second engine (rule 10); until then, swapping the engine is a *bounded rewrite of the
 > allow-listed packages*, which does not fully satisfy this §4 "without touching core" promise —
-> recorded as an accepted, user-approved gap in `016` §13 Q11.
+> recorded as an accepted, user-approved gap in `016` §13 Q11. **M2.3 (`026` D12) extends the same
+> firewall mechanism to `github.com/go-webauthn/*`**, which may be imported only from
+> `modules/authn/internal/webauthn`; `modules/authn/firewall_test.go` negative-tests both guards.
 
 ## 5. Dependency inventory (every dep justified; stdlib-first; **small-libs policy**)
 
@@ -151,7 +153,7 @@ module's `go.mod`+`go.sum` in the same change.
 | `medama-io/go-useragent` (MIT) | M2.2 | user-agent parsing for session/device metadata (family, OS, device type); hand-maintaining a UA regex table is a permanent maintenance trap; small, single-purpose, no transitive weight | **chosen** (`023a` §7.5) — direct dep of `modules/authn` |
 | `zitadel/oidc` | M2.1 | OIDC OP — certified, single-purpose; verified flexible for custom auth flows (login excluded by design; flows owned via `op.Storage`/`authenticate` seam) — **chosen (D007 §8 Q2)** | chosen (D007) |
 | `go-jose/go-jose/v4` | M2.1 | JWS/JWE envelope — used by our JOSE registry/substrate (and transitively by the engine); we directly depend on v4 for storage signatures and per-tenant policy enforcement (§7.14). | chosen (D016) |
-| `go-webauthn` | M2.3 | passkeys/WebAuthn (small-libs candidate; ADR at M2) | chosen (D007) |
+| `go-webauthn/webauthn` (BSD-3-Clause) | M2.3 | passkeys/WebAuthn — RP-side credential/ceremony parsing (`AttestationObject`, `Assertion`, COSE/ASN.1 attestation formats, CBOR). Hand-rolling CBOR + attestation verification is a security trap; single-purpose, no framework weight, **confined to `modules/authn/internal/webauthn`** by the import firewall. Pinned **v0.18.2** (protocol code — deliberately pinned; upgrade deliberately) | **chosen** (`026` §8.1) — direct dep of `modules/authn` |
 | `pquerna/otp` | M2.4 | TOTP/HOTP (small-libs candidate; ADR at M2) | chosen (D007) |
 | `crewjam/saml` | M2.6 | SAML-SP — ships in v1 (D007 §8 Q3); patch vigilance required; ADR at M2 covers patch-monitoring + swap criteria | chosen (D007) |
 | `go-ldap` | M2.x | directory/LDAP federation (ADR at M2) | deferred (M2 ADR) |
@@ -175,6 +177,12 @@ module's `go.mod`+`go.sum` in the same change.
 > no other new external dep. The introspection cache (`023d` §7.5) reuses the **already-shipped**
 > `libs/cache` seam (in-memory default; Redis opt-in via `plugins/cache-redis`), so it adds none.
 > `libs/cache` therefore becomes a direct dependency of `modules/authn`.
+
+> **M2.3 (`026`/`026a`/`026b`) adds one dependency: `go-webauthn/webauthn` v0.18.2.** It is used
+> only by `modules/authn/internal/webauthn` (RP config + credential/ceremony parsing); it is
+> pulled nowhere else, enforced by the import firewall. No other new external dep: ceremony
+> state, handles and the read model are stdlib/`libs/*`. The test-only authenticator simulator
+> (`descope/virtualwebauthn`) is deferred to `026c` until ceremony tests exist.
 
 ## 6. Conventions
 
@@ -213,6 +221,7 @@ module's `go.mod`+`go.sum` in the same change.
 | `AUDIT_RELAY_POLL_MS` / `AUDIT_RELAY_BATCH` | audit relay tuning | `500` / `100` |
 | `DIRECTORY_RELAY_POLL_MS` / `DIRECTORY_RELAY_BATCH` | directory relay tuning (fall back to the audit values) | audit values |
 | `AUTHN_*` (`ISSUER_BASE`, `ISSUER_MODE`, `TOKEN_CRYPTO_KEY`, `SIGNING_KEY_MASTER`, `LOGIN_STUB`, `JWKS_CACHE_TTL`, `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL`, `DEFAULT_LOGOUT_REDIRECT_URI`, `INSECURE`) | OIDC OP config (M2.1, 016 §7.9b); `AUTHN_ISSUER_BASE` unset ⇒ authn routes not mounted (deny-closed) | see 016 §7.9b |
+| `AUTHN_WEBAUTHN_DEV_RPID` | dev-only single-RP override for WebAuthn (M2.3, `026a` §7.6); honoured **only** with `AUTHN_INSECURE=true`, never in production | `026a` §7.6 |
 | `AUTHN_LOGOUT_ALLOW_INSECURE` | M2.2 (023c §7.4): `1` permits **`http` back-channel-logout URIs to loopback/private hosts only** — dev/test escape hatch; `0` keeps the https-only guard | `0` |
 | `AUTHN_SESSION_PURGE_INTERVAL` | M2.2 (023a §7.9): session/device PII-redaction + denylist-prune job interval (Go duration); `0` disables the job | `1h` |
 | `TRUSTED_PROXY_HEADERS` | M2.2 (023a §7.3): `1` honours the forwarded-for / location headers below — only behind a trusted proxy | `0` |

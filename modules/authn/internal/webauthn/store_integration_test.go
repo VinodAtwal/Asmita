@@ -1,0 +1,550 @@
+//go:build integration
+
+package webauthn
+
+import (
+	"context"
+	"errors"
+	"os"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/go-webauthn/webauthn/protocol"
+	"github.com/go-webauthn/webauthn/webauthn"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	auditstore "github.com/VinodAtwal/Asmita/modules/audit"
+)
+
+// 026b §8: store-level proofs for the credential + ceremony model.
+
+func testDSN(t *testing.T) string {
+	t.Helper()
+	if os.Getenv("DATABASE_URL") == "" && os.Getenv("CI") == "" {
+		t.Skip("DATABASE_URL unset; skipping integration test")
+	}
+	if d := os.Getenv("DATABASE_URL"); d != "" {
+		return d
+	}
+	return "postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable"
+}
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+type waEnv struct {
+	tenant  tenancy.Tenant
+	store   *PasskeyStore
+	tenantP *pgxpool.Pool
+	sysP    *pgxpool.Pool
+	owner   *pgxpool.Pool
+}
+
+func newWAEnv(t *testing.T) *waEnv {
+	t.Helper()
+	dsn := testDSN(t)
+	ctx := context.Background()
+	owner, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatalf("owner pool: %v", err)
+	}
+	tenantP, err := tenancy.NewTenantPool(ctx, envOr("TENANT_DATABASE_URL", dsn))
+	if err != nil {
+		owner.Close()
+		t.Fatalf("tenant pool: %v", err)
+	}
+	sysP, err := tenancy.NewSystemPool(ctx, envOr("SYSTEM_DATABASE_URL", dsn))
+	if err != nil {
+		owner.Close()
+		tenantP.Close()
+		t.Fatalf("system pool: %v", err)
+	}
+	t.Cleanup(func() {
+		tenantP.Close()
+		sysP.Close()
+		owner.Close()
+	})
+	e := &waEnv{
+		tenant:  tenancy.Tenant{ID: uuid.NewString(), Region: "local"},
+		store:   NewPasskeyStore(tenantP, auditstore.NewStore(tenantP), nil),
+		tenantP: tenantP,
+		sysP:    sysP,
+		owner:   owner,
+	}
+	e.cleanup(t)
+	t.Cleanup(func() { e.cleanup(t) })
+	return e
+}
+
+func (e *waEnv) cleanup(t *testing.T) {
+	t.Helper()
+	ctx := context.Background()
+	for _, q := range []string{
+		`DELETE FROM authn.webauthn_ceremonies WHERE tenant_id = $1`,
+		`DELETE FROM authn.webauthn_credentials WHERE tenant_id = $1`,
+		`DELETE FROM authn.webauthn_users WHERE tenant_id = $1`,
+	} {
+		if _, err := e.sysP.Exec(ctx, q, e.tenant.ID); err != nil {
+			t.Logf("cleanup %q: %v", q, err)
+		}
+	}
+}
+
+func sampleCredential(id []byte) *webauthn.Credential {
+	rk := true
+	return &webauthn.Credential{
+		ID:                id,
+		PublicKey:         []byte{0x01, 0x02, 0x03, 0x04},
+		AttestationType:   "none",
+		AttestationFormat: "none",
+		Transport:         []protocol.AuthenticatorTransport{protocol.Internal, protocol.Hybrid},
+		Flags:             webauthn.NewCredentialFlags(protocol.FlagUserPresent | protocol.FlagUserVerified),
+		Authenticator: webauthn.Authenticator{
+			AAGUID:       []byte{0xde, 0xad, 0xbe, 0xef, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
+			SignCount:    7,
+			CloneWarning: false,
+			Attachment:   protocol.CrossPlatform,
+		},
+		Extensions: webauthn.CredentialExtensions{RK: &rk},
+	}
+}
+
+// 026b §8 #3/#4: handle minting is idempotent and distinct per subject.
+func TestEnsureUserHandle(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	rpID := e.tenant.ID + ".id.example.com"
+
+	h1, err := e.store.EnsureUserHandle(ctx, e.tenant, rpID, "alice")
+	if err != nil {
+		t.Fatalf("EnsureUserHandle: %v", err)
+	}
+	h2, err := e.store.EnsureUserHandle(ctx, e.tenant, rpID, "alice")
+	if err != nil {
+		t.Fatalf("EnsureUserHandle again: %v", err)
+	}
+	if string(h1) != string(h2) {
+		t.Errorf("handle changed between calls: %x vs %x", h1, h2)
+	}
+	if len(h1) != handleBytes {
+		t.Errorf("handle length = %d, want %d", len(h1), handleBytes)
+	}
+
+	hb, err := e.store.EnsureUserHandle(ctx, e.tenant, rpID, "bob")
+	if err != nil {
+		t.Fatalf("EnsureUserHandle bob: %v", err)
+	}
+	if string(h1) == string(hb) {
+		t.Error("distinct subjects got the same handle")
+	}
+
+	// Concurrent minting for one subject yields exactly one handle.
+	const n = 10
+	var wg sync.WaitGroup
+	seen := make([][]byte, n)
+	errs := make([]error, n)
+	for i := range n {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			seen[i], errs[i] = e.store.EnsureUserHandle(ctx, e.tenant, rpID, "carol")
+		}(i)
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Fatalf("concurrent EnsureUserHandle %d: %v", i, err)
+		}
+		if string(seen[i]) != string(seen[0]) {
+			t.Errorf("concurrent handle %d differs: %x vs %x", i, seen[i], seen[0])
+		}
+	}
+}
+
+// 026b §8 #5: SaveCredential round-trips a library credential.
+func TestSaveCredentialRoundTrip(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	rpID := e.tenant.ID + ".id.example.com"
+	credID := []byte("credential-one")
+
+	id, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential(credID))
+	if err != nil {
+		t.Fatalf("SaveCredential: %v", err)
+	}
+	if id == "" {
+		t.Fatal("SaveCredential returned empty id")
+	}
+
+	creds, err := e.store.CredentialsForSubject(ctx, e.tenant, rpID, "alice")
+	if err != nil {
+		t.Fatalf("CredentialsForSubject: %v", err)
+	}
+	if len(creds) != 1 {
+		t.Fatalf("got %d credentials, want 1", len(creds))
+	}
+	c := creds[0]
+	if string(c.ID) != string(credID) {
+		t.Errorf("credential id = %x, want %x", c.ID, credID)
+	}
+	if string(c.PublicKey) != string([]byte{0x01, 0x02, 0x03, 0x04}) {
+		t.Errorf("public key = %x", c.PublicKey)
+	}
+	if c.Authenticator.SignCount != 7 {
+		t.Errorf("sign count = %d, want 7", c.Authenticator.SignCount)
+	}
+	if !c.Flags.UserVerified || !c.Flags.UserPresent {
+		t.Error("flags not round-tripped (UP/UV)")
+	}
+	if len(c.Transport) != 2 || c.Transport[0] != protocol.Internal {
+		t.Errorf("transport = %v", c.Transport)
+	}
+	if c.Extensions.RK == nil || !*c.Extensions.RK {
+		t.Error("discoverable (credProps.rk) not round-tripped")
+	}
+	if len(c.Authenticator.AAGUID) != 16 {
+		t.Errorf("aaguid = %x, want 16 bytes", c.Authenticator.AAGUID)
+	}
+
+	// CredentialByID resolves and returns the owner.
+	got, subject, err := e.store.CredentialByID(ctx, e.tenant, rpID, credID)
+	if err != nil {
+		t.Fatalf("CredentialByID: %v", err)
+	}
+	if subject != "alice" {
+		t.Errorf("subject = %q, want alice", subject)
+	}
+	if string(got.ID) != string(credID) {
+		t.Errorf("CredentialByID id = %x", got.ID)
+	}
+
+	// 026b §8 #14: attestation is NULL for a none-attestation credential.
+	var attestation []byte
+	if err := e.sysP.QueryRow(ctx,
+		`SELECT attestation FROM authn.webauthn_credentials WHERE tenant_id = $1 AND id = $2`,
+		e.tenant.ID, id).Scan(&attestation); err != nil {
+		t.Fatalf("read attestation: %v", err)
+	}
+	if attestation != nil {
+		t.Errorf("attestation = %x, want NULL", attestation)
+	}
+
+	// 026 §2 / 026d §7.8: the audit action is the approved taxonomy name.
+	var action string
+	if err := e.owner.QueryRow(ctx,
+		`SELECT action FROM audit.audit_log WHERE tenant_id = $1 AND subject = $2 ORDER BY occurred_at DESC LIMIT 1`,
+		e.tenant.ID, id).Scan(&action); err != nil {
+		t.Fatalf("read audit action: %v", err)
+	}
+	if action != "authn.webauthn.registered" {
+		t.Errorf("audit action = %q, want authn.webauthn.registered", action)
+	}
+}
+
+// 026b §8 #6/#7: credential uniqueness within an RP scope, and not-found.
+func TestCredentialUniquenessAndMiss(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	rpID := e.tenant.ID + ".id.example.com"
+	credID := []byte("duplicate-cred")
+
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential(credID)); err != nil {
+		t.Fatalf("first SaveCredential: %v", err)
+	}
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential(credID)); err == nil {
+		t.Fatal("duplicate (tenant, rp_id, credential_id) accepted")
+	}
+
+	if _, _, err := e.store.CredentialByID(ctx, e.tenant, rpID, []byte("unknown")); !errors.Is(err, ErrNoCredential) {
+		t.Errorf("unknown credential err = %v, want ErrNoCredential", err)
+	}
+	if _, _, err := e.store.CredentialByID(ctx, e.tenant, "other.example.com", credID); !errors.Is(err, ErrNoCredential) {
+		t.Errorf("wrong-RP credential err = %v, want ErrNoCredential", err)
+	}
+}
+
+// 026b §8 #8: SubjectByHandle resolves the owner; unknown handle is not found.
+func TestSubjectByHandle(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	rpID := e.tenant.ID + ".id.example.com"
+
+	handle, err := e.store.EnsureUserHandle(ctx, e.tenant, rpID, "alice")
+	if err != nil {
+		t.Fatalf("EnsureUserHandle: %v", err)
+	}
+	subject, err := e.store.SubjectByHandle(ctx, e.tenant, rpID, handle)
+	if err != nil {
+		t.Fatalf("SubjectByHandle: %v", err)
+	}
+	if subject != "alice" {
+		t.Errorf("subject = %q, want alice", subject)
+	}
+	if _, err := e.store.SubjectByHandle(ctx, e.tenant, rpID, []byte("no-such-handle")); !errors.Is(err, ErrNoCredential) {
+		t.Errorf("unknown handle err = %v, want ErrNoCredential", err)
+	}
+}
+
+// 026b §8 #9: TouchCredential advances the counter and is monotone on UV.
+func TestTouchCredentialMonotoneUV(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	rpID := e.tenant.ID + ".id.example.com"
+	credID := []byte("touch-cred")
+
+	c := sampleCredential(credID)
+	c.Flags = webauthn.NewCredentialFlags(protocol.FlagUserPresent | protocol.FlagUserVerified)
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", c); err != nil {
+		t.Fatalf("SaveCredential: %v", err)
+	}
+
+	// A later login with UV=false must not clear user_verified.
+	c.Authenticator.SignCount = 9
+	c.Flags = webauthn.NewCredentialFlags(protocol.FlagUserPresent)
+	if err := e.store.TouchCredential(ctx, e.tenant, rpID, c); err != nil {
+		t.Fatalf("TouchCredential: %v", err)
+	}
+
+	var signCount int64
+	var userVerified bool
+	var lastUsed *time.Time
+	if err := e.sysP.QueryRow(ctx, `
+SELECT sign_count, user_verified, last_used_at FROM authn.webauthn_credentials
+WHERE tenant_id = $1 AND rp_id = $2 AND credential_id = $3`,
+		e.tenant.ID, rpID, credID).Scan(&signCount, &userVerified, &lastUsed); err != nil {
+		t.Fatalf("read credential: %v", err)
+	}
+	if signCount != 9 {
+		t.Errorf("sign_count = %d, want 9", signCount)
+	}
+	if !userVerified {
+		t.Error("user_verified was cleared by a UP-only login (uvInitialized must be monotone)")
+	}
+	if lastUsed == nil {
+		t.Error("last_used_at not set")
+	}
+}
+
+// 026b §8 #10/#11/#12: ceremony single-use, RP-ID binding, reaper (system pool).
+func TestCeremonyLifecycle(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	rpID := e.tenant.ID + ".id.example.com"
+	challenge := []byte("challenge-abc")
+
+	if _, err := e.store.PutCeremony(ctx, e.tenant, Ceremony{
+		RPID: rpID, Subject: "alice", Kind: ceremonyRegistration,
+		Challenge: challenge, SessionData: []byte("session-data"),
+	}); err != nil {
+		t.Fatalf("PutCeremony: %v", err)
+	}
+
+	// Wrong RP ID cannot consume it (D3).
+	if _, err := e.store.TakeCeremony(ctx, e.tenant, "other.example.com", ceremonyRegistration, challenge); !errors.Is(err, ErrNoCeremony) {
+		t.Fatalf("wrong-RP TakeCeremony err = %v, want ErrNoCeremony", err)
+	}
+
+	got, err := e.store.TakeCeremony(ctx, e.tenant, rpID, ceremonyRegistration, challenge)
+	if err != nil {
+		t.Fatalf("TakeCeremony: %v", err)
+	}
+	if string(got.SessionData) != "session-data" || got.Subject != "alice" {
+		t.Errorf("ceremony = %+v", got)
+	}
+
+	// Single-use: a second take misses.
+	if _, err := e.store.TakeCeremony(ctx, e.tenant, rpID, ceremonyRegistration, challenge); !errors.Is(err, ErrNoCeremony) {
+		t.Fatalf("second TakeCeremony err = %v, want ErrNoCeremony", err)
+	}
+
+	// Expired row survives the reaper only until it expires.
+	fresh := []byte("challenge-fresh")
+	expired := []byte("challenge-expired")
+	if _, err := e.store.PutCeremony(ctx, e.tenant, Ceremony{
+		RPID: rpID, Subject: "alice", Kind: ceremonyAuthentication, Challenge: fresh, SessionData: []byte("sd"),
+	}); err != nil {
+		t.Fatalf("PutCeremony fresh: %v", err)
+	}
+	if _, err := e.store.PutCeremony(ctx, e.tenant, Ceremony{
+		RPID: rpID, Subject: "alice", Kind: ceremonyAuthentication, Challenge: expired, SessionData: []byte("sd"),
+	}); err != nil {
+		t.Fatalf("PutCeremony expired: %v", err)
+	}
+	if _, err := e.sysP.Exec(ctx,
+		`UPDATE authn.webauthn_ceremonies SET expires_at = now() - interval '1 minute' WHERE tenant_id = $1 AND challenge = $2`,
+		e.tenant.ID, expired); err != nil {
+		t.Fatalf("age ceremony: %v", err)
+	}
+
+	// Reaper runs on the system_batch pool (critic #2) — proving its grant.
+	reaper := NewPasskeyStore(e.sysP, nil, nil)
+	n, err := reaper.ReapCeremonies(ctx, e.tenant)
+	if err != nil {
+		t.Fatalf("ReapCeremonies: %v", err)
+	}
+	if n != 1 {
+		t.Errorf("reaped %d rows, want 1", n)
+	}
+	if _, err := reaper.TakeCeremony(ctx, e.tenant, rpID, ceremonyAuthentication, fresh); err != nil {
+		t.Errorf("fresh ceremony reaped: %v", err)
+	}
+}
+
+// 026b §8 #13: RemoveCredential is idempotent and reports remaining.
+func TestRemoveCredential(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	rpID := e.tenant.ID + ".id.example.com"
+
+	first, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential([]byte("cred-a")))
+	if err != nil {
+		t.Fatalf("SaveCredential a: %v", err)
+	}
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential([]byte("cred-b"))); err != nil {
+		t.Fatalf("SaveCredential b: %v", err)
+	}
+
+	existed, remaining, err := e.store.RemoveCredential(ctx, e.tenant, "alice", first)
+	if err != nil {
+		t.Fatalf("RemoveCredential: %v", err)
+	}
+	if !existed || remaining != 1 {
+		t.Errorf("RemoveCredential = (%v, %d), want (true, 1)", existed, remaining)
+	}
+	existed, remaining, err = e.store.RemoveCredential(ctx, e.tenant, "alice", first)
+	if err != nil {
+		t.Fatalf("RemoveCredential again: %v", err)
+	}
+	if existed || remaining != 1 {
+		t.Errorf("second RemoveCredential = (%v, %d), want (false, 1)", existed, remaining)
+	}
+}
+
+// 026b §8 #15: the contract reader lists a subject's credentials only.
+func TestPasskeyReader(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	rpID := e.tenant.ID + ".id.example.com"
+
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential([]byte("cred-alice"))); err != nil {
+		t.Fatalf("SaveCredential alice: %v", err)
+	}
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "bob", sampleCredential([]byte("cred-bob"))); err != nil {
+		t.Fatalf("SaveCredential bob: %v", err)
+	}
+
+	creds, err := e.store.ListCredentials(ctx, e.tenant, "alice")
+	if err != nil {
+		t.Fatalf("ListCredentials: %v", err)
+	}
+	if len(creds) != 1 || creds[0].Subject != "alice" {
+		t.Fatalf("ListCredentials = %+v, want one alice credential", creds)
+	}
+	if creds[0].AAGUID != "deadbeef-0000-0000-0000-000000000001" {
+		t.Errorf("AAGUID = %q", creds[0].AAGUID)
+	}
+	if creds[0].RPID != rpID {
+		t.Errorf("RPID = %q, want %q", creds[0].RPID, rpID)
+	}
+	if len(creds[0].Transports) != 2 {
+		t.Errorf("transports = %v", creds[0].Transports)
+	}
+
+	n, err := e.store.CountCredentials(ctx, e.tenant, "alice")
+	if err != nil {
+		t.Fatalf("CountCredentials: %v", err)
+	}
+	if n != 1 {
+		t.Errorf("CountCredentials = %d, want 1", n)
+	}
+}
+
+// 026b §8 #2: RLS denies cross-tenant access even on the tenant_app pool.
+func TestRLSIsolation(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	other := tenancy.Tenant{ID: uuid.NewString(), Region: "local"}
+	t.Cleanup(func() {
+		for _, q := range []string{
+			`DELETE FROM authn.webauthn_credentials WHERE tenant_id = $1`,
+			`DELETE FROM authn.webauthn_users WHERE tenant_id = $1`,
+		} {
+			_, _ = e.sysP.Exec(ctx, q, other.ID)
+		}
+	})
+	rpA := e.tenant.ID + ".id.example.com"
+	rpB := other.ID + ".id.example.com"
+
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpA, "alice", sampleCredential([]byte("cred-rls"))); err != nil {
+		t.Fatalf("SaveCredential: %v", err)
+	}
+
+	// Tenant B (its own tx) cannot see tenant A's credential by id.
+	if _, _, err := e.store.CredentialByID(ctx, other, rpB, []byte("cred-rls")); !errors.Is(err, ErrNoCredential) {
+		t.Errorf("cross-tenant read err = %v, want ErrNoCredential", err)
+	}
+	// Tenant B's save of the same credential id under its own RP is allowed
+	// (uniqueness is per tenant+rp), proving the rows are distinct.
+	if _, err := e.store.SaveCredential(ctx, other, rpB, "carol", sampleCredential([]byte("cred-rls"))); err != nil {
+		t.Errorf("tenant B save: %v", err)
+	}
+
+	// An explicit cross-tenant insert on the tenant pool is denied by the RLS
+	// WITH CHECK (mismatched tenant_id).
+	txB, err := tenancy.Begin(ctx, e.tenantP, other)
+	if err != nil {
+		t.Fatalf("begin tenant B: %v", err)
+	}
+	_, err = txB.Exec(ctx, `
+INSERT INTO authn.webauthn_users (tenant_id, region, id, rp_id, subject, handle)
+VALUES ($1, 'local', $2, $3, 'evil', '\x00')`, e.tenant.ID, uuid.NewString(), rpA)
+	_ = txB.Rollback(ctx)
+	if err == nil {
+		t.Error("cross-tenant INSERT accepted by RLS")
+	}
+}
+
+// 026b §8 #16: concurrent writes for one tenant are race-free.
+func TestConcurrentStoreWrites(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	rpID := e.tenant.ID + ".id.example.com"
+
+	const n = 8
+	var wg sync.WaitGroup
+	errs := make([]error, n)
+	for i := range n {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			credID := []byte{byte('a' + i)}
+			if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential(credID)); err != nil {
+				errs[i] = err
+				return
+			}
+			c := sampleCredential(credID)
+			c.Authenticator.SignCount = uint32(i + 1)
+			errs[i] = e.store.TouchCredential(ctx, e.tenant, rpID, c)
+		}(i)
+	}
+	wg.Wait()
+	for i, err := range errs {
+		if err != nil {
+			t.Errorf("goroutine %d: %v", i, err)
+		}
+	}
+	n2, err := e.store.CountCredentials(ctx, e.tenant, "alice")
+	if err != nil {
+		t.Fatalf("CountCredentials: %v", err)
+	}
+	if n2 != n {
+		t.Errorf("count = %d, want %d", n2, n)
+	}
+}

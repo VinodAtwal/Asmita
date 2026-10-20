@@ -249,9 +249,9 @@ func TestTenantConfigExportShape(t *testing.T) {
 	tid := newConfigTenant(t, sys)
 
 	writeConfig(t, ctx, user, tid, map[string]bool{"webauthn": true},
-		map[string]json.RawMessage{"authn.token.access_token_format": json.RawMessage(`"jws"`)})
+		map[string]json.RawMessage{"authn.token.access_token_format": json.RawMessage(`["jwt"]`)})
 	writeConfig(t, ctx, user, tid, map[string]bool{"webauthn": false},
-		map[string]json.RawMessage{"authn.token.access_token_format": json.RawMessage(`"opaque"`)})
+		map[string]json.RawMessage{"authn.token.access_token_format": json.RawMessage(`["opaque"]`)})
 
 	exp, err := NewConfigReader(user).Export(ctx, tid)
 	if err != nil {

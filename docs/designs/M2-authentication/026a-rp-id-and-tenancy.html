@@ -278,6 +278,7 @@ func (m *Manager) For(scope Scope, eff tenantconfig.Effective) (*webauthn.WebAut
     AttestationPreference: attPolicy,   // protocol.PreferNoAttestation default (026d D6)
 }</code></pre>
       <p><code>RPOrigins</code> carries exactly one origin per tenant — no cross-tenant origin is ever in the list.</p>
+      <blockquote><strong>Build note (M2.3, 2026-10-21).</strong> The cached <code>*webauthn.WebAuthn</code> carries <strong>only</strong> the tenant-invariant, RP-ID-derived fields (<code>RPID</code>/<code>RPDisplayName</code>/<code>RPOrigins</code>); the per-tenant ceremony posture (UV, resident key) is applied <strong>per ceremony</strong> from the resolved policy, so a tenant-config change is never pinned by the memoisation cache. The policy plumbing (<code>PasskeyPolicy</code> + <code>FromEffective</code>, <code>026d</code> §7.2) lands now in <code>internal/webauthn/policy.go</code> with the shipped fail-closed defaults (UV/<code>residentKey</code>=<code>required</code>, attestation=<code>none</code>); <code>026d</code> adds the registry keys.</blockquote>
 
       <h3>7.4 Boot-time wiring</h3>
       <ul>
