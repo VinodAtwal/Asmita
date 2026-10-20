@@ -5,6 +5,7 @@ package provider
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 
 	"github.com/zitadel/oidc/v3/pkg/op"
@@ -19,12 +20,23 @@ type Config struct {
 	Insecure                 bool
 	TokenCryptoKey           [32]byte
 	DefaultLogoutRedirectURI string
+	// SupportedSignAlgs is the allow-list the engine accepts when verifying an
+	// id_token_hint on /end_session (023c §6 #2). The tenant's published key set
+	// still decides which key validates; this only forbids foreign algorithms.
+	// Empty means "engine default", which rejects every hint — callers must set
+	// it (authn.go passes keystore.SupportedAlgs()).
+	SupportedSignAlgs []string
+	// AllowInsecureLogout permits http backchannel_logout_uri for
+	// loopback/private hosts (023c §7.4/§8 #3). Off by default.
+	AllowInsecureLogout bool
+	Log                 *slog.Logger
 }
 
 // Provider wraps the engine provider so the op types never leave this package.
 type Provider struct {
 	engine   *op.Provider
 	resolver *issuer.Resolver
+	logout   *logoutFanout
 }
 
 func New(cfg Config, resolver *issuer.Resolver, storage *opstorage.Storage) (*Provider, error) {
@@ -34,10 +46,21 @@ func New(cfg Config, resolver *issuer.Resolver, storage *opstorage.Storage) (*Pr
 		GrantTypeRefreshToken:    true,
 		AuthMethodPost:           true,
 		DefaultLogoutRedirectURI: cfg.DefaultLogoutRedirectURI,
+		// Advertised in discovery; the fan-out implements both (023c §7.2).
+		BackChannelLogoutSupported:        true,
+		BackChannelLogoutSessionSupported: true,
 	}
 	options := []op.Option{
 		op.WithCrypto(op.NewAES256GCMCrypto(cfg.TokenCryptoKey, "")),
 		op.WithHttpInterceptors(algHintInterceptor(storage)),
+	}
+	// The engine's IDTokenHintVerifier has an empty algorithm allow-list by
+	// default, so /end_session with an id_token_hint fails closed with
+	// "signature algorithm not supported". Advertise the algorithms the
+	// keystore can produce; the tenant KeySet still binds the actual key.
+	if len(cfg.SupportedSignAlgs) > 0 {
+		options = append(options, op.WithIDTokenHintVerifierOpts(
+			op.WithSupportedIDTokenHintSigningAlgorithms(cfg.SupportedSignAlgs...)))
 	}
 	if cfg.Insecure {
 		options = append(options, op.WithAllowInsecure())
@@ -46,7 +69,11 @@ func New(cfg Config, resolver *issuer.Resolver, storage *opstorage.Storage) (*Pr
 	if err != nil {
 		return nil, err
 	}
-	return &Provider{engine: engine, resolver: resolver}, nil
+	p := &Provider{engine: engine, resolver: resolver}
+	p.logout = newLogoutFanout(storage, resolver, cfg.Log, cfg.AllowInsecureLogout, nil)
+	// Session ends (logout, revoke, reuse eraser) fan out to RPs after commit.
+	storage.SetNotifier(p.logout)
+	return p, nil
 }
 
 // Handler is the engine's own router, mounted under the tenant prefix by
@@ -74,8 +101,10 @@ func issuerFactory(resolver *issuer.Resolver) func(bool) (op.IssuerFromRequest, 
 
 // algHintInterceptor resolves the client's id_token signing algorithm before
 // the engine signs, so SigningKey can pick the matching tenant key (§7.7/§7.14).
-// A resolution failure is left to the engine, which reloads the client and
-// fails closed with the proper OAuth error.
+// It also carries the presented client id into the request context so a refresh
+// lookup can bind the stored client (023b §7.6). A resolution failure is left
+// to the engine, which reloads the client and fails closed with the proper
+// OAuth error.
 func algHintInterceptor(storage *opstorage.Storage) op.HttpInterceptor {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -88,12 +117,11 @@ func algHintInterceptor(storage *opstorage.Storage) op.HttpInterceptor {
 				next.ServeHTTP(w, r)
 				return
 			}
-			alg, err := storage.ClientAlgHint(r.Context(), clientID)
-			if err != nil {
-				next.ServeHTTP(w, r)
-				return
+			ctx := opstorage.WithRequestClient(r.Context(), clientID)
+			if alg, err := storage.ClientAlgHint(r.Context(), clientID); err == nil {
+				ctx = opstorage.WithAlgHint(ctx, alg)
 			}
-			next.ServeHTTP(w, r.WithContext(opstorage.WithAlgHint(r.Context(), alg)))
+			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
 }

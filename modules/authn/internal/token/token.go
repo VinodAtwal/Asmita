@@ -7,17 +7,21 @@ package token
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/jose"
 )
 
 // TenantPolicy is the authn.tenant_token_policy row's JOSE-relevant shape.
 type TenantPolicy struct {
-	JWSAlgs           []string
-	JWEAlgs           []string
-	JWEEncs           []string
-	IDTokenFormat     string
-	AccessTokenFormat string
+	JWSAlgs       []string
+	JWEAlgs       []string
+	JWEEncs       []string
+	IDTokenFormat string
+	// AccessTokenFormat is the tenant's allowed access-token format set
+	// (⊆ {opaque,jwt}); the migration widened the column to text[] so a tenant
+	// can allow JWT for confidential clients only (023d §7.2).
+	AccessTokenFormat []string
 }
 
 // ClientPolicy is the authn.clients row's declared JOSE metadata.
@@ -30,12 +34,30 @@ type ClientPolicy struct {
 	UserinfoSignedAlg     string
 	UserinfoEncryptedAlg  string
 	UserinfoEncryptionEnc string
+	// Confidential is true only for a web client holding a secret. Public
+	// clients (spa/native) may never receive a JWT access token (023d §7.2).
+	Confidential bool
 }
 
 // Format describes the effective, allowed token encodings for one client.
 type Format struct {
 	IDTokenSignedAlg string
 	AccessTokenType  string
+}
+
+// JWTAccessTTLMax is the hard cap on a JWT access token's lifetime: the
+// denylist is best-effort across replicas, so a short TTL is the primary bound
+// (023d §3/§4).
+const JWTAccessTTLMax = 5 * time.Minute
+
+// ClampJWTAccessTTL bounds a resolved JWT access-token lifetime to
+// (0, JWTAccessTTLMax]; the bool reports whether a clamp happened so the caller
+// can warn and audit (023d §6 #7).
+func ClampJWTAccessTTL(d time.Duration) (time.Duration, bool) {
+	if d <= 0 || d > JWTAccessTTLMax {
+		return JWTAccessTTLMax, true
+	}
+	return d, false
 }
 
 // Validate rejects a client whose declared formats/algorithms the tenant policy
@@ -68,11 +90,17 @@ func Validate(p TenantPolicy, c ClientPolicy) (Format, error) {
 			return Format{}, fmt.Errorf("%w: userinfo_signed_alg %q", jose.ErrUnsupportedAlg, c.UserinfoSignedAlg)
 		}
 	}
-	// Enforce the tenant's access-token format bound (D017 §5.6 D4-A, 016 §8 #4):
-	// a client declaring a type outside the tenant's effective format is rejected
-	// at load — never a silent downgrade.
-	if p.AccessTokenFormat != "" && c.AccessTokenType != "" && !strings.EqualFold(p.AccessTokenFormat, c.AccessTokenType) {
+	// Enforce the tenant's access-token format set (D017 §5.6 D4-A, 016 §8 #4,
+	// 023d §7.2): a client declaring a type outside the tenant's effective set is
+	// rejected at load — never a silent downgrade.
+	if len(p.AccessTokenFormat) > 0 && c.AccessTokenType != "" && !contains(p.AccessTokenFormat, c.AccessTokenType) {
 		return Format{}, fmt.Errorf("%w: access_token_type %q outside tenant policy %q", jose.ErrUnsupportedFormat, c.AccessTokenType, p.AccessTokenFormat)
+	}
+	// JWT access tokens are confidential-clients-only (023d §3/§6 #3): a public
+	// client cannot keep a token secret and cannot be the audience of a
+	// centrally-revocable design.
+	if strings.EqualFold(c.AccessTokenType, "jwt") && !c.Confidential {
+		return Format{}, fmt.Errorf("%w: jwt access tokens require a confidential client", jose.ErrUnsupportedFormat)
 	}
 	return Format{IDTokenSignedAlg: c.IDTokenSignedAlg, AccessTokenType: c.AccessTokenType}, nil
 }

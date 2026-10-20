@@ -83,8 +83,24 @@
 > (session data model), `023b` (refresh rotation + reuse eraser), `023c` (revocation & logout),
 > `023d` (access-token strategy); after deep-research (2026-10-17 report) + **10 independent
 > `design-critic` rounds** (1–5 REWORK · 6–8 APPROVED WITH CHANGES · 9–10 APPROVED — two consecutive
-> clean, gate met); Q1–Q14 + §8.1 #1–#8 all resolved; md + HTML companions clean. **M2.2 `[~]`** —
-> build next (issue #79).
+> clean, gate met); Q1–Q14 + §8.1 #1–#8 all resolved; md + HTML companions clean.
+> **M2.2 `[x]` 2026-10-20** — built across all four sub-designs: **`023a`** session/device/grant store
+> (`authn.sessions`, `session_devices`, `session_clients`, `grants`; purge + PII redaction;
+> `contract.SessionReader/SessionWriter`; migration `000002` with up/down/up replay); **`023b`**
+> refresh rotation with a one-live-per-family invariant, `grace_seconds` retry window measured from
+> `first_used_at` (never sliding) and a reuse eraser (`authn.token.reuse_detected` → denylist →
+> revoke → end sessions, one tx); **`023c`** revocation & logout — RP-initiated `/end_session`,
+> SSRF-guarded back-channel logout fan-out (`authn.logout.{skipped,delivered,delivery_failed}`,
+> after-commit, non-blocking), denylist-first containment on every revoke path, `sid` binding in the
+> id_token, `contract.GlobalRevoker`, `contract.LocationResolver` seam; **`023d`** access-token
+> strategy — `access_token_format` widened to a **set** ⊆ `{opaque,jwt}` (default `{opaque}`),
+> confidential-clients-only JWT ATs hard-capped at 5m (`authn.token.policy_clamped` on clamp), a
+> `jwt_denylist` enforced at **both** introspection and userinfo, and an opt-in positive-only
+> introspection cache (default off, ≤60s, write-through invalidation). Independent
+> `implementation-critic` = **APPROVED WITH CHANGES** (5 findings, all in-scope, applied: manifest
+> `replace`, STRUCTURE env inventory, grant read-model `Scopes`, §11 record corrections). Verify green
+> on `make check` + `make test-integration`; §11 records + §8.1 deviations in `023a`–`023d`; GH issue
+> #79. Open item carried forward: keystore "one active key" invariant (016 §13 #17) before M2.8.
 
 ## GitHub tracking
 
@@ -229,7 +245,7 @@ with attribute collection, SAML-SP.
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
 | 2.1 | OIDC OP core: authorize/token/userinfo, authorization code + PKCE, refresh; conformance target (OIDC) | M1 | OIDC login round-trip against a test client; token defaults secure (aud/iss/exp, no HS\* blindly) | [x] |
-| 2.2 | Sessions & tokens: short-lived access, expiring refresh, revocation, all-sessions logout | 2.1 | sessions listable/revocable; refresh rotation enforced | [~] |
+| 2.2 | Sessions & tokens: short-lived access, expiring refresh, revocation, all-sessions logout | 2.1 | sessions listable/revocable; refresh rotation enforced | [x] |
 | 2.3 | Passkeys/WebAuthn (small lib or stdlib-assist): enrollment + login, resident keys | 2.1 | enroll → login round-trip; recovery path | [ ] |
 | 2.4 | TOTP MFA (legacy fallback) + per-tenant MFA policy (off/required) | 2.1 | policy enforced; TOTP verify + backup codes | [ ] |
 | 2.5 | Registration / login / account flows incl. **attribute collection** (the secondary-forms surface): render contract consumed by our own UI, server-side validation as the only authority | UX.6, 1.3, 2.2 | flows collect profile attributes per schema; validation rejections are server-side and safe | [ ] |

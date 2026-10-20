@@ -145,12 +145,15 @@ func main() {
 
 		routes = append(routes, wireDirectory(log, tenantPool, systemPool, auditStore, reg, onConfigChange)...)
 
-		authnRoutes, err := wireAuthn(ctx, log, checks, tenantPool, systemPool, envOr("TENANT_DATABASE_URL", dsn), auditStore, res.Resolve, authnCfg)
+		authnRoutes, err := wireAuthn(ctx, log, checks, tenantPool, systemPool, envOr("TENANT_DATABASE_URL", dsn), auditStore, res.Resolve, cacheStore, authnCfg)
 		if err != nil {
 			log.Error("authn wiring failed", "err", err)
 			os.Exit(1)
 		}
 		routes = append(routes, authnRoutes...)
+		if authnCfg != nil {
+			authn.StartSessionMaintenance(ctx, systemPool, auditStore, authnCfg.SessionPurgeInterval, log)
+		}
 	}
 
 	srv := &http.Server{

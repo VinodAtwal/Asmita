@@ -604,3 +604,21 @@ re-checked cross-doc `Store` contracts (all call sites) and ran a full fresh md+
   written in-tx; a revoked session's tokens fail introspection; a back-channel logout `POST` is
   delivered to a registered test client. Demonstrated + recorded in the sub-designs' §10 verify
   records.
+
+## 12. Build status
+
+**Built and verified 2026-10-20** (`023a`–`023d` merged into `modules/authn` + `cmd/asmita`).
+
+| Sub-design | Status | §11 verify record |
+| --- | --- | --- |
+| `023a` session data model | `IMPLEMENTED` | pass (`make check` + `make test-integration` green) |
+| `023b` refresh rotation + reuse eraser | `IMPLEMENTED` | pass (+ §8.1 deviations) |
+| `023c` revocation & logout | `IMPLEMENTED` | pass (+ §8.1 deviations) |
+| `023d` access-token strategy | `IMPLEMENTED` | pass (+ §8.1 deviations) |
+
+Proof-gate demo evidence (per §11 above): two-session login + list/current marking, "revoke all
+others", refresh replay ⇒ reuse eraser (revoke + `authn.token.reuse_detected` in-tx), revoked-session
+tokens fail introspection (`active:false`, incl. the JWT denylist path), back-channel logout `POST`
+delivered to a registered test client (`cmd/asmita/logout_integration_test.go`). Migration replayed
+up→down→up (`TestAuthnMigrationUpDownUp`). Full run: `make check` **exit 0**,
+`make test-integration` **exit 0**.

@@ -420,6 +420,21 @@ Integration (`-tags=integration`):
 13. `TestAdminRevokeAllForUser` — `GlobalRevoker` implementation ends all sessions + revokes all tokens
     for the subject, audited.
 
+### 8.1 Implementation deviations (recorded at close, 2026-10-20)
+
+Everything below preserves the approved behaviours and contracts; each item is a named
+implementation choice the spec left open or a literal correction, recorded per AGENTS.md.
+
+| # | Deviation | Why |
+| --- | --- | --- |
+| D1 | **`provider.Config.SupportedSignAlgs []string` added**; `provider.New` appends `op.WithIDTokenHintVerifierOpts(op.WithSupportedIDTokenHintSigningAlgorithms(...))` when non-empty (`authn.go` passes `keystore.SupportedAlgs()`). | The engine's `IDTokenHintVerifier` defaults `SupportedSignAlgs` to **nil**, so `IDTokenHintClaims` was always nil and §6 #2's hint validation could never run. Without this the whole `id_token_hint` path is dead code. |
+| D2 | **`logoutFanout` depends on a narrow consumer-declared `logoutStore` interface** (`LogoutTargets`, `SigningKey`, `RecordAuthnAudit`; satisfied by `*opstorage.Storage`) instead of the concrete type. | Keeps the fan-out unit-testable without a database and keeps the provider's dependency surface minimal (STRUCTURE §2.5: consumer-declared interfaces). |
+| D3 | `sessionIDFromRequest` **is not introduced**; the §7.2 helper keeps the single name `sessionIDForAuthRequest` (the design's alias was a naming convenience only). | One implementation, one name; the design's signature/behaviour is unchanged. |
+| D4 | **Audit action names** as shipped: RP-/back-channel-initiated logout path audits `authn.session.logout`; a refused revocation audits `authn.session.revoke_denied`; fan-out audits `authn.logout.skipped` / `authn.logout.delivered` / `authn.logout.delivery_failed` (§8 #8/#9 reasons carried in the payload). | The doc named the shapes but not every action string; the enum above is now the contract. |
+| D5 | E2e coverage of the **https-only** back-channel guard uses `AllowInsecureLogout: true` (env `AUTHN_LOGOUT_ALLOW_INSECURE`) so the loopback `httptest` RP (`http://127.0.0.1`) is reachable; the secure path (insecure URIs refused) is asserted in the provider unit test. | The guard must be exercised in both directions; §8 #8 keeps the refusal unit-tested. |
+| D6 | §8 #12 is **split**: the `/revoke`-cascade half is covered here; the JWT half (a denylisted jti introspecting `active:false`) is covered by `023d` §8 #9 (`TestJWTRevocationEndToEnd`) because the JWT path only exists there. | Avoids asserting a JWT behaviour in the sub-design that defines it. |
+| D7 | Two additional e2e tests live in `cmd/asmita` (§8 #10 `TestEndSessionRPInitiated`, §8 #11 `TestBackChannelLogoutDelivered`) rather than in `modules/authn`, reading `audit.audit_log` through the **owner** pool. | The full flow needs the real gateway mount + JWKS discovery, and the login roles have no grant on schema `audit`. |
+
 ## 9. Verify commands
 ```
 make check
@@ -435,7 +450,34 @@ initiated logout becomes a redirect-only sign-out again and no `logout_token` is
 remain revocable through the contract (`M2.5`). No schema rollback needed beyond `000002.down`.
 
 ## 11. Verify record
-_Pending implementation._
+
+**Verified 2026-10-20** (opencode, M2.2 build closeout; after the independent `implementation-critic` round — verdict *APPROVED WITH CHANGES*, all in-scope corrections applied).
+
+| Command | Result |
+| --- | --- |
+| `make check` | **exit 0**, all packages green |
+| `make test-integration` (`-tags=integration -p 1`) | **exit 0**, all packages green |
+
+Evidence against the §8 plan:
+
+| §8 # | Test | Result |
+| --- | --- | --- |
+| 1 | `TestSetUserinfoFromRequestAddsSid`, `...NoSessionNoClaim`, `TestSetUserinfoFromScopesHasNoSid` | pass (unit) |
+| 2 | `TestLogoutTokenClaims` (unit, `internal/provider/logout_test.go`) | pass |
+| 3 | `TestTerminateSessionFromRequestSid`, `TestTerminateSessionFromRequestNoHint` | pass (unit) |
+| 4 | `TestRevokeCascadeAndDenylist`, `TestRevokeJWTAccessTouchesDenylist` (unit, `logout_test.go`); `TestSessionIDForAuthRequestRefresh`, `TestSessionIDForAuthRequestUnknownType` (unit) | pass |
+| 5 | `TestSessionWriterRevokeAllOthers`, `TestSessionWriterRevokeGrant`, `TestSessionWriterRevokeOwnerScoping` (+integration, `internal/opstorage/logout_integration_test.go`) | pass |
+| 6 | `TestAdminRevokeAllForUser` (`contract.GlobalRevoker`, +integration) | pass |
+| 7 | `TestLogoutAllowedURI` (https-only; `AllowInsecureLogout` loopback opt-in) | pass (unit) |
+| 8 | `TestLogoutDeliverOutcomes`, `TestLogoutSkipReasons`, `TestLogoutDialGuard` | pass (unit) |
+| 9 | fan-out outcome audits `authn.logout.{skipped,delivered,delivery_failed}` | pass (unit) |
+| 10 | `TestEndSessionRPInitiated` (e2e, `cmd/asmita/logout_integration_test.go`, +integration) | pass |
+| 11 | `TestBackChannelLogoutDelivered` (e2e, `cmd/asmita`, +integration) | pass |
+| 12 | `/revoke` half: `TestRevokeCascadeAndDenylist`; **JWT half → `023d` §8 #9** | pass / see note |
+
+**Deviations:** see §8.1 (D1 `SupportedSignAlgs`, D2 `logoutStore` seam, D3 no
+`sessionIDFromRequest` alias, D4 audit action names, D5 e2e insecure-logout opt-in, D6 §8 #12 split,
+D7 e2e tests live in `cmd/asmita` and read audit via the owner pool).
 
 ## 12. Grill verdict
 Round 1 `design-critic` = REWORK; see `023` §9. Fixes applied here: **B3** (`TerminateSessionFromRequest`

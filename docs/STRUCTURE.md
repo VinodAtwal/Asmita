@@ -148,6 +148,7 @@ module's `go.mod`+`go.sum` in the same change.
 | `golang.org/x/text` (precis, norm) | M1.4 | identifier normalization (PRECIS profile + NFKC); stdlib has no PRECIS | **chosen** (D011 §8 Q4) |
 | `golang.org/x/sync` (singleflight) | G1 | in-process request coalescing for the tenant-config resolver (concurrent-miss stampede guard); official Go `x` package, tiny | **chosen** (D018 §5.4) — direct dep of `cmd/asmita` |
 | `redis/go-redis/v9` (BSD-2-Clause) | G1 | the shipped `libs/cache` provider for a **shared** cache (multi-replica invalidation); stdlib has no Redis client; isolated in `plugins/cache-redis` so it is pulled only when the operator selects `TENANT_CONFIG_CACHE_PROVIDER=redis` | **chosen** (D018 §5.2) |
+| `medama-io/go-useragent` (MIT) | M2.2 | user-agent parsing for session/device metadata (family, OS, device type); hand-maintaining a UA regex table is a permanent maintenance trap; small, single-purpose, no transitive weight | **chosen** (`023a` §7.5) — direct dep of `modules/authn` |
 | `zitadel/oidc` | M2.1 | OIDC OP — certified, single-purpose; verified flexible for custom auth flows (login excluded by design; flows owned via `op.Storage`/`authenticate` seam) — **chosen (D007 §8 Q2)** | chosen (D007) |
 | `go-jose/go-jose/v4` | M2.1 | JWS/JWE envelope — used by our JOSE registry/substrate (and transitively by the engine); we directly depend on v4 for storage signatures and per-tenant policy enforcement (§7.14). | chosen (D016) |
 | `go-webauthn` | M2.3 | passkeys/WebAuthn (small-libs candidate; ADR at M2) | chosen (D007) |
@@ -168,6 +169,12 @@ module's `go.mod`+`go.sum` in the same change.
 > when the operator selects the Redis provider). No dev-env service is mandatory: the default
 > provider is in-memory; `make dev` also runs a dev-only Redis (ephemeral) so the shared provider
 > is exercisable.
+
+> **M2.2 (`023a`–`023d`) adds one dependency: `medama-io/go-useragent`.** It is used only to
+> classify the user agent string into session-device metadata (`internal/session/device.go`) —
+> no other new external dep. The introspection cache (`023d` §7.5) reuses the **already-shipped**
+> `libs/cache` seam (in-memory default; Redis opt-in via `plugins/cache-redis`), so it adds none.
+> `libs/cache` therefore becomes a direct dependency of `modules/authn`.
 
 ## 6. Conventions
 
@@ -206,6 +213,11 @@ module's `go.mod`+`go.sum` in the same change.
 | `AUDIT_RELAY_POLL_MS` / `AUDIT_RELAY_BATCH` | audit relay tuning | `500` / `100` |
 | `DIRECTORY_RELAY_POLL_MS` / `DIRECTORY_RELAY_BATCH` | directory relay tuning (fall back to the audit values) | audit values |
 | `AUTHN_*` (`ISSUER_BASE`, `ISSUER_MODE`, `TOKEN_CRYPTO_KEY`, `SIGNING_KEY_MASTER`, `LOGIN_STUB`, `JWKS_CACHE_TTL`, `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL`, `DEFAULT_LOGOUT_REDIRECT_URI`, `INSECURE`) | OIDC OP config (M2.1, 016 §7.9b); `AUTHN_ISSUER_BASE` unset ⇒ authn routes not mounted (deny-closed) | see 016 §7.9b |
+| `AUTHN_LOGOUT_ALLOW_INSECURE` | M2.2 (023c §7.4): `1` permits **`http` back-channel-logout URIs to loopback/private hosts only** — dev/test escape hatch; `0` keeps the https-only guard | `0` |
+| `AUTHN_SESSION_PURGE_INTERVAL` | M2.2 (023a §7.9): session/device PII-redaction + denylist-prune job interval (Go duration); `0` disables the job | `1h` |
+| `TRUSTED_PROXY_HEADERS` | M2.2 (023a §7.3): `1` honours the forwarded-for / location headers below — only behind a trusted proxy | `0` |
+| `AUTHN_TRUSTED_PROXY_CIDRS` | M2.2 (023a §7.3): CIDR list whose `X-Forwarded-For` is trusted for the session's client IP | — |
+| `AUTHN_LOCATION_COUNTRY_HEADER` / `AUTHN_LOCATION_CITY_HEADER` | M2.2 (023a §7.3): headers used for session `Location` (only from a trusted proxy); disabled when `authn.session.location.enabled=false` | `CF-IPCountry` / `CF-IPCity` |
 | `TENANT_CONFIG_CACHE_PROVIDER` | tenant-config Effective cache provider (G1, 018 §5.2): `memory` (per-process) or `redis` (shared, multi-replica) | `memory` |
 | `TENANT_CONFIG_CACHE_URL` | provider DSN, e.g. `redis://localhost:6379/0` (only read by the `redis` provider) | — |
 | `TENANT_CONFIG_CACHE_TTL` | Effective cache TTL (Go duration); invalidation is delete-on-write, TTL is the backstop | `60s` |

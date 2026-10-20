@@ -132,6 +132,10 @@ func newOIDCEnvWith(t *testing.T, wireConfig bool) *oidcEnv {
 		AccessTokenTTL:   15 * time.Minute,
 		RefreshTokenTTL:  time.Hour,
 		JWKSCacheTTL:     0,
+		// The back-channel logout RP in these tests is a loopback httptest
+		// server speaking http; the production default (https-only) is unit
+		// tested in modules/authn/internal/provider/logout_test.go.
+		AllowInsecureLogout: true,
 	}
 	deps := authn.Deps{
 		TenantPool: tenantPool,

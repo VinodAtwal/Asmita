@@ -249,7 +249,22 @@ func (e *cacheProofEnv) effective(t *testing.T) tenantconfig.Effective {
 }
 
 func configBody(format string) string {
-	return `{"profile":"default","capabilities":{},"policies":{"` + cacheProofKey + `":"` + format + `"}}`
+	return `{"profile":"default","capabilities":{},"policies":{"` + cacheProofKey + `":["` + format + `"]}}`
+}
+
+// isFormatSet reports whether v is the exact []string set want — the decoded
+// shape of the access_token_format policy (023d §7.2).
+func isFormatSet(v any, want ...string) bool {
+	s, ok := v.([]string)
+	if !ok || len(s) != len(want) {
+		return false
+	}
+	for i := range s {
+		if s[i] != want[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // §9 #8 (read count / profile bound) + §9 #9 (invalidation), memory provider.
@@ -264,7 +279,7 @@ func TestTenantConfigCacheRedisBacked(t *testing.T) {
 
 func runCacheReadCountProof(t *testing.T, e *cacheProofEnv) {
 	t.Helper()
-	e.putConfig(t, configBody("jws"))
+	e.putConfig(t, configBody("jwt"))
 
 	base := e.reader.count()
 	e.authnRead(t)
@@ -273,8 +288,8 @@ func runCacheReadCountProof(t *testing.T, e *cacheProofEnv) {
 		t.Errorf("reader advanced by %d over two authn reads, want 1 (second must be a cache hit)", got)
 	}
 	eff := e.effective(t)
-	if got, _ := eff.Policy(cacheProofKey); got != "jws" {
-		t.Errorf("effective %s=%v, want \"jws\" (profile bound applied)", cacheProofKey, got)
+	if got, _ := eff.Policy(cacheProofKey); !isFormatSet(got, "jwt") {
+		t.Errorf("effective %s=%v, want [jwt] (profile bound applied)", cacheProofKey, got)
 	}
 	if eff.Profile != "default" {
 		t.Errorf("effective profile=%q, want default", eff.Profile)
@@ -290,8 +305,8 @@ func runCacheReadCountProof(t *testing.T, e *cacheProofEnv) {
 	if got := e.reader.count() - before; got != 1 {
 		t.Errorf("after the invalidating write the reader advanced by %d, want 1", got)
 	}
-	if got, _ := e.effective(t).Policy(cacheProofKey); got != "opaque" {
-		t.Errorf("effective %s=%v after invalidation, want \"opaque\"", cacheProofKey, got)
+	if got, _ := e.effective(t).Policy(cacheProofKey); !isFormatSet(got, "opaque") {
+		t.Errorf("effective %s=%v after invalidation, want [opaque]", cacheProofKey, got)
 	}
 }
 

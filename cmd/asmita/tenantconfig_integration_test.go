@@ -117,7 +117,7 @@ func (e adminEnv) countAll(t *testing.T, table string) int {
 func TestTenantConfigWriteFourRows(t *testing.T) {
 	e, _ := newConfigEnv(t)
 	corr := uuid.NewString()
-	body := `{"profile":"default","capabilities":{},"policies":{"authn.token.access_token_format":"jws"}}`
+	body := `{"profile":"default","capabilities":{},"policies":{"authn.token.access_token_format":["opaque"]}}`
 	rec := e.doH(http.MethodPut, "/admin/v1/tenant-config", uuid.NewString(), body,
 		map[string]string{"X-Request-ID": corr})
 	if rec.Code != http.StatusOK {
@@ -168,7 +168,7 @@ func TestTenantConfigWriteFourRows(t *testing.T) {
 // version, no extra history/outbox/audit rows.
 func TestTenantConfigNoOpWriteHTTP(t *testing.T) {
 	e, _ := newConfigEnv(t)
-	body := `{"profile":"default","capabilities":{},"policies":{"authn.token.access_token_format":"jws"}}`
+	body := `{"profile":"default","capabilities":{},"policies":{"authn.token.access_token_format":["opaque"]}}`
 	for i := 0; i < 2; i++ {
 		rec := e.do(http.MethodPut, "/admin/v1/tenant-config", uuid.NewString(), body)
 		if rec.Code != http.StatusOK {
@@ -233,7 +233,7 @@ func TestTenantConfigWriteRejectsUnknownKeys(t *testing.T) {
 // §9 #12 — the export endpoint returns config + append-only history.
 func TestTenantConfigExportEndpoint(t *testing.T) {
 	e, _ := newConfigEnv(t)
-	for _, v := range []string{`"jws"`, `"opaque"`} {
+	for _, v := range []string{`["opaque"]`, `["jwt"]`} {
 		body := `{"profile":"default","capabilities":{},"policies":{"authn.token.access_token_format":` + v + `}}`
 		rec := e.do(http.MethodPut, "/admin/v1/tenant-config", uuid.NewString(), body)
 		if rec.Code != http.StatusOK {
@@ -269,7 +269,7 @@ func TestTenantConfigWriteFiresOnConfigChange(t *testing.T) {
 		got = append(got, tenantID)
 		mu.Unlock()
 	})
-	body := `{"profile":"default","capabilities":{},"policies":{"authn.token.access_token_format":"jws"}}`
+	body := `{"profile":"default","capabilities":{},"policies":{"authn.token.access_token_format":["opaque"]}}`
 	for i := 0; i < 2; i++ {
 		rec := e.do(http.MethodPut, "/admin/v1/tenant-config", uuid.NewString(), body)
 		if rec.Code != http.StatusOK {

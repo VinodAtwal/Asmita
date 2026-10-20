@@ -16,9 +16,30 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-var authnTables = []string{
+var opTables = []string{
 	"clients", "auth_requests", "auth_codes", "access_tokens",
 	"refresh_tokens", "signing_keys", "tenant_token_policy",
+}
+
+// sessionTables are created by 000002_authn_sessions (023a §8 #9).
+var sessionTables = []string{
+	"sessions", "session_devices", "session_clients", "grants", "jwt_denylist",
+}
+
+var authnTables = append(append([]string{}, opTables...), sessionTables...)
+
+// accessTokenType is tenant_token_policy.access_token_format's storage type: the
+// registry projects a set (`text[]`) since 000002 (023 §5.3, D017 §5.6).
+func accessTokenType(t *testing.T, conn *pgx.Conn) string {
+	t.Helper()
+	var typ string
+	if err := conn.QueryRow(context.Background(), `
+		SELECT data_type FROM information_schema.columns
+		WHERE table_schema='authn' AND table_name='tenant_token_policy'
+		  AND column_name='access_token_format'`).Scan(&typ); err != nil {
+		t.Fatalf("read access_token_format type: %v", err)
+	}
+	return typ
 }
 
 func TestAuthnMigrationUpDownUp(t *testing.T) {
@@ -88,6 +109,9 @@ func TestAuthnMigrationUpDownUp(t *testing.T) {
 		t.Fatalf("up #1: %v", err)
 	}
 	assertTables()
+	if got := accessTokenType(t, conn); got != "ARRAY" {
+		t.Errorf("access_token_format type after up = %q, want ARRAY (text[])", got)
+	}
 
 	// The signing_keys PK must be (tenant_id, kid) — tenant-scoped key identity.
 	var pkCols []string
@@ -113,14 +137,35 @@ func TestAuthnMigrationUpDownUp(t *testing.T) {
 		t.Fatalf("signing_keys PK = %v, want [tenant_id kid]", pkCols)
 	}
 
-	// Down drops the OP tables but KEEPS the schema (golang-migrate bookkeeping
+	// Down reverts ONE step (migrate.Down = Steps(-1)).
+	// Down #1 reverts 000002: the session state tables go away, the OP tables
+	// stay, and the token-format projection narrows back to scalar `text` — the
+	// guarded type change proven in both directions (023a §8 #9).
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down #1: %v", err)
+	}
+	for _, name := range sessionTables {
+		if tableExists(name) {
+			t.Errorf("authn.%s present after down #1", name)
+		}
+	}
+	for _, name := range opTables {
+		if !tableExists(name) {
+			t.Errorf("authn.%s absent after down #1", name)
+		}
+	}
+	if got := accessTokenType(t, conn); got != "text" {
+		t.Errorf("access_token_format type after down #1 = %q, want scalar text", got)
+	}
+
+	// Down #2 drops the OP tables but KEEPS the schema (golang-migrate bookkeeping
 	// lives inside it) so the replay stays consistent.
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down: %v", err)
+		t.Fatalf("down #2: %v", err)
 	}
 	for _, name := range authnTables {
 		if tableExists(name) {
-			t.Errorf("authn.%s present after down", name)
+			t.Errorf("authn.%s present after down #2", name)
 		}
 	}
 	if !schemaExists() {
@@ -130,9 +175,13 @@ func TestAuthnMigrationUpDownUp(t *testing.T) {
 		t.Fatal("authn.schema_migrations must survive the down for replay")
 	}
 
-	// Up #2 replays cleanly and recreates every table.
+	// Up #2 replays cleanly and recreates every table; the guarded type change
+	// lands on text[] again (000002 down reverted it to text on the way out).
 	if err := migrate.Up(ctx, dsn, s); err != nil {
 		t.Fatalf("up #2 (reproducibility): %v", err)
 	}
 	assertTables()
+	if got := accessTokenType(t, conn); got != "ARRAY" {
+		t.Errorf("access_token_format type after replay = %q, want ARRAY (text[])", got)
+	}
 }

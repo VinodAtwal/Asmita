@@ -74,6 +74,7 @@ func (c clientRow) policy() token.ClientPolicy {
 		UserinfoSignedAlg:     deref(c.userinfoSignedAlg),
 		UserinfoEncryptedAlg:  deref(c.userinfoEncryptedAlg),
 		UserinfoEncryptionEnc: deref(c.userinfoEncryptionEnc),
+		Confidential:          c.confidential(),
 	}
 }
 

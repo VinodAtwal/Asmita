@@ -28,7 +28,7 @@ func (s *Storage) SetUserinfoFromToken(ctx context.Context, userinfo *oidc.UserI
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
-	scopes, err := liveTokenScopes(ctx, tx, tokenID, subject)
+	scopes, err := liveTokenScopes(ctx, tx, tenant.ID, tokenID, subject)
 	if err != nil {
 		return err
 	}
@@ -40,8 +40,13 @@ func (s *Storage) SetUserinfoFromToken(ctx context.Context, userinfo *oidc.UserI
 	return tx.Commit(ctx)
 }
 
-// GetPrivateClaimsFromScopes feeds JWT access tokens (per-client opt-in) with
-// the same scope-gated claims as /userinfo.
+// GetPrivateClaimsFromScopes is the engine's fallback private-claims source,
+// used only when the private-claims hook is invoked with a nil request. The JWT
+// access-token path does not reach it: the engine calls
+// CanGetPrivateClaimsFromRequest (implemented below) *instead* when a request is
+// present, and it strips profile/email from the scopes it hands over
+// (op/token.go, removeUserinfoScopes) — so a JWT access token carries `sub`
+// (standard) and `sid` (session anchor), never PII. 023d §7.3 (critic mn-5).
 func (s *Storage) GetPrivateClaimsFromScopes(ctx context.Context, userID, _ string, scopes []string) (map[string]any, error) {
 	tenant, err := s.tenant(ctx)
 	if err != nil {
@@ -72,7 +77,14 @@ func (s *Storage) ValidateJWTProfileScopes(_ context.Context, _ string, scopes [
 	return scopes, nil
 }
 
-func liveTokenScopes(ctx context.Context, tx pgx.Tx, tokenID, subject string) ([]string, error) {
+func liveTokenScopes(ctx context.Context, tx pgx.Tx, tenantID, tokenID, subject string) ([]string, error) {
+	// The denylist guards the JWT path; an opaque id is not a jti, so this is a
+	// no-op row miss for the opaque default (023d §7.4).
+	if denied, err := isDenied(ctx, tx, tenantID, tokenID); err != nil {
+		return nil, err
+	} else if denied {
+		return nil, notFoundError{msg: "authn: token denied"}
+	}
 	var scopes []string
 	err := tx.QueryRow(ctx, `
 		SELECT scopes FROM authn.access_tokens

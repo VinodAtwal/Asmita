@@ -1,0 +1,96 @@
+package session
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/VinodAtwal/Asmita/libs/ids"
+	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	"github.com/VinodAtwal/Asmita/modules/authn/contract"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
+)
+
+func (s *Store) ListGrants(ctx context.Context, subject string) ([]contract.GrantSummary, error) {
+	t, ok := issuer.TenantFromContext(ctx)
+	if !ok {
+		return nil, errors.New("session: tenant not in context")
+	}
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	rows, err := tx.Query(ctx, `
+SELECT client_id, COALESCE(scopes, '{}'), authorized_at, last_used_at
+FROM authn.grants WHERE tenant_id=$1 AND subject=$2 AND revoked=false`, t.ID, subject)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []contract.GrantSummary
+	for rows.Next() {
+		var gs contract.GrantSummary
+		var last *time.Time
+		if err := rows.Scan(&gs.ClientID, &gs.Scopes, &gs.AuthorizedAt, &last); err != nil {
+			return nil, err
+		}
+		gs.LastUsedAt = last
+		out = append(out, gs)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (s *Store) UpsertGrant(ctx context.Context, tx pgx.Tx, subject, clientID, sessionID string, scopes []string) error {
+	t, ok := issuer.TenantFromContext(ctx)
+	if !ok {
+		return errors.New("session: tenant not in context")
+	}
+	id, err := ids.New()
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(ctx, `
+INSERT INTO authn.grants AS g (tenant_id, region, id, subject, client_id, session_id, scopes, authorized_at, last_used_at, revoked, revoked_at)
+VALUES ($1,$2,$3,$4,$5,$6,$7,now(),now(),false,NULL)
+ON CONFLICT (tenant_id, subject, client_id) DO UPDATE SET
+  scopes = (SELECT array_agg(DISTINCT x) FROM unnest(g.scopes || excluded.scopes) AS x),
+  last_used_at = now(),
+  session_id = COALESCE(NULLIF(excluded.session_id, ''), g.session_id),
+  revoked = false,
+  revoked_at = NULL`, t.ID, t.Region, id, subject, clientID, sessionID, scopes)
+	return err
+}
+
+func (s *Store) TouchGrant(ctx context.Context, tx pgx.Tx, subject, clientID string) error {
+	t, ok := issuer.TenantFromContext(ctx)
+	if !ok {
+		return errors.New("session: tenant not in context")
+	}
+	_, err := tx.Exec(ctx, `UPDATE authn.grants SET last_used_at=now() WHERE tenant_id=$1 AND subject=$2 AND client_id=$3`, t.ID, subject, clientID)
+	return err
+}
+
+func (s *Store) RevokeGrant(ctx context.Context, tx pgx.Tx, subject, clientID string) error {
+	t, ok := issuer.TenantFromContext(ctx)
+	if !ok {
+		return errors.New("session: tenant not in context")
+	}
+	_, err := tx.Exec(ctx, `UPDATE authn.grants SET revoked=true, revoked_at=now() WHERE tenant_id=$1 AND subject=$2 AND client_id=$3`, t.ID, subject, clientID)
+	if err != nil {
+		return err
+	}
+	entry, err := s.newEntry(ctx, t, subject, "authn.grant.revoked", clientID)
+	if err != nil {
+		return err
+	}
+	return s.audit.RecordAudit(ctx, tx, entry)
+}

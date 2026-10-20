@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/VinodAtwal/Asmita/libs/cache"
 	"github.com/VinodAtwal/Asmita/libs/spi"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
@@ -29,6 +30,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/mount"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/provider"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/token"
 )
 
@@ -65,6 +67,11 @@ type Deps struct {
 	Claims     contract.UserClaims
 	Log        *slog.Logger
 
+	// Cache backs the opt-in introspection cache (023d §7.5); the same provider
+	// the composition root opens for tenant-config resolution. Optional: when nil
+	// the cache stays disabled regardless of a tenant's configured TTL.
+	Cache cache.Cache
+
 	// ResolveEffective is the injected tenant-config resolver (D4-A, 018 §5.4):
 	// cmd/asmita owns the resolution policy and supplies it; the OP invokes it
 	// per request and places the result on the context. Optional: when nil the OP
@@ -82,6 +89,7 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 	if err != nil {
 		return nil, err
 	}
+	sessions := session.New(deps.TenantPool, deps.Audit, nil, nil)
 
 	store := opstorage.New(opstorage.Config{
 		Master:          keystore.MasterKey(cfg.SigningKeyMaster),
@@ -90,15 +98,20 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		RefreshTokenTTL: cfg.RefreshTokenTTL,
 		JWKSCacheTTL:    cfg.JWKSCacheTTL,
 	}, opstorage.Deps{
-		Pool:   deps.TenantPool,
-		Audit:  deps.Audit,
-		Claims: deps.Claims,
-		Log:    deps.Log,
+		Pool:     deps.TenantPool,
+		Audit:    deps.Audit,
+		Claims:   deps.Claims,
+		Log:      deps.Log,
+		Sessions: sessions,
+		Cache:    deps.Cache,
 	})
 	prov, err := provider.New(provider.Config{
 		Insecure:                 cfg.Insecure,
 		TokenCryptoKey:           cfg.TokenCryptoKey,
 		DefaultLogoutRedirectURI: cfg.DefaultLogoutRedirectURI,
+		SupportedSignAlgs:        keystore.SupportedAlgs(),
+		AllowInsecureLogout:      cfg.AllowInsecureLogout,
+		Log:                      deps.Log,
 	}, resolver, store)
 	if err != nil {
 		return nil, err
@@ -110,6 +123,15 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 			Callback:   prov.CallbackURL,
 			Subject:    SeedSubject,
 			Log:        deps.Log,
+			Location: session.NewTrustedHeaderResolver(session.TrustedHeaderConfig{
+				Enabled:      cfg.TrustedProxyHeaders,
+				TrustedCIDRs: cfg.TrustedProxyCIDRs,
+				Headers: session.TrustedHeaderNames{
+					Country: cfg.LocationCountryHeader,
+					City:    cfg.LocationCityHeader,
+				},
+			}),
+			TrustedProxyCIDRs: cfg.TrustedProxyCIDRs,
 		})
 	}
 	return mount.Deps{
@@ -200,6 +222,42 @@ func Seed(ctx context.Context, pool *pgxpool.Pool, cfg SeedConfig, master [32]by
 // for grace, a new key becomes active, and expired keys are dropped (§7.7).
 func RotateSigningKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant, master [32]byte, alg string, force bool, grace time.Duration) (string, error) {
 	return keystore.Rotate(ctx, pool, tenant, keystore.MasterKey(master), alg, force, grace)
+}
+
+// StartSessionMaintenance runs the session maintenance job (023a §7.8) on the
+// system_batch pool: it sweeps absolute/idle-expired sessions to ended and purges
+// device PII + rows past retention. interval <= 0 disables the job. It returns
+// immediately; the loop stops when ctx is cancelled.
+func StartSessionMaintenance(ctx context.Context, systemPool *pgxpool.Pool, audit auditcontract.AuditRecorder, interval time.Duration, log *slog.Logger) {
+	if interval <= 0 || systemPool == nil {
+		return
+	}
+	if log == nil {
+		log = slog.Default()
+	}
+	store := session.New(systemPool, audit, nil, nil)
+	go func() {
+		log.Info("authn session maintenance started", "interval", interval.String())
+		t := time.NewTicker(interval)
+		defer t.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if n, err := store.SweepExpired(ctx); err != nil {
+					log.Error("authn: session sweep failed", "err", err)
+				} else if n > 0 {
+					log.Info("authn: sessions expired", "count", n)
+				}
+				if n, err := store.Purge(ctx); err != nil {
+					log.Error("authn: session purge failed", "err", err)
+				} else if n > 0 {
+					log.Info("authn: sessions purged", "count", n)
+				}
+			}
+		}
+	}()
 }
 
 type readiness struct {

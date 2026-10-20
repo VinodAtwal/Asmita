@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/VinodAtwal/Asmita/libs/cache"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	"github.com/VinodAtwal/Asmita/modules/audit"
@@ -21,7 +22,7 @@ import (
 
 // wireAuthn mounts the OIDC OP when AUTHN_ISSUER_BASE is set (deny-closed
 // otherwise, mirroring wireDirectory; D016 §7.9).
-func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry, tenantPool, systemPool *pgxpool.Pool, tenantDSN string, auditStore *audit.Store, resolveEffective func(ctx context.Context, tenantID string) (tenantconfig.Effective, bool), cfg *authn.Config) ([]contract.Route, error) {
+func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry, tenantPool, systemPool *pgxpool.Pool, tenantDSN string, auditStore *audit.Store, resolveEffective func(ctx context.Context, tenantID string) (tenantconfig.Effective, bool), cacheStore cache.Cache, cfg *authn.Config) ([]contract.Route, error) {
 	if cfg == nil {
 		log.Warn("authn disabled: AUTHN_ISSUER_BASE unset")
 		return nil, nil
@@ -36,6 +37,7 @@ func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry,
 		Tenants:          directory.NewResolver(lookupPool),
 		Audit:            auditStore,
 		Log:              log,
+		Cache:            cacheStore,
 		ResolveEffective: resolveEffective,
 	})
 	if err != nil {

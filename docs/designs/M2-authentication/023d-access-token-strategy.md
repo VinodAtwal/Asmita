@@ -290,8 +290,48 @@ unchanged for the default (opaque) tenant. Rollback: set `authn.token.access_tok
 `tenant_token_policy.access_token_format` back to `text` and drops `token_type`/`jwt_denylist`
 (denylist enforcement disappears — acceptable only as a full revert to `016`).
 
+### 8.1 Implementation deviations (recorded at close, 2026-10-20)
+
+Behaviours and contracts are as approved; the items below are literal choices the spec left open.
+
+| # | Deviation | Why |
+| --- | --- | --- |
+| D1 | `authn.token.access_token_format` is decoded/validated as a JSON **array** ⊆ `{opaque,jwt}` via `tenantconfig.Strings` + `validateFormats`; `TenantPolicy.AccessTokenFormat []string`. `"jws"` is **not** a member — fixtures and clients must use `"jwt"`. | §7.1 widened the key to a set; the literal JSON form (array vs `{opaque,jwt}` string) and the closed-set spelling were left to the implementer. Matches the DDL `text[]` (`023a` MJ-5). |
+| D2 | `ClientPolicy.Confidential` is derived as `app_type == "web" && hasSecret()` and carried into `token.Validate`; a **public** client (`spa`/`native`) requesting `jwt` is rejected. | §7.2 requires "confidential clients only" but the schema has no `confidential` column — the flag is derived from `app_type` + secret presence, which is the durable definition. |
+| D3 | `jwt_access_ttl` is resolved through `accessTokenTTL` inside `insertAccessToken`, so the `exp` the engine stamps on the JWT is already clamped; `ClampJWTAccessTTL` returns a `clamped` bool used for the slog warning + `authn.token.policy_clamped` audit row. | The cap must apply to the value the engine signs (`CreateJWT` uses the `exp` our storage returns); enforcing it in the composer alone would let the engine exceed it. |
+| D4 | The introspection cache key is `authn:introspect:{tenant}:{tokenID}`, **positive-only**, never past `exp`, TTL capped at 60 s (`maxIntrospectionCacheTTL`); `introspection_cache_ttl` default **0 = off** (the `TTLFromEffective` zero-fallback must be 0, so "unset" and "off" coincide). | §7.5 fixed the positivity/TTL bounds but not the key shape; the 0 default is what makes "off by default" enforceable through the shared TTL helper. |
+| D5 | Cache invalidation is a **write-through delete before COMMIT** from `denylistSessionTokens` / `revokeAccessTokens` (both now `*Storage` methods using `RETURNING jti`/`RETURNING id`). | Deletion before commit is fail-safe and idempotent (a rollback re-populates cache on the next read); doing it after commit would race the expiry window on any error path. `revokeRefreshTokens` stays a free function (refresh tokens are never cached). |
+| D6 | `opstorage.Deps.Cache` / `authn.Deps.Cache` are optional; `cmd/asmita` passes its `cacheStore`. A caller passing a typed-nil implementation is a caller bug (nil **interface** disables the cache). | Keeps `023d` free of a hard cache dependency for the default (off) path; documented so the typed-nil trap is explicit. |
+
 ## 11. Verify record
-_Pending implementation._
+
+**Verified 2026-10-20** (opencode, M2.2 build closeout; after the independent `implementation-critic` round — verdict *APPROVED WITH CHANGES*, all in-scope corrections applied).
+
+| Command | Result |
+| --- | --- |
+| `make check` | **exit 0**, all packages green |
+| `make test-integration` (`-tags=integration -p 1`) | **exit 0**, all packages green |
+
+Evidence against the §8 plan:
+
+| §8 # | Test | Kind | Result |
+| --- | --- | --- | --- |
+| 1 | `TestValidateAccessTokenFormatSet`, `TestAccessTokenFormatSetValidated` | unit | pass |
+| 2 | `TestValidateAccessTokenFormatSet` (public client + `jwt` ⇒ rejected) | unit | pass |
+| 3 | `TestGetPrivateClaimsFromRequestSid`, `TestGetPrivateClaimsFromRequestNoSession` (engine passes `sub`/`jti` itself; `sid` is our contribution); `TestJWTRevocationEndToEnd` asserts `token_type='jwt'` | unit + integration | pass |
+| 4 | `TestJWTAccessTTLDefault`, `TestJWTAccessTTLClampedAndAudited` (+integration, asserts the `authn.token.policy_clamped` row); `TestClampJWTAccessTTL` (unset→5m, 1h→5m, 60s→60s) | unit + integration | pass |
+| 5 | `TestOpaqueStaysRevocable` (`token_type='opaque'`) | integration | pass |
+| 6 | `TestJWTDenylistEnforcedBothPaths` (introspection inactive + userinfo not found); opaque insert-side unaffected asserted by `denylistCount == 0` in `TestOpaqueStaysRevocable` | integration | pass |
+| 7 | `TestPurgeRedactsAndDeletes` (`internal/session`, stale `jwt_denylist` pruned + no longer denies) | integration | pass |
+| 8 | `TestIntrospectionCacheDisabled`, `TestIntrospectionCacheEnabled`, `TestIntrospectionCacheScopeAndExpiry`, `TestIntrospectionCacheTTLNeverPastExp`, `TestIntrospectionCacheTTLClamped`, `TestDropIntrospection` | unit | pass |
+| 9 | `TestJWTRevocationEndToEnd` | integration | pass |
+| 10 | `TestOpaqueStaysRevocable` | integration | pass |
+| 11 | `TestIntrospectionCacheOffByDefault` (stub proves zero cache reads) | integration | pass |
+| §7.5 ext | `TestIntrospectionCacheEnabledInvalidated` (deny → delete → next call denies) | integration | pass |
+
+Unit `internal/opstorage/{strategy_test,introspect_test}.go`,
+`internal/token/{token_test,policy_test}.go`; integration
+`internal/opstorage/strategy_integration_test.go`.
 
 ## 12. Grill verdict
 Round 1 `design-critic` = REWORK; see `023` §9. Fix here: **M2** flagged in §7.2 (scalar key cannot

@@ -31,6 +31,10 @@ type clientRow struct {
 
 func (c clientRow) hasSecret() bool { return c.secretHash != nil && *c.secretHash != "" }
 
+// confidential reports whether the client is a web client holding a secret —
+// the only kind allowed to receive a JWT access token (023d §7.2).
+func (c clientRow) confidential() bool { return c.appType == "web" && c.hasSecret() }
+
 type clientData struct {
 	clientRow
 	loginURL        func(string) string
@@ -134,6 +138,10 @@ type authRequestRow struct {
 	acr                 *string
 	authTime            *time.Time
 	done                bool
+	// sessionID is the session this login created (023a §7.8); empty when the
+	// login pre-dates M2.2 or is non-interactive. 023c reads it for the `sid`
+	// claim and back-channel logout.
+	sessionID string
 }
 
 func (a *authRequestRow) GetID() string { return a.id }
@@ -191,6 +199,10 @@ type refreshTokenRow struct {
 	audience   []string
 	amr        []string
 	expiration time.Time
+	// sessionID is the session this token's family is bound to (023a §7.8,
+	// 023b §7.7); NULL for a login that pre-dates M2.2 or a non-interactive
+	// grant. 023c/023d read it for sid claims and logout.
+	sessionID *string
 }
 
 func (r *refreshTokenRow) GetAMR() []string { return r.amr }
@@ -236,7 +248,7 @@ func (k publicKey) Key() any { return k.key }
 
 type tenantPolicy struct {
 	idTokenFormat     string
-	accessTokenFormat string
+	accessTokenFormat []string
 	jwsAlgs           []string
 	jweAlgs           []string
 	jweEncs           []string

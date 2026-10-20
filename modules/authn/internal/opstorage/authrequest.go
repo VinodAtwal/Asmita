@@ -3,6 +3,7 @@ package opstorage
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
 
 const (
@@ -22,7 +24,8 @@ const (
 
 const authRequestColumns = `
 	id, client_id, subject, scopes, response_type, redirect_uri, state, nonce,
-	code_challenge, code_challenge_method, prompt, max_age, amr, acr, auth_time, done`
+	code_challenge, code_challenge_method, prompt, max_age, amr, acr, auth_time, done,
+	COALESCE(session_id, '') AS session_id`
 
 func scanAuthRequest(row pgx.Row) (*authRequestRow, error) {
 	var a authRequestRow
@@ -30,7 +33,7 @@ func scanAuthRequest(row pgx.Row) (*authRequestRow, error) {
 	err := row.Scan(
 		&a.id, &a.clientID, &a.subject, &a.scopes, &a.responseType, &a.redirectURI, &a.state,
 		&a.nonce, &a.codeChallenge, &a.codeChallengeMethod, &a.prompt, &maxAge, &a.amr, &a.acr,
-		&a.authTime, &a.done,
+		&a.authTime, &a.done, &a.sessionID,
 	)
 	if err != nil {
 		return nil, err
@@ -232,12 +235,21 @@ func (s *Storage) DeleteAuthRequest(ctx context.Context, id string) error {
 // records who authenticated and with which factors, so the library copies
 // subject/amr/acr/auth_time onto the code and tokens. It is not part of
 // op.Storage — the library's own AuthRequest is read-only.
-func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.Tenant, id, subject string, amr []string, acr string, authTime time.Time) error {
+//
+// Since M2.2 it also mints the session (023a §7.8): the session row, its device
+// row, the `auth_requests` link, and the `authn.session.created` audit row are
+// one transaction. A login-time session-creation failure is fail-closed — the
+// request is not completed (no session ⇒ no tokens) and a
+// `authn.session.create_failed` audit row is recorded out-of-band.
+func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.Tenant, id, subject string, amr []string, acr string, authTime time.Time, device session.SessionInput) error {
 	if tenant.ID == "" {
 		var ok bool
 		if tenant, ok = issuer.TenantFromContext(ctx); !ok {
 			return errNoTenant
 		}
+	}
+	if s.deps.Sessions == nil {
+		return errors.New("authn: session store not wired")
 	}
 	tx, err := tenancy.Begin(ctx, s.deps.Pool, tenant)
 	if err != nil {
@@ -248,11 +260,40 @@ func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.T
 	if amr == nil {
 		amr = []string{}
 	}
+	// ClientID comes from the auth request row (the engine's pending request is
+	// read-only); needed to bind the session to its initiating client.
+	var clientID string
+	err = tx.QueryRow(ctx, `
+		SELECT client_id FROM authn.auth_requests
+		WHERE id = $1 AND expires_at > now() AND NOT done`, id).Scan(&clientID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return notFoundError{msg: "authn: auth request not found"}
+	}
+	if err != nil {
+		return err
+	}
+
+	sess, err := s.deps.Sessions.Create(ctx, tx, session.NewSession{
+		Subject:    subject,
+		AMR:        amr,
+		AAL:        aalFromAMR(amr),
+		AuthMethod: primaryAMR(amr),
+		ClientID:   clientID,
+		Device:     device.Device,
+		UAHash:     device.UAHash,
+		IP:         device.IP,
+		Location:   device.Location,
+	})
+	if err != nil {
+		s.recordCreateFailed(ctx, tenant, id, clientID)
+		return err
+	}
+
 	tag, err := tx.Exec(ctx, `
 		UPDATE authn.auth_requests
-		SET subject = $2, amr = $3, acr = NULLIF($4, ''), auth_time = $5, done = true
+		SET subject = $2, amr = $3, acr = NULLIF($4, ''), auth_time = $5, done = true, session_id = $6
 		WHERE id = $1 AND expires_at > now() AND NOT done`,
-		id, subject, amr, acr, authTime)
+		id, subject, amr, acr, authTime, sess.ID)
 	if err != nil {
 		return err
 	}
@@ -260,6 +301,41 @@ func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.T
 		return notFoundError{msg: "authn: auth request not found"}
 	}
 	return tx.Commit(ctx)
+}
+
+// recordCreateFailed appends the fail-closed audit row on its own transaction so
+// it survives the rollback of the failed login tx (023a §7.8).
+func (s *Storage) recordCreateFailed(ctx context.Context, tenant tenancy.Tenant, authRequestID, clientID string) {
+	tx, err := tenancy.Begin(ctx, s.deps.Pool, tenant)
+	if err != nil {
+		s.deps.Log.ErrorContext(ctx, "authn: could not record session create failure", slog.Any("error", err))
+		return
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := s.recordAudit(ctx, tx, tenant, "authn.session.create_failed", clientID, authRequestID, nil); err != nil {
+		s.deps.Log.ErrorContext(ctx, "authn: could not record session create failure", slog.Any("error", err))
+		return
+	}
+	if err := tx.Commit(ctx); err != nil {
+		s.deps.Log.ErrorContext(ctx, "authn: could not commit session create failure audit", slog.Any("error", err))
+	}
+}
+
+// aalFromAMR maps the authentication methods to an authenticator assurance
+// level (single factor = 1, multi = 2) — 023a §7.2.
+func aalFromAMR(amr []string) int {
+	if len(amr) >= 2 {
+		return 2
+	}
+	return 1
+}
+
+// primaryAMR is the session's auth-method discriminator: the first method.
+func primaryAMR(amr []string) string {
+	if len(amr) == 0 {
+		return "pwd"
+	}
+	return amr[0]
 }
 
 func optString(s string) *string {

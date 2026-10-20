@@ -621,7 +621,44 @@ Adds four tables + six columns + one dependency (`go-useragent`). Rollback: `000
 `session_devices` row growth (bounded by purge), CAS contention on `Touch` (single-row updates).
 
 ## 11. Verify record
-_Pending implementation._
+
+**Verified 2026-10-20** (opencode, M2.2 build closeout; **after** the independent
+`implementation-critic` round — verdict *APPROVED WITH CHANGES*, all in-scope corrections applied:
+`GOWORK=off`-correct module manifest, STRUCTURE env inventory, grant read-model `Scopes`).
+
+| Command | Result |
+| --- | --- |
+| `make check` (fmt + build + vet + golangci-lint + boundary + unit, all modules) | **exit 0**, all packages green |
+| `make test-integration` (`-tags=integration -p 1`, all modules incl. `cmd/asmita`) | **exit 0**, all packages green |
+
+Evidence against the §8 plan (unit `internal/session`, `+integration` where noted):
+
+| §8 # | Test | Result |
+| --- | --- | --- |
+| 1–2 | `TestExpiriesFromEffective`, `TestCreateMintsUUIDv7Session` | pass |
+| 3 | `TestParseDeviceInfo`, `TestParseTruncatesLongUA` | pass |
+| 4 | `TestTrustedHeaderLocationResolver`, `TestClientIP` | pass |
+| 5 | `TestTouchAdvancesSession` | pass |
+| 6 | `TestListSessionsHistoryAndCurrent`, `TestCurrentSessionContext` | pass |
+| 7 | `TestSweepExpired` | pass |
+| 8 | `TestPurgeRedactsAndDeletes` (incl. stale `jwt_denylist` prune — also §7 of `023d`) | pass |
+| 9 | `TestSessionsRLSIsolation` (+integration) | pass |
+| 10 | `TestGrantUpsertRevoke` (+integration; asserts `GrantSummary.Scopes` and the revoked state) | pass |
+| 11 | `TestSessionClientMembership` (+integration) | pass |
+| migration | `TestAuthnMigrationUpDownUp` (`cmd/asmita/internal/migrate`, +integration) | pass |
+
+### 8.1 Implementation deviations (recorded at close, 2026-10-20)
+
+Behaviours and contracts are as approved; the items below are literal details the spec left open.
+
+| # | Deviation | Why |
+| --- | --- | --- |
+| D1 | `modules/authn/go.mod` gains `libs/cache` as a **direct** dependency and promotes `medama-io/go-useragent` from `// indirect` to direct (it is imported by `internal/session/device.go`). It also gains the missing `replace … libs/tenantconfig => ../../libs/tenantconfig`. | `023d` §7.5 makes `libs/cache` a real dependency; `go.work` masked the missing require/replace until then. No new *external* dependency. |
+| D2 | The `000002` migration `ALTER`s `tenant_token_policy.access_token_format` with explicit `DROP DEFAULT` before `SET DEFAULT` (up and down). | The original column carried a `DEFAULT 'opaque'` incompatible with the new `text[]` type, so the type ALTER cannot run without dropping it first. Idempotent; recorded in-place in the migration. |
+| D3 | `GrantSummary.ClientName` is **not populated** by `ListGrants` — the display name is the client id until the console resolves names from the client registry (M5.1); `GrantSummary.Scopes` **is** populated. | Client display names live in the client-registry projection, not in `authn.grants`; copying `client_id` into `ClientName` was a stub. The field stays for the M2.5 consumer, documented here rather than silently empty. |
+
+**Other deviations:** none — `023b` §8.1, `023c` §8.1 and `023d` §8.1 record the sibling
+sub-designs' implementation deviations.
 
 ## 12. Grill verdict
 Round 1 `design-critic` = REWORK; see `023` §9 for the finding→fix table. Fixes applied here: **B5**

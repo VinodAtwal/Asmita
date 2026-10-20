@@ -343,8 +343,38 @@ gains a `FOR UPDATE` on one row (watch p99 on the token endpoint) and two extra 
 `authn.session.grace_seconds = 0` reverts to strict single-use; `000002.down` removes lineage columns
 (reverting to `016`'s bare `revoked` rotation) — rotation itself keeps working either way.
 
+### 8.1 Implementation deviations (recorded at close, 2026-10-20)
+
+Behaviours and contracts are as approved; the items below are literal choices the spec left open.
+
+| # | Deviation | Why |
+| --- | --- | --- |
+| D1 | **Refresh tokens are hashed at rest** (`refresh_tokens.id = sha256_hex(value)`) and the engine's `GetRefreshTokenInfo(ctx, clientID, token)` hashes the presented value before lookup, returning the hash. | §7.4 mandates "the plaintext value is never stored"; the engine's signature takes the raw value, so the hash must be computed on both the insert and the lookup side. `GetRefreshTokenInfo` is therefore the engine's only entry point for a presented refresh value. |
+| D2 | The eraser calls the shared `*Storage` helpers `denylistSessionTokens` / `revokeAccessTokens` (from `023c`) rather than its own inline SQL. | One containment implementation; avoids the two paths drifting (023d §7.5 also invalidation-hooks those helpers). |
+| D3 | Client-binding defence-in-depth (§7.6) is carried on the request context by `WithRequestClient`, set by the provider's `algHintInterceptor`; `TokenRequestByRefreshToken` rejects a carried client ≠ the stored `client_id`. | The engine does compare `client_id` (`ValidateRefreshTokenRequest`, §7.6/MJ-1), but the extra carrier makes the binding explicit and unit-testable without HTTP. |
+
 ## 11. Verify record
-_Pending implementation._
+
+**Verified 2026-10-20** (opencode, M2.2 build closeout; after the independent `implementation-critic` round — verdict *APPROVED WITH CHANGES*, all in-scope corrections applied).
+
+| Command | Result |
+| --- | --- |
+| `make check` | **exit 0**, all packages green |
+| `make test-integration` (`-tags=integration -p 1`) | **exit 0**, all packages green |
+
+Evidence against the §8 plan:
+
+| §8 # | Test | Result |
+| --- | --- | --- |
+| 1–4 | `TestRefreshRotationSequential`, `TestRefreshRotationGraceRetry`, `TestHashRefreshToken` | pass |
+| 5–6 | `TestGraceSecondsBounds`, `TestReuseScopeFailsClosed` | pass |
+| 7–9 | `TestRetryRotation`, `TestRotateRetryDelayBounded`, `TestIsRetryableTx` | pass |
+| 10–13 | `TestRefreshRotationConcurrent`, `TestRefreshRotationRetries40001` | pass |
+| 14 | `TestRefreshReuseDetectedIsolates`, `TestRefreshReuseEraserScopes` (+integration), `TestRefreshDeadSessionInvalidatesRefresh` | pass |
+| 15 | `TestSessionTokenLinkage`, `TestSessionCreateFailClosed` (+integration) | pass |
+
+All `+integration` (`internal/opstorage/rotate_integration_test.go`,
+`session_linkage_integration_test.go`).
 
 ## 12. Grill verdict
 Round 1 `design-critic` = REWORK; see `023` §9. Fixes applied here: **B1** (§7.3 lookup predicate),

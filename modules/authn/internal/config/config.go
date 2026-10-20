@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"strings"
 	"time"
@@ -30,6 +31,22 @@ type Config struct {
 	// DefaultLogoutRedirectURI is the fallback post-logout landing page when a
 	// client registers none (§7.5). Optional; empty means the OP registers none.
 	DefaultLogoutRedirectURI string
+	// AllowInsecureLogout permits http backchannel_logout_uri for
+	// loopback/private hosts (023c §7.4/§8 #3, Q3 = default off).
+	AllowInsecureLogout bool
+	// TrustedProxyHeaders gates CDN/proxy location capture (023a §7.3). Off by
+	// default; the allow-list below must also match for any header to be read.
+	TrustedProxyHeaders bool
+	// TrustedProxyCIDRs is the immediate-peer allow-list for reading location
+	// headers. Empty makes the flag inert (no header is read).
+	TrustedProxyCIDRs []*net.IPNet
+	// LocationCountryHeader / LocationCityHeader are the header names read from a
+	// trusted hop (default CF-IPCountry / CF-IPCity).
+	LocationCountryHeader string
+	LocationCityHeader    string
+	// SessionPurgeInterval drives the system_batch session maintenance ticker
+	// (023a §7.8). Default 1h; 0 disables it.
+	SessionPurgeInterval time.Duration
 }
 
 // Enabled reports whether AUTHN_ISSUER_BASE is set. Unset means authn mounts no
@@ -69,6 +86,20 @@ func FromEnv() (Config, error) {
 		return Config{}, err
 	}
 	c.DefaultLogoutRedirectURI = strings.TrimSpace(os.Getenv("AUTHN_DEFAULT_LOGOUT_REDIRECT_URI"))
+	if c.AllowInsecureLogout, err = envBool("AUTHN_LOGOUT_ALLOW_INSECURE"); err != nil {
+		return Config{}, err
+	}
+	if c.TrustedProxyHeaders, err = envBool("TRUSTED_PROXY_HEADERS"); err != nil {
+		return Config{}, err
+	}
+	if c.TrustedProxyCIDRs, err = envCIDRs("AUTHN_TRUSTED_PROXY_CIDRS"); err != nil {
+		return Config{}, err
+	}
+	c.LocationCountryHeader = envOr("AUTHN_LOCATION_COUNTRY_HEADER", "CF-IPCountry")
+	c.LocationCityHeader = envOr("AUTHN_LOCATION_CITY_HEADER", "CF-IPCity")
+	if c.SessionPurgeInterval, err = envDurationAllowZero("AUTHN_SESSION_PURGE_INTERVAL", time.Hour); err != nil {
+		return Config{}, err
+	}
 	return c, nil
 }
 
@@ -119,4 +150,42 @@ func envDuration(k string, dflt time.Duration) (time.Duration, error) {
 		return 0, fmt.Errorf("authn: %s must be positive", k)
 	}
 	return d, nil
+}
+
+// envDurationAllowZero is envDuration but accepts 0 (used to disable a ticker).
+func envDurationAllowZero(k string, dflt time.Duration) (time.Duration, error) {
+	v := os.Getenv(k)
+	if v == "" {
+		return dflt, nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		return 0, fmt.Errorf("authn: %s: %w", k, err)
+	}
+	if d < 0 {
+		return 0, fmt.Errorf("authn: %s must not be negative", k)
+	}
+	return d, nil
+}
+
+// envCIDRs parses a comma-separated CIDR allow-list; empty means no allow-list.
+// A malformed entry is a fatal boot error (deny-closed).
+func envCIDRs(k string) ([]*net.IPNet, error) {
+	v := strings.TrimSpace(os.Getenv(k))
+	if v == "" {
+		return nil, nil
+	}
+	var out []*net.IPNet
+	for _, part := range strings.Split(v, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		_, n, err := net.ParseCIDR(part)
+		if err != nil {
+			return nil, fmt.Errorf("authn: %s: %q is not a CIDR: %w", k, part, err)
+		}
+		out = append(out, n)
+	}
+	return out, nil
 }
