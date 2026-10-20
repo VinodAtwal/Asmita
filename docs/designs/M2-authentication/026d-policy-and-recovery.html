@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>026d — Policy, security posture &amp; recovery (M2.3) — Asmita design review</title>
+<meta name="description" content="Design review pack for Asmita task M2.3 sub-design 026d: tenant-config registry keys, UV/AAL mapping, sign-count P1, attestation none default, AAGUID/MDS, recovery posture, event/audit taxonomy and test strategy. Design-only." />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section,.page{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="kicker">
+      <span class="badge badge--accent">Asmita · design review pack</span>
+      <span class="badge badge--ok">Status: APPROVED</span>
+      <span class="badge">Task M2.3 · sub-design 026d</span>
+    </div>
+    <h1 class="title">026d — Policy, security posture &amp; recovery</h1>
+    <p class="lede">The tenant-facing knobs and the security posture: <code>authn.webauthn.*</code> + <code>mfa.passkey.uv</code> in the <code>017</code> registry, AAL from <em>verified</em> UV, sign-count as a risk signal, attestation <code>none</code> by default, AAGUID/MDS, and the recovery boundary with M2.4.</p>
+    <div class="crumbs" aria-label="M2.3 design set">
+      <a href="026-passkeys-webauthn.html">026 Umbrella</a>
+      <a href="026a-rp-id-and-tenancy.html">026a RP ID &amp; tenancy</a>
+      <a href="026b-credential-model.html">026b Credential model</a>
+      <a href="026c-ceremonies-and-login.html">026c Ceremonies &amp; login</a>
+      <a href="026d-policy-and-recovery.html" aria-current="page">026d Policy &amp; recovery</a>
+    </div>
+    <div class="metaline">
+      <span>Parent: <code>026</code> (normative §5)</span>
+      <span>Registry: <code>017</code></span>
+      <span>Boundary: <code>M2.4</code></span>
+      <span>Source: <code>docs/designs/M2-authentication/026d-policy-and-recovery.md</code></span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
+      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="Contents">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#why">Why</a></li>
+      <li><a href="#options">Options considered</a></li>
+      <li><a href="#keys">7.2 · Registry keys</a></li>
+      <li><a href="#aal">7.3 · AAL / AMR / acr</a></li>
+      <li><a href="#signcount">7.4 · Sign count (P1)</a></li>
+      <li><a href="#attestation">7.5 · Attestation / AAGUID / MDS</a></li>
+      <li><a href="#recovery">7.7 · Recovery boundary</a></li>
+      <li><a href="#events">7.6 · Event / audit taxonomy</a></li>
+      <li><a href="#tests">Test plan</a></li>
+      <li><a href="#grill">Grill verdict</a></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+
+    <div class="note">
+      <p><strong>Parent</strong>: <a href="026-passkeys-webauthn.html"><code>026</code></a> — §5 shared decisions are normative. <strong>Registry</strong>: <code>00-global/017</code>. <strong>Boundary</strong>: M2.4 owns TOTP/backup codes/MFA-policy enforcement; M2.3 owns the passkey factor.</p>
+      <p><strong>Status</strong>: <code>APPROVED</code> — user-approved 2026-10-20.</p>
+    </div>
+
+    <section id="why">
+      <h2><span class="num">00</span>Why</h2>
+      <p><strong>Problem.</strong> A passkey factor is only safe if its <strong>posture</strong> is decided and enforced: whether user verification is required (the difference between a single factor and AAL2), whether a static/cloned authenticator is treated as a hard failure or a risk signal, whether attestation is demanded, and what a locked-out user can do. Left to defaults, Asmita would (a) let a UP-only passkey masquerade as MFA, (b) <strong>block</strong> legitimate synced passkeys that legitimately report counter 0, (c) demand attestation it cannot verify, and (d) leave the last-passkey lockout with no answer. None of this lives in the credential store; it lives in <strong>policy</strong> and must be per-tenant, versioned, and fail-closed — the <code>017</code> registry exists precisely for that.</p>
+      <p><strong>Value.</strong> This sub-design makes the factor <strong>governable</strong>: a tenant can require UV for AAL2, opt into attestation, cap credential count, and rely on a defined recovery path; the platform gets a single <code>Effective</code>-resolved posture every ceremony reads. It is the direct enabler of the Part 3 gate's \"<strong>MFA by tenant policy</strong>\" clause and defines the event/audit taxonomy (<code>authn.webauthn.*</code>) that M2.7 turns on and M6.1 exports. It also fixes the M2.3/M2.4 seam so recovery codes are not double-owned.</p>
+      <p><strong>Criticality &amp; priority.</strong> <strong>Critical, now.</strong> Blast radius if wrong: an AAL2 session granted on a UV-failing assertion (security), synced passkeys rejected as clones (availability), or an unowned recovery path (lockout + support load). Consumed by <code>M2.4</code>/<code>M2.5</code>/<code>M2.7</code>. <strong>Task id + Depends → Done when:</strong> <code>026d</code> · <code>026c</code> → a tenant's posture resolves fail-closed through <code>Effective</code>, UV drives AAL, a non-increasing counter emits a clone warning without blocking, and the recovery boundary with M2.4 is explicit.</p>
+    </section>
+
+    <section id="options">
+      <h2><span class="num">3</span>Options considered</h2>
+
+      <h3>3.1 UV posture (Q6 — user decision)</h3>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>Option</th><th>Trade-off</th><th>Evidence</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Configurable <code>mfa.passkey.uv</code>, default <code>required</code> (fail-closed)</strong> — chosen</td><td>Tenant may relax to <code>preferred</code>; AAL always from the <em>verified</em> flag. Matches NIST syncable-authenticator guidance.</td><td>user, 2026-10-20; research §6</td></tr>
+            <tr><td>Hard <code>required</code>, not configurable</td><td>Simplest, but tenants with shared/legacy authenticators cannot use passkeys.</td><td>—</td></tr>
+            <tr><td>Default <code>preferred</code></td><td>Rejected: a UP-only passkey would silently record AAL2 for the common case.</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>3.2 Sign count (Q5 — user decision)</h3>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>Option</th><th>Trade-off</th><th>Evidence</th></tr></thead>
+          <tbody>
+            <tr><td><strong>P1 — risk signal only, never block</strong> — chosen</td><td>Synced passkeys (iCloud/Google) always report 0; blocking would break the primary factor for most users.</td><td>user, 2026-10-20; research §5</td></tr>
+            <tr><td>P2 — block on non-increase</td><td>Rejected: rejects all synced passkeys; OWASP explicitly says the counter is not reliable.</td><td>research §5</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>3.3 Attestation &amp; MDS (Q7/Q8)</h3>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>Option</th><th>Trade-off</th></tr></thead>
+          <tbody>
+            <tr><td><strong><code>none</code> default; <code>direct</code> opt-in per tenant; AAGUID always stored from an in-code name map</strong> — chosen</td><td>Privacy-preserving default; no dependency on the FIDO MDS BLOB (non-redistributable).</td></tr>
+            <tr><td>Bundle the FIDO MDS BLOB</td><td>Rejected: licence forbids redistribution; the BLOB is large and must be refreshed.</td></tr>
+            <tr><td><strong>MDS provider as an opt-in, default-unset seam</strong> — chosen</td><td>Runtime out-of-band consumption only, when a tenant asks for attestation policy.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>3.4 Recovery (Q9 — user decision)</h3>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>Option</th><th>Trade-off</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Second passkey (self-service) + one-time recovery codes (M2.4); email/OTP a logged downgrade</strong> — chosen</td><td>Primary paths stay phishing-resistant; the downgrade is audited, rate-limited, no auto-login.</td></tr>
+            <tr><td>Email magic-link only</td><td>Rejected: weakest path becomes the de-facto recovery for all users.</td></tr>
+            <tr><td>Admin reset only</td><td>Rejected: not self-service; large support load.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="keys">
+      <h2><span class="num">7.2</span>Registry keys (<code>libs/tenantconfig</code>, <code>017</code>)</h2>
+      <p>Registered exactly like <code>internal/token/policy.go</code> (<code>Policy{Key,Default,Decode,Validate,Stability,Describe}</code>); every key resolves through <code>Effective</code> fail-closed.</p>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>Key</th><th>Type</th><th>Default</th><th>Validation</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>mfa.passkey.enabled</code></td><td>bool</td><td><code>true</code></td><td>—</td><td>offer passkeys as a factor</td></tr>
+            <tr><td><code>mfa.passkey.uv</code></td><td>enum</td><td><code>required</code></td><td><code>required</code>|<code>preferred</code></td><td>user-verification posture → AAL (D7)</td></tr>
+            <tr><td><code>mfa.passkey.resident_key</code></td><td>enum</td><td><code>required</code></td><td><code>required</code>|<code>preferred</code>|<code>discouraged</code></td><td>discoverable credentials (D8)</td></tr>
+            <tr><td><code>authn.webauthn.attestation</code></td><td>enum</td><td><code>none</code></td><td><code>none</code>|<code>direct</code></td><td>conveyance preference (D6)</td></tr>
+            <tr><td><code>authn.webauthn.mds_enabled</code></td><td>bool</td><td><code>false</code></td><td>—</td><td>opt-in FIDO MDS consumption (Q8)</td></tr>
+            <tr><td><code>authn.webauthn.credential_max</code></td><td>int</td><td><code>10</code></td><td>1..100</td><td>max credentials per subject (enrolment abuse guard)</td></tr>
+            <tr><td><code>authn.webauthn.recent_auth_window</code></td><td>duration</td><td><code>10m</code></td><td>≥ 0 (<code>0</code> disables)</td><td>recent-auth gate before adding/removing a passkey (critic #10, OWASP §8(k))</td></tr>
+            <tr><td><code>authn.webauthn.rp_name</code></td><td>string</td><td><code>""</code></td><td>≤ 64 chars</td><td>RP display name in the prompt (default = RP ID)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <p><strong>Fail-closed.</strong> An unset, unreadable, or invalid key resolves to the default — and the default for <code>mfa.passkey.uv</code> is the <strong>strict</strong> <code>required</code>. A missing key can never <em>loosen</em> the posture.</p>
+      </div>
+    </section>
+
+    <section id="aal">
+      <h2><span class="num">7.3</span>AAL / AMR / acr derivation <span class="badge badge--danger">critic #1</span></h2>
+      <pre><code>// amr:  ["webauthn","hwk"] discoverable, ["webauthn","swk"] allow-list (026c §3.4)
+// aal:  2 iff assertion.Flags.UserVerified (verified UV) else 1            (D7)
+// acr:  "urn:asmita:aal2" iff aal==2 else "urn:asmita:aal1"               (§8.1 #2)</code></pre>
+      <p>The <strong>verified-UV flag</strong> (not the requested <code>userVerification</code>) is authoritative — a <code>preferred</code> tenant whose authenticator returns <code>UV=false</code> yields <code>aal=1</code>.</p>
+      <div class="callout">
+        <p><strong>Critic #1 (blocking).</strong> Because the shipped <code>SetAuthRequestAuthorized</code> derives AAL from <code>len(amr)</code> and a WebAuthn <code>amr</code> always has 2 elements, the <code>aal</code> value computed here <strong>must be passed explicitly</strong> through the widened seam (<code>026c</code> §7.3 step 5, umbrella §8.1 #3) — otherwise the derivation above is dead code. <code>acr</code> is written to the <strong>session</strong> (new column) as well as <code>auth_requests</code>.</p>
+      </div>
+    </section>
+
+    <section id="signcount">
+      <h2><span class="num">7.4</span>Sign count (P1)</h2>
+      <ul>
+        <li>Persist <code>sign_count</code>, <code>clone_warning</code>, and the backup flags; <strong>write back on every successful login</strong>.</li>
+        <li>A non-increase emits <code>authn.webauthn.clone_warning</code> (audit + event) and <strong>never fails the ceremony</strong>.</li>
+        <li><code>user_verified</code> (<code>uvInitialized</code>) only ever advances <code>false → true</code> — via <code>Flags.UpdateWithUVInitialization</code> on the finish path (critic #8) so a later UV=false login cannot clear it.</li>
+      </ul>
+    </section>
+
+    <section id="attestation">
+      <h2><span class="num">7.5</span>Attestation / AAGUID / MDS</h2>
+      <ul>
+        <li>Default conveyance preference is <code>none</code>; <code>direct</code> is opt-in per tenant (D6). Raw attestation objects are stored <strong>only</strong> when non-<code>none</code>.</li>
+        <li><strong>AAGUID is always stored</strong> and shown from an in-code name map (no network, no BLOB).</li>
+        <li><strong>MDS is an opt-in, default-unset provider seam</strong> — runtime out-of-band consumption only (licence).</li>
+        <li>Accepted value sets are enumerated in <code>026b</code> §7.3 (<code>model.go</code> validator); the DB holds no version-coupled <code>CHECK</code>.</li>
+      </ul>
+    </section>
+
+    <section id="recovery">
+      <h2><span class="num">7.7</span>Recovery boundary (Q9 / Q13)</h2>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>Tier</th><th>Owner</th><th>Behaviour</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Primary — second passkey</strong></td><td><strong>M2.3</strong></td><td>self-service enrolment of an additional credential; the first is the recovery for the second</td></tr>
+            <tr><td><strong>Secondary — one-time recovery codes</strong></td><td><strong>M2.4</strong></td><td>M2.4 owns generation/consumption; M2.3 owns the <strong>post-recovery re-enrolment prompt</strong></td></tr>
+            <tr><td><strong>Tertiary — verified email/OTP downgrade</strong></td><td><strong>M2.4 + M2.5</strong></td><td>audited + rate-limited, <strong>no auto-login</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>M2.3 does not generate or verify recovery codes; it defines where the passkey factor re-enters after a recovery and the anti-oracle behaviour on the login path.</p>
+    </section>
+
+    <section id="events">
+      <h2><span class="num">7.6</span>Event / audit taxonomy</h2>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>Event</th><th>Carries</th><th>Never carries</th></tr></thead>
+          <tbody>
+            <tr><td><code>authn.webauthn.registered</code></td><td>subject, credential id, aaguid, discoverable, transports</td><td>public key, handle, attestation</td></tr>
+            <tr><td><code>authn.webauthn.authenticated</code></td><td>subject, credential id, uv, sign-count delta class</td><td>assertion, challenge</td></tr>
+            <tr><td><code>authn.webauthn.removed</code></td><td>subject, credential id, remaining count</td><td>—</td></tr>
+            <tr><td><code>authn.webauthn.clone_warning</code></td><td>subject, credential id</td><td>counter values in the event body</td></tr>
+            <tr><td><code>authn.webauthn.registration_failed</code></td><td>subject, reason class</td><td>raw attestation / library error strings</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><strong>D11:</strong> no secrets in logs/audit — never a public key, a challenge, a raw attestation object, or a user handle.</p>
+    </section>
+
+    <section id="tests">
+      <h2><span class="num">8</span>Test plan (enumerated — every assertion)</h2>
+      <ol>
+        <li><code>mfa.passkey.uv</code> unset/unreadable ⇒ resolves to <code>required</code> (fail-closed).</li>
+        <li><code>mfa.passkey.uv=preferred</code> + authenticator UV=false ⇒ <code>aal=1</code>, <code>acr="…:aal1"</code> (critic #1 path).</li>
+        <li>UV verified ⇒ <code>aal=2</code>, <code>acr="…:aal2"</code>; the session row records it.</li>
+        <li>Sign count non-increase ⇒ <code>authn.webauthn.clone_warning</code> emitted, ceremony still <code>200</code>.</li>
+        <li><code>uvInitialized</code> monotonicity: later UV=false login leaves <code>user_verified</code> true.</li>
+        <li>Attestation <code>none</code> ⇒ <code>attestation</code> column NULL; <code>direct</code> ⇒ stored.</li>
+        <li>AAGUID always populated; <code>AAGUIDName</code> resolved from the in-code map (<code>""</code> if unknown).</li>
+        <li><code>authn.webauthn.credential_max</code> enforced: enrolment beyond the cap ⇒ rejected.</li>
+        <li><code>authn.webauthn.recent_auth_window</code> enforced on add/remove (critic #10).</li>
+        <li>No event/audit body contains a public key, handle, challenge, or raw attestation (D11 sweep).</li>
+        <li>M2.3/M2.4 boundary: recovery-code generation is <strong>not</strong> owned here (negative test that no such surface exists).</li>
+      </ol>
+      <p><strong>Verify:</strong> <code>go test ./modules/authn/... -race</code>; <code>make check</code>; <code>make test-integration</code> (<code>-p 1</code>).</p>
+    </section>
+
+    <section id="grill">
+      <h2><span class="num">12</span>Grill verdict</h2>
+      <div class="verdict">
+        <p><strong>Round 1 — self-grill (2026-10-20).</strong> Verdict: <strong>APPROVED</strong>. UV configurable + default <code>required</code> (fail-closed, D7); AAL from verified UV; sign-count P1; attestation <code>none</code> default; MDS opt-in (licence + coverage); M2.3/M2.4 recovery boundary explicit (Q13); audit taxonomy carries no secrets (D11); the synced-passkey counter-zero test gap acknowledged with an in-process synthetic assertion. Extension surface = <code>017</code> registry keys.</p>
+        <p><strong>Round 2 — independent <code>design-critic</code> (2026-10-20).</strong> Verdict: <strong>REWORK</strong> — applied:</p>
+        <ul>
+          <li><strong>#1 (blocking)</strong> §7.3 now states the <code>aal</code> value <strong>must be passed explicitly</strong> through the widened seam (umbrella §8.1 #3), else the AAL-from-UV rule is dead code; <code>acr</code> writes to the session too.</li>
+          <li><strong>#8 (minor)</strong> §7.4 references <code>Flags.UpdateWithUVInitialization</code> for the monotone <code>user_verified</code>.</li>
+          <li><strong>#10 (minor)</strong> <code>authn.webauthn.recent_auth_window</code> key registered (recent-auth gate).</li>
+          <li><strong>#11 (minor)</strong> AAGUID/attestation validator value set enumerated in <code>026b</code> §7.3.</li>
+        </ul>
+        <p>No unresolved findings for this sub-design; the <code>acr</code> URN value remains open for the user (§8.1 #2).</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita · M2.3 design review pack · generated 2026-10-20</span>
+    <span>Markdown source of truth: <code>docs/designs/M2-authentication/026d-policy-and-recovery.md</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var t=document.getElementById('themeBtn');
+  if(!t)return;
+  function cur(){var a=document.documentElement.getAttribute('data-theme');if(a)return a;return window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
+  t.addEventListener('click',function(){document.documentElement.setAttribute('data-theme',cur()==='dark'?'light':'dark');});
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
+})();
+</script>
+
+</body>
+</html>

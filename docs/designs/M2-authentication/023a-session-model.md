@@ -553,6 +553,17 @@ indexed `UPDATE authn.grants SET last_used_at = now()`; the cost is acceptable o
   > `internal/{provider,opstorage,keystore,jose,token}` packages — it does **not** govern who may import
   > `internal/session`, which imports no engine code. `internal/session` is therefore importable by any
   > in-module authn package without a firewall change; the same-change docs must not claim otherwise.
+
+  > **Amendment (D026 M2.3, 2026-10-20 — pending user approval; `026` §8.1 #3).** The shipped
+  > `SetAuthRequestAuthorized` **does not carry `aal`**; it derives AAL from `len(amr)`
+  > (`opstorage/authrequest.go` `aalFromAMR`: `len(amr) >= 2 ⇒ 2`). WebAuthn's `amr` always has two
+  > elements (`["webauthn","hwk"]`), so a UV-failing passkey would record `aal=2` — defeating M2.3 D7.
+  > M2.3 therefore **widens this seam once more** to
+  > `SetAuthRequestAuthorized(ctx, tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device SessionInput) error`
+  > and **adds `acr text` to `authn.sessions`**. The AAL value is passed explicitly (`2` iff the
+  > assertion's **verified** UV flag), restoring the `AAL: aal` intent of the `NewSession{…}` call above
+  > (line 545). This amends an APPROVED surface and is recorded for the user in `026` §8.1 #3.
+
      (the `id` is the same tx row). `sid` is bound into the ID-token via the `CanSetUserinfoFromRequest`
      hook (`023c` §7.2). On the later code exchange, `opstorage.CreateAccessAndRefreshTokens` reads
      `auth_requests.session_id` for the presented `authRequestID` and writes it onto the minted
