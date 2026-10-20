@@ -1,6 +1,6 @@
 # 022a — Overview & profile wireframes (UX.3, pages B1–B4)
 
-> **Status**: `DRAFT` (2026-10-17 — UX.3). Wireframes drawn (B1–B4); grilled (r1–r10, §8 of parent); pending user approval.
+> **Status**: `APPROVED` (user approved 2026-10-20). Wireframes drawn (B1–B4); grilled (r1–r10, §8 of parent).
 > **Parent**: [`022-auth-self-service-wireframes.md`](022-auth-self-service-wireframes.md) — read
 > §3–§7 first (the account-center model, render contract, state triad, step-up, confirmations and
 > standards all live there).
@@ -229,3 +229,12 @@ the old identifier still valid → apply → notify the old → invalidate other
 | V8 nav matches `019` §5.3; `aria-current` | ✓ | ✓ | ✓ | ✓ |
 | V9 help slot fixed position | ✓ | ✓ | ✓ | ✓ |
 | V10 tokens only, no custom CSS on security controls | ✓ | ✓ | ✓ | ✓ |
+
+---
+
+## 11. Approval record
+
+| Round | Who | Verdict | Date |
+| --- | --- | --- | --- |
+| Self-grill + independent `design-critic` | agent | findings applied (parent `022` §8) | 2026-10-17 → 2026-10-20 |
+| User review (Status → `APPROVED`) | **user** | **APPROVED** — decisions applied to md + HTML companions | 2026-10-20 |

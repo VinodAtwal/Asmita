@@ -1,6 +1,6 @@
 # 025b — Error, empty & loading states wireframes (UX.5, Family D — D2–D8)
 
-> **Status**: `DRAFT` — self-grill recorded in §7; independent `design-critic` + user approval pending.
+> **Status**: `APPROVED` (user approved 2026-10-20). Self-grill recorded in §7; independent `design-critic` round applied 2026-10-19.
 > **Parent**: [`025-audit-and-states.md`](025-audit-and-states.md) — read §2, §3 (S5 error channels,
 > S6 copy rules), §5 (the D-family matrix) and §6 first.
 > **Pages**: D2 403 · D3 404 · D4 429 · D5 500 · D6 unknown tenant · **D6s suspended tenant (Q7,
@@ -469,7 +469,7 @@ channel · **D-b9** C1's recent-activity widget renders the S1 **subset** (time 
 | --- | --- | --- | --- |
 | 1 — self-grill | agent | APPROVED WITH CHANGES (G1–G4 applied) | 2026-10-18 |
 | 2 — independent critic | pending | — | — |
-| User review | user | pending | — |
+| User review (Status → `APPROVED`) | **user** | **APPROVED** | 2026-10-20 |
 
 ---
 

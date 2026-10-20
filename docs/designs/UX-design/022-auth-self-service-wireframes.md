@@ -1,6 +1,6 @@
 # 022 — Self-service wireframes (UX.3) — umbrella & shared contract
 
-> **Status**: `DRAFT` (2026-10-17 — UX.3). Grilled: self-grill r1/r3 + independent `design-critic` r2, r4–r10 (see §8); residual r9/r10 items are cosmetic (see §8.3). **Not yet approved.**
+> **Status**: `APPROVED` (user approved 2026-10-20). Grilled: self-grill r1/r3 + independent `design-critic` r2, r4–r10 (see §8); user decisions applied 2026-10-20 (see §8, §9).
 > **Part**: `UX` · **Task**: `UX.3` · **Depends**: `UX.0` (`019`), `UX.1` (`020`/`020a`/`020b`/`020c`)
 > **Feeds**: `M2.5` (account flows, B1–B4/B10), `M2.2` (sessions, B8), `M2.3` (passkeys, B5),
 > `M2.4` (TOTP + backup codes, B6/B7), `M1.3` (attribute schema → profile, B2), `M1.4` (password
@@ -674,6 +674,7 @@ below makes that approval evidence-based rather than a glance.
 
 | Date | Who | Decision | Evidence |
 | --- | --- | --- | --- |
+| User review (Status → `APPROVED`) | **user** | **APPROVED** — all open questions answered 2026-10-20; deviations applied to md + HTML companions | chat, 2026-10-20 |
 
 ---
 

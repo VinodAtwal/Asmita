@@ -1,6 +1,6 @@
 # 024b — Roles & permissions wireframes (UX.4, page C7)
 
-> **Status**: `DRAFT` (2026-10-17 — UX.4). Wireframe drawn (C7); self-grill round 1 recorded in
+> **Status**: `APPROVED` (user approved 2026-10-20). Wireframe drawn (C7); self-grill round 1 recorded in
 > the parent (`024` §8.1); independent `design-critic` round recorded 2026-10-19 in the parent
 > (`024` §8.2, APPROVED WITH CHANGES, findings applied); user approval pending.
 > **Not yet approved.**
@@ -179,6 +179,7 @@ render-time RBAC (parent C5/C6.3) — never silently inert.
 
 | Date | Who | Decision | Evidence |
 | --- | --- | --- | --- |
+| User review (Status → `APPROVED`) | **user** | **APPROVED** — all open questions answered 2026-10-20; deviations applied to md + HTML companions | chat, 2026-10-20 |
 
 Grilling record lives in the parent: self-grill `024` §8.1, independent `design-critic` round
 `024` §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are

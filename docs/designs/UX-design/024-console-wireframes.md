@@ -1,6 +1,6 @@
 # 024 — Console wireframes (UX.4) — umbrella & shared contract
 
-> **Status**: `DRAFT` (2026-10-17 — UX.4). Self-grill round 1 recorded (§8.1); independent
+> **Status**: `APPROVED` (user approved 2026-10-20). Self-grill round 1 recorded (§8.1); independent
 > `design-critic` round recorded 2026-10-19 — APPROVED WITH CHANGES, findings 1–13 applied (§8.2);
 > user approval pending. **Not yet approved.**
 > **Part**: `UX` · **Task**: `UX.4` · **Depends**: `UX.0` (`019`), `UX.1` (`020`/`020a`/`020b`/`020c`)
@@ -550,6 +550,7 @@ below makes that approval evidence-based rather than a glance.
 
 | Date | Who | Decision | Evidence |
 | --- | --- | --- | --- |
+| User review (Status → `APPROVED`) | **user** | **APPROVED** — all open questions answered 2026-10-20; deviations applied to md + HTML companions | chat, 2026-10-20 |
 
 ---
 

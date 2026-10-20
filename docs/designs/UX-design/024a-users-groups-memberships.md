@@ -1,6 +1,6 @@
 # 024a — Dashboard, users & groups wireframes (UX.4, pages C1–C6)
 
-> **Status**: `DRAFT` (2026-10-17 — UX.4). Wireframes drawn (C1–C6); self-grill round 1 recorded
+> **Status**: `APPROVED` (user approved 2026-10-20). Wireframes drawn (C1–C6); self-grill round 1 recorded
 > in the parent (`024` §8.1); independent `design-critic` round recorded 2026-10-19 in the parent
 > (`024` §8.2, APPROVED WITH CHANGES, findings applied); user approval pending.
 > **Not yet approved.**
@@ -393,6 +393,7 @@ D2/D404, never a partial render.
 
 | Date | Who | Decision | Evidence |
 | --- | --- | --- | --- |
+| 2026-10-20 | **user** | **APPROVED** — all open questions answered; deviations applied to md + HTML companions | chat; parent `024` §11 |
 
 Grilling record lives in the parent: self-grill `024` §8.1, independent `design-critic` round
 `024` §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are

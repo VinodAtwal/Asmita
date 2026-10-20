@@ -1,6 +1,6 @@
 # 025 — Audit viewer & shared states (UX.5) — umbrella & shared contract
 
-> **Status**: `DRAFT` — self-grill round 1 recorded in §7.1; independent `design-critic` round
+> **Status**: `APPROVED` (user approved 2026-10-20). Self-grill round 1 recorded in §7.1; independent `design-critic` round
 > recorded 2026-10-19 in §7.2 (APPROVED WITH CHANGES, findings 1–9 applied); user approval
 > pending (only the user flips this to `APPROVED`).
 > **Task**: `UX.5` · *Depends* `UX.0` → *Done when* wireframes + states approved; feeds `5.1`.
@@ -590,7 +590,7 @@ review (only the user flips it).
 | --- | --- | --- | --- |
 | 1 — self-grill (`design-grill`) | agent | **APPROVED WITH CHANGES** → F1–F7 applied, re-grill clean | 2026-10-18 |
 | 2 — independent critic (`design-critic`) | agent (independent) | **APPROVED WITH CHANGES** → findings 1–9 applied same day (§7.2) | 2026-10-19 |
-| User review | **user (only the user flips Status)** | pending | — |
+| User review (Status → `APPROVED`) | **user** | **APPROVED** | 2026-10-20 |
 
 ---
 

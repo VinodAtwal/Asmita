@@ -1,6 +1,6 @@
 # 025a — Audit log viewer wireframes (UX.5, page C13)
 
-> **Status**: `DRAFT` — self-grill recorded in §7.1; independent `design-critic` round recorded
+> **Status**: `APPROVED` (user approved 2026-10-20). Self-grill recorded in §7.1; independent `design-critic` round recorded
 > 2026-10-19 in the parent (`025` §7.2, APPROVED WITH CHANGES, findings applied); user approval
 > pending (only the user flips this).
 > **Parent**: [`025-audit-and-states.md`](025-audit-and-states.md) — read §2–§6 first (constraints,
@@ -361,7 +361,7 @@ list, full value + copy + filter-link only in the drawer · **D-a4** narrow-view
 | --- | --- | --- | --- |
 | 1 — self-grill | agent | APPROVED WITH CHANGES (n1/n2 applied) | 2026-10-18 |
 | 2 — independent critic | pending | — | — |
-| User review | user | pending | — |
+| User review (Status → `APPROVED`) | **user** | **APPROVED** | 2026-10-20 |
 
 ---
 

@@ -53,6 +53,15 @@
 > `020c` (layout shells) + ADR `003`; 2 grill rounds (self + independent `design-critic` REWORK → all 22
 > findings applied); all 6 open questions resolved (four-doc split · 9 branding keys · custom-CSS opt-in
 > off · §3 component inventory · htmx 4 + `hx-csp` · distinct operator shell); md + HTML companions clean.
+> **UX.3 + UX.4 + UX.5 `[x]` 2026-10-20** — self-service (`022*`), console (`024*`) and audit/state
+> (`025*`) wireframe sets: 15 design docs (`022`/`022a`–`022c`, `024`/`024a`–`024g`, `025`/`025a`/`025b`)
+> grilled (self + independent `design-critic` REWORK/APPROVED WITH CHANGES, all findings applied) and
+> user-approved; all 29 open questions answered one at a time (UX.3 Q1–Q10 · UX.4 Q1–Q12 · UX.5 Q1–Q7)
+> and the four deviations applied to md + HTML companions (UX.3 Q1 grace/restore B10 `022`/`022c`;
+> UX.4 Q4 config-driven onboarding picker C4 `024`/`024a`; UX.5 Q4 custom range + amendment A4, Q5 CSV
+> export, Q7 suspended-tenant D6s `025`/`025a`/`025b`). Prerequisites carried: M1.2 pending-deletion +
+> `restore_until`, D017/G1 grace-length + onboarding-picker keys, M5.1 audit read-seam + CSV streaming.
+> UX tasks are MILESTONES-only (no GitHub issues). Next: **UX.6 handoff spec** unblocks M2.5/M5.1.
 > **D016 (OIDC OP core, M2.1) `APPROVED` 2026-10-14** — approved at v6 after 4 `design-critic`
 > rounds (firewall, `NewProvider` wiring, JOSE substrate §7.14, per-tenant `tenant_token_policy`,
 > pin `zitadel/oidc v3.51.14`); Q1–Q13 resolved. **Q13** (sender-constrained/DPoP+mTLS tokens):
@@ -224,9 +233,9 @@ is generated as part of each page's design doc, not at the repo root).
 | UX.0 | Page inventory & IA: every page + route, mapped to owner (auth flow / self-service / console / operator / error) | — | inventory table approved; URL/route map complete; every existing M-task mapping audited | [x] |
 | UX.1 | Design tokens & base components: colors, type, spacing, focus/a11y, layout shells | UX.0 | token spec + component inventory in `docs/designs/UX-design/`; matches small-libs/self-host aesthetic | [x] |
 | UX.2 | Auth-flow wireframes: login, registration + attribute collection, passkey/MFA enrollment, recovery | UX.0, UX.1 | wireframes for each page approved; feeds 2.3, 2.4, 2.5 | [x] |
-| UX.3 | Self-service wireframes: profile/attributes view-edit, sessions list/revoke, password change | UX.0, UX.1 | wireframes approved; feeds 2.5 | [ ] |
-| UX.4 | Console wireframes: users, groups, memberships, roles/permissions, attribute schema config, tenant settings/branding, provisioning (SCIM) + compliance, **operator/platform console** | UX.0, UX.1 | wireframes approved; feeds 5.1 + 5.5 | [ ] |
-| UX.5 | Audit viewer + error/empty/loading states: audit log UI, 403/404, empty tables | UX.0 | wireframes + states approved; feeds 5.1 | [ ] |
+| UX.3 | Self-service wireframes: profile/attributes view-edit, sessions list/revoke, password change | UX.0, UX.1 | wireframes approved; feeds 2.5 | [x] |
+| UX.4 | Console wireframes: users, groups, memberships, roles/permissions, attribute schema config, tenant settings/branding, provisioning (SCIM) + compliance, **operator/platform console** | UX.0, UX.1 | wireframes approved; feeds 5.1 + 5.5 | [x] |
+| UX.5 | Audit viewer + error/empty/loading states: audit log UI, 403/404, empty tables | UX.0 | wireframes + states approved; feeds 5.1 | [x] |
 | UX.6 | Handoff spec: consolidated wireframe set + interaction notes, reviewable as one doc | UX.2, UX.3, UX.4, UX.5 | `docs/designs/UX-design/spec.md` approved by user; build tasks in 2.5/5.1 blocked until then | [ ] |
 
 **Proof gate**: user walks the approved wireframe set (auth + self-service + console + audit +
