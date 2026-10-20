@@ -67,9 +67,11 @@ belong to* — filterable, deep-linkable, read-only. Deliberately **no mutation 
 | Users                     | Every change in this tenant — who made it, and when.        |
 | Groups                    |                                                            |
 | Roles & permissions       | Action [ All actions    ▾ ] Outcome [ All           ▾ ]    |
-| Attribute schema          | Resource [ All types    ▾ ] Range [ Last 7 days    ▾ ]    |
-| Sessions                  | Actor [ contains…________ ] Correlation ID [ exact…______ ] |
-| Security                  |                                              [Clear filters]|
+| Attribute schema          | Resource [ All types    ▾ ] Range [ All time        ▾ ]    |
+| Sessions                  | From [ 2026-09-01 ] To [ 2026-10-18 ] [ Apply ]           |
+| Security                  | Actor [ contains…________ ] Correlation ID [ exact…______ ] |
+| ▸ Audit  (current)        |                                              [Clear filters]|
+| Settings                  |                                   [ Download CSV ]         |
 | ▸ Audit  (current)        |                                                            |
 | Settings                  | Showing 50 most recent events                              |
 |                           |                                                            |
@@ -85,7 +87,11 @@ belong to* — filterable, deep-linkable, read-only. Deliberately **no mutation 
 
 **Slots.** `Title` "Audit log" + support line · `Toolbar` (`a-table-toolbar`, a **GET form**, parent
 S3: Action grouped `a-select` · Outcome `a-select` · Resource type `a-select` · Range presets
-`a-select` · Actor `a-input search` · Correlation ID `a-input search` · `Clear filters` ghost
+`a-select` (**default All time**) · **custom From/To range** — two `a-input date` fields
+(amendment **A4**) + `Apply`, validated `From ≤ To` with future dates rejected · Actor `a-input
+search` · Correlation ID `a-input search` · `Download CSV` secondary `a-button` (parent S3/Q5:
+streams the filtered set from the audit reader; same RBAC/PEP + payload allowlist; the export is
+itself audited) · `Clear filters` ghost
 `a-button`, rendered only when a non-default filter is active) · `CountLine` (`role=status`,
 "Showing 50 most recent events" / "12 events match your filters") · `Table` (`a-table` data
 variant, `<caption>Read-only audit events, newest first</caption>`) · `Pager` (`a-pagination`
@@ -292,9 +298,9 @@ mutation affordance) are the page-level manifestations; W7 is where vector 5 bec
 | # | Answer |
 | --- | --- |
 | 0 | Extensiveness: 7 drawn states, exact column/filter/pager/drawer contracts, S2 reader signature referenced with defaults pinned (parent F4), binding copy cross-refed to `025b` §3, V-plan below. |
-| 0b | Seams: consumes `audit.AuditReader` (parent S2) + `020b` components; **sealed**: no column chooser, no export, no live tail, no actor-name resolver (each rejected with cost in the notes — Q6/Q5). |
+| 0b | Seams: consumes `audit.AuditReader` (parent S2) + `020b` components; **sealed**: no column chooser, no live tail, no actor-name resolver (each rejected with cost in the notes — Q6). Export (Q5) and custom dates (Q4) **are** in v1 per the 2026-10-20 user decisions (reader streaming method + `a-input date` amendment A4). |
 | 1 | Goal: approved C13 wireframes + contracts. Non-goal: any code/API. Interface: row contract (parent S1) + `AuditReader`. Touches: this doc only. |
-| 2 | Alternatives: drawer vs detail page vs inline expand (parent S4); presets vs custom dates (Q4); verbatim+label vs label-only action display (chosen: label primary, token in drawer — a support engineer greps tokens, an admin reads labels); no-export vs CSV (Q5). |
+| 2 | Alternatives: drawer vs detail page vs inline expand (parent S4); presets vs custom dates (Q4 **→ presets + custom range**, 2026-10-20; `a-input date` amendment A4); verbatim+label vs label-only action display (chosen: label primary, token in drawer — a support engineer greps tokens, an admin reads labels); no-export vs CSV (Q5 **→ Download CSV on C13**, 2026-10-20, streaming the reader with the same allowlist). |
 | 3 | 10×: unbounded rows → keyset + (tenant,time) index (parent S3); unindexed `actor` substring is the documented v1 cost (parent S3 cost note). |
 | 4 | Contracts: none new in UX.5 (reader is design-level Go; OpenAPI is `M5.2`'s later call). |
 | 5 | Nothing immutable touched; zero mutation UI (drawings show none). |

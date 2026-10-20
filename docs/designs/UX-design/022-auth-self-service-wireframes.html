@@ -188,7 +188,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   <main id="main">
 
     <div class="note">
-<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.3). Grilled: self-grill r1/r3 + independent <code>design-critic</code> r2, r4–r10 (see §8); residual r9/r10 items are cosmetic (see §8.3). <strong>Not yet approved.</strong></p>
+<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.3; Q1 answered 2026-10-20 — grace/restore in v1). Grilled: self-grill r1/r3 + independent <code>design-critic</code> r2, r4–r10 (see §8); residual r9/r10 items are cosmetic (see §8.3). <strong>Not yet approved.</strong></p>
 <p><strong>Part</strong>: <code>UX</code> · <strong>Task</strong>: <code>UX.3</code> · <strong>Depends</strong>: <code>UX.0</code> (<code>019</code>), <code>UX.1</code> (<code>020</code>/<code>020a</code>/<code>020b</code>/<code>020c</code>)</p>
 <p><strong>Feeds</strong>: <code>M2.5</code> (account flows, B1–B4/B10), <code>M2.2</code> (sessions, B8), <code>M2.3</code> (passkeys, B5), <code>M2.4</code> (TOTP + backup codes, B6/B7), <code>M1.3</code> (attribute schema → profile, B2), <code>M1.4</code> (password policy, B3), <code>M1.2</code> (lifecycle, B10), <code>M2.1</code>/<code>M2.2</code> (grants, B9), and <code>UX.6</code> (handoff spec).</p>
 <p><strong>Research</strong>: <code>docs/research/2026-10-17-product-self-service-ux-patterns.md</code> (<code>R</code>).</p>
@@ -201,7 +201,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <tbody>
 <tr><td><a href="022a-overview-profile.html"><code>022a-overview-profile.md</code></a></td><td>B1–B4</td><td>Account overview/security hub, profile (schema-driven), password change, identifiers</td></tr>
 <tr><td><a href="022b-factors-sessions.html"><code>022b-factors-sessions.md</code></a></td><td>B5–B9</td><td>Passkeys, authenticator app (TOTP), backup codes, sessions &amp; devices, connected apps</td></tr>
-<tr><td><a href="022c-danger-zone.html"><code>022c-danger-zone.md</code></a></td><td>B10</td><td>Danger zone — deactivate / delete account, confirmation ladder (grace/purge deferred, G1)</td></tr>
+<tr><td><a href="022c-danger-zone.html"><code>022c-danger-zone.md</code></a></td><td>B10</td><td>Danger zone — deactivate / delete account with a <strong>v1 grace window + restore</strong> (<code>restore_until</code>), confirmation ladder (<code>M1.2</code> + <code>D017</code> grace prereqs)</td></tr>
 </tbody>
 </table>
 </div>
@@ -253,7 +253,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
         ├── B7 Backup codes ─────── view (single-show) / regenerate behind step-up (first generation: no step-up)
         ├── B8 Sessions ─────────── table, current marked; per-row revoke + revoke-all-others
         ├── B9 Connected apps ───── grant list + Revoke access
-        └── B10 Danger zone ─────── deactivate (reversible) / delete (→ deleted tombstone; grace deferred, G1) — separated, confirmation ladder
+        └── B10 Danger zone ─────── deactivate (reversible) / delete (→ grace window + restore, then purge; v1) — separated, confirmation ladder
                                               │
    sensitive action  ───────────────────────►┘  [ A13 step-up modal ]  (021c — reused, not redrawn)</code></pre>
 <p><strong>Invariants the account center must hold (design-level, binding on <code>M2.x</code>):</strong></p>
@@ -399,7 +399,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <tr><td>2</td><td><strong>Identifier takeover via unverified change</strong></td><td>§6.3 verify-before-change + pending state + old-address notice (I5)</td></tr>
 <tr><td>3</td><td><strong>Credit-harvesting overlay via tenant custom CSS</strong></td><td>constraint 5: custom CSS scoped, never restyles security controls (<code>019</code> §5.7)</td></tr>
 <tr><td>4</td><td><strong>Account enumeration via identifier change (B4)</strong></td><td>non-enumerating conflict copy (§5.3); uniform response shape</td></tr>
-<tr><td>5</td><td><strong>Irreversible accidental deletion</strong></td><td>§6.2 + B10 confirmation ladder, typed phrase (I6); a timed grace period is deferred to G1 and not shown in v1</td></tr>
+<tr><td>5</td><td><strong>Irreversible accidental deletion</strong></td><td>§6.2 + B10 confirmation ladder, typed phrase (I6); delete enters a <strong>v1 grace window</strong> with <code>restore_until</code> + a step-up-gated <strong>Restore</strong> action, so deletion is reversible until the purge date (§9.2 F13)</td></tr>
 <tr><td>6</td><td><strong>Cross-tenant / IDOR by session or path tampering</strong></td><td><code>019</code> §5.2 deny-closed tenant rule; query tenant from verified <code>TenantCtx</code></td></tr>
 <tr><td>7</td><td><strong>CSRF on state-changing POSTs</strong></td><td>same-origin + CSRF/<code>SameSite</code> posture owned by <code>M2.5</code>/<code>M5.1</code> (<code>020b</code> §8)</td></tr>
 <tr><td>8</td><td><strong>XSS via reflected profile/grant/device values</strong></td><td>all dynamic text via <code>html/template</code> auto-escaping; no <code>style=</code>/<code>hx-on:</code></td></tr>
@@ -433,7 +433,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <tr><td class="id">F10</td><td>Closed — Q10 added (rename in v1).</td></tr>
 <tr><td class="id">F11</td><td>Closed — §9.2 F11 display-once.</td></tr>
 <tr><td class="id">F12</td><td>Closed — §9.2 F12, B8 device + last-active default.</td></tr>
-<tr><td class="id">F13</td><td>Closed (design level) — self-deactivate maps to <code>disabled</code>; grace/purge deferred to G1.</td></tr>
+<tr><td class="id">F13</td><td>Superseded (Q1=B, 2026-10-20) — v1 renders the grace/restore flow: self-deactivate maps to <code>disabled</code>; delete enters a pending-deletion state with <code>restore_until</code> + restore; <code>M1.2</code> schema slice + <code>D017</code> grace key are prerequisites.</td></tr>
 </tbody>
 </table>
 </div>
@@ -447,7 +447,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <tr><td class="id">1</td><td>Goal: approved wireframes B1–B10 + the shared self-service contract. Non-goal: implementing any page. Interface: <code>AccountPageData</code> (§4). Touches: design docs only.</td></tr>
 <tr><td class="id">2</td><td><strong>Alternatives.</strong> (a) <em>State-before-controls hub</em> (chosen) vs <em>control-first dashboard</em>. (b) <em>List-of-methods credential hub</em> (chosen) vs <em>one form per factor</em>. (c) <em>One reusable alert-dialog</em> (chosen) vs <em>ad-hoc dialog per page</em>. (d) <em>Umbrella + 3 sub-designs</em> vs <em>monolith</em>.</td></tr>
 <tr><td class="id">3</td><td><strong>10× break.</strong> Not throughput-bound; the limit is template/state count — 10 pages over one shell + one shared struct. Revisit if pages exceed ~16.</td></tr>
-<tr><td class="id">4</td><td><strong>Contracts.</strong> Events: none · OpenAPI: none · DB: none. Cross-task commitments: nav grouping → <code>019</code> amendment (Q9); <code>alertdialog</code> role → <code>020b</code> amendment (F4); scope catalogue ownership → <code>authn</code> (Q6); B10 lifecycle values + grace → <code>M1.2</code>/<code>017</code> (F13).</td></tr>
+<tr><td class="id">4</td><td><strong>Contracts.</strong> Events: none · OpenAPI: none · DB: <strong>B10 needs an <code>M1.2</code> schema slice (pending-deletion state + <code>restore_until</code>) + a <code>D017</code> grace key — prerequisites for <code>M2.5</code></strong> (Q1=B/F13). Cross-task commitments: nav grouping → <code>019</code> amendment (Q9); <code>alertdialog</code> role → <code>020b</code> amendment (F4); scope catalogue ownership → <code>authn</code> (Q6); B10 lifecycle values + grace → <code>M1.2</code>/<code>017</code> (F13).</td></tr>
 <tr><td class="id">5</td><td>Nothing becoming non-immutable. B10 is a <strong>status transition</strong> audited append-only via <code>M1.7</code> (<code>022c</code>).</td></tr>
 <tr><td class="id">6</td><td>No rows — design only. Every page is tenant-scoped (constraint 8); a B10 transition writes through the <code>M1.2</code> tenant-scoped table.</td></tr>
 <tr><td class="id">7</td><td><strong>PEP/PDP.</strong> §6.4 pins PEP = <code>M3.3</code> route guard on Family B routes, PDP = <code>M3.2</code> <code>Check</code> reading <code>D017</code>; deny-closed on timeout/error; a forbidden action is not rendered (I7). <strong>F21 resolved:</strong> B8 revoke-all-others + B9 revoke are in the v1 default set, single-other-session/current-session revoke are not, and an unset/unreadable key resolves <strong>fail-closed</strong>.</td></tr>
@@ -534,7 +534,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <table class="table data">
 <thead><tr><th>#</th><th>Question</th><th>Recommended</th></tr></thead>
 <tbody>
-<tr><td class="id">Q1</td><td><strong>B10 deactivate vs delete semantics</strong> — one destructive "delete", or a two-state lifecycle?</td><td><strong>Three states</strong> — <em>active → deactivated (reversible)</em> and <em>deletion request → grace period → purge</em>. Evidence: Atlassian/Okta (<code>R</code> §8). <strong>v1 note (F13):</strong> the shipped <code>M1.2</code> CHECK is <code>('active','disabled','deleted')</code> with no grace column/key, so <strong>UX.3 v1 maps self-deactivate onto <code>status='disabled'</code></strong> and defers grace/purge to G1; the three-state model remains the target.</td></tr>
+<tr><td class="id">Q1</td><td><strong>B10 deactivate vs delete semantics</strong> — one destructive "delete", or a two-state lifecycle?</td><td><strong>Answered 2026-10-20: grace/restore flow in v1</strong> — <em>deactivate (reversible → <code>disabled</code>)</em> and <em>delete → grace window (<code>restore_until</code>) → Restore / purge</em>. The shipped <code>M1.2</code> CHECK has no grace column and <code>D017</code> no grace key, so the <strong><code>M1.2</code> schema slice + <code>D017</code> grace key are recorded as prerequisites</strong> for <code>M2.5</code> (see §9.1 Q1, §9.2 F13). <em>(The earlier recommended "v1 defers grace to G1" was overridden by the user.)</em></td></tr>
 <tr><td class="id">Q2</td><td><strong>B2 sensitive/optional attributes</strong> — inline, disclosed, or hidden? And required-but-admin-only?</td><td><strong>Inline with a sensitivity note</strong> for read/write attributes; a <strong><code>&lt;details&gt;</code> disclosure</strong> only for long optional groups; <strong>never hide a required attribute</strong>. Required-but-admin-only → read-only "set by your organisation" + block submit with a clear message (<code>R</code> §2).</td></tr>
 <tr><td class="id">Q3</td><td><strong>B7 backup-code count &amp; regeneration UX</strong> — how many, and what gates regeneration?</td><td><strong>16 codes</strong> (user decision 2026-10-17 — GitHub-style, overrides the researched 10), single-show, regeneration requiring <strong>step-up</strong> and offering other-session termination. Inherited from <code>021</code> A10 gate semantics.</td></tr>
 <tr><td class="id">Q4</td><td><strong>B5 passkey cap</strong> — maximum count, and restricted-recovery state?</td><td><strong>Configurable</strong> (user decision 2026-10-17): a per-tenant <code>D017</code> config key, <strong>default 10, fail-closed when unset</strong>; reaching the cap disables add with an explanation; soft prompt to add a second key. <strong>No</strong> restricted-recovery state in v1 — warn instead (<code>R</code> §5).</td></tr>
@@ -553,7 +553,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <table class="table data">
 <thead><tr><th>#</th><th>User answer</th><th>Resulting change</th></tr></thead>
 <tbody>
-<tr><td class="id">Q1</td><td><strong>Two actions now, grace deferred</strong></td><td>No change — matches draft (F13/N3).</td></tr>
+<tr><td class="id">Q1</td><td><strong>Grace/restore flow in v1</strong> (2026-10-20, supersedes the 2026-10-17 "grace deferred" answer)</td><td><strong>CHANGED (deviation)</strong> — <code>022c</code> B10 now renders the grace/restore flow: <strong>Delete</strong> enters a pending-deletion state with a <code>restore_until</code> date and a step-up-gated <strong>Restore</strong> action; the pending state replaces the two actions; the delete ladder's step-1 copy states the grace period + purge date. The <strong><code>M1.2</code> schema slice</strong> (pending-deletion status + <code>restore_until</code> column) and the <strong><code>D017</code>/G1 grace-length key</strong> (default 14 days, fail-closed) are recorded as <strong>prerequisites</strong> for <code>M2.5</code>'s B10 build (§9.2 F13).</td></tr>
 <tr><td class="id">Q2</td><td><strong>Inline + sensitivity note; never hide required</strong></td><td>No change — matches draft.</td></tr>
 <tr><td class="id">Q3</td><td><strong>16 codes, single-show, step-up</strong></td><td><strong>Deviation</strong> — B7 count 10→16; wireframe redrawn; Q3 row updated.</td></tr>
 <tr><td class="id">Q4</td><td><strong>Configurable cap (config key, default 10)</strong></td><td><strong>Deviation</strong> — B5 add-cap is a <code>D017</code> key (default 10, fail-closed); wireframe gains a cap-guard line; new G1 item.</td></tr>
@@ -582,12 +582,12 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <tr><td class="id">F10</td><td><strong>Passkey rename.</strong> Q10 recommends support in v1.</td></tr>
 <tr><td class="id">F11</td><td><strong>B7 remaining-count vs display-once.</strong> Codes are single-show/display-once; show only status/state, no persistent count.</td></tr>
 <tr><td class="id">F12</td><td><strong><code>a-session-row</code> location visibility (amended by Q5).</strong> Default device + approximate location + last-active. Location is IP-derived, shown <strong>only to the authenticated user on their own session list</strong>, <strong>on by default</strong>; tenant policy can disable it. Location is classified PII (STRUCTURE rule 7).</td></tr>
-<tr><td class="id">F13, N3</td><td><strong>Lifecycle mapping to M1.2.</strong> v1 maps <strong>self-deactivate</strong> onto <code>status='disabled'</code>; <strong>delete → <code>status='deleted'</code></strong> (immediate tombstone; no purge/grace). Dependency to G1/<code>M1.2</code> for the full grace/purge UI.</td></tr>
+<tr><td class="id">F13, N3</td><td><strong>Lifecycle mapping to M1.2 (superseded by Q1=B, 2026-10-20).</strong> Per the user decision, v1 <strong>renders the grace/restore flow</strong>: <strong>self-deactivate</strong> maps onto <code>status='disabled'</code>; <strong>delete</strong> maps onto a <strong>pending-deletion state with <code>restore_until</code></strong> (Restore within the window → back to <code>active</code>; purge at window end). <strong>Prerequisites (before <code>M2.5</code> builds B10):</strong> (1) <code>M1.2</code> schema slice — pending-deletion state + <code>restore_until</code> column; (2) <code>D017</code>/G1 grace-length key (default 14 days, fail-closed); (3) a purge job for elapsed windows.</td></tr>
 <tr><td class="id">N2</td><td><strong>Consumer-defined interfaces (design-level).</strong> <code>AttributeSchemaReader</code>, <code>IdentifierStore</code>, <code>SelfServiceLifecycle</code> — naming is implementation-ready; signatures deferred to <code>M2.5</code>.</td></tr>
 <tr><td class="id">N4</td><td><strong>Identifier policy.</strong> Rendered per <code>login_policy.enabled_identifier_types</code>; exactly-one-username; <code>verified=false</code> → visible <strong>pending</strong>. Reference <code>000004</code>.</td></tr>
 <tr><td class="id">N5</td><td><strong>V2 states.</strong> Loading + error always drawn; empty only where reachable (§5.2).</td></tr>
 <tr><td class="id">N6</td><td><strong>V4 scope.</strong> Page scope per sub-design; cross-checks not pre-ticked aspirationally.</td></tr>
-<tr><td class="id">N7</td><td><strong>B10 restore entry point.</strong> Restore path described at UI level; B10 reflects <code>restore_until</code> when present. Full grace UI deferred per F13/N3.</td></tr>
+<tr><td class="id">N7</td><td><strong>B10 restore entry point (now v1).</strong> Restore path described at UI level; B10 renders the pending state with <code>restore_until</code> + a step-up-gated <strong>Restore</strong> action (v1 per Q1=B, 2026-10-20).</td></tr>
 <tr><td class="id">N8</td><td><strong>B3 session policy default.</strong> On password change, default side-effect is <strong>sign out all other sessions except current</strong>.</td></tr>
 <tr><td class="id">N9</td><td><strong>B2 synthesized fixed fields.</strong> B2 renders the compiled <code>M1.3</code> schema merged with synthesized fixed fields (<code>name</code>, <code>email</code>, <code>username</code>) that are column/identifier-backed outside the attribute schema. Login identifiers (<code>email</code>/<code>username</code>/<code>phone</code>) are <strong>read-only on B2</strong> with a "[ Change in Identifiers → ]" link (changed via B4, I5); <code>name</code> is editable on B2.</td></tr>
 <tr><td class="id">N10</td><td><strong>Submit guard.</strong> Only the submit button disables; value-bearing inputs stay enabled/<code>readonly</code> (F19); double-submit guarded; live region announces progress.</td></tr>
@@ -601,7 +601,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <p><strong>What must go to G1 (<code>00-global/017</code>):</strong></p>
 <ol>
 <li><strong>Step-up policy keys</strong> for self-service actions (B3,B4,B5,B6,B7,B10,B8/B9 as applicable) — to replace the v1 hard-coded set (F7/N1).</li>
-<li><strong>Lifecycle/grace keys</strong> (<code>pending_deletion</code>, <code>restore_until</code>, grace window, purge timing) + any schema enablement alignment with <code>M1.2</code> (F13/N3).</li>
+<li><strong>Lifecycle/grace keys</strong> (grace length, default 14 days; purge timing) + the associated <strong><code>M1.2</code> schema slice</strong> (pending-deletion state + <code>restore_until</code> column) — <strong>prerequisites for <code>M2.5</code>'s B10</strong> because v1 renders the grace/restore flow (Q1=B, F13).</li>
 <li><strong>Session location visibility policy</strong> toggle for <code>a-session-row</code> location display, <strong>default on</strong> (Q5/F12); location is PII.</li>
 <li><strong>Passkey maximum</strong> per-tenant config key, <strong>default 10</strong>, fail-closed (Q4).</li>
 </ol>

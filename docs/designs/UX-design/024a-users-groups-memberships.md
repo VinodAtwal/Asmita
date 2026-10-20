@@ -219,14 +219,22 @@ never an empty cell. A user id from another tenant → D2/D404 (`019` §5.2), ne
 `GET/POST /t/{tenant}/admin/users/new` · UI owner `M5.1` · `019` §5.1 C4 · pattern **P3**
 
 **Purpose.** Full-page `<form>` → **PRG** (303 to C3 on success) with the `M1.5` idempotency key on
-submit. **Initial credential (parent S5 / Q4):** v1 is an **admin-set temporary password** +
-**"Require change at first sign-in" checked by default** — there is no invite-email button because
-the notification seam is deferred (`019` §5.5.4); drawing one would be a lie. Required profile
-attributes render from the compiled `M1.3` schema (server-side validation is the only authority —
-`019` §5.6).
+submit. **Onboarding flow (parent S5 / Q4, user decision 2026-10-20):** v1 offers an explicit
+**onboarding-flow picker** — the admin chooses *how* the account is onboarded. Which flows are
+**offered is resolved from config** (`017` `Effective`, client-narrowed): the **org/tenant default**
+is the base set, and a **client-level override** may narrow it further (subset-only — a client can
+never enable a flow the tenant disallowed, per `017` §4 D5 / §5 nesting rule); resolution is
+**fail-closed** to the safe default. Each offered flow renders **only where its backing capability
+exists in v1** — **admin-set temporary password** is available now; **invite email** only once the
+delivery seam ships (`M2.7`); **passkey-first / passwordless** only once passkeys exist (`M2.3`); the
+UI never offers a flow it cannot complete. Required profile attributes render from the compiled
+`M1.3` schema (server-side validation is the only authority — `019` §5.6).
 
 **Slots.** `Title` "Create user" · `Forms` grouped: **Account** (email, username, display name) ·
-**Initial credential** (temporary password with `Generate` secondary button + strength hint, 
+**Onboarding** (flow picker — `a-radio`/`a-select` of the **resolved** flow set, pre-selected to the
+org default; each option shows a one-line description; flows whose capability is absent render
+disabled with a reason, not hidden) · **Initial credential** (rendered for the
+*temporary-password* flow: temporary password with `Generate` secondary button + strength hint,
 `Require change at first sign-in` checkbox, on by default) · **Profile** (required schema
 attributes; optional behind a disclosure) · `Submit` `Create user` + `( Cancel )` · `Error`
 summary + field errors · `LiveRegion`.
@@ -244,23 +252,31 @@ summary + field errors · `LiveRegion`.
 | Attribute schema  |  | Email *     [ alice@northwind.example     ] | |
 | Sessions          |  | Username    [ alice.anderson              ] | |
 | Security          |  | Display *   [ Alice Anderson              ] | |
-|  Signing keys     |  +-- Initial credential ---------------------+ |
-|  Id. providers    |  | Temporary password [ ••••••••  ] ( Generate ) | |
-|  Clients          |  | [x] Require change at first sign-in          | |
-| Audit log         |  +-- Profile (required by schema) ------------+ |
-| Provisioning      |  | Department * [ Engineering ▾ ]                | |
-| Compliance        |  +--------------------------------------------+ |
-| Settings          |  [=== Create user ===]  ( Cancel )               |
+|  Signing keys     |  +-- Onboarding ------------------------------+ |
+|  Id. providers    |  | How should this user start?                   | |
+|  Clients          |  | (•) Set a temporary password    [default]     | |
+| Audit log         |  | ( ) Send an invite link         (unavailable:  | |
+| Provisioning      |  |      email delivery not configured)          | |
+| Compliance        |  +-- Initial credential ---------------------+ |
+| Settings          |  | Temporary password [ ••••••••  ] ( Generate ) | |
+|                   |  | [x] Require change at first sign-in          | |
+|                   |  +-- Profile (required by schema) ------------+ |
+|                   |  | Department * [ Engineering ▾ ]                | |
+|                   |  +--------------------------------------------+ |
+|                   |  [=== Create user ===]  ( Cancel )               |
 |                   |   Need help?  Console documentation               |
 +-------------------+-------------------------------------------------+
    (success → 303 → C3 + a-alert "User created"; submit button busy, inputs stay enabled)
+   (flow options + default come from Effective config; a client may narrow the set only)
 ```
 
 **States (V2).** loading = button `a-button` busy (label + spinner; only submit disables — C5).
 empty = n/a (form). error = `a-form-summary` at top (`role="alert"`, focused) + inline field
 errors; conflict copy "A user with that email already exists." (amber/neutral, parent §5.3 —
 red is reserved for faults); validation copy names field + rule. A duplicate submit with the same
-idempotency key returns the same result (`M1.5`), never a second user.
+idempotency key returns the same result (`M1.5`), never a second user. A flow whose capability is
+absent is **disabled with a reason** (never hidden) so the admin understands why it is unavailable;
+selecting a flow whose backing capability later disappears fails closed to the safe default.
 
 ---
 
@@ -387,3 +403,10 @@ reconciled to the `025` §3 S1 audit row contract that `024` §6.6 binds them to
 renders the **raw actor id** (never an email, per S1) and the action cell the **human label** (raw
 token in the drawer), replacing the earlier `admin@northwind.example` / `user.updated` example
 values. No shape changed; the widget remains the sanctioned *time · actor · action* subset.
+
+**Q4 amendment (2026-10-20, `UX.4` user decision):** C4's initial-credential block became a
+config-driven **onboarding-flow picker** — offered set = **org/tenant default narrowed by an
+optional client override** (`017` §4 D5 / §5 nesting rule; **fail-closed**), each flow rendering
+**only where its backing capability exists** (temp password now; invite at `M2.7`; passkey-first at
+`M2.3`; an unavailable flow is **disabled with a reason**, never hidden). Recorded in parent `024`
+§9 Q4/§8.1 S5; needs a new registered **`D017` key** (onboarding-flow set) — a **G1** dependency.

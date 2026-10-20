@@ -263,9 +263,11 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 | Users                     | Every change in this tenant — who made it, and when.        |
 | Groups                    |                                                            |
 | Roles &amp; permissions       | Action [ All actions    ▾ ] Outcome [ All           ▾ ]    |
-| Attribute schema          | Resource [ All types    ▾ ] Range [ Last 7 days    ▾ ]    |
-| Sessions                  | Actor [ contains…________ ] Correlation ID [ exact…______ ] |
-| Security                  |                                              [Clear filters]|
+| Attribute schema          | Resource [ All types    ▾ ] Range [ All time        ▾ ]    |
+| Sessions                  | From [ 2026-09-01 ] To [ 2026-10-18 ] [ Apply ]           |
+| Security                  | Actor [ contains…________ ] Correlation ID [ exact…______ ] |
+| ▸ Audit  (current)        |                                              [Clear filters]|
+| Settings                  |                                   [ Download CSV ]         |
 | ▸ Audit  (current)        |                                                            |
 | Settings                  | Showing 50 most recent events                              |
 |                           |                                                            |
@@ -284,7 +286,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <thead><tr><th>Slot</th><th>Component / behaviour</th></tr></thead>
     <tbody>
       <tr><td><strong>Title</strong></td><td>&ldquo;Audit log&rdquo; + support line &ldquo;Every change in this tenant — who made it, and when.&rdquo;</td></tr>
-      <tr><td><strong>Toolbar</strong></td><td><code>a-table-toolbar</code>, a <strong>GET form</strong> (parent S3): Action grouped <code>a-select</code> · Outcome <code>a-select</code> · Resource type <code>a-select</code> · Range presets <code>a-select</code> (24h/7d/30d/90d/All, default 7d) · Actor <code>a-input search</code> · Correlation ID <code>a-input search</code> · <code>Clear filters</code> ghost <code>a-button</code>, rendered only when a non-default filter is active.</td></tr>
+      <tr><td><strong>Toolbar</strong></td><td><code>a-table-toolbar</code>, a <strong>GET form</strong> (parent S3): Action grouped <code>a-select</code> · Outcome <code>a-select</code> · Resource type <code>a-select</code> · Range presets <code>a-select</code> (<strong>default All time</strong>) · <strong>custom From/To range</strong> — two <code>a-input date</code> fields (amendment <strong>A4</strong>) + <code>Apply</code>, validated <code>From ≤ To</code> with future dates rejected · Actor <code>a-input search</code> · Correlation ID <code>a-input search</code> · <code>Download CSV</code> secondary <code>a-button</code> (parent S3/Q5: streams the filtered set from the audit reader; same RBAC/PEP + payload allowlist; the export is itself audited) · <code>Clear filters</code> ghost <code>a-button</code>, rendered only when a non-default filter is active.</td></tr>
       <tr><td><strong>CountLine</strong></td><td><code>role=status</code> — &ldquo;Showing 50 most recent events&rdquo; / &ldquo;12 events match your filters&rdquo;. No total count (append-only log is unbounded).</td></tr>
       <tr><td><strong>Table</strong></td><td><code>a-table</code> data variant, <code>&lt;caption&gt;Read-only audit events, newest first&lt;/caption&gt;</code>; six-column contract below.</td></tr>
       <tr><td><strong>Pager</strong></td><td><code>a-pagination</code> <code>◂ Newer</code> / <code>Older ▸</code>, <code>nav[aria-label="Audit pages"]</code>, keyset cursor (parent S3).</td></tr>
@@ -508,9 +510,9 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <thead><tr><th>#</th><th>Answer</th></tr></thead>
     <tbody>
       <tr><td>0</td><td>Extensiveness: 7 drawn states, exact column/filter/pager/drawer contracts, S2 reader signature referenced with defaults pinned (parent F4), binding copy cross-refed to <code>025b</code> §3, V-plan below.</td></tr>
-      <tr><td>0b</td><td>Seams: consumes <code>audit.AuditReader</code> (parent S2) + <code>020b</code> components; <strong>sealed</strong>: no column chooser, no export, no live tail, no actor-name resolver (each rejected with cost in the notes — Q6/Q5).</td></tr>
+      <tr><td>0b</td><td>Seams: consumes <code>audit.AuditReader</code> (parent S2) + <code>020b</code> components; <strong>sealed</strong>: no column chooser, no live tail, no actor-name resolver (each rejected with cost in the notes — Q6). Export (Q5) and custom dates (Q4) <strong>are</strong> in v1 per the 2026-10-20 user decisions (reader streaming method + <code>a-input date</code> amendment A4).</td></tr>
       <tr><td>1</td><td>Goal: approved C13 wireframes + contracts. Non-goal: any code/API. Interface: row contract (parent S1) + <code>AuditReader</code>. Touches: this doc only.</td></tr>
-      <tr><td>2</td><td>Alternatives: drawer vs detail page vs inline expand (parent S4); presets vs custom dates (Q4); verbatim+label vs label-only action display (chosen: label primary, token in drawer — a support engineer greps tokens, an admin reads labels); no-export vs CSV (Q5).</td></tr>
+      <tr><td>2</td><td>Alternatives: drawer vs detail page vs inline expand (parent S4); presets vs custom dates (Q4 <strong>→ presets + custom range</strong>, 2026-10-20; <code>a-input date</code> amendment A4); verbatim+label vs label-only action display (chosen: label primary, token in drawer — a support engineer greps tokens, an admin reads labels); no-export vs CSV (Q5 <strong>→ Download CSV on C13</strong>, 2026-10-20, streaming the reader with the same allowlist).</td></tr>
       <tr><td>3</td><td>10×: unbounded rows → keyset + (tenant,time) index (parent S3); unindexed <code>actor</code> substring is the documented v1 cost (parent S3 cost note).</td></tr>
       <tr><td>4</td><td>Contracts: none new in UX.5 (reader is design-level Go; OpenAPI is <code>M5.2</code>'s later call).</td></tr>
       <tr><td>5</td><td>Nothing immutable touched; zero mutation UI (drawings show none).</td></tr>

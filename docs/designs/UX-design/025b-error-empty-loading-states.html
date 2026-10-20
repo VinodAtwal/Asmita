@@ -162,8 +162,8 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     </div>
     <h1 class="title">025b — Error, empty &amp; loading states (Family D)</h1>
     <p class="lede">The seven states every page falls into — 403, 404, 429, 500, unknown tenant,
-    empty, loading — as one channel model, one binding copy table, the deny-closed decision table
-    and nine drawings. Sub-design of <a href="025-audit-and-states.html">025</a> — read parent
+    suspended tenant (D6s), empty, loading — as one channel model, one binding copy table, the deny-closed decision table
+    and ten drawings. Sub-design of <a href="025-audit-and-states.html">025</a> — read parent
     §2, §3 (S5/S6) and §5 first. Design-only — no code.</p>
     <div class="crumbs">
       <a href="025-audit-and-states.html">025 parent</a>
@@ -195,6 +195,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <li><a href="#w3">W3 · D4 Rate-limited</a></li>
     <li><a href="#w4">W4 · D5 Server error</a></li>
     <li><a href="#w5">W5 · D6 Unknown tenant</a></li>
+    <li><a href="#w5b">W5b · D6s Suspended tenant</a></li>
     <li><a href="#w6">W6 · D7 No data</a></li>
     <li><a href="#w7">W7 · D7 No results</a></li>
     <li><a href="#w8">W8 · D8 Loading</a></li>
@@ -220,8 +221,9 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   triads, but the <strong>full-page</strong> states and the <strong>list</strong> states (every
   console page C2/C5/C9/C13/C15, and later the operator pages E1–E6) were never drawn or given copy.
   Meanwhile two of these states are <em>security-bearing</em>: the 404 family is the platform's
-  anti-enumeration surface (<code>019</code> §5.2 — unknown vs suspended tenant must be
-  indistinguishable) and the 403 is where a <strong>PDP deny or outage must surface</strong> instead
+  anti-enumeration surface (<code>019</code> §5.2 — an unknown tenant must not be
+  distinguishable from a suspended one by anyone outside it; the <strong>D6s</strong> suspended page
+  is therefore shown only to a verified session bound to that tenant, Q7) and the 403 is where a <strong>PDP deny or outage must surface</strong> instead
   of a forgeable empty list (STRUCTURE rule 7). Seven improvised 404s and a bare
   <code>&lt;table&gt;</code> at zero rows is the default outcome without this design.</p>
 
@@ -275,7 +277,8 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <tr><td><strong>D3 404</strong></td><td><strong>Page</strong> — <code>a-inline-error 404</code></td><td>host shell (known tenant, unknown route)</td><td>route-level miss inside a known context</td></tr>
       <tr><td><strong>D4 429</strong></td><td><strong>In-flow panel</strong> — <code>a-inline-error 429</code> (amendment A1) above the still-visible, submit-disabled form</td><td>auth shell (surface it interrupted)</td><td>the retry happens <em>right here</em>; a full page would discard what the user typed. API half = JSON problem doc, no page</td></tr>
       <tr><td><strong>D5 500</strong></td><td><strong>Page</strong> — <code>a-inline-error 500</code></td><td>host shell if tenant resolved, else bare (same rule as D6)</td><td>the request itself failed; nothing to preserve</td></tr>
-      <tr><td><strong>D6 unknown/suspended tenant</strong></td><td><strong>Page</strong> — <code>a-inline-error 404</code>, <strong>bare chrome</strong></td><td><strong>no tenant shell exists</strong> — default tokens, product header (logo + product name) only, no nav, no tenant name</td><td>nothing is known about the slug; branding it would confirm existence</td></tr>
+      <tr><td><strong>D6 unknown tenant</strong></td><td><strong>Page</strong> — <code>a-inline-error 404</code>, <strong>bare chrome</strong></td><td><strong>no tenant shell exists</strong> — default tokens, product header (logo + product name) only, no nav, no tenant name</td><td>nothing is known about the slug; branding it would confirm existence</td></tr>
+      <tr><td><strong>D6s suspended tenant</strong> (Q7)</td><td><strong>Page</strong> — distinct &ldquo;workspace suspended&rdquo; copy, <strong>bare chrome (A3)</strong></td><td>same bare chrome; no data/nav</td><td>a <strong>verified session bound to that tenant</strong> already proves the tenant exists, so informative copy leaks nothing; everyone else gets D6</td></tr>
       <tr><td><strong>D7 empty</strong></td><td><strong>Region</strong> — <code>a-empty-state</code> inside the page's content region</td><td>host shell</td><td>a successful page whose list has zero rows — never an error page</td></tr>
       <tr><td><strong>D8 loading / region error</strong></td><td><strong>Region</strong> — <code>a-skeleton</code> rows / <code>a-alert danger</code> + retry</td><td>host shell; shell and nav never swap</td><td>a fragment-level event; a full page would destroy context (parent S5)</td></tr>
     </tbody>
@@ -298,7 +301,8 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <tr><td><strong>D3 404</strong></td><td>404</td><td>Page not found</td><td>The page you're looking for doesn't exist or may have moved. Check the address, or start from your home page.</td><td>primary = shell home</td><td>no</td><td><code>alert</code>, focus heading</td></tr>
       <tr><td><strong>D4 429</strong></td><td>429</td><td>Too many attempts</td><td>Too many attempts. Try again in a few minutes, or reset your password if you need to get back in. (+ <code>You can try again in about {n} seconds.</code> when <code>Retry-After</code> is known — static text, no countdown JS)</td><td>in-flow: form stays visible with submit disabled; secondary link <code>Reset your password</code> → A11 recovery <em>when on an auth flow</em> (G4: tenant policy may disable self-recovery)</td><td>no</td><td><code>alert</code> in form flow</td></tr>
       <tr><td><strong>D5 500</strong></td><td>500</td><td>Something went wrong on our end</td><td>We've logged the problem. Try again — and include this request ID if you contact support.</td><td>primary <code>Try again</code> (same URL), secondary shell home</td><td><strong>yes</strong></td><td><code>alert</code>, focus heading</td></tr>
-      <tr><td><strong>D6 unknown/suspended tenant</strong></td><td>404</td><td>Page not found</td><td><strong>byte-identical to D3's body</strong></td><td><strong>none</strong> (no known-good destination exists when the slug is unknown; identical for unknown <em>and</em> suspended — Q7/G3)</td><td>no</td><td><code>alert</code>, focus heading</td></tr>
+      <tr><td><strong>D6 unknown tenant</strong></td><td>404</td><td>Page not found</td><td><strong>byte-identical to D3's body</strong></td><td><strong>none</strong> (no known-good destination exists when the slug is unknown)</td><td>no</td><td><code>alert</code>, focus heading</td></tr>
+      <tr><td><strong>D6s suspended tenant</strong></td><td>404</td><td>This workspace is suspended</td><td>Your organisation's workspace has been suspended by the platform operator. You've been signed out.</td><td><strong>none</strong> — the only affordance is a non-identifying support line (<em>Need help? Contact your workspace administrator, or your platform support contact.</em>); no data, no nav, no &ldquo;reactivate&rdquo;</td><td>no</td><td><code>alert</code>, focus heading</td></tr>
       <tr><td><strong>D7 no data</strong></td><td>200</td><td>per list (§5.0 matrix): <code>No groups yet</code> / <code>No audit events yet</code> … (no-data is per-instance; C2 users has no no-data variant)</td><td><em>…Create the first group to organize who can access what.</em> / <em>Events appear here as soon as someone changes this tenant.</em></td><td>primary CTA <strong>only where one genuinely exists</strong> (Groups → <code>Create group</code>; audit → <strong>none</strong>, amendment A2)</td><td>no</td><td><code>status</code> region</td></tr>
       <tr><td><strong>D7 no results</strong></td><td>200</td><td><code>No {noun plural} match these filters</code> (users/groups/audit events/…) — the copy already drawn by <code>024</code> §5.2 for C2</td><td>Widen the range or clear the filters to see everything.</td><td>primary <code>Clear filters</code></td><td>no</td><td><code>status</code> region (expected outcome, not a fault — G1)</td></tr>
       <tr><td><strong>D8 loading</strong></td><td>200</td><td>— (page heading unchanged)</td><td>—</td><td>—</td><td>no</td><td>container <code>aria-busy</code>, skeleton <code>aria-hidden</code>, result announced once after swap</td></tr>
@@ -334,7 +338,9 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <tr><td>No session on a <code>yes</code>/<code>admin</code> page</td><td><strong>D1</strong>: 303 → <code>…/login?next=&lt;same-host path&gt;</code> (<code>021</code> I4 validates <code>next</code>)</td><td>no render (documented)</td></tr>
       <tr><td>Session exists, principal lacks permission <strong>or</strong> PDP denies <strong>or</strong> PDP times out</td><td><strong>403</strong> — W1. <em>Never</em> an empty or partial list (an outage must not look like &ldquo;no data&rdquo;)</td><td>W1</td></tr>
       <tr><td>Known tenant, unknown route</td><td><strong>404</strong> — W2, in host shell</td><td>W2</td></tr>
-      <tr><td>Unknown <strong>or suspended</strong> slug</td><td><strong>404</strong> — W5, bare chrome, identical copy (unknown ≡ suspended by design, <code>019</code> §5.2)</td><td>W5</td></tr>
+      <tr><td>Unknown slug</td><td><strong>404</strong> — W5, bare chrome (nothing known about the slug)</td><td>W5</td></tr>
+      <tr><td>Suspended slug <strong>+ a verified session bound to that tenant</strong></td><td><strong>404</strong> — <strong>W5b (D6s)</strong>, bare chrome, distinct &ldquo;workspace suspended&rdquo; copy (Q7)</td><td>W5b</td></tr>
+      <tr><td>Suspended slug, <strong>any other caller</strong> (unauthenticated / cross-tenant)</td><td><strong>404</strong> — W5, byte-identical to the unknown case (no enumeration, <code>019</code> §5.2)</td><td>W5</td></tr>
       <tr><td>Path tenant ≠ session/token tenant</td><td><strong>403</strong> — W1, uniform copy (no cross-tenant hint)</td><td>W1</td></tr>
       <tr><td>Auth attempt throttled / account lockout</td><td><strong>429</strong> — W3 in-flow panel</td><td>W3</td></tr>
       <tr><td>Gateway/API rate limit</td><td><strong>429</strong> <code>application/problem+json</code> — <code>{"type":"about:blank","title":"Too many requests","status":429,"detail":"Rate limit exceeded. Retry after 30 seconds."}</code> + <code>Retry-After: 30</code> header. <strong>No page</strong>; shape owned by gateway/<code>M5.2</code> (parent F5)</td><td>—</td></tr>
@@ -414,7 +420,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 +---------------------------+------------------------------------------------------------+</code></pre>
   </div>
   <p>Neutral tone; chrome proves the tenant is known (existence of a <em>known</em> slug is observable
-  on any route — the rule that binds is unknown ≡ suspended, §4). Body is byte-identical to W5's
+  on any route — the rule that binds is unknown ≡ suspended to outside callers, §4). Body is byte-identical to W5's
   (V3).</p>
 </section>
 
@@ -468,7 +474,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </section>
 
 <section id="w5">
-  <h2><span class="num">W5</span>D6 · Unknown or suspended tenant (bare chrome — identical for both!)</h2>
+  <h2><span class="num">W5</span>D6 · Unknown tenant (bare chrome)</h2>
   <div class="wire">
     <pre><code>+--------------------------------------------------------------+
 |  ◧  Asmita                                   (default tokens)|  ← product header only:
@@ -478,13 +484,35 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 |  The page you're looking for doesn't exist or may have       |
 |  moved. Check the address, or start from your home page.     |
 |                                                              |  ← byte-identical to W2's body,
-|                                                              |     no actions (Q7/G3: D-b5)
+|                                                              |     no actions
 +--------------------------------------------------------------+</code></pre>
   </div>
   <p>Rendered by whichever module owns the path prefix <strong>before</strong> tenant resolution
-  succeeds. Unknown and suspended produce this exact response (status, body, chrome, timing class) —
-  no &ldquo;suspended&rdquo; copy in v1 (parent Q7, D-b5: no actions until a platform root exists).
+  succeeds. An <strong>unknown</strong> slug always produces this exact response (status, body, chrome, timing class).
   Neutral tone, focus to <code>&lt;h1&gt;</code>.</p>
+
+  <h2><span class="num">W5b</span>D6s · Suspended tenant (Q7, changed 2026-10-20; bare chrome)</h2>
+  <p>Shown <strong>only</strong> when the request carries a <strong>verified session bound to that
+  tenant</strong> (tenant id from the verified session/token, never request input — STRUCTURE rule 4).
+  Every other caller (unauthenticated / cross-tenant) still gets the uniform <strong>W5 D6</strong>
+  response, so a suspended page is never an enumeration oracle for someone outside the tenant
+  (<code>019</code> §5.2 upheld).</p>
+  <div class="wire">
+    <pre><code>+--------------------------------------------------------------+
+|  ◧  Asmita                                   (default tokens)|  ← same A3 bare chrome
+|                                                              |     (default theme, product
+|            ▼ This workspace is suspended                     |      header only)
+|                                                              |
+|  Your organisation's workspace has been suspended by the     |
+|  platform operator. You've been signed out.                  |
+|                                                              |
+|  Need help? Contact your workspace administrator, or your    |  ← non-identifying support line
+|  platform support contact.                                   |     (no tenant id, no data, no nav)
++--------------------------------------------------------------+</code></pre>
+  </div>
+  <p>No data, no navigation and no tenant-identifying detail beyond what the session already proves.
+  No &ldquo;reactivate&rdquo; actions (that is <code>M5.5</code> operator territory). Sign-in copy for
+  a suspended session remains <code>M2.5</code>&rsquo;s.</p>
 </section>
 
 <section id="w6">
@@ -575,7 +603,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   <div class="tablewrap"><table class="data">
     <thead><tr><th>Vector</th><th>Control here</th></tr></thead>
     <tbody>
-      <tr><td>2 — D6 tenant-slug enumeration</td><td>uniform copy + bare chrome + unknown ≡ suspended (W5, §4)</td></tr>
+      <tr><td>2 — D6/D6s tenant-slug enumeration</td><td>unknown slug → uniform D6 copy + bare chrome (W5, §4); the D6s suspended page (W5b) is shown only to a verified session bound to that tenant, so unknown ≡ suspended to every other caller (<code>019</code> §5.2)</td></tr>
       <tr><td>3 — 500 detail oracle</td><td>fixed body per class, request-id only (W4, §3)</td></tr>
       <tr><td>5 — render ≠ enforcement</td><td>§4's deny-closed rows; W9b table-less alert</td></tr>
       <tr><td>8 — loading confusion</td><td>W8/W9 announcements (skeleton never announced; count announced once)</td></tr>
@@ -591,9 +619,9 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <thead><tr><th>#</th><th>Answer</th></tr></thead>
     <tbody>
       <tr><td>0</td><td>Extensiveness: 9 drawings, a binding copy table (heading/body/actions/tone/role per state), the status/tenant decision table (§4), the channel model (§2), an application matrix (§5.0), V-plan (§9).</td></tr>
-      <tr><td>0b</td><td>Seams: consumes <code>020b</code> components + shells; amendments A1 (<code>429</code> variant) and A2 (optional empty-state action) recorded in parent §8. <strong>Sealed:</strong> no per-surface copy overrides (one copy table), no countdown JS, no custom &ldquo;suspended&rdquo; state in v1 (Q7), no new component.</td></tr>
+      <tr><td>0b</td><td>Seams: consumes <code>020b</code> components + shells; amendments A1 (<code>429</code> variant), A2 (optional empty-state action) and A3 (bare chrome, reused by D6s) recorded in parent §8. <strong>Sealed:</strong> no per-surface copy overrides (one copy table), no countdown JS, no new component. <strong>Q7 changed 2026-10-20:</strong> a session-bound <strong>D6s</strong> suspended page is in v1 (W5b); the D6 uniform 404 is unchanged for everyone else.</td></tr>
       <tr><td>1</td><td>Goal: approved D2–D8 wireframes + copy/a11y contract. Non-goal: any rate-limit/retry/PDP implementation (owned by <code>M2.5</code>/gateway/<code>M3.2</code>). Interface: §3 copy table + §2 channel model (consumed by every page design). Touches: this doc only.</td></tr>
-      <tr><td>2</td><td>Alternatives: D4 as full page vs in-flow panel (chosen: panel — retries in context, values kept; full page discards input); D6 copy &ldquo;suspended&rdquo; vs uniform 404 (chosen: uniform — Q7, <code>019</code> §5.2); one generic empty vs two variants (chosen: two — an outage/fresh-tenant/filter miss must be distinguishable); request-id on all states vs only investigative ones (chosen: 403/500 only — F7).</td></tr>
+      <tr><td>2</td><td>Alternatives: D4 as full page vs in-flow panel (chosen: panel — retries in context, values kept; full page discards input); D6 suspended copy vs uniform 404 (<strong>changed 2026-10-20: distinct session-bound D6s page</strong> — Q7; unknown stays uniform D6, <code>019</code> §5.2 upheld because D6s is only shown inside the tenant); one generic empty vs two variants (chosen: two — an outage/fresh-tenant/filter miss must be distinguishable); request-id on all states vs only investigative ones (chosen: 403/500 only — F7).</td></tr>
       <tr><td>3</td><td>10×: states don't scale with data; the scaling risk is <em>copy drift</em> across three surfaces — mitigated by one table + generated surface nouns, and by <code>UX.6</code> handoff carrying it verbatim.</td></tr>
       <tr><td>4</td><td>Contracts: <strong>none</strong> new — the 429 problem-doc shape is pinned (parent F5) but owned by gateway/<code>M5.2</code>; no OpenAPI/event change in UX.5.</td></tr>
       <tr><td>5</td><td>Nothing immutable touched; states read no data themselves.</td></tr>
@@ -640,7 +668,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <tr><td><strong>D-b2</strong></td><td>Request-id chip only on 403/500 (parent F7).</td></tr>
       <tr><td><strong>D-b3</strong></td><td>W9 two variants with (b) table-less.</td></tr>
       <tr><td><strong>D-b4</strong></td><td>No countdown JS on 429 (static <code>Retry-After</code> text).</td></tr>
-      <tr><td><strong>D-b5</strong></td><td>D6 ships with no actions until a platform root exists (G3/Q7).</td></tr>
+      <tr><td><strong>D-b5</strong></td><td>D6s ships with no actions beyond the non-identifying support line (no data/nav/reactivate) (Q7).</td></tr>
       <tr><td><strong>D-b6</strong></td><td>API 429 = pinned <code>problem+json</code> shape, implementation owned by gateway/<code>M5.2</code> (parent F5).</td></tr>
       <tr><td><strong>D-b7</strong></td><td>The no-results template is <strong>reconciled with the peer <code>024</code> set</strong> (DRAFT, 2026-10-17): <code>No {noun plural} match these filters</code> adopts <code>024</code> §5.2's already-drawn C2 wording as the single template, and §5.0 defers each console/account instance to the doc that drew it (no double specification); C2's no-data exception (≥1 user always exists) adopted.</td></tr>
       <tr><td><strong>D-b8</strong></td><td>Channel split vs <code>024</code> §5.3 pinned (§3 boundary note): inline action denial/throttle copy stays <code>024</code>'s, full-page/in-flow D-family copy stays this doc's — one copy per channel.</td></tr>
@@ -656,7 +684,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <tbody>
       <tr><td>V1</td><td>W1–W9 exist as boxed drawings; D1 documented as no-render (§2/§4).</td></tr>
       <tr><td>V2</td><td>§3 covers every drawn state with heading + body + actions + tone + role — no drawing contradicts the table (spot-check W1/W2/W5 bodies).</td></tr>
-      <tr><td>V3</td><td>D3 and D6 bodies are byte-identical; D6 chrome contains no tenant name/nav/branding (parent V5).</td></tr>
+      <tr><td>V3</td><td>D3 and D6 bodies are byte-identical; D6 chrome contains no tenant name/nav/branding (parent V5). D6s (W5b) is shown only for a verified session bound to that tenant and carries no data/nav; unknown and suspended are indistinguishable to every other caller.</td></tr>
       <tr><td>V4</td><td>Red appears only in W4/W9 drawings; W1/W2/W3/W5 are neutral/amber (§3 tone rule).</td></tr>
       <tr><td>V5</td><td>§4 resolves every listed scenario to exactly one drawing/state, incl. PDP deny/timeout → W1 and initial-load failure → W9b.</td></tr>
       <tr><td>V6</td><td>W6 vs W7 headings are distinct and each list in §5 has both variants + CTA rules (incl. audit's no-CTA via A2).</td></tr>

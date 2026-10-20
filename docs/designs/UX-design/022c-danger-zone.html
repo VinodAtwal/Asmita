@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>022c — Danger zone wireframes (UX.3, B10) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.3 sub-design 022c: the danger-zone wireframe (B10) — deactivate (reversible) and delete (irreversible tombstone) with confirmation ladders. Design-only." />
+<meta name="description" content="Design review pack for Asmita task UX.3 sub-design 022c: the danger-zone wireframe (B10) — deactivate (reversible) and delete (a grace window with restore, then purge) with confirmation ladders. Design-only." />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -134,7 +134,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <span class="badge badge--danger">Task UX.3 · page B10</span>
     </div>
     <h1 class="title">022c — Danger zone wireframes</h1>
-    <p class="lede">Family B sub-design for the account-lifecycle surface (B10): a calm, reversible <strong>deactivate</strong> and an irreversible <strong>delete</strong>, each behind a confirmation ladder. Design-only.</p>
+    <p class="lede">Family B sub-design for the account-lifecycle surface (B10): a calm, reversible <strong>deactivate</strong> and a <strong>delete that enters a grace window with a restore action</strong>, each behind a confirmation ladder. Design-only.</p>
     <div class="crumbs" aria-label="UX.3 design set">
       <a href="022-auth-self-service-wireframes.html">022 Umbrella</a>
       <a href="022a-overview-profile.html">022a Overview &amp; profile</a>
@@ -170,7 +170,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   <main id="main">
 
     <div class="note">
-<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.3). Wireframe drawn (B10); grilled (r1–r10, §8 of parent); pending user approval.</p>
+<p><strong>Status</strong>: <code>DRAFT</code> (2026-10-17 — UX.3; B10 amended 2026-10-20 for Q1=B grace/restore in v1). Wireframe drawn (B10); grilled (r1–r10, §8 of parent); pending user approval.</p>
 <p><strong>Parent</strong>: <a href="022-auth-self-service-wireframes.html"><code>022-auth-self-service-wireframes.md</code></a> — read §3–§7 first.</p>
 </div>
 
@@ -179,9 +179,9 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <section id="why">
       <h2><span class="num">00</span>Why we're building this</h2>
 <h3>Problem statement</h3>
-<p>The danger zone (B10) — deactivate / delete the account — has no wireframe. It is the most consequential irreversible action in the product, and the one WCAG 2.2 SC 3.3.4 (Error Prevention, Legal/Financial/Data) and every vendor norm (<code>R</code> §8) require to be a <strong>confirmation ladder</strong>, not a bare "Are you sure?". Asmita implements both actions as <strong><code>M1.2</code> lifecycle status transitions</strong> (auditable via <code>M1.7</code> in-tx): <strong>deactivate → <code>disabled</code></strong> (reversible), <strong>delete → <code>deleted</code></strong> (immediate tombstone). A timed <strong>grace-period → purge / restore-until</strong> flow is <strong>deferred to <code>D017</code>/<code>M1.2</code> (G1)</strong> and <strong>not rendered in v1</strong>. Without a design, the destructive default, the typed-confirmation phrase and the (deferred) grace semantics are improvised.</p>
+<p>The danger zone (B10) — deactivate / delete the account — has no wireframe. It is the most consequential irreversible action in the product, and the one WCAG 2.2 SC 3.3.4 (Error Prevention, Legal/Financial/Data) and every vendor norm (<code>R</code> §8) require to be a <strong>confirmation ladder</strong>, not a bare "Are you sure?". Asmita implements both actions as <strong><code>M1.2</code> lifecycle status transitions</strong> (auditable via <code>M1.7</code> in-tx): <strong>deactivate → <code>disabled</code></strong> (reversible), <strong>delete → a deletion request that enters a timed grace window</strong> (<code>restore_until</code>) <strong>before purge</strong>. In v1 the grace/restore flow <strong>is rendered</strong> (user decision 2026-10-20, superseding the earlier F13/N3 deferral): B10 shows the <code>restore_until</code> date and a <strong>restore</strong> action, and the deletion-request status plus the grace columns are recorded as <strong>prerequisites</strong> on <code>M1.2</code> + <code>D017</code>/G1 (see Design decisions). Without a design, the destructive default, the typed-confirmation phrase and the grace semantics are improvised.</p>
 <h3>Value</h3>
-<p>Fixing the danger-zone interaction once — a <strong>separated zone</strong>, <strong>deactivate (calm, reversible) vs delete (irreversible tombstone in v1)</strong>, and a <strong>confirmation ladder</strong> (consequences → step-up → typed phrase → destructive button not default focus) — lets <code>M2.5</code>+<code>M1.2</code> build against a reviewed contract and bakes in the error-prevention requirement that is the hardest to satisfy after the fact. (The visible <strong>restore-until</strong> date and grace window arrive with the deferred <code>D017</code>/<code>M1.2</code> grace flow, G1.)</p>
+<p>Fixing the danger-zone interaction once — a <strong>separated zone</strong>, <strong>deactivate (calm, reversible) vs delete (reversible-within-grace, then purge)</strong>, and a <strong>confirmation ladder</strong> (consequences → step-up → typed phrase → destructive button not default focus) — lets <code>M2.5</code>+<code>M1.2</code> build against a reviewed contract and bakes in the error-prevention requirement that is the hardest to satisfy after the fact. Rendering the <strong>restore-until</strong> date and <strong>restore</strong> action in v1 gives users a real recovery window instead of an irreversible tombstone — the safety property every researched console offers (<code>R</code> §8).</p>
 <h3>Criticality &amp; priority</h3>
 <p><em>Product</em>, part of <code>UX.3</code>, <strong>now</strong> — the design gate for the account-center lifecycle surface. Blast radius if wrong: an accidental irreversible deletion is a <strong>data-loss and compliance defect</strong> (WCAG 3.3.4; GDPR), and a destructive action without step-up is a session-riding attack surface. <strong>Task id + Depends → Done when:</strong> <code>UX.3</code> · <code>UX.0</code>, <code>UX.1</code> → <em>wireframes approved; feeds 2.5</em>. Design-only; parallel-safe with <code>UX.2</code>/<code>UX.4</code>/<code>UX.5</code>.</p>
     </section>
@@ -190,8 +190,8 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <h2><span class="num">B10</span>Danger zone (deactivate / delete account)</h2>
 <div class="page">
 <p class="meta">GET/POST /t/{tenant}/account/danger · owner M1.2 lifecycle + M2.5 · 019 §5.1 B10</p>
-<p><strong>Purpose.</strong> The separated destructive zone: a <strong>calm deactivate</strong> (reversible status transition, re-enable later) and a <strong>delete</strong> (lifecycle transition to a <code>deleted</code> tombstone) — each behind a confirmation ladder (§6.2, <code>a-confirm-dialog</code>) with a prominent Cancel distinct from close. Step-up required for both actions (fresh-step-up carrier, F7). A timed <strong>grace-period → purge</strong> flow is <strong>deferred</strong> to a later <code>D017</code>/<code>M1.2</code> change and is <strong>not rendered in v1</strong> (no <code>restore_until</code> UI).</p>
-<p><strong>Slots.</strong> <code>Title</code> "Danger zone" · zone intro (visually separated) · <strong>Deactivate</strong> action (step-up, confirmation via <code>a-confirm-dialog</code>, consequence copy) · <strong>Delete account</strong> action (confirmation ladder: consequences → step-up → <strong>type-to-confirm</strong> the account identifier → destructive button not default focus, <code>a-confirm-dialog</code>) · <code>restore-until</code> / grace-period display <strong>only when grace columns exist</strong> (post-G1; <strong>never in v1</strong>) · export-before-delete affordance when the product supports it · restore entry point exposed if account is disabled/in grace window (N7). Submit button disabled during submit (value-bearing inputs stay enabled/serialize, F19); <code>LiveRegion</code> announces progress. Consumer-defined interface <code>SelfServiceLifecycle</code> referenced at design level (N2).</p>
+<p><strong>Purpose.</strong> The separated destructive zone: a <strong>calm deactivate</strong> (reversible status transition, re-enable later) and a <strong>delete</strong> (a deletion request that enters a <strong>timed grace window</strong>, <code>restore_until</code>, then purges) — each behind a confirmation ladder (§6.2, <code>a-confirm-dialog</code>) with a prominent Cancel distinct from close. Step-up required for both actions (fresh-step-up carrier, F7). The <strong>grace-period → restore-until → purge</strong> flow <strong>is rendered in v1</strong> (user decision 2026-10-20, superseding F13/N3): B10 shows the <code>restore_until</code> date and a <strong>restore</strong> action, and the deletion-request status + grace columns are recorded as <code>M1.2</code>+<code>D017</code> <strong>prerequisites</strong> (see Design decisions).</p>
+<p><strong>Slots.</strong> <code>Title</code> "Danger zone" · zone intro (visually separated) · <strong>Deactivate</strong> action (step-up, confirmation via <code>a-confirm-dialog</code>, consequence copy) · <strong>Delete account</strong> action (confirmation ladder: consequences → step-up → <strong>type-to-confirm</strong> the account identifier → destructive button not default focus, <code>a-confirm-dialog</code>) · <strong><code>restore_until</code> / grace-period display</strong> (v1; shown once a deletion is requested) · <strong>Restore</strong> action (v1; only when a deletion is pending or the account is disabled) · export-before-delete affordance when the product supports it · submit button disabled during submit (value-bearing inputs stay enabled/serialize, F19); <code>LiveRegion</code> announces progress. Consumer-defined interface <code>SelfServiceLifecycle</code> referenced at design level (N2).</p>
 <h4>Wireframe</h4>
 <pre><code>+------------------------------------------------------------------------+
 | ◧ Acme IAM                                    alice ▾      Sign out     |
@@ -200,16 +200,29 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 | Profile              |  ─────────────────────────────────────────────   |
 | Password             |  ! These actions affect your whole account.       |  ← a-alert warning
 | Identifiers          |    They are audited. Deactivate is reversible;    |     (visually separated zone)
-| Passkeys             |    delete is not.                                |
+| Passkeys             |    delete starts a grace period you can cancel.   |
 | Authenticator app    |  +-- Deactivate account ---------------------+  |
 | Backup codes         |  | Temporarily disable sign-in. You can        |  |
 | Sessions             |  | re-enable later.                            |  |
 | Connected apps       |  |                        [ Deactivate ]       |  |
 |                      |  +-------------------------------------------+  |
 |  ! Danger zone (here)|  +-- Delete account ------------------------+  |
-|                      |  | Delete your account. This cannot be undone.|  |
+|                      |  | Delete your account. You have a grace       |  |
+|                      |  | period to restore it before it is purged.   |  |
 |                      |  |                            [ Delete ]       |  |
 |                      |  +-------------------------------------------+  |
+|                      |   Need help?  Contact your admin                 |
++----------------------+-------------------------------------------------+</code></pre>
+<p>When a deletion is pending, the zone replaces the two actions with the <strong>pending state</strong> — the <code>restore_until</code> date and a <strong>Restore</strong> action.</p>
+<pre><code>+------------------------------------------------------------------------+
+| ◧ Acme IAM                                    alice ▾      Sign out     |
++----------------------+-------------------------------------------------+
+| Overview             |  Danger zone                                     |
+| ...                  |  ─────────────────────────────────────────────   |
+|  ! Danger zone (here)|  ! Your account is scheduled for deletion.        |  ← a-alert danger
+|                      |    It will be permanently purged on              |
+|                      |    2026-11-03 (in 14 days).                      |  ← restore_until
+|                      |    [ Restore account ]                           |  ← restores; step-up
 |                      |   Need help?  Contact your admin                 |
 +----------------------+-------------------------------------------------+</code></pre>
 </div>
@@ -233,31 +246,35 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <pre><code>   Delete (stages: consequences → step-up → type-to-confirm, destructive variant)
    +-------------------------------+     +---------------------------+
    | Delete your account           | →   | Confirm it's you          |
-   | - this cannot be undone       |     | (passkey / authenticator) |
-   | - v1 marks the account deleted|     |   [ Cancel ] [ Continue ] |
-   |   (data purge is deferred)    |     +---------------------------+
-   | [ Cancel ] [ Continue ]       |                ↓
-   +-------------------------------+     +---------------------------+
-                                         | Type "alice" to confirm:  |
+   | - starts a 14-day grace       |     | (passkey / authenticator) |
+   |   period (restore until       |     |   [ Cancel ] [ Continue ] |
+   |   2026-11-03)                 |     +---------------------------+
+   | - purged after the grace      |                ↓
+   |   period; not before          |     +---------------------------+
+   | [ Cancel ] [ Continue ]       |     | Type "alice" to confirm:  |
                                          | [ ______________ ]        |
                                          |   [ Cancel ] [ Delete ]   |  ← not default focus
                                          +---------------------------+</code></pre>
 </div>
-<p>The <strong>Delete</strong> ladder's step-1 consequences state its irreversibility (and the v1 no-purge reality); <strong>Deactivate</strong> has no typed-confirm step (it is reversible by re-enabling).</p>
-<div class="callout">
-<p><strong>v1 reality.</strong> <code>M1.2</code> status CHECK is <code>('active','disabled','deleted')</code> (migration <code>000002</code>); no <code>pending_deletion</code>, <code>restore_until</code> or grace columns/keys exist in <code>D017</code> yet. So the UI ships <strong>two direct transitions</strong>: Deactivate → <code>disabled</code>, Delete → <code>deleted</code> (immediate tombstone, no purge/grace). The grace/purge flow is deferred to <code>D017</code>/<code>M1.2</code> (G1) and <strong>never rendered in v1</strong>.</p>
-</div>
+<p>The <strong>Delete</strong> ladder's step-1 consequences state the grace period and the purge date; <strong>Deactivate</strong> has no typed-confirm step (it is reversible by re-enabling).</p>
     </section>
 
     <section id="decisions">
       <h2><span class="num">§</span>Design decisions</h2>
 <div class="note">
-<h4>Lifecycle mapping (v1)</h4>
-<p>Current <code>M1.2</code> status CHECK is <code>('active','disabled','deleted')</code> (migration <code>000002</code>, 009 §3); no <code>pending_deletion</code>, <code>restore_until</code>, or dedicated grace columns/keys exist in <code>D017</code> yet. Therefore in v1 the UI ships <strong>two direct status transitions</strong>: <strong>Deactivate → <code>status='disabled'</code></strong> (reversible as supported) and <strong>Delete → <code>status='deleted'</code></strong> (an immediate tombstone — the account row is marked deleted, with <strong>no purge and no grace/restore window</strong>). The <strong>deletion request → grace period → purge</strong> flow is <strong>not implemented in UX.3 v1 UI</strong>: <code>D017</code>/lifecycle keys do not exist yet, so v1 must <strong>not</strong> display a <code>restore_until</code>/grace UI it cannot honour. If a later <code>D017</code>/<code>M1.2</code> change adds grace columns, <code>restore_until</code> is displayed only then, and the restore path (N7) applies when disabled/in grace window.</p>
-<h4>Dependencies (G1)</h4>
-<p>Register lifecycle/grace keys in <code>D017</code> (<code>00-global/017</code>) and align any required <code>M1.2</code> schema changes before enabling the full grace/purge UI flow (fail-closed).</p>
+<h4>Lifecycle mapping (v1, grace/restore rendered)</h4>
+<p>Current <code>M1.2</code> status CHECK is <code>('active','disabled','deleted')</code> (migration <code>000002</code>, 009 §3) with no grace columns, and <code>D017</code> has no grace keys yet. Per the user decision (2026-10-20), UX.3 v1 <strong>renders the grace/restore flow</strong> and records the required data as <strong>prerequisites</strong> (below), rather than deferring the flow. v1 mapping: <strong>Deactivate → <code>status='disabled'</code></strong> (reversible) and <strong>Delete → a deletion-request state with <code>restore_until</code></strong>, from which the user can <strong>Restore</strong> (back to <code>active</code>) within the window; when the window elapses the account is <strong>purged</strong> (<code>deleted</code>). B10 shows the <code>restore_until</code> date and the <strong>Restore</strong> action in v1.</p>
+<h4>Prerequisites (must land before <code>M2.5</code> builds B10)</h4>
+<ol>
+<li><strong><code>M1.2</code> schema slice</strong> — add a lifecycle state for a <strong>pending deletion</strong> (e.g. a <code>deletion_requested</code> status or an equivalent flag) plus a <strong><code>restore_until</code></strong> timestamp column (and any <code>deleted_at</code>/purge marker the purge job needs); migration follows <code>M1.2</code>'s idempotent, up/down/up-proven convention.</li>
+<li><strong><code>D017</code>/G1 grace config key</strong> — register the <strong>grace length</strong> (safe default, e.g. 14 days) in the tenant config registry (<code>00-global/017</code>, G1), <strong>fail-closed to the default when unset</strong>.</li>
+<li><strong>Purge job</strong> — a scheduled/system-batch job that purges accounts whose <code>restore_until</code> has elapsed (recorded here as a dependency, owned by <code>M1.2</code>/G1, not drawn in this wireframe).</li>
+</ol>
+<p>These are <strong>recorded dependencies</strong>, not fabricated here; the wireframe binds to their contract (a <code>restore_until</code> value and a restore transition) and never invents keys or columns.</p>
 <h4>Lifecycle transition, not row-drop</h4>
-<p>Destructive actions write a status change; audit and outbox rows are written <strong>in the same tx</strong> (<code>M1.7</code>), so actions are auditable. In v1, <strong>deactivate is reversible</strong> (re-enable) and <strong>delete is not</strong> (immediate <code>deleted</code> tombstone); a reversible-within-grace delete arrives only with the deferred grace/purge flow (G1).</p>
+<p>Destructive actions write a status change; audit and outbox rows are written <strong>in the same tx</strong> (<code>M1.7</code>), so actions are auditable. <strong>Deactivate is reversible</strong> (re-enable); <strong>delete is reversible within the grace window</strong> (<code>restore_until</code>), and becomes irreversible only when the purge job runs at window end.</p>
+<h4>Restore entry point (N7, now in v1)</h4>
+<p>When an account is disabled or has a pending deletion, the account interstitial / sign-in path surfaces the <strong>restore</strong> path, and B10 renders the pending state with the <code>restore_until</code> date and the <strong>Restore</strong> action. Restore is <strong>step-up gated</strong> (F7) and writes an audited in-tx transition back to <code>active</code>.</p>
 <h4>No dark patterns</h4>
 <p>Cancel prominent, specific labels, destructive button never default focus, type-to-confirm for delete.</p>
 </div>
@@ -274,7 +291,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <tr><td>V2b empty state drawn <em>where reachable</em> (§5.2)</td><td>n/a</td></tr>
 <tr><td>V3 only <code>020b</code> §3 components or §9.2 amendments (<code>a-confirm-dialog</code>)</td><td>✓</td></tr>
 <tr><td>V4 <code>§5.3</code> error taxonomy</td><td>✓</td></tr>
-<tr><td>V5 A13 step-up trigger + return</td><td><strong>✓</strong> (deactivate + delete)</td></tr>
+<tr><td>V5 A13 step-up trigger + return</td><td><strong>✓</strong> (deactivate + delete + restore)</td></tr>
 <tr><td>V6 verify-before-change pending state</td><td>n/a</td></tr>
 <tr><td>V7 confirmation ladder; Cancel prominent; destructive not default focus</td><td><strong>✓</strong></td></tr>
 <tr><td>V8 nav matches <code>019</code> §5.3; <code>aria-current</code> (Danger zone = last item)</td><td>✓</td></tr>

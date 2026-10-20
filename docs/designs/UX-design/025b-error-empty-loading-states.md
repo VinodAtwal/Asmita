@@ -3,7 +3,8 @@
 > **Status**: `DRAFT` — self-grill recorded in §7; independent `design-critic` + user approval pending.
 > **Parent**: [`025-audit-and-states.md`](025-audit-and-states.md) — read §2, §3 (S5 error channels,
 > S6 copy rules), §5 (the D-family matrix) and §6 first.
-> **Pages**: D2 403 · D3 404 · D4 429 · D5 500 · D6 unknown/suspended tenant · D7 empty · D8 loading/
+> **Pages**: D2 403 · D3 404 · D4 429 · D5 500 · D6 unknown tenant · **D6s suspended tenant (Q7,
+> session-bound)** · D7 empty · D8 loading/
 > region error · **D1 documented, not drawn** (redirect, no render — `019` §5.1).
 > **Feeds**: `M5.1` (console lists + error pages), `M2.5` (D4 auth surface), `M5.5` (operator reuses
 > every state), `UX.4`/`UX.6` (list pages drawn by UX.4 must consume these states).
@@ -24,7 +25,9 @@ lists, loading — to `UX.5`, and none of them exists anywhere in the design set
 their auth/account *form* state triads, but the **full-page** states and the **list** states (every
 console page C2/C5/C9/C13/C15, and later the operator pages E1–E6) were never drawn or given copy.
 Meanwhile two of these states are *security-bearing*: the 404 family is the platform's
-anti-enumeration surface (`019` §5.2 — unknown vs suspended tenant must be indistinguishable) and
+anti-enumeration surface (`019` §5.2 — an unknown tenant must not be distinguishable from a
+suspended one by anyone outside it; the **D6s** suspended page is therefore shown only to a
+verified session bound to that tenant, Q7) and
 the 403 is where a **PDP deny or outage must surface** instead of a forgeable empty list
 (STRUCTURE rule 7). Seven improvised 404s and a bare `<table>` at zero rows is the default outcome
 without this design.
@@ -71,7 +74,8 @@ the mechanism; this design owns the *rendering*).
 | D3 404 | **Page** — `a-inline-error 404` | host shell (known tenant, unknown route) | route-level miss inside a known context |
 | D4 429 | **In-flow panel** — `a-inline-error 429` (amendment A1) above the still-visible, submit-disabled form | auth shell (surface it interrupted) | the retry happens *right here*; a full page would discard what the user typed. API half = JSON problem doc, no page |
 | D5 500 | **Page** — `a-inline-error 500` | host shell if tenant resolved, else bare (same rule as D6) | the request itself failed; nothing to preserve |
-| D6 unknown/suspended tenant | **Page** — `a-inline-error 404`, **bare chrome** | **no tenant shell exists** — default tokens, product header (logo + product name) only, no nav, no tenant name | nothing is known about the slug; branding it would confirm existence |
+| D6 unknown tenant | **Page** — `a-inline-error 404`, **bare chrome** | **no tenant shell exists** — default tokens, product header (logo + product name) only, no nav, no tenant name | nothing is known about the slug; branding it would confirm existence |
+| D6s suspended tenant (Q7) | **Page** — distinct "workspace suspended" copy, **bare chrome (A3)** | same bare chrome; no data/nav | a **verified session bound to that tenant** already proves the tenant exists, so informative copy leaks nothing; everyone else gets D6 |
 | D7 empty | **Region** — `a-empty-state` inside the page's content region | host shell | a successful page whose list has zero rows — never an error page |
 | D8 loading / region error | **Region** — `a-skeleton` rows / `a-alert danger` + retry | host shell; shell and nav never swap | a fragment-level event; a full page would destroy context (parent S5) |
 
@@ -92,7 +96,8 @@ names another tenant, a resource's existence, an internal system, or a count of 
 | **D3 404** | 404 | Page not found | The page you're looking for doesn't exist or may have moved. Check the address, or start from your home page. | primary = shell home | no | `alert`, focus heading |
 | **D4 429** | 429 | Too many attempts | Too many attempts. Try again in a few minutes, or reset your password if you need to get back in. (+ `You can try again in about {n} seconds.` when `Retry-After` is known — static text, no countdown JS) | in-flow: form stays visible with submit disabled; secondary link `Reset your password` → A11 recovery when on an auth flow | no | `alert` in form flow |
 | **D5 500** | 500 | Something went wrong on our end | We've logged the problem. Try again — and include this request ID if you contact support. | primary `Try again` (same URL), secondary shell home | **yes** | `alert`, focus heading |
-| **D6 unknown/suspended tenant** | 404 | Page not found | **byte-identical to D3's body** | **none** (no known-good destination exists when the slug is unknown; identical for unknown *and* suspended — Q7) | no | `alert`, focus heading |
+| **D6 unknown tenant** | 404 | Page not found | **byte-identical to D3's body** | **none** (no known-good destination exists when the slug is unknown) | no | `alert`, focus heading |
+| **D6s suspended tenant** | 404 | This workspace is suspended | Your organisation's workspace has been suspended by the platform operator. You've been signed out. | **none** — the only affordance is a non-identifying support line (*Need help? Contact your workspace administrator, or your platform support contact.*); no data, no nav, no "reactivate" | no | `alert`, focus heading |
 | **D7 no data** | 200 | per list (§5 matrix): `No groups yet` / `No audit events yet` … (no-data is per-instance; C2 users has no no-data variant — §5.0) | *…Create the first group to organize who can access what.* / *Events appear here as soon as someone changes this tenant.* | primary CTA **only where one genuinely exists** (Groups → `Create group`; audit → **none**, amendment A2) | no | `status` region |
 | **D7 no results** | 200 | `No {noun plural} match these filters` (users/groups/audit events/…) — the copy already drawn by `024` §5.2 for C2 | Widen the range or clear the filters to see everything. | primary `Clear filters` | no | `status` region (expected outcome, not a fault — G1) |
 | **D8 loading** | 200 | — (page heading unchanged) | — | — | no | container `aria-busy`, skeleton `aria-hidden`, result announced once after swap |
@@ -121,7 +126,9 @@ inline class with the same words.
 | No session on a `yes`/`admin` page | **D1**: 303 → `…/login?next=<same-host path>` (`021` I4 validates `next`) | no render (documented) |
 | Session exists, principal lacks permission **or** PDP denies **or** PDP times out | **403** — W1. *Never* an empty or partial list (an outage must not look like "no data") | W1 |
 | Known tenant, unknown route | **404** — W2, in host shell | W2 |
-| Unknown **or suspended** slug | **404** — W5, bare chrome, identical copy (unknown ≡ suspended by design, `019` §5.2) | W5 |
+| Unknown slug | **404** — W5, bare chrome (nothing known about the slug) | W5 |
+| Suspended slug **+ a verified session bound to that tenant** | **404** — **W5b (D6s)**, bare chrome, distinct "workspace suspended" copy (Q7) | W5b |
+| Suspended slug, **any other caller** (unauthenticated / cross-tenant) | **404** — W5, byte-identical to the unknown case (no enumeration, `019` §5.2) | W5 |
 | Path tenant ≠ session/token tenant | **403** — W1, uniform copy (no cross-tenant hint) | W1 |
 | Auth attempt throttled / account lockout | **429** — W3 in-flow panel | W3 |
 | Gateway/API rate limit | **429** `application/problem+json` — `{"type":"about:blank","title":"Too many requests","status":429,"detail":"Rate limit exceeded. Retry after 30 seconds."}` + `Retry-After: 30` header. **No page**; shape owned by gateway/`M5.2` (parent F5) | — |
@@ -246,7 +253,7 @@ Amber/neutral tone (expected, protective outcome — §3). The form stays visibl
 **Red** (genuine fault); body identical for a given failure class; never renders stack, SQL, driver
 text, tenant internals or dependency names (parent §3 S6); focus to `<h1>`.
 
-### W5 — D6 · Unknown or suspended tenant (bare chrome — identical for both!)
+### W5 — D6 · Unknown tenant (bare chrome)
 
 ```
 +--------------------------------------------------------------+
@@ -257,13 +264,38 @@ text, tenant internals or dependency names (parent §3 S6); focus to `<h1>`.
 |  The page you're looking for doesn't exist or may have       |
 |  moved. Check the address, or start from your home page.     |
 |                                                              |  ← byte-identical to W2's body,
-|                                                              |     no actions (Q7)
+|                                                              |     no actions
 +--------------------------------------------------------------+
 ```
 
-Rendered by whichever module owns the path prefix **before** tenant resolution succeeds. Unknown and
-suspended produce this exact response (status, body, chrome, timing class) — no "suspended" copy in
-v1 (parent Q7). Neutral tone, focus to `<h1>`.
+Rendered by whichever module owns the path prefix **before** tenant resolution succeeds. An
+**unknown** slug always produces this exact response (status, body, chrome, timing class) — neutral
+tone, focus to `<h1>`.
+
+### W5b — D6s · Suspended tenant (Q7, changed 2026-10-20; bare chrome)
+
+Shown **only** when the request carries a **verified session bound to that tenant** (tenant id from
+the verified session/token, never request input — STRUCTURE rule 4). Every other caller
+(unauthenticated / cross-tenant) still gets the uniform **W5 D6** response, so a suspended page is
+never an enumeration oracle for someone outside the tenant (`019` §5.2 upheld).
+
+```
++--------------------------------------------------------------+
+|  ◧  Asmita                                   (default tokens)|  ← same A3 bare chrome
+|                                                              |     (default theme, product
+|            ▼ This workspace is suspended                     |      header only)
+|                                                              |
+|  Your organisation's workspace has been suspended by the     |
+|  platform operator. You've been signed out.                  |
+|                                                              |
+|  Need help? Contact your workspace administrator, or your    |  ← non-identifying support line
+|  platform support contact.                                   |     (no tenant id, no data, no nav)
++--------------------------------------------------------------+
+```
+
+No data, no navigation and no tenant-identifying detail beyond what the session already proves. No
+"reactivate" actions (that is `M5.5` operator territory). Sign-in copy for a suspended session
+remains `M2.5`'s.
 
 ### W6 — D7 · Empty, no data yet (console list example: groups)
 
@@ -360,9 +392,9 @@ W8/W9 announcements).
 | # | Answer |
 | --- | --- |
 | 0 | Extensiveness: 9 drawings, a binding copy table (heading/body/actions/tone/role per state), the status/tenant decision table (§4), the channel model (§2), an application matrix (§5), V-plan (§9). |
-| 0b | Seams: consumes `020b` components + shells; amendments A1 (`429` variant) and A2 (optional empty-state action) recorded in parent §8. **Sealed:** no per-surface copy overrides (one copy table), no countdown JS, no custom "suspended" state in v1 (Q7), no new component. |
+| 0b | Seams: consumes `020b` components + shells; amendments A1 (`429` variant), A2 (optional empty-state action) and A3 (bare chrome, reused by D6s) recorded in parent §8. **Sealed:** no per-surface copy overrides (one copy table), no countdown JS, no new component. **Q7 changed 2026-10-20:** a session-bound **D6s** suspended page is in v1 (W5b); the D6 uniform 404 is unchanged for everyone else. |
 | 1 | Goal: approved D2–D8 wireframes + copy/a11y contract. Non-goal: any rate-limit/retry/PDP implementation (owned by `M2.5`/gateway/`M3.2`). Interface: §3 copy table + §2 channel model (consumed by every page design). Touches: this doc only. |
-| 2 | Alternatives: D4 as full page vs in-flow panel (chosen: panel — retries in context, values kept; full page discards input); D6 copy "suspended" vs uniform 404 (chosen: uniform — Q7, `019` §5.2); one generic empty vs two variants (chosen: two — an outage/fresh-tenant/filter miss must be distinguishable); request-id on all states vs only investigative ones (chosen: 403/500 only — F7). |
+| 2 | Alternatives: D4 as full page vs in-flow panel (chosen: panel — retries in context, values kept; full page discards input); D6 suspended copy vs uniform 404 (**changed 2026-10-20: distinct session-bound D6s page** — Q7; unknown stays uniform D6, `019` §5.2 upheld because D6s is only shown inside the tenant); one generic empty vs two variants (chosen: two — an outage/fresh-tenant/filter miss must be distinguishable); request-id on all states vs only investigative ones (chosen: 403/500 only — F7). |
 | 3 | 10×: states don't scale with data; the scaling risk is *copy drift* across three surfaces — mitigated by one table + generated surface nouns, and by `UX.6` handoff carrying it verbatim. |
 | 4 | Contracts: **none** new — the 429 problem-doc shape is pinned (parent F5) but owned by gateway/`M5.2`; no OpenAPI/event change in UX.5. |
 | 5 | Nothing immutable touched; states read no data themselves. |
@@ -399,11 +431,12 @@ drawings stand. Independent critic + user review pending.
 
 ## 8. Open questions & recorded decisions
 
-Inherits parent §8 (Q1–Q7, A1/A2 — **Q7 is this doc's own question**: uniform-404 vs suspended
-copy). Page-local decisions: **D-b1** D4 renders in-flow, never as a separate page (§3 alt #1) ·
+Inherits parent §8 (Q1–Q7, A1/A2 — **Q7 changed 2026-10-20**: a distinct session-bound "workspace
+suspended" page (**D6s/W5b**) replaces the uniform-404-only stance; unknown slugs stay byte-identical
+D6/W5). Page-local decisions: **D-b1** D4 renders in-flow, never as a separate page (§3 alt #1) ·
 **D-b2** request-id chip only on 403/500 (parent F7) · **D-b3** W9 two variants with (b) table-less
-· **D-b4** no countdown JS on 429 (static `Retry-After` text) · **D-b5** D6 ships with no actions
-until a platform root exists (G3/Q7) · **D-b6** API 429 = pinned `problem+json` shape, implementation
+· **D-b4** no countdown JS on 429 (static `Retry-After` text) · **D-b5** D6s ships with no actions
+beyond the non-identifying support line (no data/nav/reactivate) · **D-b6** API 429 = pinned `problem+json` shape, implementation
 owned by gateway/`M5.2` (parent F5) · **D-b7** the no-results template is **reconciled with the
 peer `024` set** (DRAFT, 2026-10-17): `No {noun plural} match these filters` adopts `024` §5.2's
 already-drawn C2 wording as the single template, and §5.0 defers each console/account instance to
@@ -421,7 +454,7 @@ channel · **D-b9** C1's recent-activity widget renders the S1 **subset** (time 
 | --- | --- |
 | V1 | W1–W9 exist as boxed drawings; D1 documented as no-render (§2/§4). |
 | V2 | §3 covers every drawn state with heading + body + actions + tone + role — no drawing contradicts the table (spot-check W1/W2/W5 bodies). |
-| V3 | D3 and D6 bodies are byte-identical; D6 chrome contains no tenant name/nav/branding (V5 of parent). |
+| V3 | D3 and D6 bodies are byte-identical; D6 chrome contains no tenant name/nav/branding (V5 of parent). D6s (W5b) is shown only for a verified session bound to that tenant and carries no data/nav; unknown and suspended are indistinguishable to every other caller. |
 | V4 | Red appears only in W4/W9 drawings; W1/W2/W3/W5 are neutral/amber (§3 tone rule). |
 | V5 | §4 resolves every listed scenario to exactly one drawing/state, incl. PDP deny/timeout → W1 and initial-load failure → W9b. |
 | V6 | W6 vs W7 headings are distinct and each list in §5 has both variants + CTA rules (incl. audit's no-CTA via A2). |

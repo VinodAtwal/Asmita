@@ -312,8 +312,8 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
     <section id="c4-create-user">
       <h2><span class="num">05</span>C4 — Create user</h2>
 <p><code>GET/POST /t/{tenant}/admin/users/new</code> · UI owner <code>M5.1</code> · <code>019</code> §5.1 C4 · pattern <strong>P3</strong></p>
-<p><strong>Purpose.</strong> Full-page <code>&lt;form&gt;</code> → <strong>PRG</strong> (303 to C3 on success) with the <code>M1.5</code> idempotency key on submit. <strong>Initial credential (parent S5 / Q4):</strong> v1 is an <strong>admin-set temporary password</strong> + <strong>"Require change at first sign-in" checked by default</strong> — there is no invite-email button because the notification seam is deferred (<code>019</code> §5.5.4); drawing one would be a lie. Required profile attributes render from the compiled <code>M1.3</code> schema (server-side validation is the only authority — <code>019</code> §5.6).</p>
-<p><strong>Slots.</strong> <code>Title</code> "Create user" · <code>Forms</code> grouped: <strong>Account</strong> (email, username, display name) · <strong>Initial credential</strong> (temporary password with <code>Generate</code> secondary button + strength hint, <code>Require change at first sign-in</code> checkbox, on by default) · <strong>Profile</strong> (required schema attributes; optional behind a disclosure) · <code>Submit</code> <code>Create user</code> + <code>( Cancel )</code> · <code>Error</code> summary + field errors · <code>LiveRegion</code>.</p>
+<p><strong>Purpose.</strong> Full-page <code>&lt;form&gt;</code> → <strong>PRG</strong> (303 to C3 on success) with the <code>M1.5</code> idempotency key on submit. <strong>Onboarding flow (parent S5 / Q4, user decision 2026-10-20):</strong> v1 offers an explicit <strong>onboarding-flow picker</strong> — the admin chooses <em>how</em> the account is onboarded. Which flows are <strong>offered is resolved from config</strong> (<code>017</code> <code>Effective</code>, client-narrowed): the <strong>org/tenant default</strong> is the base set, and a <strong>client-level override</strong> may narrow it further (subset-only — a client can never enable a flow the tenant disallowed, per <code>017</code> §4 D5 / §5 nesting rule); resolution is <strong>fail-closed</strong> to the safe default. Each offered flow renders <strong>only where its backing capability exists in v1</strong> — <strong>admin-set temporary password</strong> is available now; <strong>invite email</strong> only once the delivery seam ships (<code>M2.7</code>); <strong>passkey-first / passwordless</strong> only once passkeys exist (<code>M2.3</code>); the UI never offers a flow it cannot complete. Required profile attributes render from the compiled <code>M1.3</code> schema (server-side validation is the only authority — <code>019</code> §5.6).</p>
+<p><strong>Slots.</strong> <code>Title</code> "Create user" · <code>Forms</code> grouped: <strong>Account</strong> (email, username, display name) · <strong>Onboarding</strong> (flow picker — <code>a-radio</code>/<code>a-select</code> of the <strong>resolved</strong> flow set, pre-selected to the org default; each option shows a one-line description; flows whose capability is absent render disabled with a reason, not hidden) · <strong>Initial credential</strong> (rendered for the <em>temporary-password</em> flow: temporary password with <code>Generate</code> secondary button + strength hint, <code>Require change at first sign-in</code> checkbox, on by default) · <strong>Profile</strong> (required schema attributes; optional behind a disclosure) · <code>Submit</code> <code>Create user</code> + <code>( Cancel )</code> · <code>Error</code> summary + field errors · <code>LiveRegion</code>.</p>
 <p><strong>Wireframe</strong></p>
 <pre><code>+---------------------------------------------------------------------+
 | ◧ Northwind IAM   ·   northwind.example                   admin ▾    |
@@ -325,17 +325,23 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 | Attribute schema  |  | Email *     [ alice@northwind.example     ] | |
 | Sessions          |  | Username    [ alice.anderson              ] | |
 | Security          |  | Display *   [ Alice Anderson              ] | |
-|  Signing keys     |  +-- Initial credential ---------------------+ |
-|  Id. providers    |  | Temporary password [ ••••••••  ] ( Generate ) | |
-|  Clients          |  | [x] Require change at first sign-in          | |
-| Audit log         |  +-- Profile (required by schema) ------------+ |
-| Provisioning      |  | Department * [ Engineering ▾ ]                | |
-| Compliance        |  +--------------------------------------------+ |
-| Settings          |  [=== Create user ===]  ( Cancel )               |
+|  Signing keys     |  +-- Onboarding ------------------------------+ |
+|  Id. providers    |  | How should this user start?                   | |
+|  Clients          |  | (•) Set a temporary password    [default]     | |
+| Audit log         |  | ( ) Send an invite link         (unavailable:  | |
+| Provisioning      |  |      email delivery not configured)          | |
+| Compliance        |  +-- Initial credential ---------------------+ |
+| Settings          |  | Temporary password [ ••••••••  ] ( Generate ) | |
+|                   |  | [x] Require change at first sign-in          | |
+|                   |  +-- Profile (required by schema) ------------+ |
+|                   |  | Department * [ Engineering ▾ ]                | |
+|                   |  +--------------------------------------------+ |
+|                   |  [=== Create user ===]  ( Cancel )               |
 |                   |   Need help?  Console documentation               |
 +-------------------+-------------------------------------------------+
-   (success → 303 → C3 + a-alert "User created"; submit button busy, inputs stay enabled)</code></pre>
-<p><strong>States (V2).</strong> loading = button <code>a-button</code> busy (label + spinner; only submit disables — C5). empty = n/a (form). error = <code>a-form-summary</code> at top (<code>role="alert"</code>, focused) + inline field errors; conflict copy "A user with that email already exists." (amber/neutral, parent §5.3 — red is reserved for faults); validation copy names field + rule. A duplicate submit with the same idempotency key returns the same result (<code>M1.5</code>), never a second user.</p>
++   (success → 303 → C3 + a-alert "User created"; submit button busy, inputs stay enabled)
++   (flow options + default come from Effective config; a client may narrow the set only)</code></pre>
+<p><strong>States (V2).</strong> loading = button <code>a-button</code> busy (label + spinner; only submit disables — C5). empty = n/a (form). error = <code>a-form-summary</code> at top (<code>role="alert"</code>, focused) + inline field errors; conflict copy "A user with that email already exists." (amber/neutral, parent §5.3 — red is reserved for faults); validation copy names field + rule. A duplicate submit with the same idempotency key returns the same result (<code>M1.5</code>), never a second user. A flow whose capability is absent is <strong>disabled with a reason</strong> (never hidden) so the admin understands why it is unavailable; selecting a flow whose backing capability later disappears fails closed to the safe default.</p>
     </section>
     <section id="c5-groups-list">
       <h2><span class="num">06</span>C5 — Groups list</h2>
@@ -426,6 +432,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </div>
 <p>Grilling record lives in the parent: self-grill <code>024</code> §8.1, independent <code>design-critic</code> round <code>024</code> §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are recorded in <code>024</code> §8.3.</p>
 <p><strong>Cross-design reconciliation (2026-10-19, <code>UX.4</code>⇄<code>UX.5</code>):</strong> C1's recent-activity rows were reconciled to the <code>025</code> §3 S1 audit row contract that <code>024</code> §6.6 binds them to — the actor cell now renders the <strong>raw actor id</strong> (never an email, per S1) and the action cell the <strong>human label</strong> (raw token in the drawer), replacing the earlier <code>admin@northwind.example</code> / <code>user.updated</code> example values. No shape changed; the widget remains the sanctioned <em>time · actor · action</em> subset.</p>
+<p><strong>Q4 amendment (2026-10-20, <code>UX.4</code> user decision):</strong> C4&rsquo;s initial-credential block became a config-driven <strong>onboarding-flow picker</strong> — offered set = <strong>org/tenant default narrowed by an optional client override</strong> (<code>017</code> §4 D5 / §5 nesting rule; <strong>fail-closed</strong>), each flow rendering <strong>only where its backing capability exists</strong> (temp password now; invite at <code>M2.7</code>; passkey-first at <code>M2.3</code>; an unavailable flow is <strong>disabled with a reason</strong>, never hidden). Recorded in parent <code>024</code> §9 Q4/§8.1 S5; needs a new registered <strong><code>D017</code> key</strong> (onboarding-flow set) — a <strong>G1</strong> dependency.</p>
     </section>
 
   </main>

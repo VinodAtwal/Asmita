@@ -15,7 +15,7 @@ grouping sub-designs, each independently reviewable and approvable:
 | --- | --- | --- |
 | [`022a-overview-profile.md`](022a-overview-profile.md) | B1–B4 | Account overview/security hub, profile (schema-driven), password change, identifiers |
 | [`022b-factors-sessions.md`](022b-factors-sessions.md) | B5–B9 | Passkeys, authenticator app (TOTP), backup codes, sessions & devices, connected apps |
-| [`022c-danger-zone.md`](022c-danger-zone.md) | B10 | Danger zone — deactivate / delete account, confirmation ladder (grace/purge deferred, G1) |
+| [`022c-danger-zone.md`](022c-danger-zone.md) | B10 | Danger zone — deactivate / delete account with a **v1 grace window + restore** (`restore_until`), confirmation ladder (`M1.2` + `D017` grace prereqs) |
 
 All four docs are drafted and their wireframes **drawn** (B1–B10), matching the `021a`–`021c` fidelity;
 this set is in the grill/review loop (§8).
@@ -132,7 +132,7 @@ from the account nav (B1–B10). Two structural rules from `019` §3.2 govern ev
         ├── B7 Backup codes ─────── view (single-show) / regenerate behind step-up (first generation: no step-up)
         ├── B8 Sessions ─────────── table, current marked; per-row revoke + revoke-all-others
         ├── B9 Connected apps ───── grant list + Revoke access
-        └── B10 Danger zone ─────── deactivate (reversible) / delete (→ deleted tombstone; grace deferred, G1) — separated, confirmation ladder
+        └── B10 Danger zone ─────── deactivate (reversible) / delete (→ grace window + restore, then purge; v1) — separated, confirmation ladder
                                               │
    sensitive action  ───────────────────────►┘  [ A13 step-up modal ]  (021c — reused, not redrawn)
 ```
@@ -353,7 +353,7 @@ PDP outage yields the neutral denied state — never an optimistic default.
 | 2 | **Identifier takeover via unverified change** | §6.3 verify-before-change + pending state + old-address notice (I5) |
 | 3 | **Credit-harvesting overlay via tenant custom CSS** | constraint 5: custom CSS scoped, never restyles security controls (`019` §5.7) |
 | 4 | **Account enumeration via identifier change (B4)** | non-enumerating conflict copy (§5.3); uniform response shape |
-| 5 | **Irreversible accidental deletion** | §6.2 + B10 confirmation ladder, typed phrase (I6); a timed grace period is deferred to G1 and not shown in v1 |
+| 5 | **Irreversible accidental deletion** | §6.2 + B10 confirmation ladder, typed phrase (I6); delete enters a **v1 grace window** with `restore_until` + a step-up-gated **Restore** action, so deletion is reversible until the purge date (§9.2 F13)* |
 | 6 | **Cross-tenant / IDOR by session or path tampering** | `019` §5.2 deny-closed tenant rule; query tenant from verified `TenantCtx` |
 | 7 | **CSRF on state-changing POSTs** | same-origin + CSRF/`SameSite` posture owned by `M2.5`/`M5.1` (`020b` §8) |
 | 8 | **XSS via reflected profile/grant/device values** | all dynamic text via `html/template` auto-escaping; no `style=`/`hx-on:` |
@@ -398,7 +398,7 @@ lines are cleared, and V1 is satisfied. **F20 (the fidelity gate) is closed by t
 | F10 | Closed — Q10 added (rename in v1). |
 | F11 | Closed — §9.2 F11 display-once. |
 | F12 | Closed — §9.2 F12, B8 device + last-active default. |
-| F13 | Closed (design level) — self-deactivate maps to `disabled`; grace/purge deferred to G1. |
+| F13 | Superseded (Q1=B, 2026-10-20) — v1 renders the grace/restore flow: self-deactivate maps to `disabled`; delete enters a pending-deletion state with `restore_until` + restore; `M1.2` schema slice + `D017` grace key are prerequisites. |
 
 **Answers 0–17 (re-grill 2026-10-17):**
 
@@ -409,7 +409,7 @@ lines are cleared, and V1 is satisfied. **F20 (the fidelity gate) is closed by t
 | 1 | Goal: approved wireframes B1–B10 + the shared self-service contract (`AccountPageData`, state triad, A13 reuse, alert-dialog contract, verify-before-change). Non-goal: implementing any page. Interface: `AccountPageData` (§4). Touches: design docs only. Extension surface: attribute schema / factor status / step-up policy / branding — consumed seams, no new one. |
 | 2 | **Alternatives.** (a) *State-before-controls hub* (chosen) vs *control-first dashboard* (rejected: hides posture). (b) *List-of-methods credential hub* (chosen) vs *one form per factor* (rejected: no overview, re-architecture per factor). (c) *One reusable alert-dialog* (chosen) vs *ad-hoc dialog per page* (rejected: inconsistent focus/labels, WCAG drift). (d) *Umbrella + 3 sub-designs* (AGENTS/`020` precedent) vs *monolith* (rejected). |
 | 3 | **10× break.** Not throughput-bound; the limit is template/state count — 10 pages over one shell + one shared struct. The wide `AccountPageData` (every page's sub-struct on one type) is the maintenance cost; mitigated because a sub-design fills only its slots. Revisit if pages exceed ~16. |
-| 4 | **Contracts.** Events: none · OpenAPI: none · DB: none. Cross-task commitments: nav grouping → `019` amendment (**Q9**); `alertdialog` role → `020b` amendment (**F4**); scope catalogue ownership → `authn` (**Q6**, with `021` Q8 `action:resource`); per-grant last-used build dependency (**Q6**); B10 lifecycle values + grace → `M1.2`/`017` (**F13**). |
+| 4 | **Contracts.** Events: none · OpenAPI: none · DB: **B10 needs an `M1.2` schema slice (pending-deletion state + `restore_until`) + a `D017` grace key — prerequisites for `M2.5`** (Q1=B/F13). Cross-task commitments: nav grouping → `019` amendment (**Q9**); `alertdialog` role → `020b` amendment (**F4**); scope catalogue ownership → `authn` (**Q6**, with `021` Q8 `action:resource`); per-grant last-used build dependency (**Q6**); B10 lifecycle values + grace → `M1.2`/`017` (**F13**). |
 | 5 | Nothing becoming non-immutable. B10 is a **status transition** (not a row-drop) audited append-only via `M1.7` (`022c`), consistent with `009` §3's status-flip model — but the transition *values* are unresolved (**F13**). |
 | 6 | No rows — design only. Every page is tenant-scoped (constraint 8); a B10 transition writes through the `M1.2` tenant-scoped table (`tenant_id`+`region`). |
 | 7 | **PEP/PDP.** §6.4 pins PEP = `M3.3` route guard on Family B routes, PDP = `M3.2` `Check` reading `D017`; deny-closed on timeout/error; a forbidden action is not rendered (I7). Fresh-step-up carrier named (§6.1). **F21 resolved:** B8 revoke-all-others + B9 revoke are in the v1 default set, single-other-session/current-session revoke are not, and an unset/unreadable key resolves **fail-closed to the v1 default** (§6.1). |
@@ -580,7 +580,7 @@ Asked one at a time; each with a recommended answer. Q1–Q8 are **drawn from th
 
 | # | Question | Recommended |
 | --- | --- | --- |
-| Q1 | **B10 deactivate vs delete semantics** — one destructive "delete", or a two-state lifecycle? | **Three states** — *active → deactivated (reversible)* and *deletion request → grace period → purge* — as `M1.2` lifecycle status transitions, grace length from `D017` (default a safe window, e.g. 14 days). Evidence: Atlassian/Okta/patterns all separate or grace the destructive step (`R` §8). **v1 note (F13):** the shipped `M1.2` CHECK is `('active','disabled','deleted')` with no grace column/`D017` key, so **UX.3 v1 maps self-deactivate onto `status='disabled'`** and defers the grace/purge flow to G1; the three-state model remains the target. |
+| Q1 | **B10 deactivate vs delete semantics** — one destructive "delete", or a two-state lifecycle? | **Answered 2026-10-20: grace/restore flow in v1** — *deactivate (reversible → `disabled`)* and *delete → grace window (`restore_until`) → Restore / purge*. The shipped `M1.2` CHECK has no grace column and `D017` no grace key, so the **`M1.2` schema slice + `D017` grace key are recorded as prerequisites** for `M2.5` (see §9.1 Q1, §9.2 F13). *(The earlier recommended "v1 defers grace to G1" was overridden by the user.)* |
 | Q2 | **B2 sensitive/optional attributes** — inline, disclosed, or hidden? And the required-but-admin-only state? | **Inline with a sensitivity note** for read/write attributes; a **`<details>` disclosure** only for long optional groups; **never hide a required attribute**. Required-but-admin-only → show **read-only with "set by your organisation"** and block submit with a clear message (`R` §2) |
 | Q3 | **B7 backup-code count & regeneration UX** — how many, and what gates regeneration? | **16 codes** (user decision 2026-10-17 — GitHub-style, overrides the researched 10), single-show; regeneration requires **step-up** and offers other-session termination. Inherited from `021` A10 gate semantics |
 | Q4 | **B5 passkey cap** — maximum count, and restricted-recovery state? | **Configurable** (user decision 2026-10-17): the maximum is a per-tenant `D017` config key, **default 10, fail-closed to the default when unset**; reaching the cap disables add with an explanation; a soft prompt to add a second key. **No** restricted-recovery state in v1 — warn instead (`R` §5) |
@@ -598,7 +598,7 @@ deviates from the draft. These supersede the corresponding "Recommended" cells a
 
 | # | User answer | Resulting change |
 | --- | --- | --- |
-| Q1 | **Two actions now, grace deferred** | No change — matches draft (F13/N3): deactivate→`disabled`, delete→`deleted`; grace/purge to G1. |
+| Q1 | **Grace/restore flow in v1** (2026-10-20, supersedes the 2026-10-17 "grace deferred" answer) | **CHANGED (deviation)** — `022c` B10 now renders the grace/restore flow: **Delete** enters a pending-deletion state with a `restore_until` date and a step-up-gated **Restore** action; the pending state replaces the two actions; the delete ladder's step-1 copy states the grace period + purge date. The **`M1.2` schema slice** (pending-deletion status + `restore_until` column) and the **`D017`/G1 grace-length key** (default 14 days, fail-closed) are recorded as **prerequisites** for `M2.5`'s B10 build (§9.2 F13). |
 | Q2 | **Inline + sensitivity note; never hide required** | No change — matches draft. |
 | Q3 | **16 codes, single-show, step-up** | **Deviation** — `022b` B7 count `10`→`16`; wireframe redrawn (16 codes); Q3 row updated. Generation UX otherwise unchanged. |
 | Q4 | **Configurable cap (config key, default 10)** | **Deviation** — `022b` B5 add-cap made a `D017` key (default 10, fail-closed); wireframe gains a cap-guard line; new G1 item 4. |
@@ -625,12 +625,12 @@ These are design-level decisions recorded here; changes to referenced docs (020b
 | **F10** | **Passkey rename.** Q10 set to recommend support in v1. |
 | **F11** | **B7 remaining-count vs display-once.** B7 codes are **single-show/display-once**. Do not present a persistent "remaining count" across views; show only status/state (generated, not yet viewed/saved acknowledgement) per `M2.4` tracking. |
 | **F12** | **`a-session-row` location visibility (amended by Q5).** Default to **device + approximate location + last-active**. Location is IP-derived and shown **only to the authenticated user on their own session list**, **on by default** (user decision 2026-10-17); tenant policy can disable it. Location is classified PII (STRUCTURE rule 7). Update expectation for `020b` `a-session-row`. |
-| **F13, N3** | **Account lifecycle mapping to M1.2 schema.** Current `M1.2` status CHECK is `('active','disabled','deleted')` (migration `000002`, 009 §3); no `pending_deletion`, `restore_until`, or dedicated grace columns/keys exist yet in D017. Therefore, v1 UI maps **self-deactivate** onto **`status='disabled'`** (reversible in v1 scope as disabled/reenable as supported) and the **deletion request → grace → purge** path is **not implemented in UX.3 v1 UI** except displaying `restore_until` if it becomes present later. **Dependency to G1/D017 + M1.2:** add lifecycle/grace keys and any required schema fields via the appropriate design/change (G1) before implementing the full grace/purge UI flow. Q1 is adjusted accordingly. |
+| **F13, N3** | **Account lifecycle mapping to M1.2 schema (superseded by Q1=B, 2026-10-20).** Current `M1.2` status CHECK is `('active','disabled','deleted')` (migration `000002`, `009` §3); no `pending_deletion`/`restore_until` columns and no `D017` grace key exist yet. Per the **2026-10-20 user decision (Q1=B)**, UX.3 v1 **renders the grace/restore flow** rather than deferring it: **self-deactivate** maps onto **`status='disabled'`**, and **delete** maps onto a **pending-deletion state with `restore_until`** (Restore within the window → back to `active`; purge at window end). **Prerequisites (must land before `M2.5` builds B10):** (1) `M1.2` schema slice — pending-deletion lifecycle state + `restore_until` column (+ any purge marker), idempotent migration; (2) `D017`/G1 **grace-length key** (default 14 days, fail-closed); (3) a purge job for elapsed windows. These are recorded dependencies; the wireframe never invents keys or columns. |
 | **N2** | **Consumer-defined interfaces (design-level).** For B2/B4/B10, no internal package imports in wireframes. The design names consumer-defined interfaces at design level: `AttributeSchemaReader`, `IdentifierStore`, `SelfServiceLifecycle`. These are **consumer-defined contracts** (authn/consumer side) intended to be satisfied by a directory adapter behind the directory/contract seam (or a new consumer-defined contract in authn per STRUCTURE rule: contract interfaces, consumer-defined). Exact method signatures are **deferred to M2.5 implementation** (naming is implementation-ready, not code). |
 | **N4** | **Identifier policy.** Identifiers rendered/managed according to `login_policy.enabled_identifier_types`; exactly-one-username enforced where applicable; `verified=false` maps to a visible **pending** state. Reference `000004` where relevant. |
 | **N5** | **V2 states.** Loading + error always drawn; empty states drawn only where reachable (§5.2). Cross-checks reflect this. |
 | **N6** | **V4 scope.** Page scope includes all relevant B-pages as specified per sub-design; cross-checks are corrected to not pre-tick aspirationally. |
-| **N7** | **B10 restore entry point.** Restore path (reactivating from disabled/grace window) is described at UI level: if an account is disabled/in a grace/restore window, the sign-in or account interstitial surfaces the restore path; B10 UI reflects `restore_until` when present. Full grace UI deferred per F13/N3. |
+| **N7** | **B10 restore entry point (now v1).** Restore path (reactivating from disabled/grace window) is described at UI level: if an account is disabled or has a pending deletion, the sign-in or account interstitial surfaces the restore path, and B10 renders the pending state with `restore_until` + a step-up-gated **Restore** action (v1 per Q1=B, 2026-10-20). |
 | **N8** | **B3 session policy default.** On password change, the default side-effect is **sign out all other sessions except current** (explicitly stated in B3 success copy), with policy override possible via tenant config if present. |
 | **N9** | **B2 synthesized fixed fields.** B2 renders the compiled `M1.3` schema attributes merged with **synthesized fixed fields** (`name`, `email`, `username`) that are **column/identifier-backed, outside the attribute schema** (`010` §1 scope boundary, decisions A4/B1/G3), not jsonb-bag attributes. Of these, **login identifiers** (`email`, `username`, `phone`) are **read-only on B2** with a "[ Change in Identifiers → ]" link, changed via **B4** under verify-before-change (I5); the non-identifier fixed field `name` is editable on B2; schema attributes are editable per their `M1.3` `editable` flag. |
 | **N10** | **Submit guard.** Only the submit button is disabled during submit (`hx-disabled-elt` scoped to the button); value-bearing inputs stay enabled/`readonly` so they serialize (F19); guarded against double submit; live region announces progress. |
@@ -641,7 +641,7 @@ These are design-level decisions recorded here; changes to referenced docs (020b
 
 **What must go to G1 (`00-global/017`, `docs/designs/00-global/017-tenant-configuration-and-compliance.md`):**
 1. **Step-up policy keys** for self-service actions (B3,B4,B5,B6,B7,B10,B8/B9 as applicable) — to replace v1 hard-coded set (F7/N1).
-2. **Lifecycle/grace keys** (`pending_deletion`, `restore_until`, grace window, purge timing) and any associated schema enablement alignment with `M1.2` (F13/N3).
+2. **Lifecycle/grace keys** (grace length, default 14 days; purge timing) and the associated **`M1.2` schema slice** (pending-deletion state + `restore_until` column) — **prerequisites for `M2.5`'s B10** because v1 renders the grace/restore flow (Q1=B, F13).
 3. **Session location visibility policy** toggle for `a-session-row` location display, **default on** (Q5/F12); location is PII.
 4. **Passkey maximum** per-tenant config key, **default 10**, fail-closed (Q4).
 

@@ -79,9 +79,8 @@ feeds 5.1*. Design-only; parallel-safe with `UX.4` (`024*`) and the M1–M4 back
 - **Any code, template, CSS, API or migration** — design-only (grill answer 14). The backend work
   C13 needs (reader seam, RLS, SELECT grant, index) is *specified* here as a contract-level gap
   (§3 S2, Q1) and owned by `M5.1` + the `audit` module task, not built by `UX.5`.
-- **CSV/evidence export** on C13 — `C16`/`M6.1` owns export (`019` §5.1); see Q5.
-- **Custom date-range pickers** — v1 ships presets only (Q4); `a-input` has no `date` variant
-  (`020b` §3.2) and inventing one here would re-litigate `UX.1`.
+- **CSV export on C13** — v1 ships a **"Download CSV"** on C13's toolbar streaming from the **same `audit` reader seam** (S2), applying the **same RBAC/PEP and the same payload allowlist** (no redaction bypass), with the export action itself audited (Q5, changed 2026-10-20).
+- **Custom date-range pickers** — v1 ships presets **plus a custom From/To range** (Q4, changed 2026-10-20); the range uses a new **`a-input` `date` variant**, recorded as **amendment A4** (§8), not invented inside the wireframe.
 
 ---
 
@@ -97,8 +96,13 @@ feeds 5.1*. Design-only; parallel-safe with `UX.4` (`024*`) and the M1–M4 back
    proved at `020a`/`020c` (branding never restyles a security control, `019` §5.7).
 4. **Shells are fixed** by `020c`: auth (A), account (B), console (C), operator (E). Family D is
    *rendered by whichever module serves the host page, in that host's shell* (`019` §5.1) — except
-   D6, where the tenant is unknown and no tenant shell exists (§5); that one bare chrome is
-   recorded as **amendment A3** (§8), not invented in a wireframe.
+   D6, where the tenant is unknown **or suspended** and no tenant shell exists (§5); that one bare
+   chrome is recorded as **amendment A3** (§8), not invented in a wireframe. **Suspended-tenant
+   (Q7, changed 2026-10-20):** a distinct **"workspace suspended"** state is rendered *only* to a
+   caller holding a **verified session bound to that tenant** (tenant id from the verified
+   session/token, never request input — STRUCTURE rule 4); every other caller (unauthenticated or
+   cross-tenant) still gets a **uniform 404**, so the page never confirms a tenant's existence
+   (`019` §5.2 intact).
 5. **Render-time RBAC** hides what a principal cannot use; the server re-checks on every request
    (`019` §5.6). A PDP that is down or times out ⇒ **deny** (STRUCTURE rule 7) ⇒ 403, never a
    degraded render.
@@ -258,7 +262,10 @@ type AuditEntryView struct {
   `session`/`token` appear only once `023` fixes their tokens, and `schema`/`settings` are dropped
   because no writer emits them), Actor (`a-input search`, "contains"), Correlation ID
   (`a-input search`, exact), Time range (**presets**: `Last 24 hours / 7 days / 30 days / 90 days /
-  All time`, default **All time** — Q4, critic finding 3) + `Clear filters` (ghost button,
+  All time`, default **All time** — Q4, critic finding 3) **plus a custom range** in v1 (Q4,
+  changed 2026-10-20): two `a-input date` fields **From / To** + an **Apply** button (amendment
+  **A4**, `020b` §3.2), validated `From ≤ To` with future dates rejected; an invalid range fails
+  closed with the S5 error channel, never a silently-empty list. + `Clear filters` (ghost button,
   visible only when a non-default filter is active). Active filters are visible in the controls
   themselves — no second chip row in v1. The Resource-type filter matches
   `payload->>'resource_type'` **only**: a row whose type came from §4's action-prefix fallback has
@@ -309,7 +316,11 @@ cannot produce it; it exists as the defensive branch for a URL someone edits by 
 - **Red only for genuine faults** (`500`, region error); `403`/`429` are neutral/amber; `404` is
   neutral (a wrong address is not a system failure).
 - **404 copy is uniform** — same heading/body whether a route, a tenant slug (D6) or a resource is
-  unknown (anti-enumeration, §2.7). No "tenant", "slug" or resource names in 404/403 copy.
+  unknown (anti-enumeration, §2.7). No "tenant", "slug" or resource names in 404/403 copy. **The
+  one sanctioned exception is D6s** (suspended tenant, Q7): a distinct "workspace suspended"
+  message **only** for a caller holding a verified session bound to that tenant — who already
+  knows the tenant exists — so it is not an enumeration oracle; everyone else gets the uniform
+  D6 404.
 - **500 shows a Request ID** (`corr_id`, `a-code copy-chip`) with "quote this if you contact
   support" — the `D005` correlation contract made user-visible. **403 shows it too** (support
   investigates denials). 404/429/D6 do not (nothing to investigate).
@@ -395,15 +406,19 @@ this table (critic finding 8).
 | D3 | Not found | unknown route **on a resolved tenant** | 404 | serving module, host shell | ✓ `025b` W2 |
 | D4 | Rate-limited / lockout | auth attempt throttling, gateway rate limit | 429 | auth surface: **in-flow panel** replacing the form (`a-inline-error 429`); API: JSON problem doc, not a page | ✓ `025b` W3 (auth-surface drawing) |
 | D5 | Server error | unhandled failure | 500 | serving module; host shell if tenant resolved, else bare | ✓ `025b` W4 |
-| D6 | Unknown / suspended tenant | `/t/{unknown}/…` | 404 | **no tenant shell exists** → bare chrome (§8 A3: default theme, product header only) (§3 S6 uniform copy) | ✓ `025b` W5 |
+| D6 | Unknown tenant | `/t/{unknown}/…` | 404 | **no tenant shell exists** → bare chrome (§8 A3: default theme, product header only) (§3 S6 uniform copy) | ✓ `025b` W5 |
+| D6s | **Suspended tenant** (Q7, changed 2026-10-20) | `/t/{suspended}/…` **with a verified session bound to that tenant** | 404 | bare chrome (A3); distinct **"workspace suspended"** message + a non-identifying support line, **no data/nav**; every other caller (unauthenticated / cross-tenant) → D6 uniform 404 | ✓ `025b` W5b |
 | D7 | Empty list | list page, zero rows (two variants: *no data yet* / *no results*) | 200 | host shell; `a-empty-state` | ✓ `025b` W6–W7 |
 | D8 | Loading / region error | HTMX fragment pending / failed | 200 / 5xx | host shell; `a-skeleton` rows / `a-alert` + retry | ✓ `025b` W8–W9 |
 
 **D6 vs D3 (the distinction that matters):** `/t/{unknown}/…` → D6 404 rendered **without any
 tenant shell or branding** (nothing is known about the tenant), whereas `/t/{known}/bogus` → D3 404
 **inside the console shell** (tenant resolved, route unknown). Both show the *same uniform copy*
-(§3 S6) — only the chrome differs. Suspended vs unknown slugs are **indistinguishable by design**
-(`019` §5.2; Q7).
+(§3 S6) — only the chrome differs. **D6 vs D6s (Q7, changed 2026-10-20):** an unknown slug is always
+a uniform D6 404; a **suspended** slug is a distinct **D6s** page **only** for a caller holding a
+verified session bound to that tenant — so the suspended page never confirms a tenant's existence
+to anyone who isn't already inside it (`019` §5.2 upheld). Both D6 and D6s use the A3 bare chrome
+and the same HTTP status; D6s offers no data/nav, only the message + a non-identifying support line.
 
 ---
 
@@ -430,7 +445,7 @@ tenant shell or branding** (nothing is known about the tenant), whereas `/t/{kno
 | # | Vector | Control in this design |
 | --- | --- | --- |
 | 1 | **Cross-tenant audit read** (the table has no RLS and no SELECT guard today) | §3 S2: reader goes through the `audit` contract with `TenantCtx`-bound `ListQuery`; RLS + policy + `NOBYPASSRLS` are a precondition of the backend task; no policy ⇒ no rows (deny-closed), rendered as the D8 region error |
-| 2 | **Tenant-slug enumeration** via D6 copy or timing | §3 S6: D6 = uniform 404 body, default theme; unknown and suspended indistinguishable (`019` §5.2) |
+| 2 | **Tenant-slug enumeration** via D6 copy or timing | §3 S6 + constraint 4: **unknown** slugs → uniform D6 404, default theme; the **suspended** D6s page is shown **only** to a caller with a verified session bound to that tenant, so no unauthenticated/cross-tenant caller can distinguish suspended from unknown (`019` §5.2) |
 | 3 | **Error-detail oracles** (SQL/driver text/stack in 500) | §3 S6: fixed 500 body per failure class; only `corr_id` exposed |
 | 4 | **XSS through audit rows** (a crafted actor/resource id, or a future writer's payload PII) | `html/template` escaping everywhere; S1 payload **allowlist** render; raw tokens shown as `a-code`, never as HTML |
 | 5 | **Render ≠ enforcement** — a hidden control or a stale drawer URL | §2.5: server re-checks on every list/detail request; PDP deny/down ⇒ 403 (D2), never a partial list |
@@ -523,7 +538,8 @@ Reviewed cold against `AGENTS.md`, `MILESTONES.md` (UX.5 row), `019` §5.1, `020
 | --- | --- | --- |
 | **A1** | `020b` §3.4: `a-inline-error` gains a **`429`** variant (heading + plain-language wait copy + optional retry; used by D4) | `a-confirm-dialog` (`022` §9.2 F4) |
 | **A2** | `020b` §3.3: `a-empty-state`'s primary action is **optional** (heading + body may stand alone — audit D7 no-data) | — |
-| **A3** | `020c` §3: a **bare chrome** variant — default tokens, product header (logo + product name) only, no nav, no tenant name, no tenant branding — used **only** by D6 (unknown/suspended tenant), recorded here per critic finding 7 | — |
+| **A3** | `020c` §3: a **bare chrome** variant — default tokens, product header (logo + product name) only, no nav, no tenant name, no tenant branding — used by **D6** (unknown tenant) **and D6s** (suspended tenant), recorded here per critic finding 7 | — |
+| **A4** | `020b` §3.2: `a-input` gains a **`date`** variant (`type="date"`; min/max; UTC day semantics; a11y label contract) — used by C13's custom From/To range (Q4, changed 2026-10-20) | `a-inline-error` + `429` (**A1**); `a-confirm-dialog` (`022` §9.2 F4) |
 
 **Open questions for the user (each carries a recommended answer):**
 
@@ -532,10 +548,10 @@ Reviewed cold against `AGENTS.md`, `MILESTONES.md` (UX.5 row), `019` §5.1, `020
 | **Q1** | **Who builds the audit read path?** C13 cannot exist without reader + RLS + `GRANT SELECT` + index (§3 S2) — none exist today. Split as `M5.1` (page) consumes an `audit`-module contract task? Or fold the reader into `M5.1` (it owns the console, but the store is `audit`'s — STRUCTURE rule 2 says the store owner exposes the seam)? | **Store owner exposes**: add the reader seam + RLS/grant/index to the `audit` module under **`M5.1`'s design** (one owner per store; console stays a consumer). `UX.5` does not build it — recorded as a `M5.1` scope note. |
 | **Q2** | **Outcome column now or derived?** S1 recommends derive + payload override (no migration in UX.5); an `outcome` column is cleaner but an `audit`-module migration + backfill + three writers. | **Derive now (S1-A)**; take the `outcome` column as an **`M3.5` upgrade** together with decision-audit rows (it becomes indexed + authoritative when allow/deny becomes evidence). |
 | **Q3** | **Payload render:** allowlist keys (recommended, defense-in-depth) vs trust `013`'s metadata-only promise vs raw-for-privileged? | **Allowlist** (S1) — a future `M2.7`/`M3.5` writer cannot leak PII onto a compliance screen; cost = occasionally showing `"<redacted>"` for a useful debug key (add keys deliberately via §4.2 — which also records that live `authn.*` rows render redacted in v1, critic finding 8). |
-| **Q4** | **Time-range control:** presets only (recommended — `a-input` has no `date` variant) vs presets + custom range (needs a new `a-input date` variant + `020b` amendment)? | **Presets in v1** (24h/7d/30d/90d/All time), **default All time** — changed from 7 days by critic finding 3 so the default view can never render "No audit events yet" over a tenant that has events (belt-and-braces with `HasAny`, S2); custom range lands only if a real compliance need appears — then as a named `020b` amendment, not inside a wireframe. |
-| **Q5** | **Export on C13?** A "Download CSV" button is one line on the wireframe but the export API is `M6.1`/C16 territory. | **No export on C13 in v1** (out of scope, §1.2); evidence export lives on C16 (`M6.1`). If the user wants it on C13, add it as a link to C16 rather than a second export path. |
+| **Q4** | **Time-range control:** presets only (recommended — `a-input` has no `date` variant) vs presets + custom range (needs a new `a-input date` variant + `020b` amendment)? | **Changed (2026-10-20): presets + custom range.** v1 ships the presets (24h/7d/30d/90d/All time, **default All time** — unchanged, critic finding 3) **plus a custom From/To range** as **two `a-input date` fields + Apply** (amendment **A4**): validated `From ≤ To`, future dates rejected, invalid range fails closed via S5. |
+| **Q5** | **Export on C13?** A "Download CSV" button is one line on the wireframe but the export API is `M6.1`/C16 territory. | **Changed (2026-10-20): "Download CSV" on C13 in v1.** It **streams from the same `audit` reader seam** (S2), applies the **same RBAC/PEP** as the page and the **same payload allowlist** (S1 — no redaction bypass), and the **export action is itself audited** (append-only). Recorded as an **`M5.1` scope note**: the reader gains a streaming CSV method. (C16/`M6.1` still owns the *evidence bundle*.) |
 | **Q6** | **Actor display:** raw actor id (recommended — no cross-module lookup) vs resolve actor → display name via `directory` (extra contract + latency + a privacy question)? | **Raw id in v1** (`a-code`); name resolution is a `M5.1` enhancement if support tickets show it is needed — resolving would add a directory dependency to every audit row render. |
-| **Q7** | **Suspended-tenant messaging on D6:** uniform 404 (recommended — `019` §5.2, zero enumeration) vs "this workspace is suspended" for a verified session of that tenant? | **Uniform 404 in v1**; the suspended-session case surfaces as a sign-in failure copy owned by `M2.5`, not as a page state (keeps `019` §5.2 intact). Revisit with `M5.5`/tenant lifecycle UX. |
+| **Q7** | **Suspended-tenant messaging on D6:** uniform 404 (recommended — `019` §5.2, zero enumeration) vs "this workspace is suspended" for a verified session of that tenant? | **Changed (2026-10-20): distinct "workspace suspended" page** — the **D6s** state — rendered **only** to a caller holding a **verified session bound to that tenant** (tenant id from the verified session/token, never request input); message + a **non-identifying support line**, **no data/nav**, A3 bare chrome. Every other caller (unauthenticated / cross-tenant) still gets the **uniform D6 404**, so `019` §5.2 (zero enumeration) is upheld. Sign-in copy for a suspended session stays `M2.5`'s; revisit with `M5.5`. |
 
 **Decisions recorded from the self-grill:** F1→A1 · F2→A2 · F3→§4(b) writer rule · F4→S2/S3
 edge cases · F5→`025b` W3 problem-doc shape · F6→S1 consumer note (C1/C16) · F7→W1 request-id
@@ -581,9 +597,10 @@ review (only the user flips it).
 ## 11. Consequences & rollback
 
 **Consequences (what this design commits downstream):**
-- `M5.1` inherits: the C13 route + toolbar/filter/URL model (S3), the drawer detail contract (S4),
+- `M5.1` inherits: the C13 route + toolbar/filter/URL model (S3, incl. the **custom From/To range**, Q4/A4), the **"Download CSV"** on C13 (Q5 — reader `AuditReader` gains a streaming CSV method; same RBAC/PEP + payload allowlist; the export action is audited), the drawer detail contract (S4),
   the row contract shared with C1/C16 (S1, F6), the seven list/page states from `025b`, and the
   **audit read-path preconditions** (S2: reader seam, RLS, grant, index — Q1's split).
+- `M5.5` inherits the **D6s suspended-tenant state** (Q7): a session-bound "workspace suspended" page with the A3 bare chrome; unknown slugs stay a uniform D6 404 (`019` §5.2 upheld).
 - `M2.7`/`M3.5` inherit the writer rule (§4(b)): last-segment convention or `payload.outcome`.
 - `M2.5`/`M5.5` inherit `025b`'s full-page states and copy (no per-surface re-design).
 - `020b` gains amendments A1 (`429` variant) and A2 (optional empty-state action); `020c` gains
