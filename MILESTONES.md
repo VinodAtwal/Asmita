@@ -110,27 +110,32 @@
 > `replace`, STRUCTURE env inventory, grant read-model `Scopes`, §11 record corrections). Verify green
 > on `make check` + `make test-integration`; §11 records + §8.1 deviations in `023a`–`023d`; GH issue
 > #79. Open item carried forward: keystore "one active key" invariant (016 §13 #17) before M2.8.
-> **M2.3 `[~]` 2026-10-21** — passkeys/WebAuthn (designs `026`/`026a`–`026d` + ADR `004`, APPROVED
-> 2026-10-20). **Build complete + verified; one open design question.** Foundation (prior increment):
+> **M2.3 `[x]` 2026-10-21** — passkeys/WebAuthn (designs `026`/`026a`–`026d` + ADR `004`, APPROVED
+> 2026-10-20). **Built + verified; closed.** Foundation (prior increment):
 > the `023a` §7.8 seam widening (`aal int` + `authn.sessions.acr`), `026a` (per-tenant RP-ID `Deriver`
 > + memoised `Manager` + `PasskeyPolicy`/`FromEffective` fail-closed posture), `026b` (credential +
 > ceremony store, read model `contract.PasskeyReader`, migration `000003_authn_webauthn`, `go-webauthn
-> v0.18.2` firewall). **This increment — `026c` + `026d`:** `/webauthn/*` handler + all ceremonies
+> v0.18.2` firewall). **`026c` + `026d`:** `/webauthn/*` handler + all ceremonies
 > (registration + discoverable/allow-list login) mounted via `mount.Deps.WebAuthn` after tenant
 > seeding; `SessionResolver` seam (deny-closed `DenyAllSessions` in prod, M2.5 injects the real
 > middleware — §8.1 #1); AUM (`amr`/`aal`/`acr`) via the widened `SetAuthRequestAuthorized`; `026d`
 > policy registry keys + validators + `FromEffective` + AAGUID name map; in-tx audits
 > `authn.webauthn.{registered,authenticated,clone_warning,registration_failed,removed}`; conditional-UI
-> hint; under-tx `credential_max`. Independent `implementation-critic` = **REWORK → corrections
-> applied** (anti-oracle random allow-list + structural-equality test; the three mandated audits;
-> restored `AUTHN_LOGIN_STUB` error guard; conditional-UI; under-tx credential cap; README/§7.1/HTML
-> reconciled — `026c` §12). Verify green on `make check` (exit 0) + `make test-integration` (exit 0);
-> 15/15 `TestCeremony*` ceremony proofs (`descope/virtualwebauthn`, test-only dep justified in
-> `STRUCTURE.md` §5). **`026c` §8.1 #4 resolved (user, 2026-10-21 — option A, extensible) + built:**
-> ceremony↔auth-request binding now runs through a narrow `Deps.Requests AuthRequestChecker` seam
-> (`opstorage.IsPending`; deny-closed when unset), `loginBegin` validates + persists the id on the
+> hint; under-tx `credential_max`. **`026c` §8.1 #4 resolved (user, 2026-10-21 — option A, extensible)
+> + built:** ceremony↔auth-request binding runs through a narrow `Deps.Requests AuthRequestChecker`
+> seam (`opstorage.IsPending`; deny-closed when unset), `loginBegin` validates + persists the id on the
 > ceremony row, `loginFinish` completes the ceremony-bound id and ignores client input; migration
-> `000003` adds `auth_request_id`; §8.1 #4 proofs green. `.harness`/GitHub issue update on close.
+> `000003` adds `auth_request_id` (idempotent `ALTER`). **Two independent `implementation-critic`
+> rounds:** REWORK→applied (anti-oracle random allow-list + structural-equality test; the three
+> mandated audits; restored `AUTHN_LOGIN_STUB` error guard; conditional-UI; under-tx credential cap),
+> then APPROVED WITH CHANGES→applied (9 findings incl. §7.8-correct audit fields + `TestAuditTaxonomyExactFields`,
+> §8 #15 `internal/mount` route-wiring test, `session.DeviceInputFrom` dedup, `libs/tenantconfig`
+> shared policy decoders, `RemoveCredential` RP+subject scoping, `loginFinish` ordering,
+> `Manager.For` `eff` documented deviation, doc fixes) — `026c` §12. Verify green on `make check`
+> (exit 0) + `make test-integration` (exit 0); 15/15 `TestCeremony*` ceremony proofs
+> (`descope/virtualwebauthn`, test-only dep justified in `STRUCTURE.md` §5); authn migration
+> down→up→up replay green. Commit `182b9bb`. Open item carried forward: keystore "one active key"
+> invariant (`016` §13 #17) before M2.8.
 
 ## GitHub tracking
 
@@ -276,7 +281,7 @@ with attribute collection, SAML-SP.
 |---|------|---------|-----------|--------|
 | 2.1 | OIDC OP core: authorize/token/userinfo, authorization code + PKCE, refresh; conformance target (OIDC) | M1 | OIDC login round-trip against a test client; token defaults secure (aud/iss/exp, no HS\* blindly) | [x] |
 | 2.2 | Sessions & tokens: short-lived access, expiring refresh, revocation, all-sessions logout | 2.1 | sessions listable/revocable; refresh rotation enforced | [x] |
-| 2.3 | Passkeys/WebAuthn (small lib or stdlib-assist): enrollment + login, resident keys | 2.1 | enroll → login round-trip; recovery path | [~] |
+| 2.3 | Passkeys/WebAuthn (small lib or stdlib-assist): enrollment + login, resident keys | 2.1 | enroll → login round-trip; recovery path | [x] |
 | 2.4 | TOTP MFA (legacy fallback) + per-tenant MFA policy (off/required) | 2.1 | policy enforced; TOTP verify + backup codes | [ ] |
 | 2.5 | Registration / login / account flows incl. **attribute collection** (the secondary-forms surface): render contract consumed by our own UI, server-side validation as the only authority | UX.6, 1.3, 2.2 | flows collect profile attributes per schema; validation rejections are server-side and safe | [ ] |
 | 2.6 | Federation: SAML-SP login (small lib, patch vigilance) | 2.1 | IdP-initiated + SP-initiated flows; metdata exchange fixtures | [ ] |
