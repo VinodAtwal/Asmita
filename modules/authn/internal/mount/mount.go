@@ -31,6 +31,11 @@ type Deps struct {
 	// (404), i.e. deny-closed (Q3).
 	WebAuthn http.Handler
 
+	// Flows is the real auth flows handler (M2.5) for login/register/consent/
+	// recover/reauth/logout/error/account routes. When set, it takes precedence
+	// over the legacy Login stub for those routes.
+	Flows http.Handler
+
 	// ResolveEffective is the injected tenant-config resolver (D4-A, 018 §5.4):
 	// cmd/asmita owns the resolution policy (cache, layering, invalidation) and
 	// supplies Resolve here; the handler invokes it after resolving the tenant
@@ -69,7 +74,16 @@ func (d Deps) Handler() http.Handler {
 		r = r.WithContext(ctx)
 
 		if d.Login != nil && r.URL.Path == d.Issuer.LoginPath(slug) {
+			if d.Flows != nil {
+				d.Flows.ServeHTTP(w, r)
+				return
+			}
 			d.Login.ServeHTTP(w, r)
+			return
+		}
+		// Flows routes (M2.5): register/consent/recover/reauth/logout/error/account
+		if d.Flows != nil && isFlowsPath(r.URL.Path, slug) {
+			d.Flows.ServeHTTP(w, stripTenantPrefix(r, slug))
 			return
 		}
 		// Passkey factor endpoints (026c §7.6): dispatched after the tenant ctx
@@ -81,6 +95,20 @@ func (d Deps) Handler() http.Handler {
 		}
 		d.Provider.ServeHTTP(w, stripTenantPrefix(r, slug))
 	})
+}
+
+func isFlowsPath(path, slug string) bool {
+	flows := []string{"/register", "/consent", "/recover", "/reauth", "/logout", "/error", "/account"}
+	for _, f := range flows {
+		if path == f || strings.HasPrefix(path, f+"/") {
+			return true
+		}
+		prefix := "/t/" + slug
+		if path == prefix+f || strings.HasPrefix(path, prefix+f+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 // isWebAuthnPath reports whether the request targets the mounted passkey factor

@@ -24,6 +24,7 @@ import (
 
 	"github.com/VinodAtwal/Asmita/modules/authn/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/config"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/flows"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/keystore"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/loginstub"
@@ -139,6 +140,28 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		})
 	}
 
+	// Real flows handler (M2.5) - wire alongside stub for now
+	var flowsHandler http.Handler
+	location := session.NewTrustedHeaderResolver(session.TrustedHeaderConfig{
+		Enabled:      cfg.TrustedProxyHeaders,
+		TrustedCIDRs: cfg.TrustedProxyCIDRs,
+		Headers: session.TrustedHeaderNames{
+			Country: cfg.LocationCountryHeader,
+			City:    cfg.LocationCityHeader,
+		},
+	})
+	flowsHandler = flows.Handler(flows.Deps{
+		Authorizer:        store,
+		Callback:          prov.CallbackURL,
+		Subject:           SeedSubject,
+		Log:               deps.Log,
+		Location:          location,
+		TrustedProxyCIDRs: cfg.TrustedProxyCIDRs,
+		Passkeys:          flows.PasskeyDeps{Enabled: true},
+		StepUp:            flows.DefaultStepUpChecker{},
+		Sessions:          flows.DenyAllSessions{},
+	})
+
 	// Passkey factor (026c §7.6): wired only when the deployment can scope an RP
 	// ID per tenant (subdomain mode; Q3 deny-closed). Path mode derives an error
 	// for every tenant, so we do not mount a handler at all.
@@ -148,14 +171,6 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		return nil, err
 	}
 	if deriver.Enabled() {
-		location := session.NewTrustedHeaderResolver(session.TrustedHeaderConfig{
-			Enabled:      cfg.TrustedProxyHeaders,
-			TrustedCIDRs: cfg.TrustedProxyCIDRs,
-			Headers: session.TrustedHeaderNames{
-				Country: cfg.LocationCountryHeader,
-				City:    cfg.LocationCityHeader,
-			},
-		})
 		passkeys = webauthn.NewHandler(webauthn.Deps{
 			Deriver:    deriver,
 			Manager:    webauthn.NewManager(),
@@ -179,6 +194,7 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		Tenants:          deps.Tenants,
 		Provider:         prov.Handler(),
 		Login:            login,
+		Flows:            flowsHandler,
 		WebAuthn:         passkeys,
 		ResolveEffective: deps.ResolveEffective,
 		Log:              deps.Log,
