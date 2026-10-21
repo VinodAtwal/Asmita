@@ -38,6 +38,7 @@ docs/architecture/component-model.md
 docs/architecture/dependency-rules.md
 docs/architecture/data-flow.md
 docs/architecture/security-architecture.md
+docs/designs/UX-design/spec.md
 security/threat-model.md
 "
 

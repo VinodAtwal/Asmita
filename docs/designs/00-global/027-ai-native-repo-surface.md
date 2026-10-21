@@ -285,11 +285,11 @@ Skip fenced code blocks entirely.
 
 | # | Test | Assertion |
 | --- | --- | --- |
-| T1 | Entry-point set is complete | exits 1 listing any missing file among the 10: `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `docs/index.md`, `docs/architecture/{system-overview,component-model,dependency-rules,data-flow,security-architecture}.md`, `security/threat-model.md` |
+| T1 | Entry-point set is complete | exits 1 listing any missing file among the entry-point set: `AGENTS.md`, `README.md`, `ARCHITECTURE.md`, `docs/index.md`, `docs/architecture/{system-overview,component-model,dependency-rules,data-flow,security-architecture}.md`, `security/threat-model.md`, and — added by `UX.6` (2026-10-21) — `docs/designs/UX-design/spec.md` |
 | T2a | class L resolves | for every `](target)` in the entry-point set: resolve relative to the linking file's directory; fail + list offenders if the target does not exist. Anchors (`#x`) stripped before resolution |
 | T2b | class C resolves | for every inline-code path reference matching the path shape above in the entry-point set: resolve relative to **repo root**; fail + list offenders if it does not exist. Placeholder-bearing references are skipped (they are patterns) |
 | T3 | External targets are not fetched | `http(s)://` targets are never fetched; the checker only asserts the scheme form (`^https?://`) — no network in CI. `mailto:` and bare `#anchor` targets are skipped |
-| T4 | No placeholders in entry points | exits 1 if `[PLACEHOLDER]`, `TODO`, `FIXME`, or `TBD` appears in any of the 10 entry-point files |
+| T4 | No placeholders in entry points | exits 1 if `[PLACEHOLDER]`, `TODO`, `FIXME`, or `TBD` appears in any entry-point file |
 | T5 | Honest exit codes | prints `ok — <n> links checked` and exits 0 on success; prints the offending `file:line` list and exits 1 otherwise. **Never exits 0 when it checked zero links** (guards against a checker that silently matches nothing — the F-D failure mode) |
 | T5b | Coverage floor | **Per-file** for the two all-class-C files: asserts `AGENTS.md` and `README.md` each yield **≥8** class-C references, so either file's format can break without the other masking it (implementation-critic finding 1 — a global sum let `AGENTS.md` drop to 0 undetected). Global floor `≥1` class L across the set, `≥8` class C across the set |
 

@@ -271,7 +271,7 @@ is generated as part of each page's design doc, not at the repo root).
 | UX.3 | Self-service wireframes: profile/attributes view-edit, sessions list/revoke, password change | UX.0, UX.1 | wireframes approved; feeds 2.5 | [x] |
 | UX.4 | Console wireframes: users, groups, memberships, roles/permissions, attribute schema config, tenant settings/branding, provisioning (SCIM) + compliance, **operator/platform console** | UX.0, UX.1 | wireframes approved; feeds 5.1 + 5.5 | [x] |
 | UX.5 | Audit viewer + error/empty/loading states: audit log UI, 403/404, empty tables | UX.0 | wireframes + states approved; feeds 5.1 | [x] |
-| UX.6 | Handoff spec: consolidated wireframe set + interaction notes, reviewable as one doc | UX.2, UX.3, UX.4, UX.5 | `docs/designs/UX-design/spec.md` approved by user; build tasks in 2.5/5.1 blocked until then | [ ] |
+| UX.6 | Handoff spec: consolidated wireframe set + interaction notes, reviewable as one doc | UX.2, UX.3, UX.4, UX.5 | `docs/designs/UX-design/spec.md` created (design `028` APPROVED 2026-10-21); added to `ENTRY_POINTS`; build tasks in 2.5/5.1 blocked until then | [x] |
 
 **Proof gate**: user walks the approved wireframe set (auth + self-service + console + audit +
 errors) — the handoff spec is the "design done" signal for 2.5 and 5.1.
