@@ -80,6 +80,15 @@
 > `plugins/cache-redis` (design `018`), authn wired to `Effective` (D4-A); independent
 > `implementation-critic` REWORK→applied (017 §12); verify green on `make check` + `make test-integration`
 > (017 §10.1/§10.2). First consumer (authn token policy `access_token_format`) enforced in M2.1.
+> **G2 `[x]` 2026-10-21** — AI-native repository surface built (design `00-global/027`, APPROVED):
+> root `ARCHITECTURE.md` (pointer layer over D007), `docs/index.md` (one authority per kind + §4.1
+> reconciliation), `docs/architecture/` (5 entry-point docs), `security/threat-model.md` (16 product
+> + 4 agent-surface threats, each owner-linked), `scripts/check-docs-links.sh` wired into `make check`
+> (`docs-links` target); `AGENTS.md`/`docs/STRUCTURE.md`/`Makefile` updated same change; moved the
+> untracked blueprint to `docs/references/`. Independent `implementation-critic`
+> APPROVED WITH CHANGES → 8 findings applied (per-file coverage floor, skip-region class-L, malformed
+> tree line, index header, stale step refs, CI comment, link convention, ARCHITECTURE wording).
+> Verify green on `make docs-links` + `make check` (027 §10).
 > **M2.1 `[x]` 2026-10-17** — OIDC OP core (design `016`): firewalled `modules/authn` packages
 > (config/issuer/jose/keystore/opstorage/provider/token/mount/loginstub), `Provider` is an `http.Handler`,
 > path-mode issuer `/t/{tenant}`, auth-code+PKCE+refresh, per-tenant token policy from `tenantconfig.Effective`,
@@ -376,11 +385,16 @@ Tasks that span parts and are consumed by several milestones (design `docs/desig
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
 | G1 | Tenant configuration & compliance model (`00-global/017`): `libs/tenantconfig` registry + profiles, `directory.tenant_config` (+`tenant_config_history`, outbox `iam.v1.tenant_config.updated`), `directory/contract.ConfigReader`, `cmd/asmita` resolution middleware + cache; **authn wired to `Effective` (D4-A unification)** | M1.1 | `017` §9 tests green + `make check`/`make test-integration`; first consumer (authn token policy) reads `Effective`, `access_token_format` enforced; `016`/`017` docs reconciled | [x] |
+| G2 | AI-native repository surface (`00-global/027`): reconcile the docs/agent surface against the blueprint's reference structure — root `ARCHITECTURE.md`, `docs/index.md` (one authority per kind + §4.1 reconciliation), `docs/architecture/` (5 entry-point docs), `security/threat-model.md` (consolidated catalog owner-links the existing vectors), `scripts/check-docs-links.sh` guard wired into `make check` | — | `027` §9 tests green + `make docs-links`/`make check`; no duplicate authority (every new doc points at its owner); checker fails on a dangling/placeholder/missing entry point and passes for declared-but-uncreated paths; §10 verify record | [x] |
 
-**Proof gate**: a tenant's effective config resolves fail-closed across layers (defaults ⊂ profile ⊂
+**Proof gate (G1)**: a tenant's effective config resolves fail-closed across layers (defaults ⊂ profile ⊂
 tenant ⊂ client); a config write is atomic (config + history + outbox + audit, one tx); authn token
 policy reads `Effective` and enforces `access_token_format`.
 **Parallel-safe**: after M1.1; must land **before** M2.1's policy enforcement.
+
+**Proof gate (G2)**: every entry point exists and every path reference resolves (`make docs-links`),
+`make check` is green with the new target wired in, and no new doc is a second authority — each
+points at the owner it cites. **Parallel-safe**: `—` (docs/script only; no module or schema change).
 
 ---
 

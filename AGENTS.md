@@ -8,16 +8,18 @@ this file. Humans own approvals; agents never flip a design's `Status`.
 ## Read-first order (before any edit)
 
 1. **`AGENTS.md`** (this file) — workflow + guard rails.
-2. **`MILESTONES.md`** — what task (id, *Depends* → *Done when*), what part, what's `[x]` already.
-3. **`docs/STRUCTURE.md`** — where code lives, hard rules, dependency inventory, checklists.
-4. **`docs/designs/<part>/NNN-*.md`** — the approved design for this task
+2. **`ARCHITECTURE.md`** + **`docs/index.md`** — the system shape and which document is
+   authoritative for what (one hop; keep them current in the same change).
+3. **`MILESTONES.md`** — what task (id, *Depends* → *Done when*), what part, what's `[x]` already.
+4. **`docs/STRUCTURE.md`** — where code lives, hard rules, dependency inventory, checklists.
+5. **`docs/designs/<part>/NNN-*.md`** — the approved design for this task
    (`00-global/` for cross-cutting). Status must be `APPROVED` before code exists.
-5. **`modules/<name>/README.md`** — the module dossier before editing that module;
+6. **`modules/<name>/README.md`** — the module dossier before editing that module;
    update it in the same change if behavior/contracts/events change.
-6. Skill for the action (`design-grill`, `asmita-structure`, `milestone-workflow`,
+7. Skill for the action (`design-grill`, `asmita-structure`, `milestone-workflow`,
    `deep-research`, `ux-design`, Go skills) — see `.opencode/skills/README.md`.
-7. `docs/research/` (dated reports, incl. the architecture root `2026-10-07-technical-iam-rearchitecture.md`) — background, **read-only**.
-8. `docs/references/upstream-codebases.md` — locally cloned upstream IAM codebases
+8. `docs/research/` (dated reports, incl. the architecture root `2026-10-07-technical-iam-rearchitecture.md`) — background, **read-only**.
+9. `docs/references/upstream-codebases.md` — locally cloned upstream IAM codebases
    (kratos/keycloak/zitadel/fosite/keto) + pinned commits for cross-referencing.
 
 ## Priority & scope check (run before starting any task or adding anything — user directive 2026-10-14)

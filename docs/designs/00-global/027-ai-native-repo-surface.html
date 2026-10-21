@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>D027 — AI-native repository surface (§4.1 reconciliation)</title>
+  <meta name="description" content="Design review: which elements of a reference AI-native repo structure Asmita adopts, maps, defers, or rejects." />
+  <meta name="color-scheme" content="light dark" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #ffffff;
+      --surface: #f7f7f8;
+      --surface-2: #efeff1;
+      --border: #d9d9de;
+      --text: #14151a;
+      --text-muted: #5c5f6b;
+      --accent: oklch(0.55 0.13 250);
+      --accent-soft: oklch(0.94 0.03 250);
+      --accent-contrast: #ffffff;
+      --ok: oklch(0.52 0.13 150);
+      --warn: oklch(0.55 0.13 70);
+      --danger: oklch(0.55 0.18 25);
+      --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+      --step--1: clamp(0.79rem, 0.77rem + 0.1vw, 0.86rem);
+      --step-0: clamp(0.94rem, 0.91rem + 0.15vw, 1.03rem);
+      --step-1: clamp(1.12rem, 1.07rem + 0.3vw, 1.28rem);
+      --step-2: clamp(1.4rem, 1.3rem + 0.55vw, 1.75rem);
+      --step-3: clamp(1.8rem, 1.55rem + 1.05vw, 2.5rem);
+      --leading: 1.6;
+      --measure: 70ch;
+      --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem;
+      --s-5: 1.5rem; --s-6: 2rem; --s-7: 3rem; --s-8: 4rem;
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 8px 24px rgb(0 0 0 / 0.05);
+      --ring: 2px solid var(--accent);
+      --dur: 160ms;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c0d0e;
+        --surface: #15171a;
+        --surface-2: #1d2024;
+        --border: #2c3036;
+        --text: #f1f2f4;
+        --text-muted: #a2a7b0;
+        --accent: oklch(0.72 0.12 250);
+        --accent-soft: oklch(0.28 0.05 250);
+        --accent-contrast: #0c0d0e;
+        --ok: oklch(0.74 0.13 150);
+        --warn: oklch(0.78 0.13 75);
+        --danger: oklch(0.72 0.15 25);
+        --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 30px rgb(0 0 0 / 0.4);
+      }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font: var(--step-0) / var(--leading) var(--font-sans);
+      color: var(--text);
+      background: var(--bg);
+      text-rendering: optimizeLegibility;
+    }
+    :where(h1, h2, h3) { line-height: 1.2; text-wrap: balance; }
+    :where(p, li) { text-wrap: pretty; }
+    :where(a) { color: var(--accent); }
+    :focus-visible { outline: var(--ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+    .skip-link {
+      position: absolute; left: -9999px; top: 0; z-index: 20;
+      background: var(--accent); color: var(--accent-contrast);
+      padding: var(--s-2) var(--s-4); border-radius: 0 0 var(--radius-sm) 0;
+    }
+    .skip-link:focus { left: 0; }
+
+    .site-header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .site-header .wrap {
+      max-width: 78rem; margin-inline: auto; padding: var(--s-4) var(--s-5);
+      display: flex; flex-wrap: wrap; gap: var(--s-4); align-items: baseline;
+      justify-content: space-between;
+    }
+    .site-header h1 { font-size: var(--step-1); margin: 0; font-weight: 700; }
+    .site-header .kicker {
+      font-family: var(--font-mono); font-size: var(--step--1);
+      color: var(--text-muted); letter-spacing: 0.02em;
+    }
+    .meta-row {
+      display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4);
+      font-size: var(--step--1); color: var(--text-muted); margin-top: var(--s-1);
+    }
+
+    body > .layout {
+      max-width: 78rem; margin-inline: auto; padding: var(--s-6) var(--s-5);
+      display: grid; gap: var(--s-7); grid-template-columns: 1fr;
+    }
+    @media (min-width: 62rem) {
+      body > .layout { grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
+      .toc { position: sticky; top: 5.5rem; }
+    }
+    .toc {
+      font-size: var(--step--1);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface); padding: var(--s-4);
+    }
+    .toc h2 { font-size: var(--step--1); text-transform: uppercase; letter-spacing: 0.08em;
+              color: var(--text-muted); margin: 0 0 var(--s-3); font-weight: 600; }
+    .toc ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-1); }
+    .toc a { text-decoration: none; color: var(--text); }
+    .toc a:hover { color: var(--accent); }
+
+    main { min-width: 0; }
+    section { scroll-margin-top: 5.5rem; }
+    section + section { margin-top: var(--s-7); }
+    h2 { font-size: var(--step-2); font-weight: 600; margin: 0 0 var(--s-4); }
+    h3 { font-size: var(--step-1); font-weight: 600; margin: var(--s-5) 0 var(--s-3); }
+    p { max-width: var(--measure); margin: 0 0 var(--s-3); }
+    ul, ol { max-width: var(--measure); }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: var(--s-5);
+    }
+    .panel + .panel { margin-top: var(--s-4);}
+
+    .badge {
+      display: inline-flex; align-items: center; gap: var(--s-1);
+      padding: 2px 9px; border-radius: 999px; font-size: var(--step--1);
+      border: 1px solid var(--border); white-space: nowrap; font-weight: 500;
+    }
+    .badge--adopt { color: var(--accent); border-color: color-mix(in oklch, var(--accent) 40%, var(--border)); background: var(--accent-soft); }
+    .badge--map   { color: var(--ok);    border-color: color-mix(in oklch, var(--ok) 40%, var(--border)); }
+    .badge--defer { color: var(--warn);  border-color: color-mix(in oklch, var(--warn) 40%, var(--border)); }
+    .badge--reject{ color: var(--danger);border-color: color-mix(in oklch, var(--danger) 40%, var(--border)); }
+
+    table.data { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums;
+                 font-size: var(--step--1); }
+    table.data caption { text-align: left; color: var(--text-muted); padding-bottom: var(--s-2); font-size: var(--step--1); }
+    table.data th, table.data td { text-align: left; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--border); vertical-align: top; }
+    table.data thead th { background: var(--surface-2); font-weight: 600; }
+    table.data code { font-size: 0.95em; }
+    .tbl-scroll { overflow-x: auto; }
+
+    code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
+    code { background: var(--surface-2); padding: 0.1em 0.35em; border-radius: 4px; }
+
+    .kpis { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s-4); }
+    .kpi .n { font-size: var(--step-3); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+    .kpi .l { font-size: var(--step--1); color: var(--text-muted); margin-top: var(--s-2); }
+    .kpi--adopt .n { color: var(--accent); }
+    .kpi--reject .n { color: var(--danger); }
+    .kpi--defer .n { color: var(--warn); }
+
+    .note { border-left: 3px solid var(--accent); padding: var(--s-1) 0 var(--s-1) var(--s-4); color: var(--text); margin: var(--s-4) 0; max-width: var(--measure); }
+    .note--warn { border-left-color: var(--warn); }
+    .note--danger { border-left-color: var(--danger); }
+
+    .filelist { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: var(--s-1); font-family: var(--font-mono); font-size: var(--step--1); }
+    .filelist li { display: flex; gap: var(--s-3); align-items: baseline; }
+    .filelist .t { color: var(--text-muted); min-width: 5.5rem; }
+
+    footer.site-footer {
+      border-top: 1px solid var(--border); margin-top: var(--s-8);
+      padding: var(--s-5); color: var(--text-muted); font-size: var(--step--1);
+    }
+    footer.site-footer .wrap { max-width: 78rem; margin-inline: auto; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      * { transition: none !important; animation: none !important; }
+    }
+    @media print {
+      :root { --bg:#fff; --text:#000; --surface:#fff; --surface-2:#f2f2f2; --border:#bbb; --shadow:none; --text-muted:#444; }
+      .site-header { position: static; }
+      .toc { display: none; }
+      body > .layout { display: block; padding: 0; }
+      a[href]::after { content: ""; }
+      section { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap">
+      <div>
+        <div class="kicker">DESIGN REVIEW · docs/designs/00-global/027-ai-native-repo-surface.md</div>
+        <h1>D027 — AI-native repository surface</h1>
+        <div class="meta-row">
+          <span>Status: <strong>APPROVED</strong> — approved by user 2026-10-21 · built · verified</span>
+          <span>Author: opencode · 2026-10-21</span>
+          <span>Grilled 2× (self + independent critic) · implementation-critic <em>APPROVED WITH CHANGES</em> (8 findings applied)</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="Contents">
+      <h2>Contents</h2>
+      <ol>
+        <li><a href="#why">0 · Why</a></li>
+        <li><a href="#verdict">1 · Verdict at a glance</a></li>
+        <li><a href="#build">2 · What gets built</a></li>
+        <li><a href="#recon">3 · §4.1 reconciliation</a></li>
+        <li><a href="#collision">4 · Authority collisions</a></li>
+        <li><a href="#tests">5 · Test plan</a></li>
+        <li><a href="#grill">6 · Grill record</a></li>
+        <li><a href="#ask">7 · Outcome</a></li>
+      </ol>
+    </nav>
+
+    <main id="main">
+
+      <section id="why">
+        <h2>0 · Why</h2>
+        <p><strong>Problem.</strong> Asmita's knowledge is authoritative and well-maintained, but its
+        <em>entry points</em> are not. Architecture is spread across <code>docs/STRUCTURE.md</code>
+        §1–§5, three design docs, and the research root. There is no root architecture entry point
+        and no documentation index — so an agent reads 4–6 files to learn the system's shape, and
+        must already know which files those are.</p>
+        <p><strong>Value.</strong> Shorter, more deterministic discovery for every future task;
+        legibility for a contributor who isn't the current agent; and a consolidated threat model
+        for the assurance story.</p>
+        <p><strong>Criticality.</strong> Low blast radius, high leverage. Nothing breaks today —
+        this is harness quality, not product capability. Classified <em>infra/DX</em>: not required
+        by any current proof gate, and it is not proposed as new milestone work without your say-so.</p>
+      </section>
+
+      <section id="verdict">
+        <h2>1 · Verdict at a glance</h2>
+        <p>The reference structure has ~26 elements. Applied against Asmita, most either already
+        exist under another name or would <em>create</em> a duplicate authority. The honest split:</p>
+        <div class="kpis" role="list">
+          <div class="kpi kpi--adopt" role="listitem"><div class="n">4</div><div class="l">genuine gaps — adopted</div></div>
+          <div class="kpi" role="listitem"><div class="n">9</div><div class="l">already present / mapped</div></div>
+          <div class="kpi kpi--defer" role="listitem"><div class="n">5</div><div class="l">deferred</div></div>
+          <div class="kpi kpi--reject" role="listitem"><div class="n">7</div><div class="l">rejected or divergent-by-design</div></div>
+        </div>
+        <div class="note">
+          <strong>The principle:</strong> reconciliation, not replacement. Every element is classified
+          present / gap / duplicate-risk / divergent-by-design — never renamed or scaffolded for
+          cosmetic parity with a reference tree.
+        </div>
+      </section>
+
+      <section id="build">
+        <h2>2 · What gets built</h2>
+        <p>9 new files and 3 one-line pointer additions. No path is moved, no code is touched, no
+        dependency is added.</p>
+
+        <h3>New — pointers</h3>
+        <ul class="filelist">
+          <li><span class="t">root</span><code>ARCHITECTURE.md</code></li>
+          <li><span class="t">index</span><code>docs/index.md</code></li>
+          <li><span class="t">arch</span><code>docs/architecture/system-overview.md</code></li>
+          <li><span class="t">arch</span><code>docs/architecture/component-model.md</code></li>
+          <li><span class="t">arch</span><code>docs/architecture/dependency-rules.md</code></li>
+        </ul>
+
+        <h3>New — genuinely unhomed content</h3>
+        <ul class="filelist">
+          <li><span class="t">arch</span><code>docs/architecture/data-flow.md</code></li>
+          <li><span class="t">arch</span><code>docs/architecture/security-architecture.md</code></li>
+          <li><span class="t">sec</span><code>security/threat-model.md</code></li>
+        </ul>
+
+        <h3>New — executable guard</h3>
+        <ul class="filelist">
+          <li><span class="t">script</span><code>scripts/check-docs-links.sh</code></li>
+        </ul>
+
+        <h3>Modified — one pointer line each</h3>
+        <div class="tbl-scroll">
+          <table class="data">
+            <caption>A pointer line is not a restatement and creates no second authority.</caption>
+            <thead><tr><th scope="col">File</th><th scope="col">Change</th></tr></thead>
+            <tbody>
+              <tr><td><code>Makefile</code></td><td>add <code>docs-links</code> target; wire into <code>make check</code></td></tr>
+              <tr><td><code>AGENTS.md</code></td><td>one line in the read-first order → the new entry points</td></tr>
+              <tr><td><code>docs/STRUCTURE.md</code></td><td>register the new paths in §1/§3, and name them in §7's update checklist</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="recon">
+        <h2>3 · §4.1 reconciliation</h2>
+        <p>Every reference element, with the Asmita verdict. Verified against the filesystem on
+        2026-10-21 — "declared" means <code>STRUCTURE.md</code> names the path but it is not on disk.</p>
+        <div class="tbl-scroll">
+          <table class="data">
+            <caption>Legend: <span class="badge badge--adopt">gap → created</span> <span class="badge badge--map">present / mapped</span> <span class="badge badge--defer">deferred</span> <span class="badge badge--reject">rejected or divergent</span></caption>
+            <thead><tr><th scope="col">Element</th><th scope="col">Verdict</th><th scope="col">Authority / reason</th></tr></thead>
+            <tbody>
+              <tr><td><code>ARCHITECTURE.md</code></td><td><span class="badge badge--adopt">created</span></td><td>the core missing root entry point</td></tr>
+              <tr><td><code>docs/architecture/</code></td><td><span class="badge badge--adopt">created</span></td><td>5 files; 3 point at <code>007</code>/<code>STRUCTURE.md</code>, 2 add unhomed content</td></tr>
+              <tr><td><code>docs/index.md</code></td><td><span class="badge badge--adopt">created</span></td><td>navigation + the reconciliation record</td></tr>
+              <tr><td><code>security/threat-model.md</code></td><td><span class="badge badge--adopt">created</span></td><td>consolidates scattered threat reasoning; cites owners per row</td></tr>
+
+              <tr><td><code>AGENTS.md</code></td><td><span class="badge badge--map">present</span></td><td>185 lines — deliberately <em>not</em> slimmed (opencode.json injects it)</td></tr>
+              <tr><td><code>README.md</code></td><td><span class="badge badge--map">present</span></td><td><code>README.md</code></td></tr>
+              <tr><td><code>docs/decisions/</code></td><td><span class="badge badge--map">present</span></td><td>ADRs 001–004</td></tr>
+              <tr><td><code>docs/designs/README.md</code></td><td><span class="badge badge--map">present</span></td><td>missed in draft 1 — critic finding F-G</td></tr>
+              <tr><td><code>docs/designs/TEMPLATE.md</code></td><td><span class="badge badge--map">present</span></td><td>missed in draft 1 — critic finding F-G</td></tr>
+              <tr><td><code>docs/templates/module-readme.md</code></td><td><span class="badge badge--map">present</span></td><td>module dossier template</td></tr>
+              <tr><td><code>scripts/</code></td><td><span class="badge badge--map">present</span></td><td>+ <code>check-docs-links.sh</code>; entry point is <code>make check</code></td></tr>
+              <tr><td><code>specs/</code></td><td><span class="badge badge--reject">rejected</span></td><td><code>docs/designs/NNN-*.md</code> IS the specification authority</td></tr>
+              <tr><td><code>docs/plans/</code></td><td><span class="badge badge--reject">rejected</span></td><td><code>MILESTONES.md</code> + design §10 own this</td></tr>
+              <tr><td><code>docs/contracts/</code></td><td><span class="badge badge--reject">rejected</span></td><td><code>docs/openapi/</code> is <em>declared</em> — does not exist yet; M5.2 owns it</td></tr>
+              <tr><td><code>security/dependency-policy.md</code></td><td><span class="badge badge--reject">rejected</span></td><td><code>STRUCTURE.md</code> §5 IS the policy</td></tr>
+              <tr><td><code>security/agent-permissions.md</code></td><td><span class="badge badge--reject">rejected</span></td><td>frontmatter in <code>.opencode/agents/*.md</code> is <em>enforced</em> — stronger than prose</td></tr>
+              <tr><td><code>src/</code></td><td><span class="badge badge--reject">divergent</span></td><td>Go convention: <code>cmd/</code> + <code>modules/</code> + <code>libs/</code></td></tr>
+              <tr><td><code>test/</code></td><td><span class="badge badge--reject">divergent</span></td><td>tests are colocated, in-module</td></tr>
+              <tr><td><code>config/</code></td><td><span class="badge badge--reject">divergent</span></td><td>env-only config is a hard rule (STRUCTURE §2.7)</td></tr>
+
+              <tr><td><code>evals/</code></td><td><span class="badge badge--defer">deferred</span></td><td>real gap, no consumer — its own later task</td></tr>
+              <tr><td><code>docs/operations/</code></td><td><span class="badge badge--defer">declared</span></td><td><code>STRUCTURE.md</code> names it; not on disk (M6)</td></tr>
+              <tr><td><code>CONTRIBUTING.md</code></td><td><span class="badge badge--defer">deferred</span></td><td>AGENTS.md owns the working agreement</td></tr>
+              <tr><td><code>SECURITY.md</code></td><td><span class="badge badge--defer">deferred</span></td><td>reconsider with M6.4</td></tr>
+              <tr><td><code>CODEOWNERS</code>, <code>.editorconfig</code></td><td><span class="badge badge--defer">deferred</span></td><td>single maintainer</td></tr>
+              <tr><td><code>.env.example</code></td><td><span class="badge badge--defer">deferred</span></td><td>env inventory is <code>STRUCTURE.md</code> §6</td></tr>
+              <tr><td><code>infra/</code></td><td><span class="badge badge--map">mapped</span></td><td><code>deployments/compose/</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="collision">
+        <h2>4 · Authority collisions</h2>
+        <p>The critic found that "where does X live" is already published in <strong>three</strong>
+        places. Adding <code>docs/index.md</code> naively would make a fourth. Resolved by assigning
+        exactly one authority per <em>scope</em>:</p>
+        <div class="tbl-scroll">
+          <table class="data">
+            <caption>One authority per scope — the index adds only the two kinds that had no home.</caption>
+            <thead><tr><th scope="col">Knowledge</th><th scope="col">Single authority</th></tr></thead>
+            <tbody>
+              <tr><td>Where code / schemas / contracts go</td><td><code>docs/STRUCTURE.md</code> §3 <em>(unchanged)</em></td></tr>
+              <tr><td>Which document is authoritative for what</td><td><code>docs/index.md</code> <span class="badge badge--adopt">new</span></td></tr>
+              <tr><td>What an agent reads, in order</td><td><code>AGENTS.md</code> read-first order</td></tr>
+              <tr><td>§4.1 element ↔ Asmita verdict</td><td><code>docs/index.md</code> <span class="badge badge--adopt">new</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="tests">
+        <h2>5 · Test plan</h2>
+        <p>The critic caught a real hole: <code>AGENTS.md</code> and <code>README.md</code> contain
+        <strong>zero</strong> Markdown links — they reference paths as inline code. A naive checker
+        would silently validate nothing. The checker therefore handles two classes, and can never
+        pass by matching nothing.</p>
+        <div class="tbl-scroll">
+          <table class="data">
+            <thead><tr><th scope="col">#</th><th scope="col">Assertion</th></tr></thead>
+            <tbody>
+              <tr><td>T1</td><td>all 10 entry-point files exist</td></tr>
+              <tr><td>T2a</td><td>every <code>](link)</code> resolves (anchors stripped)</td></tr>
+              <tr><td>T2b</td><td>every inline-code path reference resolves; placeholder patterns skipped</td></tr>
+              <tr><td>T3</td><td>external targets never fetched — scheme form only, no network</td></tr>
+              <tr><td>T4</td><td>no <code>[PLACEHOLDER]</code> / <code>TODO</code> in an entry point</td></tr>
+              <tr><td>T5</td><td>honest exit codes — never 0 when zero links were checked</td></tr>
+              <tr><td>T5b</td><td>per-file link-count floor (<code>AGENTS.md</code> / <code>README.md</code> ≥8 each), so a format change cannot empty the check</td></tr>
+              <tr><td>T6</td><td><code>make check</code> green with <code>docs-links</code> added</td></tr>
+              <tr><td>T7</td><td>no import edge changed (baseline diff, not a restatement)</td></tr>
+              <tr><td>T12</td><td>docs-only diff — no <code>go.mod</code>, no <code>modules/**</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note">POSIX shell only — CI installs Go and golangci-lint, <strong>no Python</strong>.
+        A Python helper would break CI.</div>
+      </section>
+
+      <section id="grill">
+        <h2>6 · Grill record</h2>
+        <div class="panel">
+          <h3 style="margin-top:0">Round 1 — self-grill · <em>APPROVED WITH CHANGES</em></h3>
+          <p>5 findings applied: research deviation declared; POSIX-shell constraint verified against
+          CI; milestone question made an explicit user decision; a smaller 2-item variant offered;
+          link syntax pinned.</p>
+        </div>
+        <div class="panel">
+          <h3 style="margin-top:0">Round 2 — independent critic · <em>REWORK</em> → all 8 changes applied</h3>
+          <p>The critic verified every claim against the filesystem and found false statements —
+          which I then re-verified myself. Direction was endorsed; precision was not.</p>
+          <ul>
+            <li><strong>False claims.</strong> <code>docs/openapi/</code> and <code>docs/operations/</code>
+            were called "the authority" / "present" — neither exists on disk.</li>
+            <li><strong>Self-inflicted divergence.</strong> New files were absent from
+            <code>STRUCTURE.md</code> §1/§3 — the change would create the drift it prevents.</li>
+            <li><strong>Hollow test.</strong> The link check resolved zero links in the two most-read files.</li>
+            <li><strong>Fourth authority.</strong> The index duplicated three existing publishers.</li>
+            <li><strong>Unattainable value.</strong> The doc forbade touching <code>AGENTS.md</code>,
+            then claimed a benefit that requires touching it.</li>
+            <li><strong>Overstated evidence.</strong> <code>.harness/tasks/</code> covers M0 only, not M1+.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3 style="margin-top:0">Round 3 — implementation critic · <em>APPROVED WITH CHANGES</em> · 8 findings applied</h3>
+          <p>The diff was reviewed cold after the build (generator ≠ evaluator). No finding changed the
+          design's intent; all 8 were applied in the same change.</p>
+          <ul>
+            <li><strong>Hollow floor.</strong> The coverage floor was global — emptying all refs from
+            <code>AGENTS.md</code> still passed. Now <em>per-file</em> for <code>AGENTS.md</code> /
+            <code>README.md</code>.</li>
+            <li><strong>Escape hatch.</strong> The <code>docs-links:skip</code> region hid <em>all</em>
+            checking; now it exempts class-C labels only — a ghost link inside it exits 1.</li>
+            <li><strong>Malformed tree.</strong> Two <code>└──</code> under <code>scripts/</code> in
+            <code>STRUCTURE.md</code> §1 — fixed.</li>
+            <li><strong>Overstated header.</strong> <code>docs/index.md</code> claimed "exactly two kinds";
+            corrected, with the AGENTS.md overlap named.</li>
+            <li>Plus: stale step refs, CI comment, link convention documented, ARCHITECTURE wording.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="ask">
+        <h2>7 · Outcome</h2>
+        <p><strong>Decided.</strong> This work is infra/DX, so per <code>AGENTS.md</code> only you may
+        place it on the milestone board. The options were:</p>
+        <div class="tbl-scroll">
+          <table class="data">
+            <thead><tr><th scope="col">Option</th><th scope="col">Shape</th></tr></thead>
+            <tbody>
+              <tr><td><strong>A (recommended)</strong></td><td>new global row <code>G2</code> — "AI-native repo surface"</td></tr>
+              <tr><td>B</td><td>fold into Part 7 (assurance), delivered with 6.1</td></tr>
+              <tr><td>C</td><td>no row — one-off hygiene, logged in the design doc only</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note note--warn">
+          <strong>Also your call:</strong> the smallest variant — <code>ARCHITECTURE.md</code> +
+          <code>docs/index.md</code> only, dropping the threat model and security-architecture — is
+          available if you prefer minimal scope.
+        </div>
+        <p><strong>Resolved 2026-10-21:</strong> approved in chat — full 4-gap scope, milestone
+        option <strong>A</strong> (<code>G2</code> global row). Built, implementation-critic
+        corrections (8) applied, and verified: <code>make docs-links</code> /
+        <code>make check</code> / <code>make test-integration</code> all exit 0 —
+        record in the Markdown §10.1.</p>
+      </section>
+
+    </main>
+  </div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      Source of truth: <code>docs/designs/00-global/027-ai-native-repo-surface.md</code> — this page is a view.
+      Generated 2026-10-21 from the Markdown. No tenant or PII data.
+    </div>
+  </footer>
+</body>
+</html>

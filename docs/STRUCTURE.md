@@ -13,6 +13,7 @@ bounded contexts for M1–M4 are finalized by D007 — until then this tree show
 ```
 Asmita/
 ├── AGENTS.md                  # agent workflow: read-first order, task loop, rules digest
+├── ARCHITECTURE.md            # root architecture entry point (pointer layer over D007); see docs/architecture/
 ├── go.work                    # glues every module (go 1.26) — committed, architectural
 ├── Makefile                   # check / test / demo / dev entry points (module discovery via go list)
 ├── cmd/
@@ -39,16 +40,21 @@ Asmita/
 ├── plugins/                   # provider plugins — own go.mod, carry a third-party dep, register a libs/ seam impl
 │   └── cache-redis/           # G1    018 libs/cache provider backed by go-redis (own go.mod; imported only when cmd selects it)
 ├── scripts/
-│   └── check-boundaries.sh    # boundary test (§6): go list import-graph guard, run by `make boundary`
+│   ├── check-boundaries.sh    # boundary test (§6): go list import-graph guard, run by `make boundary`
+│   └── check-docs-links.sh    # doc entry-point link check (§6): `make docs-links`, part of `make check`
+├── security/
+│   └── threat-model.md        # consolidated threat catalog (product + agent surface); cites owner designs
 ├── deployments/compose/       # dev env: Postgres 16 (+ NATS only when a consumer exists)
 ├── docs/
 │   ├── STRUCTURE.md           # this file
+│   ├── index.md               # documentation index: one authority per kind of knowledge + §4.1 reconciliation
+│   ├── architecture/          # architecture entry points (system-overview, component-model, dependency-rules, data-flow, security-architecture)
 │   ├── designs/               # NNN design docs, approved BEFORE code (00-global/ + M0…M6/)
 │   ├── decisions/             # NNN-<slug>.md one-page ADRs
-│   ├── operations/            # runbooks, drills (M6)
+│   ├── operations/            # runbooks, drills (M6) — declared, created at M6
 │   ├── views/                 # committed HTML views (reports/walkthroughs/approval packs) of the Markdown sources
 │   └── research/              # dated research reports produced by the deep-research skill
-├── .github/workflows/ci.yml   # CI: `make check` on push/PR (fmt, build, vet, lint, boundary, test)
+├── .github/workflows/ci.yml   # CI: `make check` on push/PR (fmt, build, vet, lint, boundary, docs-links, test)
 ├── .githooks/                 # pre-commit (fmt+boundary+build); enable: git config core.hooksPath .githooks
 ├── testdata/                  # shared fixtures only (module-specific fixtures stay in-module)
 └── .opencode/                 # agents, skills, commands for multi-agent work
@@ -105,6 +111,8 @@ Asmita/
 | Agent workflow | `AGENTS.md` (root) |
 | Dev env / compose | `deployments/compose/` |
 | New opencode agent/skill/command | `.opencode/agents/`, `.opencode/skills/`, `.opencode/commands/` |
+| System shape (agent/human entry point) | `ARCHITECTURE.md` (root; pointer layer over `007`) |
+| Which document is authoritative for what | `docs/index.md` (documentation index + §4.1 reconciliation) |
 
 ## 4. SPI seams
 
@@ -242,8 +250,9 @@ module's `go.mod`+`go.sum` in the same change.
 `docs/templates/module-readme.md`, filled in (not a stub) · 3) add to `go.work` +
 Makefile discovery · 4) schema owned exclusively, outbox if it publishes events ·
 5) wire in `cmd/asmita` only · 6) `make check` green; update this file + `MILESTONES.md`
-+ README layout table + GitHub issue · 7) every later change to the module updates its
-README in the same change.
++ README layout table + GitHub issue **+ the architecture entry points** (`ARCHITECTURE.md`,
+`docs/index.md`, `docs/architecture/component-model.md`) · 7) every later change to the module
+updates its README in the same change.
 
 **Adding an SPI seam**: 1) narrow interface in `libs/spi/` + registry · 2) default impl with
 its module · 3) override test proves replacement without touching core · 4) covered by

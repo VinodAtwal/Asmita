@@ -2,7 +2,7 @@ MODULES := $(shell go list -m -f '{{.Dir}}')
 
 COMPOSE := deployments/compose/compose.yaml
 
-.PHONY: fmt build vet lint boundary test check test-integration demo dev dev-otel dev-down migrate oidc-conformance
+.PHONY: fmt build vet lint boundary docs-links test check test-integration demo dev dev-otel dev-down migrate oidc-conformance
 
 fmt:
 	@out=$$(gofmt -l $(MODULES)); if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
@@ -22,10 +22,13 @@ lint:
 boundary:
 	@./scripts/check-boundaries.sh
 
+docs-links:
+	@./scripts/check-docs-links.sh
+
 test:
 	@for d in $(MODULES); do echo "==> test $$d"; (cd "$$d" && go test ./...) || exit 1; done
 
-check: fmt build vet lint boundary test
+check: fmt build vet lint boundary docs-links test
 
 # Integration tests: need a Postgres (make dev) — migrate both schemas, apply the
 # login-role passwords from env (Q2=C; the migration carries no secret), then run
