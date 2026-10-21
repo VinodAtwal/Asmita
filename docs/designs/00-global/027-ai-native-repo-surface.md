@@ -301,7 +301,9 @@ A `<!-- docs-links:skip -->` … `<!-- docs-links:on -->` region exempts **class
 the reference-structure element names in the reconciliation table that this repo deliberately does
 not create. **Class-L links are still checked inside the region**, so the escape hatch cannot hide
 a dangling link (implementation-critic finding 3, verified: a ghost `](…)` inside the region exits
-1).
+1). **Exactly one file (`docs/index.md`) may declare a region** — any other file that declares one
+fails with `UNEXPECTED SKIP REGION` and its labels are still resolved, so the exemption is a
+bounded, declared exception rather than a general escape hatch (user decision, 2026-10-21).
 
 **Repo-level assertions:**
 
@@ -347,6 +349,7 @@ mode; each run restores the file afterward and re-verifies green):
 | invented Markdown link `](docs/totally-invented-qz.md)` in `ARCHITECTURE.md` | `DANGLING: ARCHITECTURE.md -> …` | 1 |
 | invented inline-code path `` `docs/another-invented-qz/file.md` `` in `docs/index.md` | `DANGLING: docs/index.md -> …` | 1 |
 | ghost Markdown link **inside** a `docs-links:skip` region | `DANGLING: docs/index.md -> …` (region no longer hides class-L) | 1 |
+| `docs-links:skip` region injected into `ARCHITECTURE.md` (one-file rule, user decision §13 #6) | `UNEXPECTED SKIP REGION in ARCHITECTURE.md — only docs/index.md may declare one` **and** the label inside it still resolved | 1 |
 | `AGENTS.md` emptied of all inline-code refs (per-file floor) | `COVERAGE: AGENTS.md yielded only 0 inline-code paths (expected >=8)` | 1 |
 | `TODO` appended to an entry point | `PLACEHOLDER in <file>:<line>` | 1 |
 | an entry-point file removed (`security/threat-model.md`) | `MISSING ENTRY POINT: security/threat-model.md` | 1 |
@@ -577,6 +580,7 @@ and gawk 5.2.1 — identical output, so the checker is portable to CI.
 | 3 | 2026-10-21 — what to do with the untracked blueprint doc? | **Move to `docs/references/`** | moved to `docs/references/ai-native-software-engineering-blueprint.md` |
 | 4 | 2026-10-21 — my recommendation on scope refinement (drop `AGENTS.md` slim-down, `agent-permissions.md`, `dependency-policy.md`; defer `evals/`) | **"go with recommendation"** | §3 records the slim-down as divergent-by-design; both security files rejected as duplicate-risk; `evals/` deferred to §11 |
 | 5 | 2026-10-21 — approve the design (full 4-gap scope, milestone option A)? | **"approved"** | §14 approval record; `Status` → `APPROVED`; `G2` row added to `MILESTONES.md` §Global cross-cutting |
+| 6 | 2026-10-21 — bound the `docs-links:skip` escape hatch? (A keep as-is · B one-file limit · C drop it) | **B — restrict the region to `docs/index.md`** ("go with recommended, should secure for future") | §9 + script header updated: only `docs/index.md` may declare a region; any other file fails `UNEXPECTED SKIP REGION` and its labels are still resolved |
 
 ---
 

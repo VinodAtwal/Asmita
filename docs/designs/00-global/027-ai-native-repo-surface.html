@@ -412,7 +412,9 @@
             <code>AGENTS.md</code> still passed. Now <em>per-file</em> for <code>AGENTS.md</code> /
             <code>README.md</code>.</li>
             <li><strong>Escape hatch.</strong> The <code>docs-links:skip</code> region hid <em>all</em>
-            checking; now it exempts class-C labels only — a ghost link inside it exits 1.</li>
+            checking; now it exempts class-C labels only — a ghost link inside it exits 1. And
+            <strong>only <code>docs/index.md</code> may declare a region</strong> — any other file fails
+            <code>UNEXPECTED SKIP REGION</code> (user decision, 2026-10-21).</li>
             <li><strong>Malformed tree.</strong> Two <code>└──</code> under <code>scripts/</code> in
             <code>STRUCTURE.md</code> §1 — fixed.</li>
             <li><strong>Overstated header.</strong> <code>docs/index.md</code> claimed "exactly two kinds";

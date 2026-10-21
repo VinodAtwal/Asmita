@@ -19,7 +19,9 @@
 #
 # A `<!-- docs-links:skip -->` … `<!-- docs-links:on -->` region exempts class-C *labels* only:
 # names of reference-structure elements this repo deliberately does not create. Class-L links
-# are still checked inside the region, so the escape hatch cannot hide a dangling link.
+# are still checked inside the region, and exactly ONE file (docs/index.md) may declare a region
+# — any other file that does fails the check, so the exemption is a bounded exception rather than
+# a general escape hatch.
 #
 # Exits nonzero on any dangling reference, any missing entry point, or a placeholder token.
 # POSIX shell only (CI installs Go + golangci-lint, no Python).
@@ -215,20 +217,33 @@ done
 # matching `<!-- docs-links:on -->`. Used for reconciliation tables that name
 # reference-structure elements which are *deliberately not created* in this repo
 # (deferred / rejected / mapped verdicts) — those are labels, not live pointers.
+#
+# Exactly ONE file may declare a skip region (`SKIP_ALLOWED`). Any other file that
+# declares one is a hard failure: the exemption stays a declared, bounded exception
+# rather than a general escape hatch anyone can open to silence the check.
+SKIP_ALLOWED="docs/index.md"
+
 for f in $ENTRY_POINTS; do
 	[ -f "$f" ] || continue
 	base=$(dirname "$f")
 	[ "$base" = "." ] && base=""
 
+	if grep -qE '<!-- *docs-links:(skip|on) *-->' "$f" 2>/dev/null && [ "$f" != "$SKIP_ALLOWED" ]; then
+		note "UNEXPECTED SKIP REGION in $f — only $SKIP_ALLOWED may declare one"
+	fi
+
 	# A `<!-- docs-links:skip -->` region exempts *class-C labels only* — reference-structure
 	# element names that are deliberately not created in this repo. Class-L Markdown links are
 	# still checked inside the region: a real link is a live pointer wherever it appears, so the
 	# skip cannot hide a dangling link.
-	labels=$(awk '
-		/<!-- *docs-links:skip *-->/ { skip=1 }
-		/<!-- *docs-links:on *-->/   { skip=0; next }
-		skip { print }
-	' "$f")
+	labels=""
+	if [ "$f" = "$SKIP_ALLOWED" ]; then
+		labels=$(awk '
+			/<!-- *docs-links:skip *-->/ { skip=1 }
+			/<!-- *docs-links:on *-->/   { skip=0; next }
+			skip { print }
+		' "$f")
+	fi
 
 	file_l=0
 	file_c=0
