@@ -228,6 +228,7 @@ CREATE TABLE IF NOT EXISTS authn.webauthn_ceremonies (
   rp_id       text NOT NULL CHECK (rp_id <> ''),
   subject     text NOT NULL DEFAULT '',            -- bound user (empty for discoverable begin)
   kind        text NOT NULL CHECK (kind IN ('registration','authentication')),
+  auth_request_id text NOT NULL DEFAULT '',         -- bound pending auth request (026c §8.1 #4; empty for registration)
   session_data bytea NOT NULL,                     -- go-webauthn SessionData (json or msgpack)
   created_at  timestamptz NOT NULL DEFAULT now(),
   expires_at  timestamptz NOT NULL,
@@ -325,9 +326,11 @@ func (s *PasskeyStore) SaveCredential(ctx context.Context, t tenancy.Tenant, rpI
 // (sign_count, clone_warning, flags/user_verified, backup_state, last_used_at).
 func (s *PasskeyStore) TouchCredential(ctx context.Context, t tenancy.Tenant, rpID string, c *webauthn.Credential) error
 
-// RemoveCredential deletes one credential (idempotent). Returns whether a row
-// existed and the remaining count for the subject (last-credential warning).
-func (s *PasskeyStore) RemoveCredential(ctx context.Context, t tenancy.Tenant, subject, id string) (existed bool, remaining int, err error)
+// RemoveCredential deletes one credential (idempotent), scoped to the subject
+// and RP (defence in depth). Returns whether a row existed and the remaining
+// RP-correct count for the subject (last-credential warning).
+// Signature widened by 026c §12 critic #6: rpID added.
+func (s *PasskeyStore) RemoveCredential(ctx context.Context, t tenancy.Tenant, rpID, subject, id string) (existed bool, remaining int, err error)
 
 // --- ceremony state (single-use) ---
 
@@ -349,6 +352,13 @@ expiry). `model.go` owns `toCredential(row)` / `fromCredential(c)` mapping (incl
 > `contract.PasskeyCredential.AAGUIDName` ships as `""` until `026d` lands the in-code AAGUID
 > name map (§7.5) — the field and its test assertion (§8 #15) are satisfied by the map in
 > `026d`, and the store populates every other field now.
+>
+> **Amendment (implementation critic #4, user 2026-10-21).** `authn.webauthn_ceremonies` gains
+> `auth_request_id text NOT NULL DEFAULT ''`, binding a login ceremony to its pending auth request
+> (`026c` §8.1 #4). It is persisted by `PutCeremony` and returned by `TakeCeremony`; finish reads it
+> from the ceremony (client input ignored). Applied to migration `000003` as an idempotent
+> `ALTER TABLE ... ADD COLUMN IF NOT EXISTS` (no prior M2.3 deployment, so forward-only within the
+> design set). `Ceremony.AuthRequestID` mirrors it in the row struct.
 
 ### 7.5a Verbatim DML (every store statement — critic #4)
 All statements run inside `tenancy.Begin(ctx, pool, t)`; every bind that writes a row sets `region =
@@ -413,21 +423,23 @@ WHERE tenant_id = $1 AND rp_id = $2 AND credential_id = $9;
 -- form (M2.3 build): it adds the RP-ID scope guard on top of the unique
 -- (tenant_id, rp_id, credential_id) key, so a cross-RP write cannot match.
 
--- RemoveCredential: idempotent delete + honest remaining count.
+-- RemoveCredential: idempotent delete + honest remaining count, RP+subject scoped
+-- (026c §12 critic #6: the rp_id + subject conjuncts are defence in depth).
 DELETE FROM authn.webauthn_credentials
-WHERE tenant_id = $1 AND id = $2;            -- RowsAffected()=0 ⇒ existed=false
+WHERE tenant_id = $1 AND rp_id = $2 AND subject = $3 AND id = $4;  -- RowsAffected()=0 ⇒ existed=false
 SELECT count(*) FROM authn.webauthn_credentials
-WHERE tenant_id = $1 AND subject = $3;       -- remaining
+WHERE tenant_id = $1 AND rp_id = $2 AND subject = $3;              -- remaining
 
 -- PutCeremony:
 INSERT INTO authn.webauthn_ceremonies
-  (tenant_id, region, id, challenge, rp_id, subject, kind, session_data, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now() + interval '5 minutes');
+  (tenant_id, region, id, challenge, rp_id, subject, kind, session_data, auth_request_id, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now() + interval '5 minutes');
 
 -- TakeCeremony (single-use, RP-ID-bound; challenge ⇒ row):
 DELETE FROM authn.webauthn_ceremonies
 WHERE tenant_id = $1 AND rp_id = $2 AND kind = $3 AND challenge = $4
-RETURNING id, rp_id, subject, kind, session_data, expires_at;
+  AND expires_at > now()
+RETURNING id, rp_id, subject, kind, session_data, auth_request_id, expires_at;
 -- 0 rows ⇒ ErrNoCeremony. Expired rows (expires_at <= now()) also return 0 rows by
 -- adding `AND expires_at > now()` so a stale row can never complete a ceremony.
 

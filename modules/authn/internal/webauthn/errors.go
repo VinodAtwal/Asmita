@@ -20,4 +20,7 @@ var (
 	// It is deliberately identical for every miss so the store is not an oracle
 	// (026 D9 fairness/anti-oracle).
 	ErrNoCredential = errors.New("authn/webauthn: no credential")
+	// ErrCredentialLimit is returned when a subject already holds the maximum
+	// number of credentials (026d §7.1 enrolment abuse guard).
+	ErrCredentialLimit = errors.New("authn/webauthn: credential limit reached")
 )

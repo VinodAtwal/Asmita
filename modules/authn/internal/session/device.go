@@ -73,6 +73,25 @@ func ClientIP(remoteAddr, forwardedFor string, trusted []*net.IPNet) string {
 	return host
 }
 
+// DeviceInputFrom builds the session device context from a login request: the
+// parsed user-agent (+ correlation hash), the client IP, and the
+// policy-permitted approximate location. It is the one owner of this logic,
+// shared by the password login stub and the passkey ceremony handler (026c §7.3).
+func DeviceInputFrom(r *http.Request, trusted []*net.IPNet, loc contract.LocationResolver) SessionInput {
+	dev, uaHash := Parse(r.UserAgent())
+	in := SessionInput{
+		Device: dev,
+		UAHash: uaHash,
+		IP:     ClientIP(r.RemoteAddr, r.Header.Get("X-Forwarded-For"), trusted),
+	}
+	if loc != nil {
+		if l, err := loc.Resolve(r.Context(), r); err == nil {
+			in.Location = l
+		}
+	}
+	return in
+}
+
 func peerHost(remoteAddr string) string {
 	host, _, err := net.SplitHostPort(remoteAddr)
 	if err != nil {

@@ -24,6 +24,13 @@ type Deps struct {
 	Provider http.Handler
 	Login    http.Handler
 
+	// WebAuthn is the passkey factor handler (026c §7.6). It is mounted under
+	// /webauthn/* (subdomain mode) after the tenant context is seeded — the only
+	// place the verified tenant is known. Nil in path mode / disabled
+	// deployments: the /webauthn/* prefix then falls through to the engine
+	// (404), i.e. deny-closed (Q3).
+	WebAuthn http.Handler
+
 	// ResolveEffective is the injected tenant-config resolver (D4-A, 018 §5.4):
 	// cmd/asmita owns the resolution policy (cache, layering, invalidation) and
 	// supplies Resolve here; the handler invokes it after resolving the tenant
@@ -65,8 +72,27 @@ func (d Deps) Handler() http.Handler {
 			d.Login.ServeHTTP(w, r)
 			return
 		}
+		// Passkey factor endpoints (026c §7.6): dispatched after the tenant ctx
+		// is seeded and before the engine, matching the path/host prefix. The
+		// handler re-reads the tenant from the context (never request input).
+		if d.WebAuthn != nil && isWebAuthnPath(r.URL.Path, slug) {
+			d.WebAuthn.ServeHTTP(w, stripTenantPrefix(r, slug))
+			return
+		}
 		d.Provider.ServeHTTP(w, stripTenantPrefix(r, slug))
 	})
+}
+
+// isWebAuthnPath reports whether the request targets the mounted passkey factor
+// (026c §7.2): /webauthn/... in subdomain mode, /t/{slug}/webauthn/... in path
+// mode (where WebAuthn is disabled, so the handler is never wired — the check
+// still keeps the dispatch explicit).
+func isWebAuthnPath(path, slug string) bool {
+	if strings.HasPrefix(path, "/webauthn/") || path == "/webauthn" {
+		return true
+	}
+	prefix := "/t/" + slug
+	return path == prefix+"/webauthn" || strings.HasPrefix(path, prefix+"/webauthn/")
 }
 
 // Routes returns the engine + login wildcard routes for the resolver's mode:

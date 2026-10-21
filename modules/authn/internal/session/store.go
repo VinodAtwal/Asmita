@@ -103,6 +103,7 @@ type Session struct {
 	Active        bool
 	Version       int64
 	CreatedAt     time.Time
+	AuthTime      time.Time
 	LastActiveAt  time.Time
 	IdleExpiresAt time.Time
 	ExpiresAt     time.Time
@@ -257,9 +258,9 @@ VALUES ($1,$2,$3,$4,'',$5,'',$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,NULL)`,
 	}
 
 	return Session{
-		ID: id, Subject: in.Subject, Active: true, Version: 0, CreatedAt: now,
+		ID: id, Subject: in.Subject, Active: true, Version: 0, CreatedAt: now, AuthTime: now,
 		LastActiveAt: now, IdleExpiresAt: idleExp, ExpiresAt: exp,
-		AMR: in.AMR, AAL: in.AAL, AuthMethod: in.AuthMethod,
+		AMR: in.AMR, AAL: in.AAL, ACR: in.ACR, AuthMethod: in.AuthMethod,
 	}, nil
 }
 
@@ -311,11 +312,11 @@ func (s *Store) Get(ctx context.Context, id string) (Session, error) {
 	var endedAt *time.Time
 	var endReason *string
 	err = tx.QueryRow(ctx, `
-SELECT id, subject, active, version, issued_at, last_active_at, idle_expires_at, expires_at,
+SELECT id, subject, active, version, issued_at, authenticated_at, last_active_at, idle_expires_at, expires_at,
        ended_at, end_reason, aal, COALESCE(acr,''), amr, auth_method
 FROM authn.sessions
 WHERE tenant_id=$1 AND id=$2`, t.ID, id).
-		Scan(&sess.ID, &sess.Subject, &sess.Active, &sess.Version, &sess.CreatedAt, &sess.LastActiveAt,
+		Scan(&sess.ID, &sess.Subject, &sess.Active, &sess.Version, &sess.CreatedAt, &sess.AuthTime, &sess.LastActiveAt,
 			&sess.IdleExpiresAt, &sess.ExpiresAt, &endedAt, &endReason, &sess.AAL, &sess.ACR, &sess.AMR, &sess.AuthMethod)
 	if err != nil {
 		return Session{}, err

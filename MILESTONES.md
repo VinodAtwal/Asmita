@@ -111,16 +111,26 @@
 > on `make check` + `make test-integration`; §11 records + §8.1 deviations in `023a`–`023d`; GH issue
 > #79. Open item carried forward: keystore "one active key" invariant (016 §13 #17) before M2.8.
 > **M2.3 `[~]` 2026-10-21** — passkeys/WebAuthn (designs `026`/`026a`–`026d` + ADR `004`, APPROVED
-> 2026-10-20). **Partial build complete + verified:** the `023a` §7.8 seam widening (`aal int` +
-> `authn.sessions.acr`), `026a` (per-tenant RP-ID `Deriver` + memoised `Manager` + `PasskeyPolicy`/
-> `FromEffective` fail-closed posture), `026b` (credential + ceremony store, read model
-> `contract.PasskeyReader`, migration `000003_authn_webauthn` with `system_batch` grants + RLS
-> `FORCE`, `go-webauthn v0.18.2` firewall). Independent `implementation-critic` = **REWORK →
-> APPROVED WITH CHANGES** (A1 manager policy hardcoding, A2 audit taxonomy rename, A4/A5/A6 store
-> refinements, B1/B2 docs — all applied). Verify green on `make check` (exit 0) + `make
-> test-integration` (exit 0); records in `026a`/`026b` §11. **Remaining: `026c`** (routes/ceremonies/
-> login wiring + `mount.Deps.WebAuthn`) and **`026d`** (policy registry keys, AAGUID name map,
-> attestation/MDS, recovery boundary).
+> 2026-10-20). **Build complete + verified; one open design question.** Foundation (prior increment):
+> the `023a` §7.8 seam widening (`aal int` + `authn.sessions.acr`), `026a` (per-tenant RP-ID `Deriver`
+> + memoised `Manager` + `PasskeyPolicy`/`FromEffective` fail-closed posture), `026b` (credential +
+> ceremony store, read model `contract.PasskeyReader`, migration `000003_authn_webauthn`, `go-webauthn
+> v0.18.2` firewall). **This increment — `026c` + `026d`:** `/webauthn/*` handler + all ceremonies
+> (registration + discoverable/allow-list login) mounted via `mount.Deps.WebAuthn` after tenant
+> seeding; `SessionResolver` seam (deny-closed `DenyAllSessions` in prod, M2.5 injects the real
+> middleware — §8.1 #1); AUM (`amr`/`aal`/`acr`) via the widened `SetAuthRequestAuthorized`; `026d`
+> policy registry keys + validators + `FromEffective` + AAGUID name map; in-tx audits
+> `authn.webauthn.{registered,authenticated,clone_warning,registration_failed,removed}`; conditional-UI
+> hint; under-tx `credential_max`. Independent `implementation-critic` = **REWORK → corrections
+> applied** (anti-oracle random allow-list + structural-equality test; the three mandated audits;
+> restored `AUTHN_LOGIN_STUB` error guard; conditional-UI; under-tx credential cap; README/§7.1/HTML
+> reconciled — `026c` §12). Verify green on `make check` (exit 0) + `make test-integration` (exit 0);
+> 15/15 `TestCeremony*` ceremony proofs (`descope/virtualwebauthn`, test-only dep justified in
+> `STRUCTURE.md` §5). **`026c` §8.1 #4 resolved (user, 2026-10-21 — option A, extensible) + built:**
+> ceremony↔auth-request binding now runs through a narrow `Deps.Requests AuthRequestChecker` seam
+> (`opstorage.IsPending`; deny-closed when unset), `loginBegin` validates + persists the id on the
+> ceremony row, `loginFinish` completes the ceremony-bound id and ignores client input; migration
+> `000003` adds `auth_request_id`; §8.1 #4 proofs green. `.harness`/GitHub issue update on close.
 
 ## GitHub tracking
 

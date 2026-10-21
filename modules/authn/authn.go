@@ -32,6 +32,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/provider"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/token"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/webauthn"
 )
 
 // SessionDefaults are the deployment's baseline token lifetimes the registry
@@ -42,7 +43,10 @@ type SessionDefaults = token.SessionDefaults
 // (D017 §5.6). The composition root calls it once at startup, passing the
 // env-derived session lifetimes so registry and env defaults cannot diverge.
 func RegisterConfig(reg *tenantconfig.Registry, d SessionDefaults) error {
-	return token.RegisterConfig(reg, d)
+	if err := token.RegisterConfig(reg, d); err != nil {
+		return err
+	}
+	return webauthn.RegisterConfig(reg)
 }
 
 // SeedSubject is the subject the conformance seed creates in the directory and
@@ -134,15 +138,62 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 			TrustedProxyCIDRs: cfg.TrustedProxyCIDRs,
 		})
 	}
+
+	// Passkey factor (026c §7.6): wired only when the deployment can scope an RP
+	// ID per tenant (subdomain mode; Q3 deny-closed). Path mode derives an error
+	// for every tenant, so we do not mount a handler at all.
+	var passkeys http.Handler
+	deriver, err := webauthn.NewDeriver(cfg.IssuerMode, cfg.IssuerBase, cfg.WebAuthnDevRPID, cfg.Insecure)
+	if err != nil {
+		return nil, err
+	}
+	if deriver.Enabled() {
+		location := session.NewTrustedHeaderResolver(session.TrustedHeaderConfig{
+			Enabled:      cfg.TrustedProxyHeaders,
+			TrustedCIDRs: cfg.TrustedProxyCIDRs,
+			Headers: session.TrustedHeaderNames{
+				Country: cfg.LocationCountryHeader,
+				City:    cfg.LocationCityHeader,
+			},
+		})
+		passkeys = webauthn.NewHandler(webauthn.Deps{
+			Deriver:    deriver,
+			Manager:    webauthn.NewManager(),
+			Store:      webauthn.NewPasskeyStore(deps.TenantPool, deps.Audit, deps.Log),
+			Authorizer: store,
+			// Deny-closed until M2.5 installs the session middleware (026c §8.1 #1).
+			Sessions: webauthn.DenyAllSessions{},
+			// §8.1 #4: bind a login ceremony to a live pending request via the
+			// OP store's liveness predicate (satisfies webauthn.AuthRequestChecker).
+			Requests:          store,
+			Effective:         effectiveFromContext,
+			Callback:          prov.CallbackURL,
+			Log:               deps.Log,
+			Location:          location,
+			TrustedProxyCIDRs: cfg.TrustedProxyCIDRs,
+		})
+	}
+
 	return mount.Deps{
 		Issuer:           resolver,
 		Tenants:          deps.Tenants,
 		Provider:         prov.Handler(),
 		Login:            login,
+		WebAuthn:         passkeys,
 		ResolveEffective: deps.ResolveEffective,
 		Log:              deps.Log,
 	}.Routes(), nil
 }
+
+// effectiveFromContext reads the tenant-config Effective the mount middleware
+// placed on the request context (026c §7.2, D4-A).
+func effectiveFromContext(ctx context.Context) (tenantconfig.Effective, bool) {
+	return tenantconfig.EffectiveFromContext(ctx)
+}
+
+// The OP store satisfies the ceremony-binding seam (026c §8.1 #4): a login
+// ceremony is bound to a live pending request through it.
+var _ webauthn.AuthRequestChecker = (*opstorage.Storage)(nil)
 
 func validate(cfg Config, deps Deps) error {
 	if cfg.IssuerBase == "" {

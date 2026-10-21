@@ -3,6 +3,7 @@ package webauthn
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -150,8 +151,10 @@ WHERE tenant_id = $1 AND rp_id = $2 AND handle = $3`,
 }
 
 // SaveCredential persists a newly registered credential (registration finish)
-// and writes an in-tx audit row (026d §7.6).
-func (s *PasskeyStore) SaveCredential(ctx context.Context, t tenancy.Tenant, rpID, subject string, c *webauthn.Credential) (string, error) {
+// and writes an in-tx audit row (026d §7.6). max caps the subject's credentials
+// and is re-checked under the tx (026d §7.1 enrolment abuse guard; a non-positive
+// max disables the cap).
+func (s *PasskeyStore) SaveCredential(ctx context.Context, t tenancy.Tenant, rpID, subject string, c *webauthn.Credential, max int) (string, error) {
 	r := fromCredential(c)
 	id, err := ids.New()
 	if err != nil {
@@ -162,6 +165,26 @@ func (s *PasskeyStore) SaveCredential(ctx context.Context, t tenancy.Tenant, rpI
 		return "", err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+
+	if max > 0 {
+		// Serialise concurrent enrolments for the same subject with a
+		// transaction-scoped advisory lock, then re-check the cap under it.
+		if _, err := tx.Exec(ctx, `
+SELECT pg_advisory_xact_lock(hashtext($1 || ':' || $2 || ':' || $3))`,
+			t.ID, rpID, subject); err != nil {
+			return "", err
+		}
+		var n int
+		if err := tx.QueryRow(ctx, `
+SELECT count(*) FROM authn.webauthn_credentials
+WHERE tenant_id = $1 AND rp_id = $2 AND subject = $3`,
+			t.ID, rpID, subject).Scan(&n); err != nil {
+			return "", err
+		}
+		if n >= max {
+			return "", ErrCredentialLimit
+		}
+	}
 
 	if _, err := tx.Exec(ctx, `
 INSERT INTO authn.webauthn_credentials (
@@ -176,7 +199,13 @@ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$
 		r.backupEligible, r.backupState, r.extensions); err != nil {
 		return "", err
 	}
-	if err := s.record(ctx, tx, t, subject, "authn.webauthn.registered", id); err != nil {
+	if err := s.recordPayload(ctx, tx, t, subject, "authn.webauthn.registered", id,
+		map[string]any{
+			"credential_id":   id,
+			"aaguid_name":     aaguidName(aaguidString(r.aaguid)),
+			"backup_eligible": r.backupEligible,
+			"uv":              r.userVerified,
+		}); err != nil {
 		return "", err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -185,15 +214,48 @@ VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$
 	return id, nil
 }
 
-// TouchCredential writes back the mutable fields on a successful login
-// (sign_count, clone_warning, flags/user_verified, backup_state, last_used_at).
-// user_verified is monotone (uvInitialized): it only ever advances false→true.
-func (s *PasskeyStore) TouchCredential(ctx context.Context, t tenancy.Tenant, rpID string, c *webauthn.Credential) error {
+// RecordRegistrationFailed appends the failure audit row (026d §7.8) for a
+// registration finish that did not verify. reason is a coarse enum (no detail).
+func (s *PasskeyStore) RecordRegistrationFailed(ctx context.Context, t tenancy.Tenant, subject, reason string) error {
 	tx, err := tenancy.Begin(ctx, s.pool, t)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	if err := s.recordPayload(ctx, tx, t, subject, "authn.webauthn.registration_failed", subject,
+		map[string]any{"reason": reason}); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// TouchCredential writes back the mutable fields on a successful login
+// (sign_count, clone_warning, flags/user_verified, backup_state, last_used_at),
+// compares the observed counter against the stored one to emit the clone-warning
+// audit (026d §7.4 — surfaced, never blocking), and appends the `authenticated`
+// audit row (026d §7.8), all in one tx. user_verified is monotone
+// (uvInitialized): it only ever advances false→true.
+func (s *PasskeyStore) TouchCredential(ctx context.Context, t tenancy.Tenant, rpID, subject string, c *webauthn.Credential, amr []string, aal int, discoverable bool) error {
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var prev int64
+	var credRowID string
+	if err := tx.QueryRow(ctx, `
+SELECT sign_count, id FROM authn.webauthn_credentials
+WHERE tenant_id = $1 AND rp_id = $2 AND credential_id = $3`,
+		t.ID, rpID, c.ID).Scan(&prev, &credRowID); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoCredential
+		}
+		return err
+	}
+
+	observed := int64(c.Authenticator.SignCount)
+	clone := prev > 0 && observed <= prev
 
 	tag, err := tx.Exec(ctx, `
 UPDATE authn.webauthn_credentials
@@ -205,7 +267,7 @@ SET sign_count      = $3,
     backup_state    = $8,
     last_used_at    = now()
 WHERE tenant_id = $1 AND rp_id = $2 AND credential_id = $9`,
-		t.ID, rpID, int64(c.Authenticator.SignCount), c.Authenticator.CloneWarning,
+		t.ID, rpID, observed, clone,
 		[]byte{byte(c.Flags.ProtocolValue())}, c.Flags.UserPresent, c.Flags.UserVerified,
 		c.Flags.BackupState, c.ID)
 	if err != nil {
@@ -214,12 +276,26 @@ WHERE tenant_id = $1 AND rp_id = $2 AND credential_id = $9`,
 	if tag.RowsAffected() == 0 {
 		return ErrNoCredential
 	}
+	if clone {
+		if err := s.recordPayload(ctx, tx, t, subject, "authn.webauthn.clone_warning", subject,
+			map[string]any{"credential_id": credRowID, "previous": prev, "observed": observed}); err != nil {
+			return err
+		}
+	}
+	if err := s.recordPayload(ctx, tx, t, subject, "authn.webauthn.authenticated", subject,
+		map[string]any{"credential_id": credRowID, "amr": amr, "aal": aal, "discoverable": discoverable}); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 
 // RemoveCredential deletes one credential (idempotent). It returns whether a row
 // existed and the remaining count for the subject (last-credential warning).
-func (s *PasskeyStore) RemoveCredential(ctx context.Context, t tenancy.Tenant, subject, id string) (bool, int, error) {
+// RemoveCredential deletes one credential (idempotent), scoped to the subject and
+// RP (defence in depth; ownership is also pre-checked by the handler). It returns
+// whether a row existed and the remaining count for the subject in that RP
+// (last-credential warning).
+func (s *PasskeyStore) RemoveCredential(ctx context.Context, t tenancy.Tenant, rpID, subject, id string) (bool, int, error) {
 	tx, err := tenancy.Begin(ctx, s.pool, t)
 	if err != nil {
 		return false, 0, err
@@ -228,7 +304,7 @@ func (s *PasskeyStore) RemoveCredential(ctx context.Context, t tenancy.Tenant, s
 
 	tag, err := tx.Exec(ctx, `
 DELETE FROM authn.webauthn_credentials
-WHERE tenant_id = $1 AND id = $2`, t.ID, id)
+WHERE tenant_id = $1 AND rp_id = $2 AND subject = $3 AND id = $4`, t.ID, rpID, subject, id)
 	if err != nil {
 		return false, 0, err
 	}
@@ -236,11 +312,12 @@ WHERE tenant_id = $1 AND id = $2`, t.ID, id)
 	var remaining int
 	if err := tx.QueryRow(ctx, `
 SELECT count(*) FROM authn.webauthn_credentials
-WHERE tenant_id = $1 AND subject = $2`, t.ID, subject).Scan(&remaining); err != nil {
+WHERE tenant_id = $1 AND rp_id = $2 AND subject = $3`, t.ID, rpID, subject).Scan(&remaining); err != nil {
 		return false, 0, err
 	}
 	if existed {
-		if err := s.record(ctx, tx, t, subject, "authn.webauthn.removed", id); err != nil {
+		if err := s.recordPayload(ctx, tx, t, subject, "authn.webauthn.removed", id,
+			map[string]any{"credential_id": id, "remaining": remaining}); err != nil {
 			return false, 0, err
 		}
 	}
@@ -268,9 +345,9 @@ func (s *PasskeyStore) PutCeremony(ctx context.Context, t tenancy.Tenant, c Cere
 
 	if _, err := tx.Exec(ctx, `
 INSERT INTO authn.webauthn_ceremonies
-  (tenant_id, region, id, challenge, rp_id, subject, kind, session_data, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now() + interval '5 minutes')`,
-		t.ID, t.Region, id, c.Challenge, c.RPID, c.Subject, c.Kind, c.SessionData); err != nil {
+  (tenant_id, region, id, challenge, rp_id, subject, kind, session_data, auth_request_id, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now() + interval '5 minutes')`,
+		t.ID, t.Region, id, c.Challenge, c.RPID, c.Subject, c.Kind, c.SessionData, c.AuthRequestID); err != nil {
 		return "", err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -294,9 +371,9 @@ func (s *PasskeyStore) TakeCeremony(ctx context.Context, t tenancy.Tenant, rpID,
 DELETE FROM authn.webauthn_ceremonies
 WHERE tenant_id = $1 AND rp_id = $2 AND kind = $3 AND challenge = $4
   AND expires_at > now()
-RETURNING id, rp_id, subject, kind, session_data, expires_at`,
+RETURNING id, rp_id, subject, kind, session_data, auth_request_id, expires_at`,
 		t.ID, rpID, kind, challenge).
-		Scan(&c.ID, &c.RPID, &c.Subject, &c.Kind, &c.SessionData, &c.ExpiresAt)
+		Scan(&c.ID, &c.RPID, &c.Subject, &c.Kind, &c.SessionData, &c.AuthRequestID, &c.ExpiresAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Ceremony{}, ErrNoCeremony
 	}
@@ -346,13 +423,15 @@ ORDER BY created_at, id`, t.ID, subject)
 	}
 	out := make([]contract.PasskeyCredential, 0, len(rows))
 	for _, r := range rows {
+		id := aaguidString(r.aaguid)
 		out = append(out, contract.PasskeyCredential{
 			ID:             r.id,
 			Subject:        subject,
 			RPID:           r.rpID,
 			Transports:     parseTransportStrings(r.transport),
 			Discoverable:   r.discoverable,
-			AAGUID:         aaguidString(r.aaguid),
+			AAGUID:         id,
+			AAGUIDName:     aaguidName(id),
 			BackupEligible: r.backupEligible,
 			BackupState:    r.backupState,
 			UserVerified:   r.userVerified,
@@ -413,15 +492,22 @@ func newHandle() ([]byte, error) {
 	return b, nil
 }
 
-// record appends an in-tx, metadata-only audit row (026d §7.6). A nil recorder
-// is a no-op (tests).
-func (s *PasskeyStore) record(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, actor, action, entity string) error {
+// recordPayload appends an in-tx, metadata-only audit row (026d §7.6) with a
+// metadata-only JSON payload (no secrets; 026d §7.8 field lists). A nil payload
+// is written as {}. A nil recorder is a no-op (tests).
+func (s *PasskeyStore) recordPayload(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, actor, action, entity string, payload map[string]any) error {
 	if s.audit == nil {
 		return nil
 	}
 	id, err := ids.New()
 	if err != nil {
 		return err
+	}
+	raw := []byte("{}")
+	if len(payload) > 0 {
+		if raw, err = json.Marshal(payload); err != nil {
+			return err
+		}
 	}
 	return s.audit.RecordAudit(ctx, tx, auditcontract.Entry{
 		EventID:  id,
@@ -433,6 +519,6 @@ func (s *PasskeyStore) record(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, 
 		Source:   "authn.webauthn",
 		CorrID:   gwycontract.RequestID(ctx),
 		OpID:     gwycontract.OpID(ctx),
-		Payload:  []byte("{}"),
+		Payload:  raw,
 	})
 }

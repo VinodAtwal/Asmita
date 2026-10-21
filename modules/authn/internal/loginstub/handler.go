@@ -110,23 +110,10 @@ func (h *handler) submit(w http.ResponseWriter, r *http.Request) {
 
 // deviceInput builds the session device context from the login request: the
 // parsed user-agent (+ correlation hash), the client IP, and the
-// policy-permitted approximate location (023a §7.3/§7.8).
+// policy-permitted approximate location (023a §7.3/§7.8). Shared with the passkey
+// ceremony handler via session.DeviceInputFrom (026c §7.3).
 func (h *handler) deviceInput(r *http.Request) session.SessionInput {
-	dev, uaHash := session.Parse(r.UserAgent())
-	in := session.SessionInput{
-		Device: dev,
-		UAHash: uaHash,
-		IP:     session.ClientIP(r.RemoteAddr, r.Header.Get("X-Forwarded-For"), h.deps.TrustedProxyCIDRs),
-	}
-	if h.deps.Location != nil {
-		loc, err := h.deps.Location.Resolve(r.Context(), r)
-		if err != nil {
-			h.deps.Log.WarnContext(r.Context(), "authn: location resolve failed", slog.Any("error", err))
-		} else {
-			in.Location = loc
-		}
-	}
-	return in
+	return session.DeviceInputFrom(r, h.deps.TrustedProxyCIDRs, h.deps.Location)
 }
 
 var formTemplate = template.Must(template.New("login").Parse(`<!doctype html>

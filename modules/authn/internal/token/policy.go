@@ -1,7 +1,6 @@
 package token
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -9,21 +8,15 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 )
 
-func decodeStrings(raw json.RawMessage) (any, error) { return tenantconfig.Strings(raw) }
-
-func decodeString(raw json.RawMessage) (any, error) { return tenantconfig.String(raw) }
-
-func decodeDuration(raw json.RawMessage) (any, error) { return tenantconfig.Duration(raw) }
-
-func decodeBool(raw json.RawMessage) (any, error) { return tenantconfig.Bool(raw) }
-
-func decodeInt(raw json.RawMessage) (any, error) {
-	var n int
-	if err := json.Unmarshal(raw, &n); err != nil {
-		return nil, errors.New("must be an integer")
-	}
-	return n, nil
-}
+// decode* are the shared tenant-config decoders (libs/tenantconfig), used here
+// only to satisfy the Registry.Policy function shape.
+var (
+	decodeStrings  = tenantconfig.DecodeStrings
+	decodeString   = tenantconfig.DecodeString
+	decodeDuration = tenantconfig.DecodeDuration
+	decodeBool     = tenantconfig.DecodeBool
+	decodeInt      = tenantconfig.DecodeInt
+)
 
 // Registry keys for the tenant token policy (D017 §5.6). These are the authn
 // module's configurable surface; authn registers them with the tenant-config
@@ -147,13 +140,7 @@ func validateHistoryDays(v any) error {
 	return nil
 }
 
-// validateBool accepts a boolean.
-func validateBool(v any) error {
-	if _, ok := v.(bool); !ok {
-		return errors.New("must be a boolean")
-	}
-	return nil
-}
+func validateBool(v any) error { return tenantconfig.ValidateBool(v) }
 
 // RegisterConfig declares authn's token-policy and session-lifetime keys in reg
 // (D017 §5.6). The TTL defaults come from the deployment's env config so the

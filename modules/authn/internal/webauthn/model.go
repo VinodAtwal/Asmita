@@ -37,15 +37,18 @@ type credentialRow struct {
 }
 
 // Ceremony is the internal ceremony row shape (026b §7.5): the challenge and the
-// reconstructed go-webauthn SessionData, single-use and RP-ID-bound.
+// reconstructed go-webauthn SessionData, single-use and RP-ID-bound. AuthRequestID
+// is the pending authorization request the ceremony is bound to (026c §8.1 #4);
+// it is empty for registration ceremonies.
 type Ceremony struct {
-	ID          string
-	RPID        string
-	Subject     string
-	Kind        string // "registration" | "authentication"
-	Challenge   []byte
-	SessionData []byte
-	ExpiresAt   time.Time
+	ID            string
+	RPID          string
+	Subject       string
+	Kind          string // "registration" | "authentication"
+	Challenge     []byte
+	SessionData   []byte
+	AuthRequestID string
+	ExpiresAt     time.Time
 }
 
 const (

@@ -4,6 +4,7 @@ package webauthn
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"sync"
@@ -175,7 +176,7 @@ func TestSaveCredentialRoundTrip(t *testing.T) {
 	rpID := e.tenant.ID + ".id.example.com"
 	credID := []byte("credential-one")
 
-	id, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential(credID))
+	id, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential(credID), 0)
 	if err != nil {
 		t.Fatalf("SaveCredential: %v", err)
 	}
@@ -255,10 +256,10 @@ func TestCredentialUniquenessAndMiss(t *testing.T) {
 	rpID := e.tenant.ID + ".id.example.com"
 	credID := []byte("duplicate-cred")
 
-	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential(credID)); err != nil {
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential(credID), 0); err != nil {
 		t.Fatalf("first SaveCredential: %v", err)
 	}
-	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential(credID)); err == nil {
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential(credID), 0); err == nil {
 		t.Fatal("duplicate (tenant, rp_id, credential_id) accepted")
 	}
 
@@ -301,14 +302,14 @@ func TestTouchCredentialMonotoneUV(t *testing.T) {
 
 	c := sampleCredential(credID)
 	c.Flags = webauthn.NewCredentialFlags(protocol.FlagUserPresent | protocol.FlagUserVerified)
-	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", c); err != nil {
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", c, 0); err != nil {
 		t.Fatalf("SaveCredential: %v", err)
 	}
 
 	// A later login with UV=false must not clear user_verified.
 	c.Authenticator.SignCount = 9
 	c.Flags = webauthn.NewCredentialFlags(protocol.FlagUserPresent)
-	if err := e.store.TouchCredential(ctx, e.tenant, rpID, c); err != nil {
+	if err := e.store.TouchCredential(ctx, e.tenant, rpID, "alice", c, []string{"webauthn", "hwk"}, 1, false); err != nil {
 		t.Fatalf("TouchCredential: %v", err)
 	}
 
@@ -329,6 +330,155 @@ WHERE tenant_id = $1 AND rp_id = $2 AND credential_id = $3`,
 	}
 	if lastUsed == nil {
 		t.Error("last_used_at not set")
+	}
+}
+
+// 026d §8 #9/#5 and §7.8: a successful login emits `authenticated`; a
+// non-increasing counter emits `clone_warning` and still succeeds (never blocks).
+func TestTouchCredentialAuditsAndCloneWarning(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	rpID := e.tenant.ID + ".id.example.com"
+	credID := []byte("audit-cred")
+
+	c := sampleCredential(credID)
+	c.Authenticator.SignCount = 5
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", c, 0); err != nil {
+		t.Fatalf("SaveCredential: %v", err)
+	}
+
+	// Authenticated login advances the counter: no clone warning.
+	c.Authenticator.SignCount = 6
+	if err := e.store.TouchCredential(ctx, e.tenant, rpID, "alice", c, []string{"webauthn", "hwk"}, 2, true); err != nil {
+		t.Fatalf("TouchCredential: %v", err)
+	}
+
+	countAction := func(action string) int {
+		var n int
+		if err := e.owner.QueryRow(ctx,
+			`SELECT count(*) FROM audit.audit_log WHERE tenant_id = $1 AND action = $2`,
+			e.tenant.ID, action).Scan(&n); err != nil {
+			t.Fatalf("count %s: %v", action, err)
+		}
+		return n
+	}
+	if n := countAction("authn.webauthn.authenticated"); n != 1 {
+		t.Errorf("authenticated audit rows = %d, want 1", n)
+	}
+	if n := countAction("authn.webauthn.clone_warning"); n != 0 {
+		t.Errorf("clone_warning rows = %d, want 0 after a counter increase", n)
+	}
+
+	// A non-increasing counter signals a clone; the login still succeeds.
+	c.Authenticator.SignCount = 6
+	if err := e.store.TouchCredential(ctx, e.tenant, rpID, "alice", c, []string{"webauthn", "hwk"}, 2, false); err != nil {
+		t.Fatalf("TouchCredential (non-increase): %v", err)
+	}
+	if n := countAction("authn.webauthn.clone_warning"); n != 1 {
+		t.Errorf("clone_warning rows = %d, want 1 after a non-increase", n)
+	}
+	if n := countAction("authn.webauthn.authenticated"); n != 2 {
+		t.Errorf("authenticated rows = %d, want 2 (both logins recorded)", n)
+	}
+}
+
+// 026d §8 #10 and §7.8: the audit rows carry exactly the documented fields and
+// none of the forbidden secrets (no key/challenge/handle bytes).
+func TestAuditTaxonomyExactFields(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	rpID := e.tenant.ID + ".id.example.com"
+	credID := []byte("taxonomy-cred")
+
+	c := sampleCredential(credID)
+	c.Authenticator.SignCount = 5
+	rowID, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", c, 0)
+	if err != nil {
+		t.Fatalf("SaveCredential: %v", err)
+	}
+	// authenticated + clone_warning (non-increase).
+	if err := e.store.TouchCredential(ctx, e.tenant, rpID, "alice", c, []string{"webauthn", "hwk"}, 2, true); err != nil {
+		t.Fatalf("TouchCredential: %v", err)
+	}
+	// removed (with remaining).
+	if _, _, err := e.store.RemoveCredential(ctx, e.tenant, rpID, "alice", rowID); err != nil {
+		t.Fatalf("RemoveCredential: %v", err)
+	}
+
+	payloadOf := func(action string) map[string]any {
+		var raw []byte
+		if err := e.owner.QueryRow(ctx,
+			`SELECT payload FROM audit.audit_log WHERE tenant_id = $1 AND action = $2 ORDER BY occurred_at DESC LIMIT 1`,
+			e.tenant.ID, action).Scan(&raw); err != nil {
+			t.Fatalf("read %s payload: %v", action, err)
+		}
+		var m map[string]any
+		if err := json.Unmarshal(raw, &m); err != nil {
+			t.Fatalf("decode %s payload: %v", action, err)
+		}
+		return m
+	}
+
+	auth := payloadOf("authn.webauthn.authenticated")
+	if auth["credential_id"] != rowID {
+		t.Errorf("authenticated credential_id = %v, want %q", auth["credential_id"], rowID)
+	}
+	if auth["aal"] != float64(2) {
+		t.Errorf("authenticated aal = %v, want 2", auth["aal"])
+	}
+	if auth["discoverable"] != true {
+		t.Errorf("authenticated discoverable = %v, want true", auth["discoverable"])
+	}
+
+	removed := payloadOf("authn.webauthn.removed")
+	if removed["credential_id"] != rowID {
+		t.Errorf("removed credential_id = %v, want %q", removed["credential_id"], rowID)
+	}
+	if removed["remaining"] != float64(0) {
+		t.Errorf("removed remaining = %v, want 0", removed["remaining"])
+	}
+
+	// No forbidden secret material (credential key / handle bytes) in any payload.
+	for _, action := range []string{"authn.webauthn.authenticated", "authn.webauthn.removed"} {
+		m := payloadOf(action)
+		for _, forbidden := range []string{"public_key", "challenge", "handle", "secret"} {
+			if _, ok := m[forbidden]; ok {
+				t.Errorf("%s payload leaks forbidden field %q", action, forbidden)
+			}
+		}
+	}
+}
+
+// 026d §8 #10 and §7.8: a rejected registration writes registration_failed.
+func TestRegistrationFailedAudit(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	if err := e.store.RecordRegistrationFailed(ctx, e.tenant, "alice", "verification_failed"); err != nil {
+		t.Fatalf("RecordRegistrationFailed: %v", err)
+	}
+	var action string
+	if err := e.owner.QueryRow(ctx,
+		`SELECT action FROM audit.audit_log WHERE tenant_id = $1 ORDER BY occurred_at DESC LIMIT 1`,
+		e.tenant.ID).Scan(&action); err != nil {
+		t.Fatalf("read audit action: %v", err)
+	}
+	if action != "authn.webauthn.registration_failed" {
+		t.Errorf("audit action = %q, want authn.webauthn.registration_failed", action)
+	}
+}
+
+// 026d §8 #4: the credential cap is enforced under the insert tx.
+func TestCredentialLimitEnforced(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+	rpID := e.tenant.ID + ".id.example.com"
+	for i, id := range []string{"cred-1", "cred-2"} {
+		if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential([]byte(id)), 2); err != nil {
+			t.Fatalf("SaveCredential %d: %v", i, err)
+		}
+	}
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential([]byte("cred-3")), 2); !errors.Is(err, ErrCredentialLimit) {
+		t.Fatalf("third SaveCredential err = %v, want ErrCredentialLimit", err)
 	}
 }
 
@@ -403,22 +553,22 @@ func TestRemoveCredential(t *testing.T) {
 	ctx := context.Background()
 	rpID := e.tenant.ID + ".id.example.com"
 
-	first, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential([]byte("cred-a")))
+	first, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential([]byte("cred-a")), 0)
 	if err != nil {
 		t.Fatalf("SaveCredential a: %v", err)
 	}
-	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential([]byte("cred-b"))); err != nil {
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential([]byte("cred-b")), 0); err != nil {
 		t.Fatalf("SaveCredential b: %v", err)
 	}
 
-	existed, remaining, err := e.store.RemoveCredential(ctx, e.tenant, "alice", first)
+	existed, remaining, err := e.store.RemoveCredential(ctx, e.tenant, rpID, "alice", first)
 	if err != nil {
 		t.Fatalf("RemoveCredential: %v", err)
 	}
 	if !existed || remaining != 1 {
 		t.Errorf("RemoveCredential = (%v, %d), want (true, 1)", existed, remaining)
 	}
-	existed, remaining, err = e.store.RemoveCredential(ctx, e.tenant, "alice", first)
+	existed, remaining, err = e.store.RemoveCredential(ctx, e.tenant, rpID, "alice", first)
 	if err != nil {
 		t.Fatalf("RemoveCredential again: %v", err)
 	}
@@ -433,10 +583,10 @@ func TestPasskeyReader(t *testing.T) {
 	ctx := context.Background()
 	rpID := e.tenant.ID + ".id.example.com"
 
-	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential([]byte("cred-alice"))); err != nil {
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential([]byte("cred-alice")), 0); err != nil {
 		t.Fatalf("SaveCredential alice: %v", err)
 	}
-	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "bob", sampleCredential([]byte("cred-bob"))); err != nil {
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "bob", sampleCredential([]byte("cred-bob")), 0); err != nil {
 		t.Fatalf("SaveCredential bob: %v", err)
 	}
 
@@ -482,7 +632,7 @@ func TestRLSIsolation(t *testing.T) {
 	rpA := e.tenant.ID + ".id.example.com"
 	rpB := other.ID + ".id.example.com"
 
-	if _, err := e.store.SaveCredential(ctx, e.tenant, rpA, "alice", sampleCredential([]byte("cred-rls"))); err != nil {
+	if _, err := e.store.SaveCredential(ctx, e.tenant, rpA, "alice", sampleCredential([]byte("cred-rls")), 0); err != nil {
 		t.Fatalf("SaveCredential: %v", err)
 	}
 
@@ -492,7 +642,7 @@ func TestRLSIsolation(t *testing.T) {
 	}
 	// Tenant B's save of the same credential id under its own RP is allowed
 	// (uniqueness is per tenant+rp), proving the rows are distinct.
-	if _, err := e.store.SaveCredential(ctx, other, rpB, "carol", sampleCredential([]byte("cred-rls"))); err != nil {
+	if _, err := e.store.SaveCredential(ctx, other, rpB, "carol", sampleCredential([]byte("cred-rls")), 0); err != nil {
 		t.Errorf("tenant B save: %v", err)
 	}
 
@@ -525,13 +675,13 @@ func TestConcurrentStoreWrites(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			credID := []byte{byte('a' + i)}
-			if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential(credID)); err != nil {
+			if _, err := e.store.SaveCredential(ctx, e.tenant, rpID, "alice", sampleCredential(credID), 0); err != nil {
 				errs[i] = err
 				return
 			}
 			c := sampleCredential(credID)
 			c.Authenticator.SignCount = uint32(i + 1)
-			errs[i] = e.store.TouchCredential(ctx, e.tenant, rpID, c)
+			errs[i] = e.store.TouchCredential(ctx, e.tenant, rpID, "alice", c, []string{"webauthn", "hwk"}, 1, false)
 		}(i)
 	}
 	wg.Wait()

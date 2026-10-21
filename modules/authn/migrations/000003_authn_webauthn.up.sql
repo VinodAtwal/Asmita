@@ -82,6 +82,12 @@ CREATE TABLE IF NOT EXISTS authn.webauthn_ceremonies (
 );
 CREATE INDEX IF NOT EXISTS ix_webauthn_ceremonies_expires ON authn.webauthn_ceremonies (expires_at);
 
+-- 026c §8.1 #4: bind a login ceremony to the live pending authorization request
+-- it was begun for, so finish completes the *bound* request (never a client-supplied
+-- id). Empty for registration ceremonies. Idempotent ALTER (STRUCTURE rule 8);
+-- forward-only within the M2.3 design set (no prior deployment runs 000003).
+ALTER TABLE authn.webauthn_ceremonies ADD COLUMN IF NOT EXISTS auth_request_id text NOT NULL DEFAULT '';
+
 -- RLS: FORCE, tenant-scoped, one policy per table (mirrors 000002).
 DO $$
 DECLARE t text;

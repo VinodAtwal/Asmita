@@ -2,6 +2,7 @@ package tenantconfig
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 )
@@ -36,6 +37,43 @@ func Strings(raw json.RawMessage) ([]string, error) {
 		return nil, fmt.Errorf("%w: strings: %v", ErrInvalidValue, err)
 	}
 	return v, nil
+}
+
+// Int decodes a JSON integer.
+func Int(raw json.RawMessage) (int, error) {
+	var v int
+	if err := json.Unmarshal(raw, &v); err != nil {
+		return 0, fmt.Errorf("%w: int: %v", ErrInvalidValue, err)
+	}
+	return v, nil
+}
+
+// The Decode* adapters below wrap the typed decoders in the
+// func(json.RawMessage) (any, error) shape a Policy.Decode expects, so modules
+// register a key without hand-rolling a wrapper that can drift (one owner for
+// the decode shape).
+
+// DecodeString adapts String to Policy.Decode.
+func DecodeString(raw json.RawMessage) (any, error) { return String(raw) }
+
+// DecodeStrings adapts Strings to Policy.Decode.
+func DecodeStrings(raw json.RawMessage) (any, error) { return Strings(raw) }
+
+// DecodeInt adapts Int to Policy.Decode.
+func DecodeInt(raw json.RawMessage) (any, error) { return Int(raw) }
+
+// DecodeBool adapts Bool to Policy.Decode.
+func DecodeBool(raw json.RawMessage) (any, error) { return Bool(raw) }
+
+// DecodeDuration adapts Duration to Policy.Decode.
+func DecodeDuration(raw json.RawMessage) (any, error) { return Duration(raw) }
+
+// ValidateBool accepts a boolean; it is the shared validator for bool policies.
+func ValidateBool(v any) error {
+	if _, ok := v.(bool); !ok {
+		return errors.New("must be a boolean")
+	}
+	return nil
 }
 
 // String decodes a JSON string.

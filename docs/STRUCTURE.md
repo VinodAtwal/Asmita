@@ -154,6 +154,7 @@ module's `go.mod`+`go.sum` in the same change.
 | `zitadel/oidc` | M2.1 | OIDC OP — certified, single-purpose; verified flexible for custom auth flows (login excluded by design; flows owned via `op.Storage`/`authenticate` seam) — **chosen (D007 §8 Q2)** | chosen (D007) |
 | `go-jose/go-jose/v4` | M2.1 | JWS/JWE envelope — used by our JOSE registry/substrate (and transitively by the engine); we directly depend on v4 for storage signatures and per-tenant policy enforcement (§7.14). | chosen (D016) |
 | `go-webauthn/webauthn` (BSD-3-Clause) | M2.3 | passkeys/WebAuthn — RP-side credential/ceremony parsing (`AttestationObject`, `Assertion`, COSE/ASN.1 attestation formats, CBOR). Hand-rolling CBOR + attestation verification is a security trap; single-purpose, no framework weight, **confined to `modules/authn/internal/webauthn`** by the import firewall. Pinned **v0.18.2** (protocol code — deliberately pinned; upgrade deliberately) | **chosen** (`026` §8.1) — direct dep of `modules/authn` |
+| `descope/virtualwebauthn` (MIT) | M2.3 | **test-only** (build tag `integration`) in-process virtual authenticator that produces real attestation/assertion responses, so the `026c` ceremony proofs exercise our handler + store end-to-end without a browser/real key. MIT, single-purpose, no production weight; never imported by non-test code | **chosen** (`026c` §8 test plan; user-approved as test-only) — direct dep of `modules/authn` |
 | `pquerna/otp` | M2.4 | TOTP/HOTP (small-libs candidate; ADR at M2) | chosen (D007) |
 | `crewjam/saml` | M2.6 | SAML-SP — ships in v1 (D007 §8 Q3); patch vigilance required; ADR at M2 covers patch-monitoring + swap criteria | chosen (D007) |
 | `go-ldap` | M2.x | directory/LDAP federation (ADR at M2) | deferred (M2 ADR) |
@@ -178,11 +179,12 @@ module's `go.mod`+`go.sum` in the same change.
 > `libs/cache` seam (in-memory default; Redis opt-in via `plugins/cache-redis`), so it adds none.
 > `libs/cache` therefore becomes a direct dependency of `modules/authn`.
 
-> **M2.3 (`026`/`026a`/`026b`) adds one dependency: `go-webauthn/webauthn` v0.18.2.** It is used
-> only by `modules/authn/internal/webauthn` (RP config + credential/ceremony parsing); it is
-> pulled nowhere else, enforced by the import firewall. No other new external dep: ceremony
-> state, handles and the read model are stdlib/`libs/*`. The test-only authenticator simulator
-> (`descope/virtualwebauthn`) is deferred to `026c` until ceremony tests exist.
+> **M2.3 (`026`/`026a`/`026b`/`026c`/`026d`) adds two dependencies.** `go-webauthn/webauthn`
+> v0.18.2 is used only by `modules/authn/internal/webauthn` (RP config + credential/ceremony
+> parsing); pulled nowhere else, enforced by the import firewall. `descope/virtualwebauthn`
+> v1.0.5 is a **test-only** dep (build tag `integration`, `026c` ceremony proofs); it is never
+> imported by production code. No other new external dep: ceremony state, handles and the read
+> model are stdlib/`libs/*`.
 
 ## 6. Conventions
 

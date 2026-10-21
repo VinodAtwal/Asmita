@@ -265,6 +265,60 @@ func TestSessionTokenLinkage(t *testing.T) {
 	}
 }
 
+// TestStorageIsPending is 026c §8.1 #4: the ceremony-binding seam only accepts a
+// live (unexpired, unfinished) pending request for the tenant.
+func TestStorageIsPending(t *testing.T) {
+	tenantPool, sysPool, _ := opTestEnv(t)
+	ctx := context.Background()
+	tenant := tenancy.Tenant{ID: uuid.NewString(), Region: "local"}
+	audit := auditstore.NewStore(tenantPool)
+	st := New(Config{}, Deps{Pool: tenantPool, Audit: audit, Log: noopLogger(), Sessions: session.New(tenantPool, audit, nil, nil)})
+
+	for _, q := range []string{
+		`DELETE FROM authn.sessions WHERE tenant_id=$1`,
+		`DELETE FROM authn.auth_requests WHERE tenant_id=$1`,
+		`DELETE FROM authn.clients WHERE tenant_id=$1`,
+	} {
+		if _, err := sysPool.Exec(ctx, q, tenant.ID); err != nil {
+			t.Fatalf("cleanup: %v", err)
+		}
+	}
+	if _, err := sysPool.Exec(ctx, `
+		INSERT INTO authn.clients (tenant_id, region, client_id, app_type, redirect_uris)
+		VALUES ($1,$2,'pending-client','spa','{https://client.test/cb}')`,
+		tenant.ID, tenant.Region); err != nil {
+		t.Fatalf("seed client: %v", err)
+	}
+	liveID := uuid.NewString()
+	expiredID := uuid.NewString()
+	if _, err := sysPool.Exec(ctx, `
+		INSERT INTO authn.auth_requests (tenant_id, region, id, client_id, scopes, response_type, redirect_uri, expires_at)
+		VALUES ($1,$2,$3,'pending-client','{openid}','code','https://client.test/cb', now() + interval '10 minutes'),
+		       ($1,$2,$4,'pending-client','{openid}','code','https://client.test/cb', now() - interval '1 minute')`,
+		tenant.ID, tenant.Region, liveID, expiredID); err != nil {
+		t.Fatalf("seed auth requests: %v", err)
+	}
+
+	ctx = issuer.WithTenant(ctx, tenant, "t")
+	if ok, err := st.IsPending(ctx, tenant, liveID); err != nil || !ok {
+		t.Fatalf("IsPending(live) = %v, %v; want true, nil", ok, err)
+	}
+	if ok, err := st.IsPending(ctx, tenant, expiredID); err != nil || ok {
+		t.Fatalf("IsPending(expired) = %v, %v; want false, nil", ok, err)
+	}
+	if ok, err := st.IsPending(ctx, tenant, uuid.NewString()); err != nil || ok {
+		t.Fatalf("IsPending(unknown) = %v, %v; want false, nil", ok, err)
+	}
+	// Once authorized (done), the request is no longer pending.
+	if err := st.SetAuthRequestAuthorized(ctx, tenant, liveID, "user-1",
+		[]string{"pwd"}, "", 1, time.Now().UTC(), session.SessionInput{}); err != nil {
+		t.Fatalf("SetAuthRequestAuthorized: %v", err)
+	}
+	if ok, err := st.IsPending(ctx, tenant, liveID); err != nil || ok {
+		t.Fatalf("IsPending(done) = %v, %v; want false, nil", ok, err)
+	}
+}
+
 // TestSessionCreateFailClosed is 023a §7.8: a session-creation failure at login
 // does not complete the auth request, and a create_failed audit row survives.
 func TestSessionCreateFailClosed(t *testing.T) {

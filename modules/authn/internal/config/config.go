@@ -47,6 +47,10 @@ type Config struct {
 	// SessionPurgeInterval drives the system_batch session maintenance ticker
 	// (023a §7.8). Default 1h; 0 disables it.
 	SessionPurgeInterval time.Duration
+
+	// WebAuthnDevRPID is the dev single-RP override for WebAuthn (026a §4). It is
+	// honoured ONLY when Insecure is set; empty in production.
+	WebAuthnDevRPID string
 }
 
 // Enabled reports whether AUTHN_ISSUER_BASE is set. Unset means authn mounts no
@@ -76,6 +80,9 @@ func FromEnv() (Config, error) {
 	if c.Insecure, err = envBool("AUTHN_INSECURE"); err != nil {
 		return Config{}, err
 	}
+	// Dev single-RP override (026a §4): only meaningful with AUTHN_INSECURE; the
+	// deriver also enforces that constraint, so a stray value is inert.
+	c.WebAuthnDevRPID = strings.TrimSpace(os.Getenv("AUTHN_WEBAUTHN_DEV_RPID"))
 	if c.JWKSCacheTTL, err = envDuration("AUTHN_JWKS_CACHE_TTL", 300*time.Second); err != nil {
 		return Config{}, err
 	}

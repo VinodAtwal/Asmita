@@ -2,6 +2,7 @@ package webauthn
 
 import (
 	"testing"
+	"time"
 
 	"github.com/go-webauthn/webauthn/protocol"
 
@@ -26,15 +27,30 @@ func TestFromEffectiveDefaults(t *testing.T) {
 	if p.CredentialMax != 10 {
 		t.Errorf("CredentialMax=%d, want 10", p.CredentialMax)
 	}
+	if p.RecentAuthWindow != 10*time.Minute {
+		t.Errorf("RecentAuthWindow=%s, want 10m", p.RecentAuthWindow)
+	}
+	if p.NameMode != "email" {
+		t.Errorf("NameMode=%q, want email", p.NameMode)
+	}
+	if !p.AllowList || !p.ConditionalUI {
+		t.Error("AllowList/ConditionalUI should default true")
+	}
+	if p.MDS {
+		t.Error("MDS should default false (never bundled)")
+	}
 }
 
 // TestFromEffectiveOverrides confirms a stored policy value is honoured and an
 // illegal value falls back to the fail-closed default (026d §8 #2).
 func TestFromEffectiveOverrides(t *testing.T) {
 	e := tenantconfig.Effective{Policies: map[tenantconfig.Key]any{
-		"mfa.passkey.uv":             "preferred",
-		"authn.webauthn.attestation": "direct",
-		"authn.webauthn.name_mode":   "bogus", // illegal ⇒ default
+		KeyPasskeyUV:        "preferred",
+		KeyAttestation:      "direct",
+		KeyNameMode:         "bogus", // illegal ⇒ default
+		KeyEnabled:          false,
+		KeyCredentialMax:    3,
+		KeyRecentAuthWindow: time.Duration(0),
 	}}
 	p := FromEffective(e)
 	if p.UV != "preferred" {
@@ -46,16 +62,72 @@ func TestFromEffectiveOverrides(t *testing.T) {
 	if p.NameMode != "email" {
 		t.Errorf("NameMode=%q, want email (illegal value ⇒ default)", p.NameMode)
 	}
+	if p.Enabled {
+		t.Error("Enabled=true, want false (stored policy)")
+	}
+	if p.CredentialMax != 3 {
+		t.Errorf("CredentialMax=%d, want 3", p.CredentialMax)
+	}
+	if p.RecentAuthWindow != 0 {
+		t.Errorf("RecentAuthWindow=%s, want 0 (disabled)", p.RecentAuthWindow)
+	}
 }
 
-// TestFromEffectiveEnabledCapability confirms an explicitly false capability
-// disables passkeys for the tenant (deny-closed adjacency, 026d D9).
-func TestFromEffectiveEnabledCapability(t *testing.T) {
-	e := tenantconfig.Effective{Capabilities: map[tenantconfig.Key]bool{
-		"authn.webauthn.enabled": false,
-	}}
-	if FromEffective(e).Enabled {
-		t.Error("Enabled=true, want false for an explicitly disabled capability")
+// TestRegisterConfigDefaultsAndValidators declares the keys in a real registry
+// and asserts the shipped defaults resolve and the validators reject bad values
+// (026d §8 #2/#3).
+func TestRegisterConfigDefaultsAndValidators(t *testing.T) {
+	reg := tenantconfig.NewRegistry()
+	if err := RegisterConfig(reg); err != nil {
+		t.Fatalf("RegisterConfig: %v", err)
+	}
+	for _, k := range []tenantconfig.Key{
+		KeyPasskeyUV, KeyResidentKey, KeyAttestation, KeyEnabled, KeyAllowListLogin,
+		KeyConditionalUI, KeyCredentialMax, KeyRecentAuthWindow, KeyNameMode,
+		KeySignCountPolicy, KeyMDS,
+	} {
+		if _, ok := reg.PolicyDef(k); !ok {
+			t.Errorf("key %q not registered", k)
+		}
+	}
+	// Registering twice must fail (duplicate key).
+	if err := RegisterConfig(reg); err == nil {
+		t.Error("second RegisterConfig should fail on duplicate keys")
+	}
+	// An illegal UV value must be rejected by the validator, not silently accepted.
+	uv, _ := reg.PolicyDef(KeyPasskeyUV)
+	if uv.Validate == nil {
+		t.Fatal("mfa.passkey.uv has no validator")
+	}
+	if err := uv.Validate("bogus"); err == nil {
+		t.Error(`uv.Validate("bogus") should fail`)
+	}
+	if err := uv.Validate("preferred"); err != nil {
+		t.Errorf(`uv.Validate("preferred") = %v, want nil`, err)
+	}
+	cmax, _ := reg.PolicyDef(KeyCredentialMax)
+	if err := cmax.Validate(0); err == nil {
+		t.Error("credential_max=0 should be rejected (< 1)")
+	}
+	if err := cmax.Validate(101); err == nil {
+		t.Error("credential_max=101 should be rejected (> 100)")
+	}
+}
+
+// TestAAGUIDNameMap confirms a known AAGUID resolves to a name and an unknown one
+// to "" — never a panic (026d §8 #7).
+func TestAAGUIDNameMap(t *testing.T) {
+	if got := aaguidName("ea9b8d66-4d01-1d21-3ce4-b6b48cb575d4"); got == "" {
+		t.Error("known AAGUID resolved to empty name")
+	}
+	if got := aaguidName("ea9b8d66-4D01-1D21-3CE4-B6B48CB575D4"); got == "" {
+		t.Error("known AAGUID (uppercase) resolved to empty name")
+	}
+	if got := aaguidName("00000000-0000-0000-0000-000000000000"); got != "" {
+		t.Errorf("unknown AAGUID = %q, want empty", got)
+	}
+	if got := aaguidName(""); got != "" {
+		t.Errorf("empty AAGUID = %q, want empty", got)
 	}
 }
 

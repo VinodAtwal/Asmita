@@ -219,6 +219,37 @@ func (s *Storage) SaveAuthCode(ctx context.Context, authRequestID, code string) 
 	return tx.Commit(ctx)
 }
 
+// IsPending reports whether id is a live pending authorization request for the
+// tenant (026c §8.1 #4): it satisfies the ceremony flow's AuthRequestChecker seam
+// without exposing the auth-request store. It uses the same liveness predicate as
+// SetAuthRequestAuthorized (unexpired and not yet done).
+func (s *Storage) IsPending(ctx context.Context, tenant tenancy.Tenant, id string) (bool, error) {
+	if tenant.ID == "" {
+		var ok bool
+		if tenant, ok = issuer.TenantFromContext(ctx); !ok {
+			return false, errNoTenant
+		}
+	}
+	tx, err := tenancy.Begin(ctx, s.deps.Pool, tenant)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var exists bool
+	err = tx.QueryRow(ctx, `
+SELECT EXISTS (
+  SELECT 1 FROM authn.auth_requests
+  WHERE id = $1 AND expires_at > now() AND NOT done
+)`, id).Scan(&exists)
+	if err != nil {
+		return false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, err
+	}
+	return exists, nil
+}
+
 func (s *Storage) DeleteAuthRequest(ctx context.Context, id string) error {
 	tx, _, err := s.begin(ctx)
 	if err != nil {

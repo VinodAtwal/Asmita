@@ -129,8 +129,9 @@ session path is identical to the password path. The library types stay inside `i
 modules/authn/internal/webauthn/
   handler.go     # http.Handler for /webauthn/*  (dispatch + JSON contract)
   flows.go       # begin/finish registration + authentication (discoverable + allow-list)
-  authz.go       # session completion via loginstub.Authorizer (amr/aal/acr)
-  handler_test.go
+                 # session completion via the Authorizer seam (amr/aal/acr) + AUM
+                 # (no separate authz.go: the seam lives on Deps in handler.go,
+                 #  as-built §12)
 ```
 
 ### 7.2 Handler & routes
@@ -144,8 +145,18 @@ type Deps struct {
     Manager    *Manager                   // 026a
     Store      *PasskeyStore              // 026b
     Authorizer Authorizer                 // == loginstub.Authorizer (SetAuthRequestAuthorized)
+    Sessions   SessionResolver            // §8.1 #1 (deny-closed stub in prod)
+    Requests   AuthRequestChecker         // §8.1 #4 (bind ceremony ↔ pending auth request)
     Effective  func(ctx context.Context) (tenantconfig.Effective, bool) // resolved config on ctx
     Log        *slog.Logger
+}
+
+// AuthRequestChecker is the narrow seam that binds a login ceremony to a live
+// pending authorization request without the ceremony flow knowing the request
+// store (§8.1 #4). opstorage satisfies it; production wiring is deny-closed when
+// unset, exactly like SessionResolver.
+type AuthRequestChecker interface {
+    IsPending(ctx context.Context, tenant tenancy.Tenant, id string) (bool, error)
 }
 
 func NewHandler(d Deps) *Handler
@@ -168,6 +179,10 @@ Registration begin/finish require an **authenticated session** (self-service enr
 and the client re-runs a factor. The **same gate** applies to `DELETE /webauthn/credentials/{id}`
 (adding *or* removing a passkey is security-sensitive). `login/*` operate on a pending auth request and
 are unauthenticated by design (they *are* the login).
+The session context is supplied by the injected **`SessionResolver`** seam (§8.1 #1): the handler reads
+the subject + `auth_time` **only** from the resolver result (never request input, STRUCTURE rule 4); the
+shipped production wiring is a deny-closed stub (`401 reauth_required`) until M2.5 installs the real
+cookie/bearer middleware.
 The client receives the library's `*protocol.CredentialCreation` / `*protocol.CredentialAssertion` JSON
 verbatim (the browser-side glue is M2.5's `@simplewebauthn/browser` usage per research §1).
 
@@ -195,16 +210,22 @@ verbatim (the browser-side glue is M2.5's `@simplewebauthn/browser` usage per re
 4. `200 {"id": …}`.
 
 **Login begin** (`POST /webauthn/login/begin`):
-1. `id := body.authRequestID` (must be a live pending request for this tenant).
+1. `id := body.authRequestID`; require `Deps.Requests.IsPending(ctx, tenant, id)` — a missing checker,
+   false, or error ⇒ `400` (deny-closed). This is the **§8.1 #4** binding: the ceremony is tied to a
+   live pending request for this tenant at begin.
 2. If `body.subject == ""` → **discoverable**: `options, session := web.BeginDiscoverableLogin(
-     WithLoginOrigin, WithUserVerification(uvPref))`; persist ceremony with `subject=""`.
+     WithLoginOrigin, WithUserVerification(uvPref))`; persist ceremony with `subject=""` **and
+   `auth_request_id=id`**.
 3. Else → **allow-list**: `creds := Store.CredentialsForSubject(...)`; if empty, still return a
    **dummy** allow-list (anti-oracle) but persist a ceremony with `subject=""` so finish cannot succeed
    for a nonexistent credential. Otherwise `BeginLogin(user, WithAllowedCredentials(descriptors), …)`.
+   Either way the ceremony carries **`auth_request_id=id`**.
 4. Return `options` JSON.
 
 **Login finish** (`POST /webauthn/login/finish`):
-1. `cer := TakeCeremony(...)` (kind=authentication, RP-ID-bound).
+1. `cer := TakeCeremony(...)` (kind=authentication, RP-ID-bound). **The auth-request id is taken from
+   `cer.AuthRequestID`, never from the client** — a client-supplied id is ignored (§8.1 #4). If
+   `cer.AuthRequestID == ""` ⇒ `400 invalid_request` (a ceremony that was not bound cannot complete).
 2. Discoverable: `subject, cred, err := web.FinishPasskeyLogin(func(rawID, userHandle []byte) (user, error) {
        s, err := Store.SubjectByHandle(ctx, tenant, rpID, userHandle)
        if err != nil { return nil, err }
@@ -218,11 +239,11 @@ verbatim (the browser-side glue is M2.5's `@simplewebauthn/browser` usage per re
    `Flags.UpdateWithUVInitialization` so `user_verified` is monotone; if the counter did not increase
    → audit `webauthn.clone_warning` (never blocks).
 5. Build device (`session.SessionInput`), compute `aal := 2` **iff `cred.Flags.UserVerified`** else
-   `1` (D7), and call the **widened** `Authorizer.SetAuthRequestAuthorized(ctx, tenant, id, subject,
-   amr, acr, aal, time.Now().UTC(), device)` with `amr = ["webauthn","hwk"]` (discoverable) or
-   `["webauthn","swk"]` (allow-list) and `acr = "urn:asmita:aal2"|"...:aal1"`. The `aal` parameter is
-   the **critic #1** change to the `023a` §7.8 seam (umbrella §8.1 #3).
-6. `302` redirect to `h.deps.Callback(ctx, id)` (same as `loginstub`).
+   `1` (D7), and call the **widened** `Authorizer.SetAuthRequestAuthorized(ctx, tenant,
+   cer.AuthRequestID, subject, amr, acr, aal, time.Now().UTC(), device)` with `amr = ["webauthn","hwk"]`
+   (discoverable) or `["webauthn","swk"]` (allow-list) and `acr = "urn:asmita:aal2"|"...:aal1"`. The
+   `aal` parameter is the **critic #1** change to the `023a` §7.8 seam (umbrella §8.1 #3).
+6. `302` redirect to `h.deps.Callback(ctx, cer.AuthRequestID)` (same as `loginstub`).
 
 ### 7.4 Origin/RP-ID binding recap
 Every begin passes `With*Origin(scope.Origin)`; `RPOrigins` contains exactly `[scope.Origin]` (`026a`);
@@ -260,7 +281,7 @@ fail RLS. Exact changes:
 3. **`modules/authn/authn.go`** — `OPRoutes` gains a `WebAuthn *webauthn.Deps` argument; when
    `WebAuthn != nil && deriver.Enabled()`, build `webauthn.NewHandler(*deps)` and set
    `mount.Deps.WebAuthn` on the value it already returns. When disabled, leave it nil (deny-closed).
-4. **`cmd/asmita/authn.go`** — construct the deriver, the store, and the handler; pass the **same**
+4. **`modules/authn/authn.go`** — construct the deriver, the store, and the handler; pass the **same**
    `loginstub.Authorizer` value the login stub uses (one session path). Plumb
    `AUTHN_WEBAUTHN_DEV_RPID` (dev-only, `026a`).
 5. **Path mode** — since `Routes()` uses `/t/{tenant}/*`, the branch still fires for
@@ -274,6 +295,64 @@ a documented upgrade note (research §2, `026` §4.1). Add it to `STRUCTURE.md` 
 
 ### 7.8 Same-change docs
 `modules/authn/README.md` (endpoints + amr); parent `026`/this doc + HTML companions.
+
+### 8.1 Decisions taken at build time (user, 2026-10-21)
+
+1. **Enrolment subject resolution — `SessionResolver` seam now, middleware in M2.5 (user decision,
+   2026-10-21).** §7.2 requires registration/removal to run under an **authenticated session** (subject
+   + recent-auth `auth_time`), but the shipped code has **no session-in-request mechanism**: no
+   cookie/bearer exists and `session.WithCurrentSessionID` is documented "Set by the M2.5 session
+   middleware" (`session/store.go:119-121`); the self-service pages that carry a session are M2.5
+   (UX.3 B5). `authn.auth_requests.auth_time` exists (`000001:53`) but the **session's** authentication
+   instant is `authn.sessions.authenticated_at` (`000002`), not surfaced by `session.Session`. **Decision:**
+   `026c` mints a small `SessionResolver` seam
+   (`Resolve(ctx, r) (subject string, authTime time.Time, ok bool)`) carrying **only** the already-verified
+   session context into the handler; the production wiring is a **deny-closed stub** (always `ok=false`
+   ⇒ `401 reauth_required`), so enrolment is unreachable until M2.5 injects the real cookie/bearer
+   middleware. It is exercised in tests via an injected resolver. `026c` reads the subject/auth-time
+   **only** from the resolver result (never request input, STRUCTURE rule 4) and **never** touches the
+   `authn.sessions` table directly (the resolver, owned by the session path, supplies both). This keeps
+   M2.5's middleware ownership intact and delivers the whole ceremony + the exact seam M2.5 fills.
+   No schema change is required: `authn.sessions.authenticated_at` already exists and is the recent-auth
+   instant.
+
+2. **`Session.AuthTime` is the seam's read-model surface (critic #6), not dead code.** The additional
+   `authn.sessions.authenticated_at` column is already read into `session.Session.AuthTime`
+   (`internal/session/store.go`); M2.5's real `SessionResolver` middleware reads exactly this field to
+   supply the recent-auth instant. It is therefore implemented **now** as the load-bearing half of the
+   §8.1 #1 seam and consumed by M2.5, not speculative.
+
+3. **`026d` surface deferred beyond this increment.** `authn.webauthn.mds` (D6) stays a resolved,
+   validated key with no runtime consumer — MDS is opt-in with **no** bundled dependency, so wiring a
+   `metadata.Provider` is deferred to the deploy milestone (as `026d` §7.5 anticipates). Likewise
+   `sign_count_policy` is resolved and the counter comparison (§7.4) is enforced in
+   `TouchCredential`; any *clamped* counter policy remains unset by default. Recorded so the
+   resolved-but-unconsumed keys are a documented posture, not dead code (critic #7).
+
+4. **Ceremony ↔ auth-request binding (implementation critic #4; user resolved 2026-10-21 — option A,
+   extensible).** `loginBegin` now validates `body.authRequestID` is a **live pending request for the
+   tenant** through a narrow **`Deps.Requests AuthRequestChecker`** seam
+   (`IsPending(ctx, tenant, id) (bool, error)`; deny-closed when unset, mirroring `SessionResolver`),
+   and **persists the id on the ceremony row**. `loginFinish` uses the **ceremony's stored
+   `AuthRequestID`** and **ignores** client input (a ceremony with an empty id cannot complete). This
+   closes the client-chosen-id gap while keeping the ceremony flow independent of the auth-request
+   store (a future store/flow swaps the `AuthRequestChecker` impl without touching ceremony code).
+   `opstorage` satisfies the seam with its existing liveness predicate
+   (`id AND expires_at > now() AND NOT done`); `cmd/asmita` injects it. **Schema:** `026b`'s
+   `authn.webauthn_ceremonies` gains a nullable `auth_request_id text` (empty for registration
+   ceremonies) — recorded in `026b` §7.5/§8 and implemented as an idempotent `ALTER TABLE ... ADD
+   COLUMN IF NOT EXISTS` in migration `000003` (forward-only within the M2.3 design set; no prior
+   deployment). **Built + verified 2026-10-21** (§11).
+
+5. **`Manager.For(scope, eff)` keeps the `eff` parameter (implementation critic #8 — documented
+   deviation, not silent).** `026a` §7.3 documents `For(scope, eff)` as "building the instance from
+   `eff`", but the implementation bakes **only** RP-ID-derived fields into the memoised instance
+   (RPID, display name, origins); the per-tenant ceremony posture is applied per ceremony from
+   `PasskeyPolicy`, so `eff` is currently unused. This is a pre-existing inconsistency in the
+   **approved** `026a` design, not introduced by `026c`; changing the signature would amend an
+   approved sub-design, so it is recorded here rather than changed. The parameter is retained (not
+   dead code): it is the documented seam a future per-tenant RP-derived field would read. No
+   behavioural impact.
 
 ## 8. Test plan (enumerated — every assertion)
 Using **`descope/virtualwebauthn`** in-process (research §10, Q12):
@@ -323,7 +402,45 @@ session-completion seam is exercised by passkeys. **Rollback.** Unwire the route
 commit) and drop `000003`; existing sessions/paths are untouched.
 
 ## 11. Verify record
-_Not started (design stage)._
+**2026-10-21 — VERIFY green.**
+- `make check` → exit 0: build + vet + golangci-lint (0 issues, 13 modules) + module-boundary test
+  (`boundary OK`) + unit tests all green.
+- `make test-integration` → exit 0: all modules green, incl. `modules/authn/internal/webauthn`
+  (ceremony + store suites).
+- `026c` ceremony proofs (build tag `integration`, `descope/virtualwebauthn`): 15/15 PASS —
+  discoverable round-trip (amr `webauthn,hwk`, `aal=2`, `acr=…:aal2`), allow-list login, UP-only
+  `aal=1`/`acr=…:aal1`, challenge replay rejected, last-credential `remaining==0`, recent-auth gate
+  (begin + removal ⇒ `401 reauth_required`), deny-closed no-tenant ⇒ `404`, **anti-oracle structural
+  equality** (both envelopes carry a non-empty `allowCredentials`), cross-tenant isolation, sign-count
+  never blocks.
+- `026d` policy/audit proofs: `TestTouchCredentialAuditsAndCloneWarning` (authenticated ×2, clone_warning
+  on non-increase only), `TestRegistrationFailedAudit`, `TestCredentialLimitEnforced` (cap under tx ⇒
+  `ErrCredentialLimit`), `TestTouchCredentialMonotoneUV`, AAGUID/enum/policy unit tests — all PASS.
+
+**2026-10-21 — §8.1 #4 build verified (same session).**
+- Migration `000003` extended with the idempotent `ALTER TABLE authn.webauthn_ceremonies ADD COLUMN
+  IF NOT EXISTS auth_request_id text NOT NULL DEFAULT ''`; authn schema **down → up → up replay** green
+  (idempotent), column present.
+- `make check` → exit 0; `make test-integration` → exit 0 (all modules).
+- §8.1 #4 proofs (`integration`, focused `./internal/webauthn/` + `./internal/opstorage/`): ceremony
+  suite green incl. new `TestCeremonyBeginRejectsNonPendingRequest` (non-pending id ⇒ `400`),
+  `TestCeremonyFinishIgnoresClientAuthRequestID` (a client-supplied `?auth_request_id=req-attacker` is
+  ignored; completion uses the ceremony-bound `req-bound`), `TestCeremonyFinishRejectsUnboundCeremony`
+  (empty bound id ⇒ `400`, authorizer not called); `TestCeremonyDiscoverableRoundTrip` now asserts the
+  authorizer receives the ceremony-bound id. `opstorage` `TestStorageIsPending` green (live ⇒ true;
+  expired/unknown/done ⇒ false).
+
+**2026-10-21 — second implementation-critic round applied; re-verified.**
+- Corrections for findings #1–#9 (see §12) applied.
+- `make check` → exit 0 (build + vet + golangci-lint 0 issues + `boundary OK (13 workspace modules)`
+  + unit tests, incl. the new `internal/mount` route-wiring test).
+- `make test-integration` → exit 0 (all modules; `modules/authn/internal/webauthn` +
+  `internal/opstorage` green).
+- New proofs green: `TestAuditTaxonomyExactFields` (§8 #10 exact audit fields, no secret leak);
+  `TestHandlerDispatchesWebAuthnWithTenantContext` + `TestHandlerUnknownTenantDoesNotReachWebAuthn`
+  (§8 #15 route wiring / deny-closed); `TestRemoveCredential` (now RP+subject scoped) and
+  `TestCeremonyBeginRejectsNonPendingRequest` / `TestCeremonyFinishIgnoresClientAuthRequestID` /
+  `TestCeremonyFinishRejectsUnboundCeremony` / `TestCeremonyDiscoverableRoundTrip` still green.
 
 ## 12. Grill verdict
 **Round 1 (self-grill, 2026-10-20).** Verdict: **APPROVED**. Ceremony state server-side + single-use +
@@ -343,6 +460,67 @@ seam. Option names verified against v0.18.2 (persisted `*` → `026b` instead of
 - **#10 (minor)** recent-auth gate added on registration + credential removal (§7.2), with the
   `authn.webauthn.recent_auth_window` key.
 Tests #14–#16 added. No unresolved findings for this sub-design.
+
+**Build-time decision (user, 2026-10-21).** §8.1 #1: enrolment subject/auth-time come from a
+**`SessionResolver` seam** (production = deny-closed stub; M2.5 injects the real middleware); no schema
+change (`authn.sessions.authenticated_at` is the recent-auth instant).
+
+**Implementation critic (independent, 2026-10-21).** Verdict: **REWORK → corrections applied.**
+- **#1/#2 (blocking)** anti-oracle begin returned a *discoverable* body (no `allowCredentials`) for a
+  subject with no passkeys, so the JSON **shape** leaked account existence. Fixed: the unknown/empty
+  branch now returns a well-formed **random allow-list** (`dummyCredential()`, 32 random bytes) via
+  `BeginLogin`, and `TestCeremonyAntiOracleUnknownSubject` now asserts **structural equality** of the
+  `publicKey` envelope (both carry a non-empty `allowCredentials`).
+- **#3 (blocking)** the mandated audit rows were absent. Added in-tx audits: `authn.webauthn.authenticated`
+  (login finish), `authn.webauthn.clone_warning` (counter non-increase, computed in `TouchCredential`
+  as `prev > 0 && observed <= prev`, never blocking — §7.4), and `authn.webauthn.registration_failed`
+  (finish failure). The `registered` payload now carries `credential_id`/`aaguid_name`/
+  `backup_eligible`/`uv` (#9). Tests `TestTouchCredentialAuditsAndCloneWarning` +
+  `TestRegistrationFailedAudit` added.
+- **#5 (regression)** the `AUTHN_LOGIN_STUB` env parse had lost its error guard (a malformed value was
+  silently defaulted). Restored: malformed ⇒ fatal boot error, per the package contract.
+- **#7** conditional-UI hint implemented on the discoverable begin (`BeginDiscoverableMediatedLogin`
+  with `mediation:"conditional"` when `authn.webauthn.conditional_ui` is true — §7.6).
+- **#8** `credential_max` now re-checked **under the insert tx** (transaction-scoped advisory lock per
+  subject ⇒ no begin/finish race); `ErrCredentialLimit` ⇒ `409 credential_limit`. Test
+  `TestCredentialLimitEnforced` added.
+- **#6/#11** `Session.AuthTime` and the `026c` §7.1 file list reconciled (§8.1 #2/#3); README status
+  updated.
+- **#4 (design-changing — escalated; resolved 2026-10-21, applied).** Original finding: `loginBegin`
+  accepted any non-empty `auth_request_id` without checking it is a **live pending request for the
+  tenant**, and `loginFinish` took the id from the client query/header — a verified assertion could bind
+  to a **client-chosen** pending auth request. **User resolved (option A, extensible) and it is now
+  built:** a narrow `Deps.Requests AuthRequestChecker` seam (`opstorage` satisfies it; deny-closed when
+  unset, mirroring `SessionResolver`), `loginBegin` validates liveness and **persists the id on the
+  ceremony row**, `loginFinish` uses `cer.AuthRequestID` and **ignores** client input (empty ⇒ `400`).
+  `026b` §7.5 gains `authn.webauthn_ceremonies.auth_request_id` (idempotent `ALTER` in `000003`).
+
+### Second implementation-critic round (independent, 2026-10-21 — after the §8.1 #4 build)
+Verdict **APPROVED WITH CHANGES** (9 findings); all applied as in-scope:
+- **#1 (major, docs)** `MILESTONES.md` stale "Open before close / option (B)" text corrected to the
+  resolved option A + built status.
+- **#2 (major)** the audit payloads did **not** carry the §7.8-documented fields. Fixed:
+  `authenticated`/`clone_warning` now emit `credential_id` (the internal row id), and `removed` emits
+  `credential_id` + `remaining`. New `TestAuditTaxonomyExactFields` asserts the exact fields and that
+  no forbidden secret (`public_key`/`challenge`/`handle`/`secret`) leaks (§8 #10).
+- **#3 (major)** the §8 #15 route-wiring proof was missing. Added
+  `internal/mount/mount_test.go` (`TestHandlerDispatchesWebAuthnWithTenantContext`,
+  `TestHandlerUnknownTenantDoesNotReachWebAuthn`) proving `mount.Deps.Handler()` seeds the tenant ctx
+  before dispatching `/webauthn/*` and denies unknown tenants.
+- **#4 (minor)** device-context building was duplicated with `loginstub`. Extracted the single owner
+  `session.DeviceInputFrom`; both the login stub and the ceremony handler call it.
+- **#5 (minor)** the policy `decode*`/`validateBool` helpers duplicated `internal/token`. Moved the
+  decoders to their natural owner `libs/tenantconfig` (`Int`, `Decode*` adapters, `ValidateBool`);
+  both `token` and `webauthn` now share them (removed the private copies).
+- **#6 (minor, correctness)** `RemoveCredential` now scopes the `DELETE` by `rp_id`+`subject` (defence
+  in depth) and computes `remaining` RP-correctly; signature widened to
+  `RemoveCredential(ctx, t, rpID, subject, id)`.
+- **#7 (minor, correctness)** reordered `loginFinish` so `SetAuthRequestAuthorized` completes **before**
+  `TouchCredential`: a login that cannot complete its auth request must not commit the credential
+  mutation or the `authenticated` audit.
+- **#8 (minor)** `Manager.For(scope, eff)` unused `eff` — recorded as a documented deviation in §8.1 #5
+  (a pre-existing inconsistency in approved `026a`), not silently changed.
+- **#9 (minor, docs)** `026c` §7.6 step 4 stale path `cmd/asmita/authn.go` → `modules/authn/authn.go`.
 
 ## 13. Approval record
 | Role | Name | Decision | Date | Note |

@@ -282,7 +282,18 @@ registrations + `policy.go`/`aaguid.go`; keys simply stop resolving (existing st
 inert). No persistent state beyond `026b`.
 
 ## 11. Verify record
-_Not started (design stage)._
+**2026-10-21 — VERIFY green.**
+- `make check` → exit 0 (build + vet + lint 0 issues + boundary + unit tests).
+- `make test-integration` → exit 0 (`modules/authn/internal/webauthn` green).
+- Policy keys enforced as designed: UV default `required` (fail-closed) — a UV=false authenticator is
+  rightly rejected unless the tenant sets `mfa.passkey.uv=preferred` (proved by
+  `TestCeremonyUPOnlyAAL1`); `authn.webauthn.conditional_ui` (default true) adds
+  `mediation:"conditional"` to the discoverable begin; `credential_max` re-checked **under the insert
+  tx** (`TestCredentialLimitEnforced`); non-increasing sign count ⇒ `authn.webauthn.clone_warning`
+  audit, login still `200` (`TestTouchCredentialAuditsAndCloneWarning`); `authn.webauthn.authenticated`
+  + `authn.webauthn.registration_failed` audited (in-tx, metadata-only, no secrets); AAGUID name map
+  unit-tested (`policy_test.go`). MDS (`authn.webauthn.mds`) resolved/validated but deferred (no bundled
+  dep) — recorded in `026c` §8.1 #3.
 
 ## 12. Grill verdict
 **Round 1 (self-grill, 2026-10-20).** Verdict: **APPROVED**. UV configurable + default `required`
@@ -298,6 +309,13 @@ in-process synthetic assertion. Extension surface = `017` registry keys (interfa
 - **#10 (minor)** `authn.webauthn.recent_auth_window` key registered (recent-auth gate).
 - **#11 (minor)** AAGUID/attestation validator value set enumerated in `026b` §7.3.
 No unresolved findings for this sub-design; `acr` URN value remains open for the user (§8.1 #2).
+
+**Implementation critic (independent, 2026-10-21).** Verdict: **REWORK → corrections applied.** The
+mandated `026d` §7.8 audit rows were absent and are now emitted in-tx (`authenticated`, `clone_warning`
+with the §7.4 counter comparison, `registration_failed`); the `registered` payload now carries
+`aaguid_name`/`backup_eligible`/`uv`; the conditional-UI hint (§7.6) and the `credential_max` abuse
+guard (§7.1, under-tx) are implemented. `sign_count_policy` resolved; the counter comparison is the
+enforced default. MDS remains a documented deferral (`026c` §8.1 #3).
 
 ## 13. Approval record
 | Role | Name | Decision | Date | Note |
