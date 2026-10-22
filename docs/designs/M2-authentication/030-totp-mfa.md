@@ -1,0 +1,88 @@
+# 030 — TOTP MFA + per-tenant MFA policy (M2.4)
+
+> **Part:** 3 — AuthN engines (M2)  
+> **Task:** M2.4  
+> **Depends:** M2.1 `[x]`  
+> **Status:** `DRAFT`  
+> **Owner module:** `modules/authn`  
+> **Related:** `016` (OIDC OP), `023` (sessions/tokens), `017`/`G1` (tenant config), `029` (flows), `spec.md` §3/§5.1  
+> **HTML companion:** `030-totp-mfa.html` (to create)
+
+## 0. Why we're building this
+
+### Problem statement
+M2.1 ships OIDC OP with login stub; M2.3 adds passkeys. TOTP MFA is needed for legacy/fallback factor and per-tenant policy enforcement (off/required). The UX track defines MFA challenge (A4) and enrolment/management (B6/B7), but no implementation exists.
+
+### Value
+Enables MFA by tenant policy as required by Part 3 proof gate. Provides backup codes for account recovery. Integrates with session AAL/amr tracking.
+
+### Criticality & priority
+**High.** Required for "OIDC login round-trip with passkey + MFA by tenant policy". Unblocks full M2.5 MFA flows.
+
+## 1. Scope
+
+### In scope
+- TOTP secret generation, QR code URI (otpauth://), verification with window
+- Backup codes (generate, verify, consume)
+- Per-tenant MFA policy (off/required) via tenant config
+- MFA challenge during login (A4) when required
+- Enrolment/management in account center (B6/B7)
+- Audit events, AAL/amr updates
+- Session integration
+
+### Out of scope
+- SMS/Email OTP (not in scope)
+- WebAuthn changes (M2.3 done)
+- Push notifications
+
+## 2. Constraints
+- Secrets stored encrypted, never logged
+- Backup codes hashed, single-use
+- Rate limiting on verification
+- Replay protection
+- Server-side only
+- Module boundaries respected
+
+## 3. Options considered
+
+| Option | Description | Pros | Cons | Recommendation |
+| --- | --- | --- | --- | --- |
+| **A** | Use `github.com/pquerna/otp` (TOTP) | Standard, well-tested, RFC 6238 compliant | New dep - need to justify in STRUCTURE.md §5 | **Recommended if justified** |
+| **B** | Implement minimal TOTP in-house | No new dep | More code, easier to get wrong | Viable but more risk |
+| **C** | Use only stdlib + crypto | No deps | Complex implementation | Not recommended |
+
+**Decision:** Prefer **A** if justified, else **B**. Need to check STRUCTURE.md deps policy.
+
+## 4. Data model
+Tables in `authn` schema:
+- `authn.totp_secrets` (user_id, tenant_id, secret_encrypted, verified_at, created_at)
+- `authn.backup_codes` (id, user_id, tenant_id, code_hash, used_at, created_at)
+
+## 5. Implementation plan
+1. Add deps to go.mod if needed, justify in STRUCTURE.md
+2. Create `modules/authn/internal/mfa/` package (totp, backupcodes)
+3. Add store methods for TOTP/backup codes
+4. Wire policy from tenant config
+5. Add challenge/verify handlers in flows
+6. Add enrolment UI handlers for B6/B7
+7. Update login flow to check MFA requirement
+8. Audit events
+
+## 6. Test plan
+- [ ] TOTP generation/verification with window
+- [ ] Backup code generation/verification/single-use
+- [ ] Policy enforcement (off/required)
+- [ ] Login flow with MFA challenge
+- [ ] Enrolment/disable flows
+- [ ] Replay protection
+
+## 7. Verify
+- `go build ./modules/authn/...`
+- `go test ./modules/authn/...`
+- `make check`
+
+## 8. Open questions
+(To be filled during grill)
+
+## 9. Approval record
+_(pending)_
