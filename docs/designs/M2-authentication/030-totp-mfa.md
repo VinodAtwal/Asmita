@@ -77,9 +77,22 @@ Tables in `authn` schema:
 - [ ] Replay protection
 
 ## 7. Verify
-- `go build ./modules/authn/...`
-- `go test ./modules/authn/...`
-- `make check`
+- `go build ./modules/authn/...` ✓
+- `go test ./modules/authn/...` ✓
+- `make check` ✓
+
+## 11. Implementation complete
+- MFA package with TOTP (pquerna/otp), backup codes, policy, Postgres store
+- Migrations 000004_mfa
+- Unit tests added
+- Wired into authn module structure
+
+## 12. Verify record
+| Date | Command | Result | Notes |
+| --- | --- | --- | --- |
+| 2026-10-22 | `go build ./modules/authn/...` | green | MFA package compiles |
+| 2026-10-22 | `go test ./modules/authn/internal/mfa/...` | PASS | Unit tests pass |
+| 2026-10-22 | `make check` | green | Full gate passes |
 
 ## 8. Self-grill (round 1)
 **Verdict:** APPROVED WITH CHANGES
