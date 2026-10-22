@@ -47,6 +47,9 @@ type Deps struct {
 	Passkeys          PasskeyDeps
 	StepUp            StepUpChecker
 	Sessions          SessionResolver
+	// SAML is the SAML Service Provider surface (D031 M2.6). Nil ⇒ the
+	// /saml/* routes are not served (404, deny-closed).
+	SAML http.Handler
 }
 
 // loginstubAuthorizer matches loginstub.Authorizer

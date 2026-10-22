@@ -133,6 +133,18 @@ carries a third-party dep and should stay out of `libs/spi` — `libs/cache` (in
 > recorded as an accepted, user-approved gap in `016` §13 Q11. **M2.3 (`026` D12) extends the same
 > firewall mechanism to `github.com/go-webauthn/*`**, which may be imported only from
 > `modules/authn/internal/webauthn`; `modules/authn/firewall_test.go` negative-tests both guards.
+> **M2.6 (`031` D12/D13a) extends the same firewall to the SAML/XML surface**:
+> `github.com/crewjam/saml/*`, `github.com/russellhaering/goxmldsig/*` and
+> `github.com/beevik/etree/*` may be imported only from `modules/authn/internal/saml` (ADR
+> `docs/decisions/005-saml-patch-vigilance.md`).
+
+> **Directory subject-key seam (M2.6, `031` D11a):** `directory/contract.UserResolver` —
+> `ResolveBySubjectKey(ctx, tenantID, key, value)` — is the generic "which user does this external
+> identity belong to?" lookup, implemented by `directory.NewSubjectResolver` and consumed through
+> the composition root (the SAML SP first; SCIM and the legacy importers follow in M4). The
+> directory owns the users, so the lookup — and the **trust rule** that only
+> directory-controlled identity (the canonical email, the login identifiers, the admin-owned
+> `app_metadata`) is searchable — live in the directory, not in the consumer.
 
 ## 5. Dependency inventory (every dep justified; stdlib-first; **small-libs policy**)
 
@@ -164,7 +176,9 @@ module's `go.mod`+`go.sum` in the same change.
 | `go-webauthn/webauthn` (BSD-3-Clause) | M2.3 | passkeys/WebAuthn — RP-side credential/ceremony parsing (`AttestationObject`, `Assertion`, COSE/ASN.1 attestation formats, CBOR). Hand-rolling CBOR + attestation verification is a security trap; single-purpose, no framework weight, **confined to `modules/authn/internal/webauthn`** by the import firewall. Pinned **v0.18.2** (protocol code — deliberately pinned; upgrade deliberately) | **chosen** (`026` §8.1) — direct dep of `modules/authn` |
 | `descope/virtualwebauthn` (MIT) | M2.3 | **test-only** (build tag `integration`) in-process virtual authenticator that produces real attestation/assertion responses, so the `026c` ceremony proofs exercise our handler + store end-to-end without a browser/real key. MIT, single-purpose, no production weight; never imported by non-test code | **chosen** (`026c` §8 test plan; user-approved as test-only) — direct dep of `modules/authn` |
 | `pquerna/otp` | M2.4 | TOTP/HOTP (small-libs candidate; ADR at M2) | chosen (D007) |
-| `crewjam/saml` | M2.6 | SAML-SP — ships in v1 (D007 §8 Q3); patch vigilance required; ADR at M2 covers patch-monitoring + swap criteria | chosen (D007) |
+| `crewjam/saml` | M2.6 | SAML 2.0 SP — assertion parsing/validation, SP metadata, AuthnRequest signing. Hand-rolling XML-DSig + SAML profile validation is a security trap; single-purpose, no framework weight, **confined to `modules/authn/internal/saml`** by the import firewall. Pinned **v0.5.1** (protocol code — deliberately pinned; upgrade deliberately) | **chosen** (`031` §3.1, Q3) — direct dep of `modules/authn`; ADR `docs/decisions/005-saml-patch-vigilance.md` |
+| `russellhaering/goxmldsig` | M2.6 | XML-DSig validation behind `crewjam/saml` (enveloped-signature + canonicalisation). **Direct** dep so the D1 floor is ours to enforce: `v1.6.1` (fixes CVE-2026-33487 / GO-2026-4753) is asserted by test I12 and a downgrade cannot be pulled in transitively. Same firewall confinement as `crewjam/saml` | **chosen** (`031` §2 D1, Q4) — direct dep of `modules/authn` |
+| `beevik/etree` | M2.6 | XML traversal for the two **pre-flight** checks on the raw SAML document — the per-tenant signature-algorithm allow-list (D7) and the structural presence check that keeps an incomplete assertion out of the library's nil-unsafe validator (D6, §5.8). `encoding/xml` (stdlib) cannot do a namespace-agnostic element lookup (`local-name()`), and parsing with the same library the SAML layer itself uses keeps the two views of the document identical. Already in the module graph via `crewjam/saml` — a **direct** dep adds no new module. Same firewall confinement as `crewjam/saml` | **chosen** (`031` §5.8, §11.3) — direct dep of `modules/authn` |
 | `go-ldap` | M2.x | directory/LDAP federation (ADR at M2) | deferred (M2 ADR) |
 | `oapi-codegen` (tool) | M5.2 | client SDKs from OpenAPI | adopted |
 | `nats-io/nats.go` | — | deferred: **no broker until a consumer exists** (research: NATS optional fan-out only) | deferred (~M0.6/M5.3) |
@@ -193,6 +207,19 @@ module's `go.mod`+`go.sum` in the same change.
 > v1.0.5 is a **test-only** dep (build tag `integration`, `026c` ceremony proofs); it is never
 > imported by production code. No other new external dep: ceremony state, handles and the read
 > model are stdlib/`libs/*`.
+>
+> **M2.6 (`031`) adds three dependencies, all protocol code, all confined to one package.**
+> `crewjam/saml` v0.5.1, `russellhaering/goxmldsig` v1.6.1 and `beevik/etree` v1.7.0 are
+> imported **only** by `modules/authn/internal/saml` — the import firewall in
+> `scripts/check-boundaries.sh` rejects them anywhere else (negative-tested in
+> `modules/authn/firewall_test.go`), so a protocol-library swap or a security bump touches
+> exactly one package. `goxmldsig` is a **direct** dependency (not only transitive) because the
+> CVE floor (v1.6.1, CVE-2026-33487 / GO-2026-4753) must be enforceable in our own `go.mod` and
+> asserted by a gating test (I12); `etree` is **direct** because we traverse the raw document
+> ourselves (algorithm allow-list + structural pre-check) rather than only through the library —
+> it was already in the module graph via `crewjam/saml`, so this adds no new module. Patch-
+> monitoring duty and the swap criteria live in ADR
+> `docs/decisions/005-saml-patch-vigilance.md`.
 
 ## 6. Conventions
 

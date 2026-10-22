@@ -59,12 +59,13 @@ func fillKey(seed byte) [32]byte {
 }
 
 type oidcEnv struct {
-	srv      http.Handler
-	owner    *pgxpool.Pool
-	sys      *pgxpool.Pool
-	slug     string
-	tenantID string
-	secret   string
+	srv        http.Handler
+	owner      *pgxpool.Pool
+	sys        *pgxpool.Pool
+	tenantPool *pgxpool.Pool
+	slug       string
+	tenantID   string
+	secret     string
 }
 
 func newOIDCEnv(t *testing.T) *oidcEnv { return newOIDCEnvWith(t, true) }
@@ -72,6 +73,13 @@ func newOIDCEnv(t *testing.T) *oidcEnv { return newOIDCEnvWith(t, true) }
 // newOIDCEnvWith builds the OIDC env; wireConfig=false omits the tenant-config
 // resolution seam (ResolveEffective) to exercise the deny-closed path.
 func newOIDCEnvWith(t *testing.T, wireConfig bool) *oidcEnv {
+	return newOIDCEnvWithAlg(t, wireConfig, "EdDSA")
+}
+
+// newOIDCEnvWithAlg builds the OIDC env with an explicit tenant signing
+// algorithm. The SAML SP needs an RSA key (D031 D13), so the SAML wiring
+// proof seeds RS256 while the OIDC proofs keep the EdDSA default.
+func newOIDCEnvWithAlg(t *testing.T, wireConfig bool, alg string) *oidcEnv {
 	t.Helper()
 	if os.Getenv("DATABASE_URL") == "" && os.Getenv("CI") == "" {
 		t.Skip("DATABASE_URL unset; skipping integration test")
@@ -114,7 +122,7 @@ func newOIDCEnvWith(t *testing.T, wireConfig bool) *oidcEnv {
 	secret := "web-secret-" + uuid.NewString()[:8]
 	if err := authn.Seed(ctx, sys, authn.SeedConfig{
 		Tenant:     tenancy.Tenant{ID: tnt.ID, Region: tnt.Region},
-		SigningAlg: "EdDSA",
+		SigningAlg: alg,
 		Clients: []authn.SeedClient{
 			{ClientID: webClientID, Secret: secret, AppType: "web", RedirectURIs: []string{authnRedirect}},
 			{ClientID: pkceClientID, AppType: "spa", RedirectURIs: []string{authnRedirect}},
@@ -189,7 +197,7 @@ func newOIDCEnvWith(t *testing.T, wireConfig bool) *oidcEnv {
 		}
 	})
 
-	return &oidcEnv{srv: srv, owner: owner, sys: sys, slug: slug, tenantID: tnt.ID, secret: secret}
+	return &oidcEnv{srv: srv, owner: owner, sys: sys, tenantPool: tenantPool, slug: slug, tenantID: tnt.ID, secret: secret}
 }
 
 func (e *oidcEnv) do(method, path string, hdr map[string]string, form url.Values) *httptest.ResponseRecorder {

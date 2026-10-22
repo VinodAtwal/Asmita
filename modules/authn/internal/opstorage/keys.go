@@ -29,8 +29,8 @@ func (s *Storage) SigningKey(ctx context.Context) (op.SigningKey, error) {
 	)
 	err = tx.QueryRow(ctx, `
 		SELECT kid, algorithm, private_jwk FROM authn.signing_keys
-		WHERE tenant_id = $1 AND state = $2 AND ($3 = '' OR algorithm = $3)
-		ORDER BY created_at LIMIT 1`, tenant.ID, keystore.StateActive, algHint(ctx)).
+		WHERE tenant_id = $1 AND state = $2 AND purpose = $3 AND ($4 = '' OR algorithm = $4)
+		ORDER BY created_at LIMIT 1`, tenant.ID, keystore.StateActive, keystore.PurposeOIDC, algHint(ctx)).
 		Scan(&kid, &alg, &sealed)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, notFoundError{msg: keystore.ErrNoActiveKey.Error()}
@@ -59,7 +59,8 @@ func (s *Storage) SignatureAlgorithms(ctx context.Context) ([]jose.SignatureAlgo
 
 	rows, err := tx.Query(ctx, `
 		SELECT DISTINCT algorithm FROM authn.signing_keys
-		WHERE tenant_id = $1 AND state = $2 ORDER BY algorithm`, tenant.ID, keystore.StateActive)
+		WHERE tenant_id = $1 AND state = $2 AND purpose = $3 ORDER BY algorithm`,
+		tenant.ID, keystore.StateActive, keystore.PurposeOIDC)
 	if err != nil {
 		return nil, err
 	}
@@ -96,8 +97,8 @@ func (s *Storage) KeySet(ctx context.Context) ([]op.Key, error) {
 
 	rows, err := tx.Query(ctx, `
 		SELECT kid, algorithm, public_jwk FROM authn.signing_keys
-		WHERE tenant_id = $1 AND state IN ($2,$3) ORDER BY created_at`,
-		tenant.ID, keystore.StateActive, keystore.StateRetiring)
+		WHERE tenant_id = $1 AND state IN ($2,$3) AND purpose = $4 ORDER BY created_at`,
+		tenant.ID, keystore.StateActive, keystore.StateRetiring, keystore.PurposeOIDC)
 	if err != nil {
 		return nil, err
 	}

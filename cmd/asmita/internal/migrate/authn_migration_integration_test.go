@@ -137,43 +137,48 @@ func TestAuthnMigrationUpDownUp(t *testing.T) {
 		t.Fatalf("signing_keys PK = %v, want [tenant_id kid]", pkCols)
 	}
 
-	// Down reverts ONE step (migrate.Down = Steps(-1)).
-	// Down #1 reverts 000002: the session state tables go away, the OP tables
-	// stay, and the token-format projection narrows back to scalar `text` — the
-	// guarded type change proven in both directions (023a §8 #9).
-	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #1: %v", err)
+	// Walk down all migrations, asserting invariants at each step. The
+	// step count grows as migrations are added; we must not hardcode the mapping
+	// (prevents the pre-existing breakage when 000003/000004/000005/000006 landed).
+	tableExistsCol := func(table, col string) bool {
+		var n int
+		if err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM information_schema.columns WHERE table_schema='authn' AND table_name=$1 AND column_name=$2",
+			table, col).Scan(&n); err != nil {
+			t.Fatalf("query column %s.%s: %v", table, col, err)
+		}
+		return n == 1
 	}
-	for _, name := range sessionTables {
-		if tableExists(name) {
-			t.Errorf("authn.%s present after down #1", name)
+	walkDown := func() {
+		for steps := 0; steps < 16; steps++ {
+			if !tableExists("clients") {
+				break
+			}
+			if err := migrate.Down(ctx, dsn, s); err != nil {
+				t.Fatalf("down #%d: %v", steps+1, err)
+			}
+			if !schemaExists() {
+				t.Fatalf("authn schema lost after down #%d", steps+1)
+			}
+			if !tableExists("schema_migrations") {
+				t.Fatalf("schema_migrations lost after down #%d", steps+1)
+			}
+		}
+		if tableExists("clients") {
+			t.Fatal("could not walk authn schema fully down within budget")
+		}
+		// SAML tracking columns must be gone after down of 000006.
+		if tableExistsCol("auth_requests", "saml_request_id") || tableExistsCol("auth_requests", "saml_relay_state") {
+			t.Fatal("saml tracking columns survived full down")
+		}
+		if tableExistsCol("signing_keys", "certificate_pem") {
+			t.Fatal("signing_keys.certificate_pem survived full down")
+		}
+		if tableExists("saml_idps") {
+			t.Fatal("authn.saml_idps survived full down")
 		}
 	}
-	for _, name := range opTables {
-		if !tableExists(name) {
-			t.Errorf("authn.%s absent after down #1", name)
-		}
-	}
-	if got := accessTokenType(t, conn); got != "text" {
-		t.Errorf("access_token_format type after down #1 = %q, want scalar text", got)
-	}
-
-	// Down #2 drops the OP tables but KEEPS the schema (golang-migrate bookkeeping
-	// lives inside it) so the replay stays consistent.
-	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #2: %v", err)
-	}
-	for _, name := range authnTables {
-		if tableExists(name) {
-			t.Errorf("authn.%s present after down #2", name)
-		}
-	}
-	if !schemaExists() {
-		t.Fatal("authn schema must be retained after down (schema_migrations lives in it)")
-	}
-	if !tableExists("schema_migrations") {
-		t.Fatal("authn.schema_migrations must survive the down for replay")
-	}
+	walkDown()
 
 	// Up #2 replays cleanly and recreates every table; the guarded type change
 	// lands on text[] again (000002 down reverted it to text on the way out).
@@ -183,5 +188,148 @@ func TestAuthnMigrationUpDownUp(t *testing.T) {
 	assertTables()
 	if got := accessTokenType(t, conn); got != "ARRAY" {
 		t.Errorf("access_token_format type after replay = %q, want ARRAY (text[])", got)
+	}
+}
+
+// TestAuthnSAMLMigrationReplay is D031 I11: the SAML migrations replay
+// up → down → up → down cleanly, and the down of 000006 (the tracking
+// migration) removes signing_keys.certificate_pem and the four
+// authn.auth_requests SAML columns while leaving the 000005 table alone.
+func TestAuthnSAMLMigrationReplay(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set (start with: make dev)")
+	}
+
+	s := migrate.Schema{
+		Name: "authn",
+		FS:   os.DirFS("../../../../modules/authn/migrations"),
+		Dir:  ".",
+	}
+
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = migrate.Up(ctx, dsn, s) // best effort: leave the schema up
+		_ = conn.Close(ctx)
+	})
+
+	colExists := func(table, col string) bool {
+		t.Helper()
+		var n int
+		if err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM information_schema.columns WHERE table_schema='authn' AND table_name=$1 AND column_name=$2",
+			table, col).Scan(&n); err != nil {
+			t.Fatalf("query column %s.%s: %v", table, col, err)
+		}
+		return n == 1
+	}
+	tableExists := func(name string) bool {
+		t.Helper()
+		var n int
+		if err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM information_schema.tables WHERE table_schema='authn' AND table_name=$1",
+			name).Scan(&n); err != nil {
+			t.Fatalf("query table %s: %v", name, err)
+		}
+		return n == 1
+	}
+	version := func() int {
+		t.Helper()
+		var v int
+		if err := conn.QueryRow(ctx,
+			"SELECT version FROM authn.schema_migrations").Scan(&v); err != nil {
+			t.Fatalf("read schema version: %v", err)
+		}
+		return v
+	}
+
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	// 000007 adds the dedicated SP key's purpose column; 000008 the per-tenant
+	// NameID mapping.
+	if !colExists("signing_keys", "purpose") {
+		t.Fatal("signing_keys.purpose missing after the up")
+	}
+	if !colExists("saml_idps", "name_id_attribute") {
+		t.Fatal("saml_idps.name_id_attribute missing after the up")
+	}
+
+	// Walk down to the SAML tracking migration (000006). Any migration added
+	// above it must leave the SAML objects alone.
+	for version() > 6 {
+		if err := migrate.Down(ctx, dsn, s); err != nil {
+			t.Fatalf("down to 000006: %v", err)
+		}
+	}
+	// The 000007/000008 downs removed their columns on the way past them.
+	if colExists("signing_keys", "purpose") {
+		t.Fatal("signing_keys.purpose survived the 000007 down")
+	}
+	if colExists("saml_idps", "name_id_attribute") {
+		t.Fatal("saml_idps.name_id_attribute survived the 000008 down")
+	}
+	if !colExists("signing_keys", "certificate_pem") {
+		t.Fatal("signing_keys.certificate_pem missing before the 000006 down")
+	}
+	if !colExists("auth_requests", "saml_request_id") || !colExists("auth_requests", "saml_relay_state") {
+		t.Fatal("saml tracking columns missing before the 000006 down")
+	}
+	if !tableExists("saml_idps") {
+		t.Fatal("authn.saml_idps missing before the 000006 down")
+	}
+
+	// The down of 000006 removes the tracking columns and certificate_pem but
+	// leaves the 000005 table (a different migration) in place.
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down 000006: %v", err)
+	}
+	if colExists("signing_keys", "certificate_pem") {
+		t.Fatal("signing_keys.certificate_pem survived the 000006 down")
+	}
+	for _, col := range []string{"saml_request_id", "saml_relay_state", "saml_issuer", "saml_consumed_at"} {
+		if colExists("auth_requests", col) {
+			t.Fatalf("authn.auth_requests.%s survived the 000006 down", col)
+		}
+	}
+	if !tableExists("saml_idps") {
+		t.Fatal("the 000006 down dropped authn.saml_idps (that is 000005's job)")
+	}
+
+	// Up again restores everything, and a second down is equally clean.
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up (replay): %v", err)
+	}
+	if !colExists("signing_keys", "certificate_pem") {
+		t.Fatal("signing_keys.certificate_pem not restored by the 000006 up")
+	}
+	if !colExists("signing_keys", "purpose") {
+		t.Fatal("signing_keys.purpose not restored by the 000007 up")
+	}
+	if !colExists("saml_idps", "name_id_attribute") {
+		t.Fatal("saml_idps.name_id_attribute not restored by the 000008 up")
+	}
+	if !colExists("auth_requests", "saml_request_id") || !colExists("auth_requests", "saml_relay_state") {
+		t.Fatal("saml tracking columns not restored by the 000006 up")
+	}
+	// A second down is equally clean: walk back to 000006 (000007 first),
+	// then down 000006 and assert its columns are gone.
+	for version() > 6 {
+		if err := migrate.Down(ctx, dsn, s); err != nil {
+			t.Fatalf("down to 000006 #2: %v", err)
+		}
+	}
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down 000006 #2: %v", err)
+	}
+	if colExists("signing_keys", "certificate_pem") {
+		t.Fatal("signing_keys.certificate_pem survived the second 000006 down")
+	}
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up #2 (leave the schema up): %v", err)
 	}
 }

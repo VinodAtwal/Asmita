@@ -11,6 +11,7 @@ require (
 	github.com/VinodAtwal/Asmita/modules/audit v0.0.0-00010101000000-000000000000
 	github.com/VinodAtwal/Asmita/modules/directory v0.0.0-00010101000000-000000000000
 	github.com/VinodAtwal/Asmita/modules/gateway v0.0.0-00010101000000-000000000000
+	github.com/crewjam/saml v0.5.1
 	github.com/descope/virtualwebauthn v1.0.5
 	github.com/go-chi/chi/v5 v5.3.2
 	github.com/go-jose/go-jose/v4 v4.1.4
@@ -19,11 +20,13 @@ require (
 	github.com/jackc/pgx/v5 v5.9.2
 	github.com/medama-io/go-useragent v1.0.2
 	github.com/pquerna/otp v1.4.0
+	github.com/russellhaering/goxmldsig v1.6.1
 	github.com/zitadel/oidc/v3 v3.51.14
 )
 
 require (
 	github.com/VinodAtwal/Asmita/libs/evbus v0.0.0-00010101000000-000000000000 // indirect
+	github.com/beevik/etree v1.7.0 // indirect
 	github.com/bmatcuk/doublestar/v4 v4.10.2 // indirect
 	github.com/boombuler/barcode v1.0.1-0.20190219062509-6c824513bacc // indirect
 	github.com/boyter/go-string v1.0.5 // indirect
@@ -39,7 +42,9 @@ require (
 	github.com/jackc/pgpassfile v1.0.0 // indirect
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/puddle/v2 v2.2.2 // indirect
+	github.com/jonboulle/clockwork v0.5.0 // indirect
 	github.com/kr/text v0.2.0 // indirect
+	github.com/mattermost/xml-roundtrip-validator v0.1.0 // indirect
 	github.com/muhlemmer/gu v0.3.1 // indirect
 	github.com/muhlemmer/httpforwarded v0.1.0 // indirect
 	github.com/philhofer/fwd v1.2.0 // indirect

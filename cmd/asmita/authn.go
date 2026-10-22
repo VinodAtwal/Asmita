@@ -39,6 +39,10 @@ func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry,
 		Log:              log,
 		Cache:            cacheStore,
 		ResolveEffective: resolveEffective,
+		// The directory's subject-key lookup: the SAML SP resolves the
+		// assertion's NameID through it, using the tenant's configured
+		// name-id attribute (M2.6 D11).
+		Users: directory.NewSubjectResolver(tenantPool),
 	})
 	if err != nil {
 		lookupPool.Close()
@@ -140,6 +144,59 @@ func runRotateSigningKey(args []string) error {
 		return err
 	}
 	fmt.Printf("active kid=%s tenant=%s\n", kid, *slug)
+	return nil
+}
+
+// runSAMLSPKey implements "asmita saml-sp-key -tenant <slug>". The SAML
+// Service Provider has its own RSA key (D031 D13 as amended 2026-10-22), so
+// the tenant's OIDC signing algorithm stays free; this command creates that
+// key (or rotates it) and nothing else.
+func runSAMLSPKey(args []string) error {
+	fs := flag.NewFlagSet("saml-sp-key", flag.ExitOnError)
+	slug := fs.String("tenant", "", "tenant slug (required)")
+	rotate := fs.Bool("rotate", false, "rotate the existing sp key")
+	force := fs.Bool("force", false, "retire the outgoing sp key immediately")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if *slug == "" {
+		return errors.New("usage: asmita saml-sp-key -tenant <slug> [-rotate] [-force]")
+	}
+	cfg, err := authn.ConfigFromEnv()
+	if err != nil {
+		return err
+	}
+	dsn := os.Getenv("SYSTEM_DATABASE_URL")
+	if dsn == "" {
+		dsn = os.Getenv("DATABASE_URL")
+	}
+	ctx := context.Background()
+	pool, err := tenancy.NewSystemPool(ctx, dsn)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	lookupPool, err := tenancy.NewLookupPool(ctx, envOr("LOOKUP_DATABASE_URL", dsn))
+	if err != nil {
+		return err
+	}
+	defer lookupPool.Close()
+
+	t, err := directory.NewResolver(lookupPool).ResolveBySlug(ctx, *slug)
+	if err != nil {
+		return err
+	}
+	tenant := tenancy.Tenant{ID: t.ID, Region: t.Region}
+	var kid string
+	if *rotate {
+		kid, err = authn.RotateSAMLKey(ctx, pool, tenant, cfg.SigningKeyMaster, *force, cfg.AccessTokenTTL)
+	} else {
+		kid, err = authn.EnsureSAMLKey(ctx, pool, tenant, cfg.SigningKeyMaster)
+	}
+	if err != nil {
+		return err
+	}
+	fmt.Printf("saml sp kid=%s tenant=%s\n", kid, *slug)
 	return nil
 }
 

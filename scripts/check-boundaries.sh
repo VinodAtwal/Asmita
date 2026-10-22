@@ -115,6 +115,9 @@ if [ -d modules/authn ]; then
 		github.com/go-webauthn/*)
 			is_allowed "$pkg" '*/internal/webauthn' ||
 				note "$pkg imports WebAuthn $imp (import firewall, design 026 D12)" ;;
+		github.com/crewjam/saml|github.com/crewjam/saml/*|github.com/russellhaering/goxmldsig|github.com/russellhaering/goxmldsig/*|github.com/beevik/etree|github.com/beevik/etree/*)
+			is_allowed "$pkg" '*/internal/saml' ||
+				note "$pkg imports the SAML/XML-DSig library $imp (import firewall, design 031 §5.1)" ;;
 		esac
 	done
 	IFS=$old_ifs

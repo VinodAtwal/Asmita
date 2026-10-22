@@ -145,6 +145,41 @@
 > (`descope/virtualwebauthn`, test-only dep justified in `STRUCTURE.md` §5); authn migration
 > down→up→up replay green. Commit `182b9bb`. Open item carried forward: keystore "one active key"
 > invariant (`016` §13 #17) before M2.8.
+> **M2.6 `[x]` 2026-10-22** — SAML-SP login (design `031`, APPROVED 2026-10-22; deep research
+> `docs/research/2026-10-22-technical-saml-sp/`; self-grill F1–F17 + independent `design-critic`
+> C1–C13 applied; Q1–Q5 + **Q6/Q7** answered by the user 2026-10-22). **Built + verified; closed.**
+> `modules/authn/internal/saml` (`doc.go`, `tracker.go`, `store.go`, `assertion.go`, `sp.go`,
+> `handlers.go`, `ratelimit.go`, `subject.go`) — SP metadata/login/ACS on the flows router
+> (`/saml/metadata`, `/saml/login`, `/saml/acs`), SP-initiated + **opt-in** IdP-initiated
+> (`idp_initiated_enabled`, default false), correlation on `authn.auth_requests`
+> (`saml_request_id`/`saml_relay_state`/`saml_issuer`/`saml_consumed_at`), one-time claim **before**
+> identity work, `amr=["saml"]`, AAL2 only on a recognised MFA context, per-tenant signature-algorithm
+> allow-list (SHA-256 default; SHA-1 by audited opt-in, digests included), six `authn.saml.*` audit
+> actions, `crewjam/saml` v0.5.1 + `goxmldsig` v1.6.1 (CVE floor, test I12) + `beevik/etree`
+> confined by the import firewall, ADR `docs/decisions/005-saml-patch-vigilance.md`. Migrations
+> `000005_saml` (IdP registration), `000006_saml_tracking`, **`000007_saml_sp_key`**
+> (`signing_keys.purpose` — the SP has its **own** RSA key, D13a), **`000008_saml_name_id`**
+> (`saml_idps.name_id_attribute` — the per-tenant NameID mapping, D11a). **Q6:** the SP key is a
+> separate row with its own lifecycle (`asmita saml-sp-key -tenant <slug> [-rotate]`); the tenant's
+> OIDC key keeps its algorithm and the JWKS never publishes the SP key. **Q7:** the NameID resolves
+> through the directory's **generic** subject-key lookup (`directory/contract.UserResolver`,
+> `directory.NewSubjectResolver`) over trusted identity only — the canonical email, the login
+> identifiers, the admin-owned `app_metadata`; the user-editable `user_metadata` is never searched.
+> Tests: unit U1–U29 (`internal/saml/saml_test.go`, `internal/saml/subject_test.go`), integration
+> I1–I17 (`internal/saml/saml_integration_test.go`, `internal/opstorage/tracker_integration_test.go`,
+> `internal/keystore/keystore_integration_test.go`, `modules/directory/internal/subjectresolver`,
+> `cmd/asmita/saml_integration_test.go` — the **production** wiring), migration replay
+> (`cmd/asmita/internal/migrate/authn_migration_integration_test.go`). Independent
+> `implementation-critic` (read-only): 21 findings, all in-scope ones applied — the SHA-1 **digest**
+> hole in the allow-list, an unbounded rate-limit table, the SP-initiated path proven against a test
+> double instead of the real OIDC seam, the metadata endpoint requiring an IdP registration that had
+> not happened yet, no injection point for the subject resolver, untested production wiring, the CI
+> skip pattern that kept the proofs out of CI, and more; its session hit the provider's usage limit
+> before emitting the formatted verdict — every confirmed finding is recorded with its file:line
+> evidence in `031` §11.7. Verify green on `make check` (exit 0) + `make test-integration` (exit 0).
+> **Open items carried forward:** the `app_metadata` subject-key lookup has no index (a
+> directory-side performance task — `031` §11.6); the keystore "one active key" invariant
+> (`016` §13 #17) before M2.8.
 
 ## GitHub tracking
 
@@ -293,7 +328,7 @@ with attribute collection, SAML-SP.
 | 2.3 | Passkeys/WebAuthn (small lib or stdlib-assist): enrollment + login, resident keys | 2.1 | enroll → login round-trip; recovery path | [x] |
 | 2.4 | TOTP MFA (legacy fallback) + per-tenant MFA policy (off/required) | 2.1 | policy enforced; TOTP verify + backup codes | [x] |
 | 2.5 | Registration / login / account flows incl. **attribute collection** (the secondary-forms surface): render contract consumed by our own UI, server-side validation as the only authority | UX.6, 1.3, 2.2 | flows collect profile attributes per schema; validation rejections are server-side and safe | [x] |
-| 2.6 | Federation: SAML-SP login (small lib, patch vigilance) | 2.1 | IdP-initiated + SP-initiated flows; metdata exchange fixtures | [~] |
+| 2.6 | Federation: SAML-SP login (small lib, patch vigilance) | 2.1 | IdP-initiated + SP-initiated flows; metdata exchange fixtures | [x] |
 | 2.7 | Session & authentication audit events + PII boundary (authN events never expose secrets) | 2.2 | events audited in-tx; no token material in logs/audit | [~] |
 | 2.8 | Token/JWKS security review: rotation drill, key storage, key-id handling | 2.1 | JWKS rotation exercised; no hardcoded keys in repo/docs | [ ] |
 

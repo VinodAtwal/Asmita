@@ -3,7 +3,7 @@
 > **Part:** 3 — AuthN engines (M2)  
 > **Task:** M2.6  
 > **Depends:** M2.1 `[x]`  
-> **Status:** `DRAFT`  
+> **Status:** `APPROVED`  
 > **Owner module:** `modules/authn`  
 > **Related:** `016` (OIDC OP), `023`/`023a` (sessions/tokens), `017`/`G1` (tenant config), `029` (flows), ADR to be added  
 > **Research:** `docs/research/2026-10-22-technical-saml-sp.md` (axes: `library-landscape`, `protocol-mechanics`, `request-tracker-pattern`, `patch-vigilance`)  
@@ -132,8 +132,10 @@ One doc. M2.6 is a single bounded concern (one role, one module, two migrations,
 - **D9 — Attribute mapping keys on `Name`, never `FriendlyName`.** The SAML spec states `FriendlyName` "MUST NOT be used as a basis for formally identifying SAML attributes". The mapping is a `jsonb` object of `saml_attribute_name → directory_attribute_key`.
 - **D10 — Session completion reuses the M2.2 seam.** `amr = ["saml"]`; `acr` = `urn:asmita:aal1` or `urn:asmita:aal2` per the assertion's `AuthnContextClassRef`; `aal` = 1 or 2 correspondingly. AAL2 is granted **only** when the IdP asserts a recognised MFA context — never inferred.
 - **D11 — `NameID` must resolve to an existing user.** No just-in-time provisioning. An unknown `NameID` fails the login, is audited, and — like every other unknown-subject case in the platform — returns the same response as any other failure (no enumeration oracle).
+- **D11a — The NameID resolves through the directory's generic subject-key lookup, and WHICH directory attribute it maps to is per tenant (D11 as amended 2026-10-22, user decision Q-B).** D11 needs a directory lookup, and the directory had none — so every SAML login failed closed and the feature was inert in production. Asmita therefore adds the **generic** capability to the module that owns the data: `directory/contract.UserResolver.ResolveBySubjectKey(ctx, tenantID, key, value)` ("which user does this external identity belong to?"), implemented by the directory over its **trusted** identity only — the canonical email, the login identifiers, and the admin-owned `app_metadata`; the user-editable `user_metadata` is **never** searched, because a match there would be an impersonation path (M1.3's trust split). The capability is deliberately generic: SAML is the first consumer, SCIM (M4) and the legacy importers (M4.5) are the next. **Per tenant**: the IdP registration names the attribute the NameID maps to (`authn.saml_idps.name_id_attribute`, default `email`) — the knob a multi-tenant deployment needs, where one organisation's IdP asserts an email and the next an employee number. A miss is an error, never a create (D11).
 - **D12 — Package firewall.** `crewjam/saml` types never escape `internal/saml`. The interface the rest of `modules/authn` consumes is a plain Asmita type (`saml.Assertion`-free).
 - **D13 — The SP reuses the tenant's existing signing key, and gains an X.509 certificate column.** SAML SP metadata must publish a `KeyDescriptor` carrying an X.509 certificate (`saml.ServiceProvider.Certificate *x509.Certificate`), but `authn.signing_keys` stores only JWKs — `private_jwk` (AES-256-GCM sealed) and `public_jwk`. There is no certificate to publish. Asmita therefore adds a **`certificate_pem text NULL`** column to `authn.signing_keys` (additive migration), holding a self-signed certificate for the tenant's key. This keeps **one** key lifecycle per tenant — the same key the OIDC JWKS publishes, rotated by the same drill (M2.8) — instead of a second SAML-specific key store. The SP's XML-DSig algorithm is RSA-SHA256 (D7); the tenant's key must therefore be an RSA key, and the SAML SP is disabled for a tenant whose key algorithm cannot sign XML-DSig.
+- **D13a — The SP has its OWN RSA key (D13 as amended 2026-10-22, user decision Q6).** D13 above couples the SP to the tenant's **OIDC** signing key: the SP needs RSA (XML-DSig has no EdDSA), so a tenant on the platform default (EdDSA) had **no SAML SP at all** — and the only remediation was to rotate the tenant's OIDC key, changing the algorithm its OIDC clients see. Asmita therefore gives the SP a **separate key row** with its own lifecycle: `authn.signing_keys` gains a `purpose` column (`'oidc'` | `'saml'`, migration `000007`), the SP key is an RSA key minted **with** its certificate, and the two lifecycles never touch each other (the OIDC rotation does not rotate the SP key and vice versa; the JWKS never publishes the SP key). The SP key is created by an **explicit administrative action** (`asmita saml-sp-key -tenant <slug>`, `keystore.EnsureSAMLKey`) — never on an unauthenticated request path — and rotated with `asmita saml-sp-key -tenant <slug> -rotate`. A tenant with no SP key has no SAML SP (fail-closed, `ErrNoSAMLKey`), exactly as a tenant with a non-RSA key had none under D13.
 - **D14 — The SP never fetches remote IdP metadata at request time.** The IdP's metadata or signing certificates are stored in `authn.saml_idps` (D8) at configuration time. Nothing in the request path performs an outbound HTTP fetch to an IdP-supplied URL — that is an SSRF surface and a availability dependency on the customer's IdP being up. The one legitimate fetch (metadata at configuration time) is an administrator action, not a request-path action, and is out of M2.6's scope (§1).
 - **D15 — Two session-completion paths, each with its own audit discipline; neither changes a shared seam.**
   *SP-initiated* uses `opstorage.SetAuthRequestAuthorized(...)` unchanged. That function opens and owns its transaction and has **no** in-tx audit extension point, so it is **not** modified (a new parameter would change a seam passkeys and MFA already share). The `authn.saml.login_succeeded` row is written **after** it commits, on its own transaction — the same out-of-band pattern already used by `recordCreateFailed` (`opstorage/authrequest.go`), `authn.logout.*` and `authn.token.reuse_detected`. STRUCTURE rule 3 is satisfied by the mutation's own audit (`authn.session.created`), which the session store writes *inside* the seam's tx.
@@ -146,7 +148,7 @@ One doc. M2.6 is a single bounded concern (one role, one module, two migrations,
 
 | File | Action | Purpose |
 | --- | --- | --- |
-| `modules/authn/go.mod` | modify | add `crewjam/saml v0.5.1` + `goxmldsig v1.6.1` floor |
+| `modules/authn/go.mod` | modify | add `crewjam/saml v0.5.1` + `goxmldsig v1.6.1` floor (+ `beevik/etree`, the direct XML dependency of the two raw-document checks — §11.6) |
 | `modules/authn/internal/saml/doc.go` | create | package documentation |
 | `modules/authn/internal/saml/sp.go` | create | `ServiceProvider` construction from tenant config; the `ValidateRequestID` / `ValidateAudienceRestriction` hooks; the SP signer/certificate from `authn.signing_keys` (D13) |
 | `modules/authn/internal/saml/store.go` | create | `IDPStore` interface + `PostgresIDPStore` |
@@ -160,6 +162,15 @@ One doc. M2.6 is a single bounded concern (one role, one module, two migrations,
 | `modules/authn/migrations/000005_saml.down.sql` | create | rollback |
 | `modules/authn/migrations/000006_saml_tracking.up.sql` | create | additive `ALTER`s: the tracking columns + `signing_keys.certificate_pem` |
 | `modules/authn/migrations/000006_saml_tracking.down.sql` | create | rollback |
+| `modules/authn/migrations/000007_saml_sp_key.up.sql` | create | `signing_keys.purpose` + the one-active-SP-key index (D13a) |
+| `modules/authn/migrations/000007_saml_sp_key.down.sql` | create | rollback |
+| `modules/authn/migrations/000008_saml_name_id.up.sql` | create | `saml_idps.name_id_attribute` — the per-tenant NameID mapping (D11a) |
+| `modules/authn/migrations/000008_saml_name_id.down.sql` | create | rollback |
+| `modules/directory/contract/resolver.go` | create | the `UserResolver` seam — the generic "which user does this external identity belong to?" lookup (D11a) |
+| `modules/directory/internal/subjectresolver/resolver.go` | create | its implementation: the canonical email, the login identifiers, the admin-owned `app_metadata` (D11a) |
+| `modules/directory/subject.go` | create | `directory.NewSubjectResolver(pool)` — the constructor the composition root injects (D11a) |
+| `modules/authn/internal/saml/subject.go` | create | the SAML adapter: the tenant's `name_id_attribute` → the directory lookup (D11a) |
+| `cmd/asmita/authn.go` + `cmd/asmita/main.go` | modify | the `asmita saml-sp-key` subcommand (create / rotate the tenant's SP key — D13a) and the directory resolver injection (D11a) |
 | `modules/authn/internal/saml/*_test.go` | create | unit + fixture tests |
 | `docs/STRUCTURE.md` §5 | modify | the pin and its justification, in the same change |
 | `docs/decisions/005-saml-patch-vigilance.md` | create | the ADR demanded by §3.4 |
@@ -402,7 +413,10 @@ Asmita's posture, stated plainly so it can be reviewed:
 | Missing `SAMLResponse` in the POST body | 400, generic error, no detail leakage |
 | Oversized POST body | 413 before parsing |
 | Malformed base64 / XML | 400, generic error |
-| Unsigned assertion | rejected by the library (`WantAssertionsSigned` default) |
+| Unsigned assertion | rejected — the library requires a signature on the response or the assertion (`signatureRequired`); Asmita additionally rejects a document with no `SignatureMethod` at all |
+| A SHA-1 **digest** under an allowed signature method | rejected unless the tenant opted into SHA-1 (D7 — a digest is an independent algorithm choice) |
+| `Destination` ≠ our ACS URL (and ≠ the request URL) | rejected, classified as `destination` |
+| A signed-but-incomplete assertion (no `Issuer` / `Conditions` / `Subject` / `SubjectConfirmationData`) | rejected before the library parses it — the library dereferences those fields without a nil check (D6) |
 | Signature present but invalid | rejected; the `goxmldsig` v1.6.1 floor prevents the substitution class |
 | Assertion expired (`NotOnOrAfter` in the past) | rejected |
 | Assertion not yet valid (`NotBefore` in the future) | rejected; small clock skew allowance only |
@@ -453,11 +467,20 @@ Asmita's posture, stated plainly so it can be reviewed:
 | U13 | A multi-valued attribute maps to every value |
 | U14 | An unmapped assertion attribute is ignored |
 | U15 | A required mapped attribute absent from the assertion fails the mapping |
-| U16 | `Claim` on an already-claimed relay state returns `ErrNoPendingRequest` |
+| U16 | `Claim` on an already-claimed relay state returns `ErrNoPendingRequest` — **proven by the tracker integration test**: the claim is a conditional `UPDATE` against `authn.auth_requests` and needs the database (§11.2) |
 | U17 | The relay-state handle is unique per tenant |
 | U18 | The relay-state handle is opaque and high-entropy: it is not a UUID/row-ID-shaped string and carries no tenant or request identifier — asserted by shape and by generating 1,000 handles with zero collisions |
 | U19 | The `ValidateAudienceRestriction` hook rejects an assertion whose `Audience` is not the tenant's SP entity ID |
 | U20 | The `ValidateAudienceRestriction` hook accepts an assertion whose `Audience` equals the tenant's SP entity ID |
+| U21 | **Added during implementation** — an oversized ACS body is answered `413` before it is parsed (§5.8) |
+| U22 | **Added during implementation** — the structural pre-check rejects an assertion with no `Issuer` / `Conditions` / `Subject` / `SubjectConfirmationData`, and a document with no assertion at all (§5.8) |
+| U23 | **Added during implementation** — a SHA-1 **digest** is rejected unless the tenant opted into SHA-1, even when the signature method is allowed (D7) |
+| U24 | **Added during implementation** — the `Destination` check accepts the request URL or the ACS URL and rejects anything else, classified as `destination` |
+| U25 | **Added during implementation** — the rate limiter's key table is bounded (an attacker-controlled key space cannot grow it without limit) |
+| U26 | **Added during implementation** — two assertion names mapping to one directory attribute are each required on their own (a partial profile is never authenticated) |
+| U27 | **Added during implementation (D13a)** — the SP key lifecycle is independent of the OIDC key: `EnsureSAMLKey` is idempotent and creates an RSA key **with** a certificate, the OIDC key keeps its own algorithm, and rotating the SP key leaves the OIDC key active. Proven by `internal/keystore/keystore_integration_test.go` (a DB-backed proof — the key lifecycle is a database concern, so it lives with the key store) |
+| U28 | **Added during implementation (D11a)** — the SAML adapter resolves the NameID through the directory with the **tenant's** `name_id_attribute` (the default is `email`), a miss is `ErrUnknownSubject` (never a create), and no resolver at all fails closed | `internal/saml/subject_test.go` |
+| U29 | **Added during implementation (D11a)** — the directory's subject-key lookup resolves the canonical email, the login identifiers (normalised) and an admin-owned `app_metadata` attribute; the **user-editable `user_metadata` is never searched**; the lookup is tenant-scoped. Proven by `internal/subjectresolver/resolver_integration_test.go` (the directory owns the users, so the proof lives there) |
 
 ### 6.2 Integration — fixtures
 
@@ -476,6 +499,10 @@ Asmita's posture, stated plainly so it can be reviewed:
 | I11 | Migration `000005` + `000006` replay up → down → up → down cleanly, and the down of `000006` removes `signing_keys.certificate_pem` |
 | I12 | The resolved `goxmldsig` version in `modules/authn` is ≥ v1.6.0 — asserted by parsing `go list -m -f '{{.Version}}' github.com/russellhaering/goxmldsig` in the module directory, so the D1 floor is a **deterministic, offline, gating** test (not a `govulncheck` run, which is red repo-wide for unrelated stdlib findings — Q4) |
 | I13 | An IdP-initiated login writes `authn.session.created` and `authn.saml.login_succeeded` in one tx: rolling back leaves neither row |
+| I14 | **Added during implementation** — a *correctly signed* assertion that omits `Conditions` / `Subject` / `SubjectConfirmationData` is rejected: `400`, an `authn.saml.login_failed` row, no session, and the library never sees the document |
+| I15 | **Added during implementation** — the SAML routes work through the **production** wiring (gateway router → tenant-prefix middleware → flows router → SAML handler): `GET /t/{slug}/saml/metadata` returns the SP descriptor, and an unknown tenant never reaches the SAML surface. Lives in `cmd/asmita` (only the composition root may import both modules) |
+| I16 | **Added during implementation (D13a)** — the SAML integration env keeps the tenant's OIDC key on the platform default (**EdDSA**) and gives the tenant its own **RSA SP key**: the whole SP surface (metadata, login, ACS) works while the OIDC signing algorithm stays untouched — the coupling D13a removed |
+| I17 | **Added during implementation (D11a)** — the composition root resolves a SAML NameID through the **directory's real** subject-key lookup (the tenant's canonical email), in the real deployment environment | `cmd/asmita/saml_integration_test.go` |
 
 ### 6.3 Verify commands
 
@@ -531,7 +558,7 @@ govulncheck ./...            # run per module (see §7.4)
 | `authn.saml.algorithm_opt_in` | a tenant's allow-list includes SHA-1-based algorithms (D7) | with the config write |
 | `authn.saml.idp_config_changed` | `IDPStore.Upsert` | with the config write |
 
-No field in any row carries the assertion XML, an attribute value, the `NameID`, or certificate material (STRUCTURE rule 7). `reason` is a short enumerated code (`signature`, `conditions`, `audience`, `issuer`, `destination`, `subject_confirmation`, `version`, `authn_context`, `unknown_subject`, `relay_state`, `idp_initiated_disabled`).
+No field in any row carries the assertion XML, an attribute value, the `NameID`, or certificate material (STRUCTURE rule 7). `reason` is a short enumerated code (`signature`, `conditions`, `audience`, `issuer`, `destination`, `subject_confirmation`, `version`, `authn_context`, `unknown_subject`, `relay_state`, `idp_initiated_disabled`, `malformed`, `assertion`). The last two were added during implementation to name the two rejection classes §5.8 already required but the list did not cover: `malformed` = the request body is not a decodable SAML document (bad base64 / unreadable XML / no assertion), `assertion` = the document is parseable but the assertion itself is unusable (the structural pre-check of §5.8's last row, or a library fault recovered by the panic net). Both are recorded in §11.3.
 
 ## 8. Counter-questions (for the user, one at a time)
 
@@ -566,6 +593,8 @@ No field in any row carries the assertion XML, an attribute value, the `NameID`,
 | Q3 | The library's maintenance posture | **Accept `crewjam/saml` with the `goxmldsig` v1.6.1 floor + ADR 005** (2026-10-22) | D1 and §3.4 confirmed; `docs/decisions/005-saml-patch-vigilance.md` is a same-change deliverable (§7.4) carrying the monitoring signals, cadence, escalation, swap criteria and the CI gate. |
 | Q4 | The toolchain advisory floor | **Defer the `go1.26.10` bump to its own repo-wide task** (2026-10-22) | No M2.6 change: I12 asserts the resolved `goxmldsig` version (`go list -m`), not a `govulncheck` exit code, so M2.6 verifies green independently of the 21 stdlib findings. The bump is logged as an open item for the user's later milestone call — **not** silently moved (`AGENTS.md` priority check §5). |
 | Q5 | How an IdP configuration gets created in M2.6 | **A — store-level only; `IDPStore.Upsert` is the only writer** (2026-10-22) | No new HTTP or CLI surface in M2.6. Integration tests (I1–I10) seed `authn.saml_idps` through `IDPStore.Upsert`; the row is `enabled = false` and `idp_initiated_enabled = false` by default, so a seeded row is inert until M5.1's console (or a later CLI) deliberately enables it. M5.1 owns the operator surface; the `authn.saml.idp_config_changed` audit action is defined now so that surface inherits it unchanged. |
+| Q6 | Which key signs the SAML SP (raised by the implementation critic — D13's "the tenant's key must be an RSA key" against the platform default of EdDSA) | **The SP gets its own RSA key, inside M2.6** (2026-10-22) | **D13 amended** (see §4 D13a): `authn.signing_keys` gains a `purpose` column (`'oidc'` / `'saml'`, migration `000007`); the SP key is a separate row with its own lifecycle (`asmita saml-sp-key -tenant <slug> [-rotate] [-force]`, `keystore.EnsureSAMLKey` / `RotateSAMLKey`); the tenant's OIDC key keeps whatever algorithm it has (the platform default EdDSA included) and the JWKS never publishes the SP key. The SP's certificate is minted with the SP key, so the "rotate the tenant's OIDC key to RS256" remediation disappears. |
+| Q7 | How the `NameID` reaches a directory user (raised by the implementation critic — D11 with no directory lookup seam, so every login failed closed) | **Build the generic directory lookup now, with a per-tenant mapping** (2026-10-22) | **D11 amended** (see §4 D11a): `directory/contract.UserResolver.ResolveBySubjectKey` — the generic "which user does this external identity belong to?" lookup, implemented by the directory over its **trusted** identity only (the canonical email, the login identifiers, the admin-owned `app_metadata`; never the user-editable `user_metadata`), with the **per-tenant** knob `authn.saml_idps.name_id_attribute` (migration `000008`, default `email`) naming which attribute the NameID maps to. SAML is the first consumer; SCIM (M4) and the importers (M4.5) reuse it. No just-in-time provisioning (D11 stands) |
 
 ## 9. Self-grill (round 1)
 
@@ -613,4 +642,242 @@ No field in any row carries the assertion XML, an attribute value, the `NameID`,
 
 ## 11. Verify record
 
-_(to be filled after implementation)_
+**Environment** — macOS (darwin/arm64), Go **1.26.3**, Postgres **16** (compose service
+`asmita-dev-postgres-1`), 2026-10-22.
+
+### 11.1 Commands and exit status
+
+| Command | Exit | What it proves |
+| --- | --- | --- |
+| `make check` | **0** | `fmt` + `build` + `vet` + `lint` (golangci-lint v2.14.0) + `boundary` + `docs-links` + unit tests, every module of the workspace |
+| `make test-integration` | **0** | the whole `integration`-tagged suite against Postgres 16 (`-p 1`, serial) |
+
+`make check` was run with `PATH="$PATH:$(go env GOPATH)/bin"` — `golangci-lint` is installed in
+`GOPATH/bin` but is not on the default `PATH` in this environment; the `lint` target fails
+fast with an install hint when it cannot find it. That is an environment quirk, not a code
+defect.
+
+### 11.2 Test-plan coverage
+
+| # | Proof | Where |
+| --- | --- | --- |
+| U1 | `TestBuildWithoutEnabledIdPReturnsErrNoIDP` | `internal/saml/saml_test.go` |
+| U2 | `TestBuildMetadataNamesACSURL` | `internal/saml/saml_test.go` |
+| U3 | `TestRequestIDValidatorAcceptsMatchingRequestID` | `internal/saml/saml_test.go` |
+| U4 | `TestRequestIDValidatorRejectsForeignRequestID` | `internal/saml/saml_test.go` |
+| U5 | `TestRequestIDValidatorRejectsUnsolicitedWhenDisabled` | `internal/saml/saml_test.go` |
+| U6 | `TestRequestIDValidatorAcceptsUnsolicitedWhenEnabled` | `internal/saml/saml_test.go` |
+| U7 | `TestValidateAssertionRejectsWrongVersion` | `internal/saml/saml_test.go` |
+| U8 | `TestValidateAssertionRejectsNonBearerSubjectConfirmation` | `internal/saml/saml_test.go` |
+| U9 | `TestValidateAssertionRejectsExpiredSession` | `internal/saml/saml_test.go` |
+| U10 | `TestIdentityFromUnknownContextIsAAL1` | `internal/saml/saml_test.go` |
+| U11 | `TestIdentityFromMFAContextIsAAL2` | `internal/saml/saml_test.go` |
+| U12 | `TestMapAttributesKeysOnNameOnly` | `internal/saml/saml_test.go` |
+| U13 | `TestMapAttributesKeepsEveryValue` | `internal/saml/saml_test.go` |
+| U14 | `TestMapAttributesIgnoresUnmapped` | `internal/saml/saml_test.go` |
+| U15 | `TestMapAttributesRejectsMissingRequired` | `internal/saml/saml_test.go` |
+| U16 | `Claim` on an already-claimed relay state returns `ErrNoPendingRequest` | `internal/opstorage/tracker_integration_test.go` — **placement note**: the claim is a conditional `UPDATE` against `authn.auth_requests`, so it needs the database; the assertion is unchanged, only the file moved |
+| U17 | `TestNewRelayStateIsOpaqueAndUnique` (1,000 handles, zero collisions) | `internal/saml/saml_test.go`; per-tenant uniqueness is additionally enforced by the partial unique index and proven by the tracker test |
+| U18 | `TestNewRelayStateIsOpaqueAndUnique` (shape: not a UUID/row id, carries no tenant or request id) | `internal/saml/saml_test.go` |
+| U19 | `TestAudienceValidatorRejectsForeignAudience` | `internal/saml/saml_test.go` |
+| U20 | `TestAudienceValidatorAcceptsOwnAudience` | `internal/saml/saml_test.go` |
+| U21 | `TestACSRejectsOversizedBody` — **added** (§5.8: an oversized ACS body answers 413 before it is parsed) | `internal/saml/saml_test.go` |
+| U22 | `TestCheckAssertionStructure` — **added** (§5.8's last row: the structural pre-check rejects an assertion with no `Issuer` / `Conditions` / `Subject` / `SubjectConfirmationData`, and a document with no assertion at all) | `internal/saml/saml_test.go` |
+| U23 | `TestCheckSignatureAlgorithmsRejectsSHA1Digest` — **added** | `internal/saml/saml_test.go` |
+| U24 | `TestCheckResponseDestination` — **added** | `internal/saml/saml_test.go` |
+| U25 | `TestRateLimiterTableIsBounded` — **added** | `internal/saml/saml_test.go` |
+| U26 | `TestMapAttributesRequiresEachMappedName` — **added** | `internal/saml/saml_test.go` |
+| I1 | `TestI1_Metadata` | `internal/saml/saml_integration_test.go` |
+| I2 | `TestI2_LoginRedirect` | `internal/saml/saml_integration_test.go` |
+| I3 | asserted inside `TestI2_LoginRedirect` (`getAuthRequest` reads the pending row) | `internal/saml/saml_integration_test.go` |
+| I4 | `TestI4_ACSSuccessSPInitiated` — the session is completed through the **real** `opstorage.SetAuthRequestAuthorized` seam (the test wraps it to record the arguments), and the test reads the `authn.sessions` row it wrote | `internal/saml/saml_integration_test.go` |
+| I5 | `TestI5_BadSignature` | `internal/saml/saml_integration_test.go` |
+| I6 | `TestI6_Replay` | `internal/saml/saml_integration_test.go` |
+| I7 | `TestI7_CrossTenant` | `internal/saml/saml_integration_test.go` |
+| I8 | `TestI8_SessionTxAtomicity` | `internal/saml/saml_integration_test.go` |
+| I9 | `TestI9_IdPInitiatedEnabled` | `internal/saml/saml_integration_test.go` |
+| I10 | `TestI10_IdPInitiatedDisabled` | `internal/saml/saml_integration_test.go` |
+| I11 | `TestAuthnSAMLMigrationReplay` | `cmd/asmita/internal/migrate/authn_migration_integration_test.go` — the runner is internal to `cmd/asmita`, so the replay lives there (the same reason `TestAuthnMigrationUpDownUp` lives there) |
+| I12 | `TestI12_GoxmldsigVersion` | `internal/saml/saml_integration_test.go` |
+| I13 | `TestI13_IdPInitiatedOneTx` | `internal/saml/saml_integration_test.go` |
+| I14 | `TestI14_IncompleteAssertion` — **added** (a *correctly signed* assertion that omits `Conditions` / `Subject` / `SubjectConfirmationData` is rejected: 400, an `authn.saml.login_failed` row, no session, and the library never sees the document) | `internal/saml/saml_integration_test.go` |
+| I15 | `TestSAMLWiringMetadata` + `TestSAMLWiringUnknownTenant` — **added** (the production route chain) | `cmd/asmita/saml_integration_test.go` |
+| I16 | the SAML integration env itself (tenant OIDC key = EdDSA, tenant SP key = RSA) — the whole suite runs that way | `internal/saml/saml_integration_test.go` |
+| U27 | `TestEnsureSAMLKeyIsIdempotentAndIndependent` + `TestRotateSAMLKeyLeavesOIDCKeyAlone` + `TestActiveSigningMaterialWithoutSPKey` — **added** (D13a's key lifecycle) | `internal/keystore/keystore_integration_test.go` |
+| U28 | `TestDirectorySubjectsUsesTenantNameIDAttribute` + `TestDirectorySubjectsDefaultsToEmail` + `TestDirectorySubjectsMissIsUnknownSubject` + `TestDirectorySubjectsWithoutUsersFailsClosed` — **added** (D11a's adapter) | `internal/saml/subject_test.go` |
+| U29 | `TestResolveByCanonicalEmail` + `TestResolveByIdentifier` + `TestResolveByAppAttribute` + `TestUserMetadataIsNeverSearched` + `TestResolveIsTenantScoped` — **added** (D11a's directory lookup) | `modules/directory/internal/subjectresolver/resolver_integration_test.go` |
+| I17 | `TestSAMLWiringDirectorySubjectResolution` — **added** (the composition root resolves a NameID through the directory's real lookup) | `cmd/asmita/saml_integration_test.go` |
+
+### 11.3 As-built deltas against §5.3 (signatures)
+
+No design decision changed; these are the concrete signatures the implementation needed. The
+seams the rest of the module sees are unchanged.
+
+| §5.3 sketch | As built | Why |
+| --- | --- | --- |
+| `func URLs(r *issuer.Resolver, slug string) URLs` | `func URLsFor(r *issuer.Resolver, slug string) URLs` | `URLs` is the **type** name; Go cannot have both |
+| `func (b *Builder) Build(ctx, t, cfg)` | `func (b *Builder) Build(ctx, t, cfg, allowIDPInitiated bool)` | `crewjam`'s `AllowIDPInitiated` is per-SP, and the SP-initiated path must **not** have it (the library disables its `InResponseTo` checks whenever it is set). One SP per request ⇒ the flag is a per-request argument |
+| `Tracker.Begin(ctx, t, authRequestID, samlRequestID, relayState)` | `Tracker.Begin(ctx, t, authRequestID, samlRequestID, relayState, idpEntityID)` | the IdP entity ID is recorded on the request row (`saml_issuer`) so the audit row can name the IdP without re-reading the config |
+| `Tracker.Claim(ctx, t, relayState) (samlRequestID string, err error)` | `Tracker.Claim(ctx, t, relayState) (authRequestID, samlRequestID string, err error)` | the SP-initiated leg must complete **the** pending auth request; the design's §5.6 step 8 needs its id |
+| `IDPStore` interface | adds `Enabled(ctx, t) (*IDPConfig, error)` | the request path needs "the tenant's single enabled IdP"; `Get`/`List` stay for the M5.1 console |
+| — | `Builder.Material func(ctx, t) (keystore.SigningMaterial, error)` | a seam so the SP can be built without a database (unit tests); production always reads `authn.signing_keys` |
+| — | `Deps.Audit` is the `auditcontract.AuditRecorder` **interface** | the atomicity proofs (I8/I13) inject a failing recorder to prove the transaction rolls back as a unit |
+| — | `Deps.Sessions` is the `SessionCreator` **interface** (`Create(ctx, tx, in)`) | D15 — the IdP-initiated session joins the caller's transaction |
+| §5.8's last row ("`Version`/`SubjectConfirmation` fields absent → rejected") | a **structural pre-check** on the raw document: `checkAssertionStructure(rawXML []byte) error` | the library dereferences `assertion.Subject`, `SubjectConfirmationData` and `assertion.Conditions` **without a nil check** (`crewjam`'s `validateAssertion`), so a signed-but-incomplete assertion panics inside it instead of being rejected. The pre-check runs before the library sees the document and rejects with a classified reason (§5.8, §7.4) — proven by U22 and I14 |
+| §5.7 ("rate-limit per tenant and per source") | `Deps.TrustedCIDRs []*net.IPNet`; the key is built by the platform's own `session.ClientIP` | the source address must be the **client's**, not the proxy's — otherwise every client behind a trusted proxy collapses into one bucket. `AUTHN_TRUSTED_PROXY_CIDRS` is the same allow-list the device/IP resolver already uses |
+| — | `Builder.MetadataSP(ctx, t) (*crewjam.ServiceProvider, error)` | the SP metadata is published **before** an IdP is registered: the document is what the operator hands to the IdP administrator, so it must not depend on a registration that has not happened yet (§5.4). It needs only the tenant's own key + certificate |
+| — | `authn.Deps.Subjects contract.SubjectResolver` (module-level, optional; defaults to `contract.DenyAllSubjects`) | D11's seam had **no injection point**: the composition root could not supply a directory-backed resolver without editing the module's internals. Mirrors the existing `Deps.ResolveEffective` pattern |
+| D7 ("SHA-1 reachable only by explicit opt-in") | the check covers the **digest** algorithm too (`checkSignatureAlgorithms`) | the digest is an independent algorithm choice: an IdP may sign with RSA-SHA256 and digest with SHA-1, which the signature-only check accepted with no opt-in and no audit |
+| §5.8's "`Destination` ≠ our ACS URL → rejected" | `checkResponseDestination(rawXML, acsURL, currentURL)` | the library rejects a wrong `Destination` but reports it as an opaque "Authentication failed"; the check mirrors the library's rule exactly (request URL **or** ACS URL) so the rejection is classified (`destination`) |
+| — | `ReasonOf` classifies the library's opaque error | the library reports every validation failure as "Authentication failed"; the private cause is inspected for the one class an operator acts on — a signature that does not verify. A change in the library's wording degrades the classification to `assertion`, never to an acceptance |
+| — | `contract.SubjectResolver.ResolveSubject(ctx, tenant tenancy.Tenant, nameID)` | the lookup is RLS-scoped, so the tenant must carry its **region** as well as its id — the id alone is not enough to open a scoped transaction |
+| — | `authn.Deps.Users directorycontract.UserResolver` | the composition root injects the **directory's** lookup; authn builds the SAML adapter around it. `authn.Deps.Subjects` (a full resolver) still wins when supplied, so the seam stays swappable and testable |
+| — | `directory/contract.UserResolver` + `directory.NewSubjectResolver(pool)` | the directory owns the users, so the lookup belongs to the directory — as a consumer-defined contract (STRUCTURE rule 2). The trust rule (only directory-controlled identity is searchable) lives in the directory implementation, not in the SAML caller, so the next consumer (SCIM, M4) inherits it |
+
+### 11.4 Files beyond §5.1
+
+| File | Why |
+| --- | --- |
+| `modules/authn/internal/saml/ratelimit.go` | the ACS rate limiter (§5.7: rate-limit per tenant and per source) |
+| `modules/authn/internal/keystore/keys.go` | the self-signed certificate minting and `ActiveSigningMaterial` (D13) — a separate file rather than a longer `keystore.go` |
+| `modules/authn/contract/saml.go` | the `SubjectResolver` seam (D11) — a **public contract**, so it lives in `contract/`, not in `internal/saml` |
+| `modules/authn/internal/flows/interfaces.go`, `internal/flows/handler.go`, `internal/mount/mount.go`, `authn.go` | the wiring of the three routes onto the flows router (D9's route table) |
+| `scripts/check-boundaries.sh` + `modules/authn/firewall_test.go` | the import firewall that confines `crewjam/saml` + `goxmldsig` to `internal/saml` (D1/Q3, ADR 005) — negative-tested, so the guard is proven live |
+| `modules/authn/README.md` | §7.4 same-change docs |
+
+### 11.5 The fixture's canonicalisation constraint (worth recording)
+
+**An assertion signed with inclusive canonicalisation never validates.** The fixture signs the
+assertion with `dsig.MakeC14N10ExclusiveCanonicalizerWithPrefixList("")` (exclusive c14n); with
+the inclusive canonicaliser the reference digest is computed over a different namespace context
+than `goxmldsig` reconstructs at validation time, and **every** assertion fails validation —
+which looks like "the library is broken" but is a canonicalisation mismatch. A **response-signed**
+document does validate with inclusive c14n.
+
+Two further fixture rules, learned the hard way:
+
+- the fixture must **rebuild the assertion from scratch on every call** — `goxmldsig`'s
+  `SignEnveloped` returns a *copy* with the `Signature` as the last child, and a stale
+  `assertion.Signature` left on the shared element corrupts the next build;
+- the fixture must not reuse the mutated assertion element after signing.
+
+### 11.6 Scope notes
+
+- **No session cookie in M2.6.** The IdP-initiated ACS leg completes the session and redirects
+  (303) to the callback; **issuing the cookie is M2.5's** job (the `SessionResolver` /
+  session middleware). M2.6 proves the session row, its device row and the audit rows — the
+  cookie is deliberately not in this milestone's scope.
+- **I8/I13 use an injected failing `AuditRecorder`.** I8 fails the handler's own row (the last
+  statement of the transaction) — the session row and the `authn.saml.login_succeeded` row are
+  both absent afterwards. I13 fails the session store's row (the middle statement) — the session
+  row, `authn.session.created` and `authn.saml.login_succeeded` are all absent. Both assert the
+  *atomicity* of one transaction, not just its failure handling.
+- **The migration replay lives in `cmd/asmita`.** The `golang-migrate` runner is internal to
+  `cmd/asmita/internal/migrate`, so the `authn` schema cannot be replayed from inside the
+  `authn` module — the same reason `TestAuthnMigrationUpDownUp` already lives there.
+- **`govulncheck` is not a gate (Q4).** The repo's Go 1.26.3 toolchain carries 21 reachable
+  standard-library findings fixed by `go1.26.10`; the bump was deferred by the user to its own
+  repo-wide task. I12 asserts the **resolved** `goxmldsig` version instead — offline,
+  deterministic and gating.
+- **`github.com/beevik/etree` is a direct dependency.** We traverse the raw SAML document
+  ourselves (the algorithm allow-list of D7 and the structural pre-check of §5.8) instead of only
+  through the library, so the XML parser is imported directly rather than reached transitively.
+  It was already in the module graph via `crewjam/saml` — making it direct adds **no** new module
+  to the tree — and it is inside the same import firewall (`scripts/check-boundaries.sh`, ADR 005),
+  negative-tested in `modules/authn/firewall_test.go`.
+- **The signing certificate is minted with the SP key, never back-filled.** `signing_keys.certificate_pem`
+  is written in the same INSERT that creates the key, and only the **SP** key gets one — the OIDC
+  key never carries an SP certificate. Under D13a the SP has its own key, so there is nothing to
+  back-fill: a tenant's SP key is created complete (RSA + certificate) by an explicit
+  administrative action (`asmita saml-sp-key -tenant <slug>`), and it is rotated with
+  `asmita saml-sp-key -tenant <slug> -rotate`. The certificate is never written on a read path,
+  where the write could not carry the audit row STRUCTURE rule 3 requires (the SAML audit taxonomy
+  is closed, and the keystore has no audit seam of its own). Only **RSA** keys get a certificate:
+  the SP signs its AuthnRequests with RSA-SHA256 (D7/D13), so a certificate for another key type
+  would advertise a capability the SP cannot use.
+- **The OIDC key and the SP key never mix.** `authn.signing_keys.purpose` separates them: the JWKS
+  (`KeySet`), the signing key (`SigningKey`) and the tenant's signature algorithms read
+  `purpose = 'oidc'` only, so the SP's RSA key is never published to OIDC clients and never
+  changes the tenant's advertised algorithms.
+- **The NameID resolves against trusted identity only (D11a).** The directory's subject-key lookup
+  searches the canonical email, the login identifiers and the **admin-owned** `app_metadata` — the
+  user-editable `user_metadata` is never searched, so a user cannot claim another user's
+  identity by editing their own profile. Which attribute the NameID maps to is **per tenant**
+  (`authn.saml_idps.name_id_attribute`, default `email`), because every organisation's IdP asserts
+  its own identifier shape.
+- **Open item (not dropped): the `app_metadata` lookup has no index.** The custom-key path
+  compares `app_metadata->>key = value` (a text comparison, so a numeric or boolean attribute
+  still matches the string an IdP sent) — correct and RLS-scoped to the tenant, but it is a scan
+  over the tenant's users. A tenant-scale index (a GIN index on `app_metadata`, or a generated
+  column) belongs with the directory's own performance work, when a tenant's user count makes the
+  scan measurable. Recorded here rather than silently deferred (AGENTS.md priority check).
+- **The SP metadata is published before an IdP is registered.** `GET /{tenant}/saml/metadata`
+  needs only the tenant's own key and certificate — it does **not** require an enabled
+  `authn.saml_idps` row. The metadata document is what an operator hands to the IdP
+  administrator; making it depend on a registration that has not happened yet would invert the
+  order. (The IdP registration itself still has no admin surface in M2.6 — Q5, store-level only.)
+- **The ACS rate limiter is process-local.** The counter table lives in the replica's memory, so
+  a multi-replica deployment enforces the limit **per replica**. It is a bound on unauthenticated
+  work, not a distributed quota; a shared quota would need the `libs/cache` seam (M5.x).
+- **The integration proofs run in CI.** The two new integration files follow the repo-wide skip
+  pattern (`DATABASE_URL` unset **and** `CI` unset ⇒ skip), so `make test-integration` exercises
+  I1–I15 against the CI Postgres service instead of skipping there.
+
+### 11.7 Implementation critic (independent, after the build)
+
+**Agent**: `implementation-critic` (read-only; the generator ≠ the evaluator). The critic's
+session hit the provider's usage limit **before it emitted its formatted verdict**, but every
+finding it had confirmed is recorded below, with the file:line evidence it quoted and the fix
+that was applied. Two findings it raised as *design-level* are not code defects and are recorded
+as open questions for the user in §11.8.
+
+| # | Severity | Finding (critic's evidence) | Resolution |
+| --- | --- | --- | --- |
+| 1 | major | `modules/authn/go.mod:29` — `beevik/etree` was imported directly but marked `// indirect`; `go mod tidy -diff` was not clean | **Applied** — `go mod tidy` promoted it to a direct `require`; documented in `docs/STRUCTURE.md` §5 and ADR 005 |
+| 2 | major | `assertion.go:231-255` — `checkSignatureAlgorithms` inspects only `//SignatureMethod`, never `//DigestMethod`; `goxmldsig` v1.6.1 accepts `http://www.w3.org/2000/09/xmldsig#sha1`, so a **SHA-1 digest** passed the allow-list with no opt-in and no audit — a direct hole in D7 | **Applied** — the check now covers the digest algorithm; a SHA-1 digest needs the tenant's SHA-1 opt-in, an unknown digest is rejected (U23) |
+| 3 | major | `ratelimit.go:42-46` — the key table grew without bound: `prune` only ran when the table was already at the cap and could not free anything, so an attacker-controlled key space grew the map | **Applied** — `reserve` keeps the table at `maxLimiterKeys`: expired windows first, then the oldest live one (U25) |
+| 4 | major | `handlers.go` — the SP-initiated path was proven against a **test double**: `opstorage.SetAuthRequestAuthorized` was never exercised, so I4's "completes a session" was unproven | **Applied** — the integration env now wires the real `opstorage.Storage` (wrapped only to record the arguments) and I4 reads the `authn.sessions` row it wrote |
+| 5 | major | `handlers.go` — the metadata endpoint required an **enabled IdP row**, inverting the order (the metadata is what the operator hands to the IdP administrator) | **Applied** — `Builder.MetadataSP` publishes the SP descriptor from the tenant's key alone (U/I15 cover the route) |
+| 6 | major | `authn.go:165` — `DenyAllSubjects{}` was hard-coded and `authn.Deps` had **no** `Subjects` field, so a directory-backed resolver could never be injected | **Applied** — `authn.Deps.Subjects` (optional, deny-closed default) mirrors `Deps.ResolveEffective` |
+| 7 | major | the production wiring was untested: the SAML tests built the handler directly and injected the tenant context by hand, so the route table, the tenant-prefix strip and the tenant-context seeding were unproven | **Applied** — I15 drives the real chain (gateway → mount → flows → SAML) in `cmd/asmita/saml_integration_test.go` |
+| 8 | major | `saml_integration_test.go` (I1) — the metadata test asserted the entity ID and the ACS URL but **not the signing certificate**, which §6.2 I1 requires | **Applied** — I1 now asserts the tenant's certificate appears in the document |
+| 9 | minor | `assertion.go` — `ReasonDestination` was declared but never produced, and the library's `Destination` rejection was audited as a generic failure | **Applied** — `checkResponseDestination` mirrors the library's rule and classifies the rejection (U24) |
+| 10 | minor | `assertion.go` — the required-attribute check ran per **mapped key**, so two assertion names mapping to one directory attribute let a partial profile through | **Applied** — the check is per assertion name (U26) |
+| 11 | minor | `keystore/keys.go` — a certificate was minted for ECDSA keys too, but `ActiveSigningMaterial` accepts RSA only: the column advertised a capability the SP cannot use | **Applied** — only RSA keys get a certificate |
+| 12 | minor | `handlers.go` — the `Deps` doc comment claimed "any nil seam fails closed" while a nil `Store`/`Auth`/`Sessions`/`Audit` would panic | **Applied** — the comment now states the truth (a missing seam is a wiring bug) |
+| 13 | minor | the rate limiter's process-local nature was undocumented | **Applied** — recorded in §11.6 and in `modules/authn/README.md` |
+| 14 | minor | §5.8 claimed "Unsigned assertion → rejected by the library (`WantAssertionsSigned` default)"; the library's actual behaviour is `signatureRequired` on the response/assertion | **Applied** — §5.8 now states the real rule |
+| 15 | minor | the as-built additions (U21+, I14+) were recorded in §11 only, not in the normative §6.1/§6.2 | **Applied** — §6.1 and §6.2 now carry U21–U26 and I14–I15 |
+| 16 | minor | `modules/authn/firewall_test.go` — the negative test covered `crewjam/saml` and `etree` but not `goxmldsig` | **Applied** — all three libraries are negative-tested |
+| 17 | minor | the CI skip pattern in the two new integration files (`CI` set ⇒ skip) meant the SAML proofs never ran in CI | **Applied** — the repo-wide pattern (`DATABASE_URL` unset **and** `CI` unset) is used now |
+| 18 | minor | the ACS panic net wrote **no** audit row and logged the raw panic value (which can carry assertion content) | **Applied** — the net writes an `authn.saml.login_failed` row and logs no value; a structural pre-check removes the panic path in the first place |
+| 19 | minor | `store.go` — two `json.Marshal` errors were ignored | **Applied** — both are handled |
+| 20 | minor | the rate-limit key used `RemoteAddr` only, so every client behind a proxy shared one bucket | **Applied** — the key uses the platform's own `session.ClientIP` with the trusted-proxy allow-list |
+| 21 | minor | `docs/STRUCTURE.md` §5 / ADR 005 did not list `beevik/etree` | **Applied** — both updated in the same change |
+
+Two further points the critic raised are **design-level consequences of the approved design**,
+not defects. **Both were put to the user and answered on 2026-10-22**: the SP gets its own RSA
+key inside M2.6 (D13a, §8.1 Q6) and the NameID resolves through the directory's generic
+subject-key lookup with a per-tenant mapping (D11a, §8.1 Q7).
+
+### 11.8 Open questions for the user (design-level, raised by the critic)
+
+**Q-A — the SP key. ANSWERED 2026-10-22 (see §8.1 Q6).** D13 reuses the tenant's OIDC signing key
+and requires it to be RSA, but the platform's default algorithm is **EdDSA**
+(`internal/keystore/keystore.go:40`), so a tenant that had not rotated to RSA had **no** SAML SP
+at all. The user chose **the SP gets its own RSA key, inside M2.6** — D13 is amended by **D13a**
+(§4): a `purpose` column on `authn.signing_keys`, a separate SP key with its own lifecycle, an
+explicit `asmita saml-sp-key` action, and a JWKS that never publishes it. The consequence
+recorded in the code: a tenant with **no SP key** has no SAML SP (fail-closed,
+`ErrNoSAMLKey`) — the same posture D13 had for a non-RSA key, but now the tenant's OIDC algorithm
+is free.
+
+**Q-B — the subject resolver. ANSWERED 2026-10-22 (see §8.1 Q7).** D11 requires the `NameID` to resolve to
+an existing user, and the directory had no user-lookup seam — so every SAML login failed closed and
+the feature was inert in production. The user chose **build the generic directory lookup now,
+with a per-tenant mapping**: `directory/contract.UserResolver.ResolveBySubjectKey` (the directory
+owns the users, so the lookup belongs to the directory — and it is generic: SAML is the first
+consumer, SCIM and the legacy importers follow in M4), searching only directory-controlled
+identity, plus the per-tenant knob `authn.saml_idps.name_id_attribute` that names which attribute
+the NameID maps to. D11's "no just-in-time provisioning" stands.
+

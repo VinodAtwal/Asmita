@@ -31,6 +31,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/mount"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/provider"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/saml"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/token"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/webauthn"
@@ -82,6 +83,18 @@ type Deps struct {
 	// per request and places the result on the context. Optional: when nil the OP
 	// reads its own projection table.
 	ResolveEffective func(ctx context.Context, tenantID string) (tenantconfig.Effective, bool)
+
+	// Subjects resolves a SAML assertion's NameID to an existing directory
+	// user (D031 D11). Optional: when nil the SAML surface stays deny-closed
+	// (contract.DenyAllSubjects) and every SAML login fails closed.
+	Subjects contract.SubjectResolver
+
+	// Users is the directory's subject-key lookup. When it is supplied (and
+	// no explicit Subjects resolver is), the SAML surface resolves the
+	// NameID through it, using the tenant's configured name-id attribute —
+	// the generic path every external-identity consumer shares (SCIM and the
+	// legacy importers follow in M4).
+	Users directorycontract.UserResolver
 }
 
 // OPRoutes returns the tenant-scoped OP + login routes. It fails rather than
@@ -150,6 +163,38 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 			City:    cfg.LocationCityHeader,
 		},
 	})
+
+	// SAML Service Provider (D031 M2.6): the SP surface is mounted on the
+	// flows router (/saml/metadata, /saml/login, /saml/acs). The subject
+	// resolver stays deny-closed until a directory-backed implementation
+	// exists — a SAML NameID never provisions an account (D11).
+	subjects := deps.Subjects
+	if subjects == nil && deps.Users != nil {
+		subjects = saml.DirectorySubjects{
+			Store: saml.NewPostgresIDPStore(deps.TenantPool, deps.Audit, deps.Log),
+			Users: deps.Users,
+		}
+	}
+	if subjects == nil {
+		subjects = contract.DenyAllSubjects{}
+	}
+	samlHandler := saml.NewHandler(saml.Deps{
+		Store:    saml.NewPostgresIDPStore(deps.TenantPool, deps.Audit, deps.Log),
+		Tracker:  store.Tracker(),
+		Builder:  saml.NewBuilder(resolver, deps.TenantPool, keystore.MasterKey(cfg.SigningKeyMaster)),
+		Auth:     store,
+		Sessions: sessions,
+		Subjects: subjects,
+		Audit:    deps.Audit,
+		Pool:     deps.TenantPool,
+		Log:      deps.Log,
+		Device: func(r *http.Request) session.SessionInput {
+			return session.DeviceInputFrom(r, cfg.TrustedProxyCIDRs, location)
+		},
+		TrustedCIDRs: cfg.TrustedProxyCIDRs,
+		Callback:     prov.CallbackURL,
+	})
+
 	flowsHandler = flows.Handler(flows.Deps{
 		Authorizer:        store,
 		Callback:          prov.CallbackURL,
@@ -160,6 +205,7 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		Passkeys:          flows.PasskeyDeps{Enabled: true},
 		StepUp:            flows.DefaultStepUpChecker{},
 		Sessions:          flows.DenyAllSessions{},
+		SAML:              samlHandler,
 	})
 
 	// Passkey factor (026c §7.6): wired only when the deployment can scope an RP
@@ -291,6 +337,21 @@ func RotateSigningKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Te
 	return keystore.Rotate(ctx, pool, tenant, keystore.MasterKey(master), alg, force, grace)
 }
 
+// EnsureSAMLKey returns the tenant's SAML Service Provider key, creating it
+// when the tenant has none (D031 D13 as amended 2026-10-22 — the SP has its
+// own RSA key, so the tenant's OIDC signing algorithm is free to be EdDSA).
+// It is an explicit administrative action: the SP's key material is never
+// minted on an unauthenticated request path.
+func EnsureSAMLKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant, master [32]byte) (string, error) {
+	return keystore.EnsureSAMLKey(ctx, pool, tenant, keystore.MasterKey(master))
+}
+
+// RotateSAMLKey rotates the tenant's SAML SP key. The tenant's OIDC key is
+// untouched: the two lifecycles are independent.
+func RotateSAMLKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant, master [32]byte, force bool, grace time.Duration) (string, error) {
+	return keystore.RotateSAMLKey(ctx, pool, tenant, keystore.MasterKey(master), force, grace)
+}
+
 // StartSessionMaintenance runs the session maintenance job (023a §7.8) on the
 // system_batch pool: it sweeps absolute/idle-expired sessions to ended and purges
 // device PII + rows past retention. interval <= 0 disables the job. It returns
@@ -349,7 +410,7 @@ func (r readiness) Check(ctx context.Context) gwycontract.Result {
 		return gwycontract.Result{Status: gwycontract.StatusFail, Detail: "tenant pool: " + err.Error()}
 	}
 	var n int
-	err := r.systemPool.QueryRow(ctx, `SELECT count(*) FROM authn.signing_keys WHERE state = 'active'`).Scan(&n)
+	err := r.systemPool.QueryRow(ctx, `SELECT count(*) FROM authn.signing_keys WHERE state = 'active' AND purpose = 'oidc'`).Scan(&n)
 	switch {
 	case err != nil:
 		return gwycontract.Result{Status: gwycontract.StatusFail, Detail: err.Error()}

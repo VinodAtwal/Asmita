@@ -67,6 +67,13 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "saml-sp-key" {
+		if err := runSAMLSPKey(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "saml-sp-key:", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	addr := envOr("HTTP_ADDR", ":8080")
 	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))

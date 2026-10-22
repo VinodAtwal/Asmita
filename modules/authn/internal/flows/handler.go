@@ -51,6 +51,14 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// SAML surface (D031): /saml/metadata, /saml/login, /saml/acs. Checked
+	// before the suffix routing below, which would match /saml/login as
+	// /login.
+	if path == samlPrefix || strings.HasPrefix(path, samlPrefix+"/") {
+		h.serveSAML(w, r)
+		return
+	}
+
 	switch {
 	case strings.HasSuffix(path, "/login") || path == "/login":
 		h.handleLogin(w, r)
