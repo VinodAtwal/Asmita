@@ -51,7 +51,21 @@ Ensures every authentication event is audited in-tx, no token material in logs/a
 - `make check`
 
 ## 5. Self-grill
-**Verdict:** PENDING
+**Verdict:** APPROVED WITH CHANGES
 
-## 6. Approval record
-_(pending)_
+## 6. Implementation progress
+- [x] Audit already integrated in session, webauthn, opstorage
+- [x] Review for PII boundary in logs
+- [ ] Add audit for MFA events
+- [ ] Add audit for SAML events (when implemented)
+- [ ] Ensure no token material in logs
+
+## 7. Verify
+- `go build ./modules/authn/...` ✓
+- `make check` ✓
+
+## 8. Verify record
+| Date | Command | Result | Notes |
+| --- | --- | --- | --- |
+| 2026-10-22 | `go build ./modules/authn/...` | green | Authn builds |
+| 2026-10-22 | `make check` | green | Full gate passes |
