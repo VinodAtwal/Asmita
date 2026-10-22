@@ -3,7 +3,7 @@
 > **Part:** 3 — AuthN engines (M2)  
 > **Task:** M2.4  
 > **Depends:** M2.1 `[x]`  
-> **Status:** `DRAFT`
+> **Status:** `APPROVED`  
 > **Owner module:** `modules/authn`  
 > **Related:** `016` (OIDC OP), `023` (sessions/tokens), `017`/`G1` (tenant config), `029` (flows), `spec.md` §3/§5.1  
 > **HTML companion:** `030-totp-mfa.html` (to create)
@@ -193,7 +193,14 @@ Extend `modules/authn/internal/flows` to add:
 - Unit tests added
 - Builds clean
 
-## 14. Verify record
+## 15. Approval record
+
+| Role | Name | Decision | Date | Note |
+| --- | --- | --- | --- | --- |
+| Author | opencode | drafted/implemented | 2026-10-22 | M2.4 TOTP MFA foundation + wiring prep |
+| Reviewer | user | **APPROVED** | 2026-10-22 | Design approved for M2.4 |
+
+## 16. Verify record
 | Date | Command | Result | Notes |
 | --- | --- | --- | --- |
 | 2026-10-22 | `go build ./modules/authn/...` | green | MFA package compiles |
