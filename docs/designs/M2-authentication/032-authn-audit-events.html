@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>032 — Session & authentication audit events + PII boundary (M2.7) — Asmita design review</title>
+<meta name="description" content="Design review for Asmita M2.5: registration/login/account flows with attribute collection." />
+<meta name="color-scheme" content="light dark" />
+<style>
+:root{color-scheme:light dark;--bg:#fbfbfa;--surface:#f4f5f4;--border:#d8dbd9;--text:#12161a;--text-muted:#5a6168;--accent:oklch(0.58 0.11 210);--ok:oklch(0.60 0.13 150);}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1115;--surface:#151a1f;--border:#2a333c;--text:#eef2f4;--text-muted:#9aa6b0;--accent:oklch(0.72 0.11 210);}}
+*{box-sizing:border-box} body{margin:0;font:16px/1.7 system-ui,sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:900px;margin:0 auto;padding:2rem}
+header{border-bottom:1px solid var(--border);padding:2rem 0;margin-bottom:2rem}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:0.875rem;border:1px solid var(--border);margin-right:0.5rem}
+.badge--ok{color:var(--ok);border-color:var(--ok)} .badge--accent{color:var(--accent);border-color:var(--accent)}
+h1{font-size:2rem;margin:0.5rem 0} h2{font-size:1.5rem;margin:2rem 0 1rem;border-bottom:1px solid var(--border);padding-bottom:0.5rem}
+h3{font-size:1.25rem;margin:1.5rem 0 0.75rem}
+table{width:100%;border-collapse:collapse;margin:1rem 0} th,td{padding:0.5rem;border:1px solid var(--border);text-align:left}
+th{background:var(--surface)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<div>
+<span class="badge badge--accent">Asmita · design review</span>
+<span class="badge badge--ok">Status: DRAFT</span>
+<span class="badge">Task M2.7 · AuthN Audit</span>
+</div>
+<h1>032 — Session & authentication audit events + PII boundary (M2.7)</h1>
+<p>AuthN audit events with PII boundary enforcement, step-up, and self-service.</p>
+</header>
+
+<main>
+<section>
+<h2>Overview</h2>
+<p><strong>Part:</strong> 3 — AuthN engines (M2) | <strong>Depends:</strong> UX.6 [x], M1.3 [x], M2.2 [x] | <strong>Owner:</strong> modules/authn</p>
+<p><strong>Problem:</strong> OIDC OP has placeholder loginstub with no credential check. Need real auth flows rendering approved UX wireframes.</p>
+<p><strong>Value:</strong> Delivers sign-in, registration with attribute collection, MFA-aware challenges, recovery, step-up, logout, and account center.</p>
+</section>
+
+<section>
+<h2>Routes</h2>
+<table>
+<thead><tr><th>Method</th><th>Path</th><th>Page</th></tr></thead>
+<tbody>
+<tr><td>GET/POST</td><td>/{tenant}/login</td><td>A1-A4</td></tr>
+<tr><td>GET/POST</td><td>/{tenant}/register</td><td>A6-A10</td></tr>
+<tr><td>GET/POST</td><td>/{tenant}/consent</td><td>A5</td></tr>
+<tr><td>GET/POST</td><td>/{tenant}/recover</td><td>A11-A12</td></tr>
+<tr><td>GET/POST</td><td>/{tenant}/reauth</td><td>A13</td></tr>
+<tr><td>GET/POST</td><td>/{tenant}/logout</td><td>A14</td></tr>
+<tr><td>GET</td><td>/{tenant}/error</td><td>A15-A16</td></tr>
+<tr><td>GET/POST</td><td>/{tenant}/account/*</td><td>B1-B10</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>Implementation</h2>
+<p><strong>Package:</strong> <code>modules/authn/internal/flows/</code></p>
+<ul>
+<li>Handler with routes for all auth/account surfaces</li>
+<li>Step-up checker interface</li>
+<li>Attribute schema integration</li>
+<li>Templates embedded via embed.FS</li>
+<li>Wired in mount and authn composition</li>
+</ul>
+</section>
+
+<section>
+<h2>Verification</h2>
+<table>
+<thead><tr><th>Command</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td><code>go build ./modules/authn/... ./cmd/asmita/...</code></td><td>PASS</td></tr>
+<tr><td><code>make check</code></td><td>PASS</td></tr>
+<tr><td>implementation-critic</td><td>APPROVED</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>Approval</h2>
+<table>
+<thead><tr><th>Role</th><th>Decision</th><th>Date</th></tr></thead>
+<tbody>
+<tr><td>Author</td><td>Implemented</td><td>2026-10-22</td></tr>
+<tr><td>User</td><td>APPROVED</td><td>2026-10-21</td></tr>
+</tbody>
+</table>
+</section>
+</main>
+
+<footer style="margin-top:3rem;padding-top:1rem;border-top:1px solid var(--border);color:var(--text-muted);font-size:0.875rem">
+<p>Asmita · M2.5 Registration/login/account flows · <a href="032-authn-audit-events.md">Markdown source</a></p>
+</footer>
+</div>
+</body>
+</html>
