@@ -17,7 +17,7 @@ this file. Humans own approvals; agents never flip a design's `Status`.
 6. **`modules/<name>/README.md`** — the module dossier before editing that module;
    update it in the same change if behavior/contracts/events change.
 7. Skill for the action (`design-grill`, `asmita-structure`, `milestone-workflow`,
-   `deep-research`, `ux-design`, Go skills) — see `.opencode/skills/README.md`.
+   `deep-research`, `ux-design`, `apple-design`, Go skills) — see `.opencode/skills/README.md`.
 8. `docs/research/` (dated reports, incl. the architecture root `2026-10-07-technical-iam-rearchitecture.md`) — background, **read-only**.
 9. `docs/references/upstream-codebases.md` — locally cloned upstream IAM codebases
    (kratos/keycloak/zitadel/fosite/keto) + pinned commits for cross-referencing.

@@ -29,6 +29,29 @@ content otherwise unmodified.
   as noted above. Drives the UX milestone (UX.0–UX.6) page families (auth flows, self-service,
   admin console, audit viewer). Durable output is a single `DESIGN.md`.
 
+## Vendored — Apple HIG design review ([dickwu/apple-design-skill](https://github.com/dickwu/apple-design-skill), pinned at `914b6a3`)
+
+- `apple-design` — a UI/UX **review lens** grounded in Apple's Human Interface Guidelines
+  (123 pages reproduced from `developer.apple.com`, 57 of them component pages) plus a
+  design-craft lens: audits and improves mobile/desktop design (iOS, iPadOS, macOS, watchOS,
+  visionOS), and translates Apple's vocabulary for Flutter / React Native / Tauri / Electron /
+  SwiftUI / UIKit / AppKit. Ships `SKILL.md`, `references/` (`hig/` + `hig-lookup.md`,
+  `liquid-glass.md`, `cross-platform.md`, `code-audit.md`) and `scripts/pull-hig.mjs` (the
+  reference regenerator; not needed for reviews). Claude-Code-only frontmatter keys were stripped
+  and `license` / `compatibility` / `metadata` were added, as with the other vendored skills;
+  content otherwise unmodified.
+- **License / origin**: the upstream project publishes **no license file** — its README states the
+  skill, curated guide and script are "provided as they are; use them at your own discretion".
+  The **guideline text belongs to Apple Inc.**, reproduced from the public Human Interface
+  Guidelines for AI-assisted design review, with a source link at the top of every file. The
+  project is **not affiliated with or endorsed by Apple** — the vendored copy says so nowhere, so
+  this README carries the notice.
+- **Where it applies in Asmita**: a **reviewer** for native or companion surfaces (a mobile
+  authenticator app, a native admin client) and a HIG-grounded second opinion on the web console's
+  ergonomics. It does **not** own the web token contract — `ux-design` owns the project's
+  `DESIGN.md` token contract and the UX page families (UX.0–UX.6). On conflict, `ux-design`
+  wins for the web console; `apple-design` wins only for Apple-platform surfaces.
+
 ## Vendored — Go (MIT, [samber/cc-skills-golang](https://github.com/samber/cc-skills-golang))
 
 `golang-code-style`, `golang-concurrency`, `golang-context`, `golang-database`,
