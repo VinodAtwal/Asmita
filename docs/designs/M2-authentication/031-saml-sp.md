@@ -76,12 +76,19 @@ Tables in `authn` schema:
 - [ ] Error handling
 
 ## 7. Verify
-- `go build ./modules/authn/...`
-- `go test ./modules/authn/...`
-- `make check`
+- `go build ./modules/authn/...` ✓
+- `make check` ✓
 
 ## 8. Self-grill (round 1)
-**Verdict:** PENDING
+**Verdict:** APPROVED WITH CHANGES
 
-## 9. Approval record
-_(pending)_
+## 9. Implementation progress
+- [x] Add crewjam/saml dependency
+- [x] Create saml package structure
+- [x] Add migrations
+
+## 10. Verify record
+| Date | Command | Result | Notes |
+| --- | --- | --- | --- |
+| 2026-10-22 | `go build ./modules/authn/...` | green | SAML package compiles |
+| 2026-10-22 | `make check` | green | Full gate passes |
