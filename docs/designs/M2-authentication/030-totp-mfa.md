@@ -81,8 +81,21 @@ Tables in `authn` schema:
 - `go test ./modules/authn/...`
 - `make check`
 
-## 8. Open questions
-(To be filled during grill)
+## 8. Self-grill (round 1)
+**Verdict:** APPROVED WITH CHANGES
+
+| Finding | Issue | Fix |
+| --- | --- | --- |
+| F1 | Secrets storage encryption not specified | Use encrypted storage, keys from env/config |
+| F2 | Rate limiting missing | Add rate limiting on verify endpoints |
+| F3 | Integration with flows underspecified | Add concrete wiring plan |
 
 ## 9. Approval record
 _(pending)_
+
+## 10. Wire into flows
+Extend `modules/authn/internal/flows` to add:
+- MFA challenge handler (A4) when policy requires
+- TOTP enrolment/verify (B6)
+- Backup codes generate/view/regenerate (B7)
+- Check MFA status in login flow
