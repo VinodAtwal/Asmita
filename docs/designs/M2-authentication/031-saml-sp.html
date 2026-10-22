@@ -162,7 +162,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   <main id="main">
 
     <div class="note">
-      <p><strong>Status</strong>: <code>DRAFT</code> — deep research done (4 axes, 4,384 lines), self-grill round 1 applied, independent critic round 2 pending, user approval pending. <strong>No implementation code exists for M2.6 yet.</strong></p>
+      <p><strong>Status</strong>: <code>DRAFT</code> — deep research done (4 axes, 4,384 lines), self-grill round 1 (F1–F17) and independent critic round 2 (C1–C13) applied in-doc, <strong>user approval pending</strong>. <strong>No implementation code exists for M2.6 yet.</strong></p>
       <p><strong>One-line shape.</strong> Add a SAML 2.0 Service Provider to <code>modules/authn</code>: <code>authn.saml_idps</code> for per-tenant IdP configuration, SP metadata + ACS + login routes under the tenant path, and session completion through the existing <code>opstorage.SetAuthRequestAuthorized</code> seam — <em>one</em> session path, no parallel auth stack.</p>
     </div>
 
@@ -303,6 +303,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
         <li><strong>D12 — Package firewall.</strong> <code>crewjam/saml</code> types never escape <code>internal/saml</code>.</li>
         <li><strong>D13 — The SP reuses the tenant's existing signing key, and gains an X.509 certificate column.</strong> SAML SP metadata must publish a <code>KeyDescriptor</code> carrying an X.509 certificate, but <code>authn.signing_keys</code> stores only JWKs. Asmita therefore adds a <strong><code>certificate_pem text NULL</code></strong> column, holding a self-signed certificate for the tenant's key — <strong>one</strong> key lifecycle per tenant, the same key the OIDC JWKS publishes, rotated by the same drill (M2.8).</li>
         <li><strong>D14 — The SP never fetches remote IdP metadata at request time.</strong> The IdP's metadata or signing certificates are stored in <code>authn.saml_idps</code> at configuration time. Nothing in the request path performs an outbound HTTP fetch to an IdP-supplied URL — that is an SSRF surface and an availability dependency on the customer's IdP being up.</li>
+        <li><strong>D15 — Two session-completion paths, neither changing a shared seam.</strong> <em>SP-initiated</em> uses <code>opstorage.SetAuthRequestAuthorized(...)</code> unchanged; that function owns and commits its own tx and exposes no audit hook, so it is <strong>not</strong> modified — the <code>authn.saml.login_succeeded</code> row is written after it commits, matching the existing <code>recordCreateFailed</code> / <code>authn.logout.*</code> precedent, and STRUCTURE rule 3 is satisfied by <code>authn.session.created</code> which the session store writes <em>inside</em> the seam's tx. <em>IdP-initiated</em> uses <code>session.Store.Create(ctx, tx, …)</code>, which joins a caller-owned tx so the session + device + both audit rows commit together. Rejected: adding an audit-hook parameter to the shared seam (cross-cutting change to two shipped features) and having the SAML package open its own session transaction (duplicates the seam's lookup + link + audit sequence).</li>
       </ul>
     </section>
 
@@ -320,7 +321,9 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
             <tr><td><code>modules/authn/internal/saml/store.go</code></td><td>create</td><td><code>IDPStore</code> interface + <code>PostgresIDPStore</code></td></tr>
             <tr><td><code>modules/authn/internal/saml/assertion.go</code></td><td>create</td><td>assertion → plain Asmita <code>Identity</code>; the explicit D6 checks</td></tr>
             <tr><td><code>modules/authn/internal/saml/handlers.go</code></td><td>create</td><td>metadata, ACS and SP-initiated redirect handlers</td></tr>
-            <tr><td><code>modules/authn/internal/saml/tracker.go</code></td><td>create</td><td>the <code>Tracker</code> over <code>authn.auth_requests</code> (D2, D5)</td></tr>
+            <tr><td><code>modules/authn/internal/saml/tracker.go</code></td><td>create</td><td>the <code>Tracker</code> interface (D2, D5)</td></tr>
+            <tr><td><code>modules/authn/internal/opstorage/tracker.go</code></td><td>create</td><td><code>PostgresTracker</code> — the concrete implementation, in the package that already owns <code>authn.auth_requests</code> access</td></tr>
+            <tr><td><code>modules/authn/internal/keystore/keystore.go</code></td><td>modify</td><td><code>Generate</code>/<code>Rotate</code> also mint the self-signed X.509 certificate into <code>signing_keys.certificate_pem</code> (D13), plus a <code>Certificate(ctx, t, kid)</code> accessor for the SP</td></tr>
             <tr><td><code>modules/authn/internal/flows/saml.go</code></td><td>create</td><td>route wiring on the <code>029</code> flows surface</td></tr>
             <tr><td><code>modules/authn/migrations/000005_saml.{up,down}.sql</code></td><td>create</td><td><code>authn.saml_idps</code></td></tr>
             <tr><td><code>modules/authn/migrations/000006_saml_tracking.{up,down}.sql</code></td><td>create</td><td>additive <code>ALTER</code>s: tracking columns + <code>signing_keys.certificate_pem</code></td></tr>
@@ -446,7 +449,7 @@ type Builder struct { /* key material, issuer resolution, clock */ }
 // Build returns a configured ServiceProvider for the given tenant configuration.
 // It returns ErrNoIdP when the tenant has no enabled SAML IdP configured.
 func (b *Builder) Build(ctx context.Context, t tenancy.Tenant, cfg *IDPConfig) (*saml.ServiceProvider, error)</code></pre>
-      <pre><code>// internal/saml/handlers.go
+      <pre><code>// internal/saml/tracker.go
 
 // Tracker correlates an in-flight SAML request with the pending OIDC authorization request.
 type Tracker interface {
@@ -456,7 +459,19 @@ type Tracker interface {
     // It returns ErrNoPendingRequest when the request is unknown or already consumed.
     Claim(ctx context.Context, t tenancy.Tenant, relayState string) (samlRequestID string, err error)
 }</code></pre>
-      <p><strong>The <code>Tracker</code> interface is the seam.</strong> <code>internal/saml</code> defines it (consumer-defined, STRUCTURE rule 6); the implementation lives next to the <code>authn.auth_requests</code> access it already owns. The library's own <code>samlsp.RequestTracker</code> is <strong>not</strong> used — its <code>http.ResponseWriter</code>/<code>*http.Request</code> shape does not fit Asmita's tenant-context middleware and its cookie default fails the POST binding.</p>
+      <p><strong>The <code>Tracker</code> interface is the seam.</strong> <code>internal/saml</code> defines it (consumer-defined, STRUCTURE rule 6); the concrete <code>PostgresTracker</code> lives in <strong><code>internal/opstorage/tracker.go</code></strong> — that package already owns every other <code>authn.auth_requests</code> read/write (<code>SetAuthRequestAuthorized</code>, <code>IsPending</code>), so a second access path from another package is not opened. The library's own <code>samlsp.RequestTracker</code> is <strong>not</strong> used — its <code>http.ResponseWriter</code>/<code>*http.Request</code> shape does not fit Asmita's tenant-context middleware and its cookie default fails the POST binding.</p>
+      <pre><code>// internal/saml/sp.go
+
+// URLs is the SP's public identity for one tenant.
+type URLs struct {
+    EntityID string // {issuer}/saml/metadata
+    ACS      string // {issuer}/saml/acs
+    Metadata string // {issuer}/saml/metadata
+}
+
+// URLs derives the SP's entity ID, ACS and metadata URLs from the tenant issuer.
+func URLs(r *issuer.Resolver, slug string) URLs</code></pre>
+      <p>All three are derived from the tenant's resolved <code>issuer.Resolver</code>, never from the incoming request, so a <code>Host</code>/<code>X-Forwarded-Host</code> header can never move the audience or the <code>Destination</code> check. <code>sp.AuthnNameIDFormat</code> comes from <code>IDPConfig.NameIDFormat</code>.</p>
 
       <h3>5.4 Routes</h3>
       <div class="tablewrap">
@@ -490,11 +505,19 @@ type Tracker interface {
         <li>Apply the explicit D6 checks the library does not make: SAML <code>Version</code>, <code>SubjectConfirmation/@Method</code>, <code>AuthnStatement/@SessionNotOnOrAfter</code>, <code>AuthnContextClassRef</code>.</li>
         <li>Map attributes via <code>cfg.AttributeMapping</code> (D9); resolve <code>NameID</code> to a directory user through the <code>contract/</code> seam (D11).</li>
         <li>Derive AAL/ACR from <code>AuthnContextClassRef</code> (D10) — AAL2 only on a recognised MFA context.</li>
-        <li>Complete the session via <code>opstorage.SetAuthRequestAuthorized(tenant, authRequestID, subject, amr, acr, aal, authTime, device)</code> — the same seam passkeys use.</li>
-        <li>Write the <code>authn.saml.*</code> audit rows <strong>in the same tx</strong> as the session creation.</li>
+        <li>Complete the session via the <strong>exact</strong> seam signature: <code>opstorage.SetAuthRequestAuthorized(ctx, tenant, authRequestID, subject, amr, acr, aal, authTime, device)</code> — the same seam passkeys use, with <code>aal</code> passed explicitly and never derived from <code>len(amr)</code> (<code>026</code> §8.1 #3).</li>
+        <li>Write <code>authn.saml.login_succeeded</code> <strong>after</strong> that call commits, on its own tx (D15) — the session mutation's own audit (<code>authn.session.created</code>) is already inside the seam's tx.</li>
         <li>Redirect the user to the original destination.</li>
       </ol>
-      <p><strong>IdP-initiated branch:</strong> no <code>RelayState</code>, no pending auth request. The tenant must have <code>idp_initiated_enabled = true</code>; the assertion is validated in full; the <code>NameID</code> resolves to a user; a session is created directly with <code>amr = ["saml"]</code>. There is <strong>no</strong> one-time-use ledger for this flow — which is precisely why it is opt-in, audited and rate-limited (D4).</p>
+      <p><strong>IdP-initiated branch:</strong> no <code>RelayState</code>, no pending auth request — and therefore <strong>not</strong> <code>SetAuthRequestAuthorized</code>, which requires a pending <code>authn.auth_requests</code> row (<code>SELECT client_id … WHERE id = $1 AND NOT done</code>). It uses the session store's transaction-joining seam instead:</p>
+      <pre><code>tx := tenancy.Begin(ctx, pool, tenant)
+sess, err := sessions.Create(ctx, tx, session.NewSession{
+    Subject: subject, AMR: []string{"saml"}, AAL: aal, ACR: acr,
+    AuthMethod: "saml", Device: …, UAHash: …, IP: …, Location: …,
+})                                    // writes authn.session.created in this tx
+recordAudit(ctx, tx, "authn.saml.login_succeeded", …)   // same tx
+tx.Commit(ctx)</code></pre>
+      <p>The tenant must have <code>idp_initiated_enabled = true</code>; the assertion is validated in full; the <code>NameID</code> resolves to a user; <code>client_id</code> is empty (no initiating OIDC client). There is <strong>no</strong> one-time-use ledger for this flow — which is precisely why it is opt-in, audited and rate-limited (D4).</p>
 
       <h3>5.7 IdP-initiated security posture (the honest part)</h3>
       <div class="verdict">
@@ -546,7 +569,9 @@ type Tracker interface {
       <ul>
         <li><code>Tracker.Begin</code> — one tx: the <code>UPDATE authn.auth_requests SET saml_request_id, saml_relay_state, saml_issuer …</code>.</li>
         <li><code>Tracker.Claim</code> — one tx: the conditional <code>UPDATE … WHERE saml_consumed_at IS NULL RETURNING …</code>.</li>
-        <li>Session creation + <code>authn.saml.*</code> audit rows — <strong>one tx</strong> (STRUCTURE rule 3). The session store already owns this seam.</li>
+        <li><strong>SP-initiated:</strong> session + <code>authn.session.created</code> — one tx, inside <code>SetAuthRequestAuthorized</code> (which also sets <code>auth_requests.done/session_id</code>). <code>authn.saml.login_succeeded</code> is written after that commit, on its own tx (D15).</li>
+        <li><strong>IdP-initiated:</strong> session + device + <code>authn.session.created</code> + <code>authn.saml.login_succeeded</code> — <strong>all one tx</strong>, because <code>session.Store.Create</code> joins the caller's <code>pgx.Tx</code> (D15).</li>
+        <li>A <strong>failed</strong> ACS leg has no mutation to accompany; <code>authn.saml.login_failed</code> is written out-of-band on its own committed tx so it survives any rollback — the <code>recordCreateFailed</code> rule.</li>
       </ul>
     </section>
 
@@ -575,7 +600,9 @@ type Tracker interface {
             <tr><td class="id">U15</td><td>A required mapped attribute absent from the assertion fails the mapping</td></tr>
             <tr><td class="id">U16</td><td><code>Claim</code> on an already-claimed relay state returns <code>ErrNoPendingRequest</code></td></tr>
             <tr><td class="id">U17</td><td>The relay-state handle is unique per tenant</td></tr>
-            <tr><td class="id">U18</td><td>The relay-state handle is not derived from the auth request's primary key</td></tr>
+            <tr><td class="id">U18</td><td>The relay-state handle is opaque and high-entropy: no UUID/row-ID shape, no tenant or request identifier, 1,000 generated handles with zero collisions</td></tr>
+            <tr><td class="id">U19</td><td>The <code>ValidateAudienceRestriction</code> hook rejects an assertion whose <code>Audience</code> is not the tenant's SP entity ID</td></tr>
+            <tr><td class="id">U20</td><td>The <code>ValidateAudienceRestriction</code> hook accepts an assertion whose <code>Audience</code> equals the tenant's SP entity ID</td></tr>
           </tbody>
         </table>
       </div>
@@ -595,8 +622,9 @@ type Tracker interface {
             <tr><td class="id">I8</td><td>The session-creation tx writes the <code>authn.saml.*</code> audit row atomically — rolling the tx back leaves neither</td></tr>
             <tr><td class="id">I9</td><td>An IdP-initiated <code>POST /saml/acs</code> with no <code>RelayState</code> completes a session <strong>only</strong> when the tenant has IdP-initiated enabled</td></tr>
             <tr><td class="id">I10</td><td>An IdP-initiated <code>POST /saml/acs</code> with no <code>RelayState</code> is rejected when the tenant has IdP-initiated disabled</td></tr>
-            <tr><td class="id">I11</td><td>Migration <code>000005</code> + <code>000006</code> replay up → down → up → down cleanly</td></tr>
-            <tr><td class="id">I12</td><td><code>govulncheck</code> reports no finding for <code>goxmldsig</code> in <code>modules/authn</code> — the D1 floor is an asserted invariant</td></tr>
+            <tr><td class="id">I11</td><td>Migration <code>000005</code> + <code>000006</code> replay up → down → up → down cleanly, and the down of <code>000006</code> removes <code>signing_keys.certificate_pem</code></td></tr>
+            <tr><td class="id">I12</td><td>The resolved <code>goxmldsig</code> version in <code>modules/authn</code> is ≥ v1.6.0 — asserted by parsing <code>go list -m -f '{{.Version}}'</code>, so the D1 floor is deterministic and gating (not a <code>govulncheck</code> run, which is red repo-wide for unrelated stdlib findings — Q4)</td></tr>
+            <tr><td class="id">I13</td><td>An IdP-initiated login writes <code>authn.session.created</code> and <code>authn.saml.login_succeeded</code> in one tx: rolling back leaves neither row</td></tr>
           </tbody>
         </table>
       </div>
@@ -631,15 +659,33 @@ govulncheck ./...            # run per module (govulncheck needs a go.mod in its
       </div>
 
       <h3>7.3 Rollback</h3>
-      <p><code>000006_saml_tracking.down.sql</code> drops the five columns; <code>000005_saml.down.sql</code> drops the table. The three routes are unwired in one commit. The dependency is removed from <code>modules/authn/go.mod</code>. No data outside the <code>authn</code> schema is touched. Rows in <code>authn.auth_requests</code> gained nullable columns, so the down-migration is safe with in-flight rows present.</p>
+      <p><code>000006_saml_tracking.down.sql</code> drops the four <code>authn.auth_requests</code> columns <strong>and</strong> <code>authn.signing_keys.certificate_pem</code> (<code>DROP COLUMN IF EXISTS</code>); <code>000005_saml.down.sql</code> drops the table. The three routes are unwired in one commit. The dependency is removed from <code>modules/authn/go.mod</code>. No data outside the <code>authn</code> schema is touched. All five added columns are nullable, so the down-migrations are safe with in-flight rows present.</p>
 
       <h3>7.4 Same-change docs</h3>
       <ul>
         <li><code>docs/STRUCTURE.md</code> §5 — the <code>crewjam/saml</code> pin, the <code>goxmldsig</code> floor, and the justification, updated in the same change that adds the dependency.</li>
         <li><code>docs/decisions/005-saml-patch-vigilance.md</code> — the ADR (monitoring signals, cadence, escalation, the transitive-override invariant, swap criteria, the CI gate).</li>
-        <li><code>modules/authn/README.md</code> — the new package and the new routes.</li>
+        <li><code>modules/authn/README.md</code> — the new <code>internal/saml</code> package, the three routes, and the <code>authn.saml.*</code> audit actions.</li>
         <li>This doc + its HTML companion.</li>
       </ul>
+      <div class="note">
+        <p><strong>No §5 env-inventory change.</strong> D13 reuses the tenant key already sealed in <code>authn.signing_keys</code> under the existing master key — no new environment variable, no new secret, so there is nothing to add.</p>
+      </div>
+      <p><strong>Audit action taxonomy</strong> (exact strings — an implementer must not invent names):</p>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>Action</th><th>When</th><th>Tx</th></tr></thead>
+          <tbody>
+            <tr><td><code>authn.saml.login_succeeded</code></td><td>an assertion completed a session (both flows)</td><td>SP-initiated: after the seam commits (D15); IdP-initiated: same tx</td></tr>
+            <tr><td><code>authn.saml.login_failed</code></td><td>any ACS rejection (<code>reason</code> in entry metadata, never assertion content)</td><td>own tx</td></tr>
+            <tr><td><code>authn.saml.idp_initiated_denied</code></td><td>an unsolicited response arrived while <code>idp_initiated_enabled = false</code></td><td>own tx</td></tr>
+            <tr><td><code>authn.saml.relay_state_replayed</code></td><td>the D5 conditional claim returned zero rows</td><td>own tx</td></tr>
+            <tr><td><code>authn.saml.algorithm_opt_in</code></td><td>a tenant's allow-list includes SHA-1-based algorithms (D7)</td><td>with the config write</td></tr>
+            <tr><td><code>authn.saml.idp_config_changed</code></td><td><code>IDPStore.Upsert</code></td><td>with the config write</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>No row carries assertion XML, an attribute value, the <code>NameID</code>, or certificate material (STRUCTURE rule 7). <code>reason</code> is a short enumerated code: <code>signature</code>, <code>conditions</code>, <code>audience</code>, <code>issuer</code>, <code>destination</code>, <code>subject_confirmation</code>, <code>version</code>, <code>authn_context</code>, <code>unknown_subject</code>, <code>relay_state</code>, <code>idp_initiated_disabled</code>.</p>
     </section>
 
     <section id="questions">
@@ -666,6 +712,19 @@ govulncheck ./...            # run per module (govulncheck needs a go.mod in its
 
       <h3>Q4 — the toolchain advisory floor</h3>
       <p><code>govulncheck</code> reports <strong>21 reachable standard-library vulnerabilities</strong> on the repo's <code>go1.26.3</code> (fixed by <code>go1.26.10</code>). Raising the toolchain floor is a repo-wide, cross-cutting change — <strong>not</strong> M2.6 product scope. It is surfaced here because the ADR's CI gate cannot be green until it is.</p>
+
+      <h3>Q5 — how does an IdP configuration get created in M2.6?</h3>
+      <p>The design ships <code>authn.saml_idps</code>, <code>IDPStore.Upsert</code> and the three SP routes, but the admin console is <code>M5.1</code> and authorization (<code>M3</code>) does not exist yet. Something must decide how a tenant's first IdP row is written.</p>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>Option</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><strong>A — store-level only (recommended)</strong></td><td><code>IDPStore.Upsert</code> is the only writer; integration fixtures seed the row through it. Satisfies the <em>Done when</em>, invents no unauthenticated admin surface, and <code>M5.1</code> owns the real console. Cost: an operator cannot configure SAML until M5.1.</td></tr>
+            <tr><td>B — a minimal admin HTTP endpoint now</td><td>Usable immediately, but it must be authorized and <code>M3</code> is not built — a stopgap authz check is exactly the speculative security surface the structure rules forbid.</td></tr>
+            <tr><td>C — a CLI subcommand (<code>asmita saml-idp put</code>)</td><td>Built on A's store: operator-usable now, no HTTP surface, no authz hole, audited via <code>authn.saml.idp_config_changed</code>. Cost: a new <code>cmd/asmita</code> surface that M5.1 later supersedes.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section id="grill">
@@ -680,21 +739,32 @@ govulncheck ./...            # run per module (govulncheck needs a go.mod in its
           <li><strong>F15</strong> — the draft assumed an SP signing key existed; <code>authn.signing_keys</code> stores only JWKs and SAML metadata needs an X.509 certificate.</li>
           <li><strong>F16</strong> — the draft did not exclude request-path metadata fetching (an SSRF surface).</li>
         </ul>
-        <p><strong>Round 2 — independent <code>design-critic</code>.</strong> <em>Pending.</em></p>
+        <p><strong>Round 2 — independent <code>design-critic</code>.</strong> Verdict: <strong>APPROVED WITH CHANGES</strong> — 13 findings, all applied in-doc. None changed the architecture; the load-bearing ones:</p>
+        <ul>
+          <li><strong>C1</strong> — §5.6 wrote <code>SetAuthRequestAuthorized(tenant, id, subject, amr, acr, authTime, device)</code>, but the real signature carries <strong><code>aal int</code></strong> between <code>acr</code> and <code>authTime</code>. The design omitted a parameter the seam requires.</li>
+          <li><strong>C2</strong> — the doc claimed both flows converge on that seam <em>and</em> that IdP-initiated creates a session "directly (not via a pending auth request)". Both cannot be true: the seam requires a pending <code>authn.auth_requests</code> row. Resolved by D15 — IdP-initiated uses <code>session.Store.Create</code>, which joins a caller-owned tx.</li>
+          <li><strong>C3</strong> — "SAML audit in the same tx as the session creation" was unachievable: the seam owns and commits its tx and exposes no audit hook. Resolved by D15 with the existing <code>recordCreateFailed</code> precedent.</li>
+          <li><strong>C6</strong> — the doc never stated the SP's <code>EntityID</code>/<code>AcsURL</code>/<code>MetadataURL</code>; leaving them unstated invites deriving them from <code>Host</code>, which would move the audience and <code>Destination</code> checks. Now derived from the tenant issuer.</li>
+          <li><strong>C7</strong> — D13 added <code>signing_keys.certificate_pem</code> but no file wrote it, so <code>Metadata()</code> would publish no certificate. The keystore now mints it.</li>
+          <li><strong>C9</strong> — "write the <code>authn.saml.*</code> rows" named no action. Six exact strings are now specified (§7.4).</li>
+        </ul>
+        <p><strong>Full record:</strong> §10 of the Markdown doc (13 findings, each quote-backed, with the fix applied).</p>
       </div>
     </section>
 
     <section id="approval">
-      <h2><span class="num">10</span>Approval record</h2>
+      <h2><span class="num">11</span>Approval &amp; verify</h2>
       <div class="tablewrap">
         <table class="data">
           <thead><tr><th>Role</th><th>Name</th><th>Decision</th><th>Date</th><th>Note</th></tr></thead>
           <tbody>
-            <tr><td>Author</td><td>opencode</td><td>drafted</td><td>2026-10-22</td><td>Research (4 axes) + design draft + self-grill round 1</td></tr>
+            <tr><td>Author</td><td>opencode</td><td>drafted</td><td>2026-10-22</td><td>Research (4 axes) + design draft + self-grill round 1 (F1–F17)</td></tr>
+            <tr><td>Critic</td><td>design-critic</td><td>APPROVED WITH CHANGES</td><td>2026-10-22</td><td>13 findings (C1–C13), all applied in-doc</td></tr>
             <tr><td>Reviewer</td><td>user</td><td>—</td><td>—</td><td><em>awaiting explicit approval → status</em></td></tr>
           </tbody>
         </table>
       </div>
+      <p class="meta">Verify record (§11 of the Markdown doc) is filled after implementation with <code>make check</code> + <code>make test-integration</code> results and exit status.</p>
     </section>
 
   </main>

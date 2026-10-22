@@ -115,7 +115,7 @@ A direct `require` (not a `replace`) is used because Go's minimal version select
 
 ### 3.5 Design granularity
 
-One doc. M2.6 is a single bounded concern (one role, one module, one migration, one dependency, one set of routes) and does not warrant the `026`/`023` umbrella-plus-sub-designs split — those were warranted by an ADR, a credential model, a ceremony surface and a policy surface. The ADR that the patch-vigilance posture demands is a **separate** `docs/decisions/NNN-saml-patch-vigilance.md`, per `asmita-structure`.
+One doc. M2.6 is a single bounded concern (one role, one module, two migrations, one dependency, one set of routes) and does not warrant the `026`/`023` umbrella-plus-sub-designs split — those were warranted by an ADR, a credential model, a ceremony surface and a policy surface. The ADR that the patch-vigilance posture demands is a **separate** `docs/decisions/005-saml-patch-vigilance.md`, per `asmita-structure`.
 
 ## 4. Shared decisions (normative)
 
@@ -135,6 +135,10 @@ One doc. M2.6 is a single bounded concern (one role, one module, one migration, 
 - **D12 — Package firewall.** `crewjam/saml` types never escape `internal/saml`. The interface the rest of `modules/authn` consumes is a plain Asmita type (`saml.Assertion`-free).
 - **D13 — The SP reuses the tenant's existing signing key, and gains an X.509 certificate column.** SAML SP metadata must publish a `KeyDescriptor` carrying an X.509 certificate (`saml.ServiceProvider.Certificate *x509.Certificate`), but `authn.signing_keys` stores only JWKs — `private_jwk` (AES-256-GCM sealed) and `public_jwk`. There is no certificate to publish. Asmita therefore adds a **`certificate_pem text NULL`** column to `authn.signing_keys` (additive migration), holding a self-signed certificate for the tenant's key. This keeps **one** key lifecycle per tenant — the same key the OIDC JWKS publishes, rotated by the same drill (M2.8) — instead of a second SAML-specific key store. The SP's XML-DSig algorithm is RSA-SHA256 (D7); the tenant's key must therefore be an RSA key, and the SAML SP is disabled for a tenant whose key algorithm cannot sign XML-DSig.
 - **D14 — The SP never fetches remote IdP metadata at request time.** The IdP's metadata or signing certificates are stored in `authn.saml_idps` (D8) at configuration time. Nothing in the request path performs an outbound HTTP fetch to an IdP-supplied URL — that is an SSRF surface and a availability dependency on the customer's IdP being up. The one legitimate fetch (metadata at configuration time) is an administrator action, not a request-path action, and is out of M2.6's scope (§1).
+- **D15 — Two session-completion paths, each with its own audit discipline; neither changes a shared seam.**
+  *SP-initiated* uses `opstorage.SetAuthRequestAuthorized(...)` unchanged. That function opens and owns its transaction and has **no** in-tx audit extension point, so it is **not** modified (a new parameter would change a seam passkeys and MFA already share). The `authn.saml.login_succeeded` row is written **after** it commits, on its own transaction — the same out-of-band pattern already used by `recordCreateFailed` (`opstorage/authrequest.go`), `authn.logout.*` and `authn.token.reuse_detected`. STRUCTURE rule 3 is satisfied by the mutation's own audit (`authn.session.created`), which the session store writes *inside* the seam's tx.
+  *IdP-initiated* uses `session.Store.Create(ctx, tx, NewSession{…})`, which joins a caller-owned tx and writes `authn.session.created` inside it; the SAML row joins the **same** tx.
+  This is a deliberate choice over the two alternatives: (a) adding an audit-hook parameter to `SetAuthRequestAuthorized` — a cross-cutting change to a seam two shipped features depend on; (b) the SAML package opening its own session transaction — duplicating the auth-request lookup + link + session + audit sequence that the seam already implements.
 
 ## 5. Implementation walkthrough
 
@@ -148,7 +152,9 @@ One doc. M2.6 is a single bounded concern (one role, one module, one migration, 
 | `modules/authn/internal/saml/store.go` | create | `IDPStore` interface + `PostgresIDPStore` |
 | `modules/authn/internal/saml/assertion.go` | create | assertion → plain Asmita `Identity` (subject, attributes, AAL/ACR); the explicit D6 checks |
 | `modules/authn/internal/saml/handlers.go` | create | metadata handler, ACS handler, SP-initiated redirect handler |
-| `modules/authn/internal/saml/tracker.go` | create | the `Tracker` implementation over `authn.auth_requests` (D2, D5) |
+| `modules/authn/internal/saml/tracker.go` | create | the `Tracker` interface (D2, D5) |
+| `modules/authn/internal/opstorage/tracker.go` | create | `PostgresTracker` — the concrete implementation, in the package that already owns `authn.auth_requests` access |
+| `modules/authn/internal/keystore/keystore.go` | modify | `Generate`/`Rotate` also mint the self-signed X.509 certificate into `signing_keys.certificate_pem` (D13), and a `Certificate(ctx, t, kid)` read accessor for the SP |
 | `modules/authn/internal/flows/saml.go` | create | route wiring on the `029` flows surface |
 | `modules/authn/migrations/000005_saml.up.sql` | create | `authn.saml_idps` |
 | `modules/authn/migrations/000005_saml.down.sql` | create | rollback |
@@ -296,7 +302,7 @@ func (b *Builder) Build(ctx context.Context, t tenancy.Tenant, cfg *IDPConfig) (
 ```
 
 ```go
-// internal/saml/handlers.go
+// internal/saml/tracker.go
 
 // Tracker correlates an in-flight SAML request with the pending OIDC authorization request.
 type Tracker interface {
@@ -308,7 +314,25 @@ type Tracker interface {
 }
 ```
 
-**The `Tracker` interface is the seam.** `internal/saml` defines it (consumer-defined, per STRUCTURE rule 6); the implementation lives in `internal/opstorage` or `internal/session` next to the `authn.auth_requests` access it already owns. The library's own `samlsp.RequestTracker` is **not** used — its `http.ResponseWriter`/`*http.Request` shape does not fit Asmita's tenant-context middleware and its cookie default fails the POST binding (research §6).
+**The `Tracker` interface is the seam.** `internal/saml` defines it (consumer-defined, per STRUCTURE rule 6); the concrete `PostgresTracker` is implemented in **`modules/authn/internal/opstorage/tracker.go`** — that package already owns every other `authn.auth_requests` read/write (`SetAuthRequestAuthorized`, `IsPending`), so the tracker must not open a second access path to the same table from another package. The library's own `samlsp.RequestTracker` is **not** used — its `http.ResponseWriter`/`*http.Request` shape does not fit Asmita's tenant-context middleware and its cookie default fails the POST binding (research §6).
+
+The SP's identifiers are **derived from the tenant's resolved issuer**, never from the incoming request (`internal/issuer`):
+
+```go
+// internal/saml/sp.go
+
+// URLs is the SP's public identity for one tenant.
+type URLs struct {
+    EntityID     string // {issuer}/saml/metadata
+    ACS          string // {issuer}/saml/acs
+    Metadata     string // {issuer}/saml/metadata
+}
+
+// URLs derives the SP's entity ID, ACS and metadata URLs from the tenant issuer.
+func URLs(r *issuer.Resolver, slug string) URLs
+```
+
+`crewjam` requires `sp.EntityID`, `sp.AcsURL` and `sp.MetadataURL`; all three come from `URLs`, so a `Host`/`X-Forwarded-Host` header can never move the audience or the `Destination` check. `crewjam` also requires `sp.AuthnNameIDFormat`, taken from `IDPConfig.NameIDFormat`.
 
 ### 5.4 Routes
 
@@ -338,11 +362,25 @@ All three are registered on the `029` flows surface, under the tenant path, and 
 5. Apply the explicit D6 checks the library does not make: SAML `Version`, `SubjectConfirmation/@Method`, `AuthnStatement/@SessionNotOnOrAfter`, `AuthnContextClassRef`.
 6. Map attributes via `cfg.AttributeMapping` (D9); resolve `NameID` to a directory user through the `contract/` seam (D11).
 7. Derive AAL/ACR from `AuthnContextClassRef` (D10) — AAL2 only on a recognised MFA context.
-8. Complete the session via `opstorage.SetAuthRequestAuthorized(tenant, authRequestID, subject, amr, acr, authTime, device)` — the same seam passkeys use.
-9. Write the `authn.saml.*` audit rows **in the same tx** as the session creation.
+8. Complete the session via the **exact** M2.2/M2.3 seam signature:
+   `opstorage.SetAuthRequestAuthorized(ctx, tenant, authRequestID, subject, amr, acr, aal, authTime, device)`
+   — the same seam passkeys use (`026c`), with `aal` passed explicitly (never derived from `len(amr)`, per `026` §8.1 #3).
+9. Write the `authn.saml.login_succeeded` row **after** that call returns, on its own committed tx (D15). The session mutation's own audit (`authn.session.created`) is already inside the session tx, so STRUCTURE rule 3 is satisfied by the seam that owns it; the SAML protocol row is additional and follows the established out-of-band precedent (`recordCreateFailed`, `authn.logout.*`, `authn.token.reuse_detected`).
 10. Redirect the user to the original destination.
 
-**IdP-initiated branch:** no `RelayState`, no pending auth request. The tenant must have `idp_initiated_enabled = true`; the assertion is validated in full; the `NameID` resolves to a user; a session is created directly (not via a pending auth request) with `amr = ["saml"]`; the user lands on the tenant's default post-login page. There is **no** one-time-use ledger for this flow — which is precisely why it is opt-in, audited and rate-limited (D4).
+**IdP-initiated branch:** no `RelayState`, no pending auth request — and therefore **not** `SetAuthRequestAuthorized`, which requires a pending `authn.auth_requests` row (`SELECT client_id … WHERE id = $1 AND NOT done`). This flow uses the session store's own transaction-joining seam instead:
+
+```
+tx := tenancy.Begin(ctx, pool, tenant)
+sess, err := sessions.Create(ctx, tx, session.NewSession{
+    Subject: subject, AMR: []string{"saml"}, AAL: aal, ACR: acr,
+    AuthMethod: "saml", Device: …, UAHash: …, IP: …, Location: …,
+})                                  // writes authn.session.created in this tx
+recordAudit(ctx, tx, "authn.saml.login_succeeded", …)   // same tx
+tx.Commit(ctx)
+```
+
+`session.Store.Create` takes the caller's `pgx.Tx` and writes the session row, its device row and `authn.session.created` atomically (`internal/session/store.go`), so this path is still one tx and still one audit discipline — it simply has no `auth_requests` row to link, and `client_id` is empty (an IdP-initiated login has no initiating OIDC client). There is **no** one-time-use ledger for this flow — which is precisely why it is opt-in, audited and rate-limited (D4).
 
 ### 5.7 IdP-initiated security posture (the honest part)
 
@@ -390,7 +428,9 @@ Asmita's posture, stated plainly so it can be reviewed:
 
 - `Tracker.Begin` — one tx: the `UPDATE authn.auth_requests SET saml_request_id, saml_relay_state, saml_issuer …`.
 - `Tracker.Claim` — one tx: the conditional `UPDATE … WHERE saml_consumed_at IS NULL RETURNING …`.
-- Session creation + `authn.saml.*` audit rows — **one tx** (STRUCTURE rule 3). The session store already owns this seam (`internal/session/store.go` `RecordAudit` inside the session-creation tx).
+- **SP-initiated:** session creation + `authn.session.created` — one tx, inside `SetAuthRequestAuthorized` (which also links `auth_requests.done/session_id`). The `authn.saml.login_succeeded` row is written **after** that commit, on its own tx (D15), matching `recordCreateFailed`.
+- **IdP-initiated:** session + device + `authn.session.created` + `authn.saml.login_succeeded` — **all one tx**, because `session.Store.Create` joins the caller's `pgx.Tx` (D15).
+- A **failed** ACS leg has no mutation to accompany; its `authn.saml.login_failed` row is written out-of-band on its own committed tx, so it survives any rollback — the same rule `recordCreateFailed` follows.
 
 ## 6. Test plan
 
@@ -415,7 +455,9 @@ Asmita's posture, stated plainly so it can be reviewed:
 | U15 | A required mapped attribute absent from the assertion fails the mapping |
 | U16 | `Claim` on an already-claimed relay state returns `ErrNoPendingRequest` |
 | U17 | The relay-state handle is unique per tenant |
-| U18 | The relay-state handle is not derived from the auth request's primary key |
+| U18 | The relay-state handle is opaque and high-entropy: it is not a UUID/row-ID-shaped string and carries no tenant or request identifier — asserted by shape and by generating 1,000 handles with zero collisions |
+| U19 | The `ValidateAudienceRestriction` hook rejects an assertion whose `Audience` is not the tenant's SP entity ID |
+| U20 | The `ValidateAudienceRestriction` hook accepts an assertion whose `Audience` equals the tenant's SP entity ID |
 
 ### 6.2 Integration — fixtures
 
@@ -431,8 +473,9 @@ Asmita's posture, stated plainly so it can be reviewed:
 | I8 | The session-creation tx writes the `authn.saml.*` audit row atomically — rolling the tx back leaves neither |
 | I9 | An IdP-initiated `POST /saml/acs` with no `RelayState` completes a session **only** when the tenant has IdP-initiated enabled |
 | I10 | An IdP-initiated `POST /saml/acs` with no `RelayState` is rejected when the tenant has IdP-initiated disabled |
-| I11 | Migration `000005` + `000006` replay up → down → up → down cleanly |
-| I12 | `govulncheck` reports no finding for `goxmldsig` in `modules/authn` — the D1 floor is an asserted invariant |
+| I11 | Migration `000005` + `000006` replay up → down → up → down cleanly, and the down of `000006` removes `signing_keys.certificate_pem` |
+| I12 | The resolved `goxmldsig` version in `modules/authn` is ≥ v1.6.0 — asserted by parsing `go list -m -f '{{.Version}}' github.com/russellhaering/goxmldsig` in the module directory, so the D1 floor is a **deterministic, offline, gating** test (not a `govulncheck` run, which is red repo-wide for unrelated stdlib findings — Q4) |
+| I13 | An IdP-initiated login writes `authn.session.created` and `authn.saml.login_succeeded` in one tx: rolling back leaves neither row |
 
 ### 6.3 Verify commands
 
@@ -448,7 +491,7 @@ govulncheck ./...            # run per module (see §7.4)
 
 ### 7.1 Consequences
 
-(a) The `authn` schema gains one table (`saml_idps`) and four columns on `authn.auth_requests`. (b) The tenant path gains three routes. (c) `crewjam/saml` and four transitive dependencies enter the tree and must be monitored (ADR). (d) Federation becomes a per-tenant configuration surface that M5.1's console will expose. (e) `modules/authn` gains a **second** way to complete a session (IdP-initiated, with no pending auth request) — the first outside the `authn.auth_requests` flow.
+(a) The `authn` schema gains one table (`saml_idps`), four columns on `authn.auth_requests` and one column on `authn.signing_keys` (`certificate_pem`, D13). (b) The tenant path gains three routes. (c) `crewjam/saml` and four transitive dependencies enter the tree and must be monitored (ADR). (d) Federation becomes a per-tenant configuration surface that M5.1's console will expose. (e) `modules/authn` gains a **second** way to complete a session (IdP-initiated, with no pending auth request) — the first outside the `authn.auth_requests` flow.
 
 ### 7.2 Risks
 
@@ -463,18 +506,32 @@ govulncheck ./...            # run per module (see §7.4)
 
 ### 7.3 Rollback
 
-- `000006_saml_tracking.down.sql` drops the four columns; `000005_saml.down.sql` drops the table.
+- `000006_saml_tracking.down.sql` drops the four `authn.auth_requests` columns **and** `authn.signing_keys.certificate_pem` (the `ADD COLUMN IF NOT EXISTS` counterpart, dropped with `DROP COLUMN IF EXISTS`); `000005_saml.down.sql` drops the table.
 - The three routes are unwired in one commit.
 - The dependency is removed from `modules/authn/go.mod`.
-- No data outside the `authn` schema is touched. Rows in `authn.auth_requests` gained four nullable columns, so the down-migration is safe with in-flight rows present.
+- No data outside the `authn` schema is touched. Rows in `authn.auth_requests` gained four nullable columns and `authn.signing_keys` one nullable column, so the down-migrations are safe with in-flight rows present.
 
 ### 7.4 Same-change docs
 
 - [ ] `docs/STRUCTURE.md` §5 — the `crewjam/saml` pin, the `goxmldsig` floor, and the justification, updated in the same change that adds the dependency.
 - [ ] `docs/decisions/005-saml-patch-vigilance.md` — the ADR (monitoring signals, cadence, escalation, the transitive-override invariant, swap criteria, the CI gate).
-- [ ] `modules/authn/README.md` — the new package and the new routes.
-- [ ] `docs/STRUCTURE.md` §5 env inventory — if the SP signing key is configured from the environment.
+- [ ] `modules/authn/README.md` — the new `internal/saml` package, the three routes, and the `authn.saml.*` audit actions.
 - [ ] This doc + its HTML companion.
+
+**No `docs/STRUCTURE.md` §5 env inventory change:** D13 reuses the tenant key already sealed in `authn.signing_keys` with the existing `AUTHN_SIGNING_KEY_MASTER`-class master key. No new environment variable, no new secret, so there is nothing to add to the inventory. (The SP certificate is derived from that key, not configured.)
+
+**Audit action taxonomy** (exact strings — no `authn.saml.*` wildcard, an implementer must not invent names):
+
+| Action | When | Tx |
+| --- | --- | --- |
+| `authn.saml.login_succeeded` | an assertion completed a session (both flows) | SP-initiated: after the seam commits (D15); IdP-initiated: same tx |
+| `authn.saml.login_failed` | any ACS rejection (`reason` in the entry metadata, never assertion content) | own tx |
+| `authn.saml.idp_initiated_denied` | an unsolicited response arrived while `idp_initiated_enabled = false` | own tx |
+| `authn.saml.relay_state_replayed` | the D5 conditional claim returned zero rows | own tx |
+| `authn.saml.algorithm_opt_in` | a tenant's allow-list includes SHA-1-based algorithms (D7) | with the config write |
+| `authn.saml.idp_config_changed` | `IDPStore.Upsert` | with the config write |
+
+No field in any row carries the assertion XML, an attribute value, the `NameID`, or certificate material (STRUCTURE rule 7). `reason` is a short enumerated code (`signature`, `conditions`, `audience`, `issuer`, `destination`, `subject_confirmation`, `version`, `authn_context`, `unknown_subject`, `relay_state`, `idp_initiated_disabled`).
 
 ## 8. Counter-questions (for the user, one at a time)
 
@@ -491,6 +548,14 @@ govulncheck ./...            # run per module (see §7.4)
 **Q3 — the library's maintenance posture.** `crewjam/saml` upstream has been frozen since 2025-05-09 and cannot deliver its own security fix; the D1 `goxmldsig` override is what closes CVE-2026-33487. Accepting that posture (with the ADR's monitoring and swap criteria) versus deferring SAML until an alternative appears.
 
 **Q4 — the toolchain advisory floor.** `govulncheck` reports **21 reachable standard-library vulnerabilities** on the repo's `go1.26.3` (fixed by `go1.26.10`). Raising the toolchain floor is a repo-wide, cross-cutting change — **not** M2.6 product scope. It is surfaced here because the ADR's CI gate cannot be green until it is.
+
+**Q5 — how does an IdP configuration get created in M2.6?** The design ships `authn.saml_idps`, `IDPStore.Upsert` and the three SP routes, but the admin console is `M5.1` and authorization (`M3`) does not exist yet. So something must decide how a tenant's first IdP row is written.
+
+- **Option A — store-level only (recommended).** `IDPStore.Upsert` is the only writer; the integration fixtures seed the row through it. M2.6's *Done when* is satisfied ("metadata exchange fixtures"), no unauthenticated admin surface is invented, and `M5.1` owns the real console. Cost: an operator cannot configure SAML until M5.1 lands — the capability is provable but not self-service.
+- **Option B — a minimal admin HTTP endpoint now.** Operator-usable immediately, but it must be authorized, and `M3` (the PEP/PDP) is not built — so it would need a stopgap authorization check, exactly the kind of speculative security surface the structure rules forbid.
+- **Option C — a CLI subcommand** (`asmita saml-idp put --tenant … --metadata …`), built on Option A's store. Operator-usable now, no HTTP surface, no authz hole, audited via `authn.saml.idp_config_changed`. Cost: a new `cmd/asmita` surface, and `M5.1` will supersede it.
+
+**Recommendation: A**, with C recorded as the fallback if the capability must be demonstrable on a real IdP before M5.1.
 
 ### 8.1 Numbered open items
 
@@ -522,7 +587,23 @@ _(to be filled as the questions are answered)_
 
 ## 10. Independent critic (round 2)
 
-_(pending — run after the user's answers to §8)_
+**Verdict:** APPROVED WITH CHANGES — all findings applied in-doc below. No finding changed the architecture; three were mechanical corrections, two closed genuine implementation gaps the self-grill missed.
+
+| # | Finding (quote-backed) | Issue | Fix applied |
+| --- | --- | --- | --- |
+| C1 | §5.6 step 8 wrote `SetAuthRequestAuthorized(tenant, authRequestID, subject, amr, acr, authTime, device)` | The real signature is `(ctx, tenant, id, subject, amr, acr, aal, authTime, device)` (`opstorage/authrequest.go`) — **`aal` was missing**, and `aal` must be passed explicitly rather than derived from `len(amr)` (`026` §8.1 #3) | §5.6 step 8 now carries the exact signature, including `aal` |
+| C2 | §5.6 said both flows converge on step 8, yet §5.6 also said IdP-initiated creates a session "directly (not via a pending auth request)" | `SetAuthRequestAuthorized` requires a pending `authn.auth_requests` row (`SELECT client_id … WHERE id = $1 AND NOT done`), so it **cannot** serve IdP-initiated. The two statements were in direct contradiction and an implementer would have guessed | D15 + §5.6: IdP-initiated uses `session.Store.Create(ctx, tx, …)`, which joins a caller-owned tx (`internal/session/store.go`), with the SAML audit in the same tx |
+| C3 | §5.6 step 9 / §5.9 required `authn.saml.*` "in the same tx as the session creation" | `SetAuthRequestAuthorized` owns and commits its tx and exposes no audit hook; an external row cannot join it. The requirement was unachievable without changing a seam passkeys and MFA share | D15: the session mutation's audit (`authn.session.created`) is in-tx inside the seam; the SAML protocol row is post-commit, matching the existing `recordCreateFailed` / `authn.logout.*` precedent |
+| C4 | §7.1 said the schema gains "four columns on `authn.auth_requests`"; §7.3's rollback dropped "the four columns" | `000006` also adds `signing_keys.certificate_pem` (D13). Consequences and rollback both undercounted, so the down-migration would have leaked a column | §7.1 and §7.3 corrected to five columns; §7.3 + I11 now drop `certificate_pem` |
+| C5 | §5.3 put the `Tracker` interface in `// internal/saml/handlers.go` and said the implementation "lives in `internal/opstorage` **or** `internal/session`" | The header contradicted §5.1's `tracker.go`, and "or" is exactly the improvisation AGENTS.md forbids | §5.3 header is `// internal/saml/tracker.go`; the concrete `PostgresTracker` is pinned to `internal/opstorage/tracker.go` with the reason (that package owns `auth_requests` access) |
+| C6 | The doc never stated the SP's `EntityID`, `AcsURL` or `MetadataURL` | `crewjam` requires all three; leaving them unstated invites deriving them from `Host`/`X-Forwarded-Host`, which would move the audience and `Destination` checks | §5.3 adds `saml.URLs(r, slug)` derived from `issuer.Resolver` — never from request input |
+| C7 | D13 added `signing_keys.certificate_pem` but no file in §5.1 ever writes it | Nothing populates the column, so `Metadata()` would publish no certificate and I1 would fail | §5.1 adds a `keystore` modify row: `Generate`/`Rotate` mint the self-signed certificate, plus a `Certificate(ctx, t, kid)` read accessor |
+| C8 | §7.4 listed "env inventory — if the SP signing key is configured from the environment" | D13 says the key is the existing DB-sealed tenant key; the item is a leftover that would send an implementer hunting for a new env var | §7.4 now states explicitly that no env inventory change is needed, and adds the exact `authn.saml.*` action taxonomy |
+| C9 | The doc said "Write the `authn.saml.*` audit rows" without naming a single action | An implementer would invent names, and taxonomy drift is already a flagged class in this repo (`026c` added `TestAuditTaxonomyExactFields` for exactly this) | §7.4 adds the six exact action strings, their trigger, their tx, and the enumerated `reason` codes, plus the no-PII rule |
+| C10 | U18 asserted "the relay-state handle is not derived from the auth request's primary key" | Not falsifiable by a test — a reviewer cannot prove non-derivation, so the assertion would pass vacuously | U18 rewrites it as an entropy/shape assertion (1,000 handles, zero collisions, no row-ID shape) |
+| C11 | §5.8 listed "Wrong `Audience` → rejected via the `ValidateAudienceRestriction` hook" but no test covered it | A stated control with no assertion is a control that can regress silently | U19/U20 added for the audience hook, accept and reject |
+| C12 | I12 asserted "`govulncheck` reports no finding for `goxmldsig`" | `govulncheck` is red repo-wide for 21 unrelated stdlib findings (Q4), so I12 could never gate; and a scanner run is not a deterministic test | I12 now asserts the **resolved version** via `go list -m` — offline, deterministic, gating |
+| C13 | §3.5 said "one migration"; §5.1 lists two (`000005`, `000006`) | Internal inconsistency | §3.5 corrected to two migrations |
 
 ## 11. Verify record
 
