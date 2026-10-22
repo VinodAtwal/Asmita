@@ -559,7 +559,13 @@ No field in any row carries the assertion XML, an attribute value, the `NameID`,
 
 ### 8.1 Numbered open items
 
-_(to be filled as the questions are answered)_
+| # | Question | User answer | Resulting change |
+| --- | --- | --- | --- |
+| Q1 | IdP-initiated support and its replay consequence | **A — support it, opt-in per tenant** (2026-10-22) | §5.7 confirmed as written: `idp_initiated_enabled` defaults to `false`, every IdP-initiated login audited (`authn.saml.login_succeeded` / `authn.saml.idp_initiated_denied`), rate-limited, and bounded by `NotOnOrAfter`; U5/U6, I9/I10 assert the gate. No design change needed — option A was already normative in D4. |
+| Q2 | `RelayState` shape | **B — a separate short opaque handle** (2026-10-22) | §3.3 confirmed: `saml_relay_state` column, unique per tenant, never derived from the row PK; U17/U18 and I2/I3 assert it. |
+| Q3 | The library's maintenance posture | **Accept `crewjam/saml` with the `goxmldsig` v1.6.1 floor + ADR 005** (2026-10-22) | D1 and §3.4 confirmed; `docs/decisions/005-saml-patch-vigilance.md` is a same-change deliverable (§7.4) carrying the monitoring signals, cadence, escalation, swap criteria and the CI gate. |
+| Q4 | The toolchain advisory floor | **Defer the `go1.26.10` bump to its own repo-wide task** (2026-10-22) | No M2.6 change: I12 asserts the resolved `goxmldsig` version (`go list -m`), not a `govulncheck` exit code, so M2.6 verifies green independently of the 21 stdlib findings. The bump is logged as an open item for the user's later milestone call — **not** silently moved (`AGENTS.md` priority check §5). |
+| Q5 | How an IdP configuration gets created in M2.6 | **A — store-level only; `IDPStore.Upsert` is the only writer** (2026-10-22) | No new HTTP or CLI surface in M2.6. Integration tests (I1–I10) seed `authn.saml_idps` through `IDPStore.Upsert`; the row is `enabled = false` and `idp_initiated_enabled = false` by default, so a seeded row is inert until M5.1's console (or a later CLI) deliberately enables it. M5.1 owns the operator surface; the `authn.saml.idp_config_changed` audit action is defined now so that surface inherits it unchanged. |
 
 ## 9. Self-grill (round 1)
 

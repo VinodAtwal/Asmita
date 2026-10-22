@@ -725,6 +725,19 @@ govulncheck ./...            # run per module (govulncheck needs a go.mod in its
           </tbody>
         </table>
       </div>
+      <h3>8.1 Answers recorded (2026-10-22)</h3>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>#</th><th>Question</th><th>User answer</th><th>Resulting change</th></tr></thead>
+          <tbody>
+            <tr><td class="id">Q1</td><td>IdP-initiated support and its replay consequence</td><td><strong>A — support it, opt-in per tenant</strong></td><td>§5.7 confirmed: <code>idp_initiated_enabled</code> defaults to <code>false</code>; audited, rate-limited, bounded by <code>NotOnOrAfter</code>; U5/U6, I9/I10 assert the gate. No design change — option A was already normative in D4.</td></tr>
+            <tr><td class="id">Q2</td><td><code>RelayState</code> shape</td><td><strong>B — separate short opaque handle</strong></td><td>§3.3 confirmed: <code>saml_relay_state</code> column, unique per tenant, never derived from the row PK; U17/U18 and I2/I3 assert it.</td></tr>
+            <tr><td class="id">Q3</td><td>Library maintenance posture</td><td><strong>Accept crewjam + goxmldsig v1.6.1 floor + ADR 005</strong></td><td>D1 and §3.4 confirmed; <code>docs/decisions/005-saml-patch-vigilance.md</code> is a same-change deliverable (§7.4).</td></tr>
+            <tr><td class="id">Q4</td><td>Toolchain advisory floor</td><td><strong>Defer the go1.26.10 bump to its own task</strong></td><td>No M2.6 change: I12 asserts the resolved <code>goxmldsig</code> version, not a <code>govulncheck</code> exit code, so M2.6 verifies green independently. Logged for a later milestone call — not silently moved.</td></tr>
+            <tr><td class="id">Q5</td><td>How an IdP configuration gets created in M2.6</td><td><strong>A — store-level only; <code>IDPStore.Upsert</code> is the only writer</strong></td><td>No new HTTP or CLI surface. Integration tests seed <code>authn.saml_idps</code> through <code>IDPStore.Upsert</code>; rows default to <code>enabled = false</code> / <code>idp_initiated_enabled = false</code>, so a seeded row is inert until M5.1's console enables it deliberately.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section id="grill">
