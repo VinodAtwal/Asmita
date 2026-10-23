@@ -84,6 +84,13 @@ submit:"Create account"}` · `Alternate[]` = "Sign in" (→ A1).
   verify-before-activate ordering (Q9-adjacent; recorded as a note, not a new question).
 - **Server is the only authority** for any client-side format check (C1/C4). Inline email-format
   validation is a nicety; a syntactically-valid-but-unknown domain is still accepted and verified.
+- **Conditional — username `@` rule (user decision 2026-10-22, `032a` §8 Q3).** A6 collects
+  **email only** today, so no hint is drawn here. *If* S4/`032e` ever renders a username input on
+  this page (tenant enables `username` in `login_policy.enabled_identifier_types`), it must carry
+  the same persistent helper text as console C4 — *"Can't contain @ — @ is reserved for email
+  addresses (you can sign in with either your username or your email)"* — plus matching inline
+  copy; the server rejects via `identifiers.ErrUsernameAtSign`. Recorded here so the rule is not
+  lost when the registration form grows a field.
 
 **States (V2).**
 

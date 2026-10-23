@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/attributeschema"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/identifiers"
 )
 
 func TestRequestHashStable(t *testing.T) {
@@ -93,5 +94,19 @@ func TestFieldErrorsMapping(t *testing.T) {
 	}
 	if fields[1].Pointer != "" {
 		t.Errorf("bag-wide pointer=%q, want empty", fields[1].Pointer)
+	}
+}
+
+func TestMapIdentifierErrUsernameAtSign(t *testing.T) {
+	err := mapIdentifierErr(identifiers.ErrUsernameAtSign)
+	p, ok := err.(*apiError)
+	if !ok {
+		t.Fatalf("mapIdentifierErr(ErrUsernameAtSign) = %T, want *apiError", err)
+	}
+	if p.status != http.StatusUnprocessableEntity || p.code != codeUnprocessable {
+		t.Errorf("status/code = %d/%s, want 422/%s", p.status, p.code, codeUnprocessable)
+	}
+	if want := "username may not contain @ — @ is reserved for email addresses"; p.detail != want {
+		t.Errorf("detail=%q, want %q", p.detail, want)
 	}
 }

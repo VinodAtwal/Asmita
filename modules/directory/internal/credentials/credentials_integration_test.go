@@ -219,8 +219,8 @@ func TestCredentialsStore(t *testing.T) {
 			t.Fatalf("rows after Remove = %d, want 0", n)
 		}
 		ok, err := store.Verify(ctx, tA, u, []byte("temp-password-12345"))
-		if err != nil || ok {
-			t.Fatalf("Verify after Remove = %v, %v; want false, nil", ok, err)
+		if !errors.Is(err, ErrNoCredential) || ok {
+			t.Fatalf("Verify after Remove = %v, %v; want false, ErrNoCredential", ok, err)
 		}
 	})
 
@@ -230,8 +230,8 @@ func TestCredentialsStore(t *testing.T) {
 			t.Fatal("cross-tenant Verify returned true")
 		}
 		ok, err := store.Verify(ctx, tB, uA, nil)
-		if err != nil || ok {
-			t.Fatalf("cross-tenant Verify = %v, %v; want false, nil (RLS)", ok, err)
+		if !errors.Is(err, ErrNoCredential) || ok {
+			t.Fatalf("cross-tenant Verify = %v, %v; want false, ErrNoCredential (RLS)", ok, err)
 		}
 	})
 

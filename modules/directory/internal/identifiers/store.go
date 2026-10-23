@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
@@ -25,9 +26,12 @@ func New(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
 // user per type: re-ensuring the same normalized value is a success and leaves
 // the existing row (including its verified flag) untouched. A value held by a
 // different user is ErrIdentifierTaken; a different username for a user who
-// already has one is ErrUsernameAlreadySet (Ensure never overwrites).
-// Ensure opens its own tenant tx and delegates to EnsureTx, retrying once on a
-// true race of the normalized value (UNIQUE backstop).
+// already has one is ErrUsernameAlreadySet (Ensure never overwrites). One
+// documented exception (032a §8 Q3): re-ensuring a pre-existing '@'-username
+// returns ErrUsernameAtSign before the idempotent no-op — no writer creates or
+// re-touches such rows; reads (Lookup) stay permissive. Ensure opens its own
+// tenant tx and delegates to EnsureTx, retrying once on a true race of the
+// normalized value (UNIQUE backstop).
 func (s *Store) Ensure(ctx context.Context, tenantID, region, userID, typ, raw string, verified bool) error {
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
@@ -70,6 +74,9 @@ func (s *Store) EnsureTx(ctx context.Context, tx pgx.Tx, tenantID, region, userI
 	normalized, err := NormalizeIdentifier(typ, raw)
 	if err != nil {
 		return err
+	}
+	if typ == "username" && strings.ContainsRune(normalized, '@') {
+		return ErrUsernameAtSign // §8 Q3: writes only — reads of existing rows stay permissive
 	}
 
 	// (3a) value pre-check: same user = idempotent no-op; other user = taken.

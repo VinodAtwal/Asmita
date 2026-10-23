@@ -180,6 +180,50 @@
 > **Open items carried forward:** the `app_metadata` subject-key lookup has no index (a
 > directory-side performance task — `031` §11.6); the keystore "one active key" invariant
 > (`016` §13 #17) before M2.8.
+> **M2.4 + M2.5 REOPENED `[x]` → `[~]` 2026-10-22 (user decision)** — both rows were ticked done,
+> but a re-audit against the rows' own *Done when* and against `spec.md` §5.1 found the Done-when
+> unmet and the Part 3 proof gate undemonstrable. Nothing was lost: the foundations exist, the gaps
+> are enumerated, and the scope is re-planned rather than dropped.
+> - **M2.4** — `internal/mfa` is a **dead package** (zero importers); `mfa.FromEffective` hardcodes
+>   `Required: false` and **no `mfa.*` policy key exists** in the tenant-config registry (only
+>   webauthn's `mfa.passkey.uv`); no MFA challenge exists in any flow; `030` §6 lists 6 integration
+>   tests, all unchecked. **Migration `000004_mfa` is structurally defective** — it is the only
+>   authn migration with **no** `IF NOT EXISTS` (STRUCTURE rule 11), it types `tenant_id` as `uuid`
+>   where every other authn table uses `text NOT NULL CHECK (tenant_id <> '')`, and it has **no RLS
+>   (not even ENABLE/FORCE), no `region` column, and no grants** for `tenant_app`/`system_batch`
+>   (rules 4 + 8) — so its own store queries cannot run.
+> - **M2.5** — `internal/flows` has **zero test files**; `register`/`consent`/`recover`/`reauth`/
+>   `logout`/`account` all return `501 not_implemented`; `loginSubmit` carries `TODO: integrate with
+>   real credential validation` and authorizes a **fixed seed subject**; `029`'s `.md` still says
+>   `Status: DRAFT` while its HTML badge says APPROVED. **The `/login` route is unreachable in
+>   production posture**: `mount.go` dispatches the login path to Flows only when the *login stub*
+>   is mounted (`AUTHN_LOGIN_STUB=1`), and the stub is the only handler that sets `d.Login`.
+>   **Missing seams** (needed by both tasks): no credential verifier and no identifier→user lookup
+>   reachable across the module boundary (the directory's stores are `internal/`), no attribute-
+>   schema reader behind `flows.AttrSchema` (the interface has **no implementation**),
+>   `authn.Deps.Claims` is never set by `cmd/asmita` (so claims stay `stubClaims`), and `libs/ui`
+>   (specified by `020` §0c) **does not exist** — no tokens, no `a-*` components.
+> - **User decisions (2026-10-22):** (1) order = finish M2.4 + M2.5 → M2.7 → M2.8 (M2.7 audits the
+>   real events, not `501` stubs); (2) the **directory owns credentials + identifiers** — two new
+>   `directory/contract` seams (`CredentialVerifier`, `IdentifierResolver`), the MFA secret stays
+>   in authn (an authN factor, not identity data).
+> - **Planned as four independently shippable slices** (each: design → grill → independent critic →
+>   user approval → build → implementation-critic → verify → close): **S1** the cross-module seams
+>   + `libs/ui` + the `020b`/`020c` amendments; **S2** sign-in (A1–A5) incl. the `/login` mount-gate
+>   fix; **S3** MFA (A4/A9/A10/B6/B7) incl. a corrected `000004`; **S4** registration + self-service
+>   (A6/A7/A11–A16/B1–B5/B8–B10). Research in flight:
+>   `docs/research/2026-10-22-technical-authn-credential-mfa-seams.md`.
+> - **S1a `[x]` 2026-10-22 (first slice closed)** — design `032a` (identity seams) APPROVED; built
+>   (`directory/contract` `CredentialVerifier` + `IdentifierResolver`, `internal/loginverify`,
+>   `@` username write-guard, no-credential timing fix via `credentials.ErrNoCredential` —
+>   §8 Q4 option A); 2 independent critic rounds (design `design-critic` REWORK→applied; build
+>   `implementation-critic` REWORK → BLOCKER + 9 findings → all applied, `032a` §10.2); verify
+>   green (`make check` exit 0 · `make test-integration` exit 0, 39 ok; timing proof I5 0.06s /
+>   I11 0.06s equal) recorded in `032a` §11. Remaining: S1b (`032b` `libs/ui` + `020b`/`020c`
+>   amendments), S2–S4 — M2.4/M2.5 stay `[~]`.
+>   **Blocked prerequisites carried forward** (`spec.md` §7, not dropped): M1.2 pending-deletion +
+>   `restore_until` (blocks B10); the D017 grace-length key + purge job; `ui.branding.*` keys
+>   registered; the `020b`/`020c` amendments (A1/A3/A4/F4) and the A13 step-up set extension.
 
 ## GitHub tracking
 
@@ -193,7 +237,7 @@
 1. **Read** — task row (*Depends* → *Done when*) + the part's proof gate (+ `.harness/tasks/<id>.json` if present).
 2. **Design — grills run 2 times, then you review.** Draft the proposal in
    `docs/designs/<part-folder>/NNN-*.md`, then **grill it twice**:
-   round 1 = self-grill with **`design-grill`** (answers 1–16), round 2 = independent critic
+   round 1 = self-grill with **`design-grill`** (answers 1–17 + the §2b failure-mode probes), round 2 = independent critic
    (**`design-critic`**, generator ≠ evaluator, every finding quote-backed). Apply corrections,
    then **present the doc + both verdicts and wait — answer your questions until you are
    satisfied**, and only the user flips status → `APPROVED`. Tech/market/unknowns →
@@ -326,8 +370,8 @@ with attribute collection, SAML-SP.
 | 2.1 | OIDC OP core: authorize/token/userinfo, authorization code + PKCE, refresh; conformance target (OIDC) | M1 | OIDC login round-trip against a test client; token defaults secure (aud/iss/exp, no HS\* blindly) | [x] |
 | 2.2 | Sessions & tokens: short-lived access, expiring refresh, revocation, all-sessions logout | 2.1 | sessions listable/revocable; refresh rotation enforced | [x] |
 | 2.3 | Passkeys/WebAuthn (small lib or stdlib-assist): enrollment + login, resident keys | 2.1 | enroll → login round-trip; recovery path | [x] |
-| 2.4 | TOTP MFA (legacy fallback) + per-tenant MFA policy (off/required) | 2.1 | policy enforced; TOTP verify + backup codes | [x] |
-| 2.5 | Registration / login / account flows incl. **attribute collection** (the secondary-forms surface): render contract consumed by our own UI, server-side validation as the only authority | UX.6, 1.3, 2.2 | flows collect profile attributes per schema; validation rejections are server-side and safe | [x] |
+| 2.4 | TOTP MFA (legacy fallback) + per-tenant MFA policy (off/required) | 2.1 | policy enforced; TOTP verify + backup codes | [~] |
+| 2.5 | Registration / login / account flows incl. **attribute collection** (the secondary-forms surface): render contract consumed by our own UI, server-side validation as the only authority | UX.6, 1.3, 2.2 | flows collect profile attributes per schema; validation rejections are server-side and safe | [~] |
 | 2.6 | Federation: SAML-SP login (small lib, patch vigilance) | 2.1 | IdP-initiated + SP-initiated flows; metdata exchange fixtures | [x] |
 | 2.7 | Session & authentication audit events + PII boundary (authN events never expose secrets) | 2.2 | events audited in-tx; no token material in logs/audit | [~] |
 | 2.8 | Token/JWKS security review: rotation drill, key storage, key-id handling | 2.1 | JWKS rotation exercised; no hardcoded keys in repo/docs | [ ] |

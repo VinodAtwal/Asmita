@@ -90,8 +90,10 @@ func (s *Store) SetPasswordTx(ctx context.Context, tx pgx.Tx, tenantID, region, 
 
 // Verify checks plaintext against the stored 'password' credential. The hash
 // names its own algorithm; the store demuxes via spi.LookupHasher. A missing
-// credential row is (false, nil) (no existence oracle); parse/lookup/db errors
-// are (false, err) — deny-closed, never "verified".
+// credential row is (false, ErrNoCredential) — a distinguishable branch ONLY
+// so the login seam can timing-equalize it (032a §8 Q4); callers must map it
+// to the same uniform outcome as a mismatch and never leak it. Parse/lookup/db
+// errors are (false, err) — deny-closed, never "verified".
 func (s *Store) Verify(ctx context.Context, tenantID, userID string, plaintext []byte) (bool, error) {
 	tx, err := tenancy.Begin(ctx, s.pool, tenancy.Tenant{ID: tenantID})
 	if err != nil {
@@ -104,7 +106,7 @@ func (s *Store) Verify(ctx context.Context, tenantID, userID string, plaintext [
 		WHERE tenant_id = $1 AND user_id = $2 AND kind = 'password'`, tenantID, userID).Scan(&enc)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
-		return false, nil
+		return false, ErrNoCredential
 	case err != nil:
 		return false, fmt.Errorf("credentials: select: %w", err)
 	}

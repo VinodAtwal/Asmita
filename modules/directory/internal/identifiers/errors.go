@@ -27,3 +27,10 @@ var ErrUsernameProtected = errors.New("identifiers: username is protected and ca
 // has a different username: Ensure never overwrites (009 G3, one-username
 // invariant). Use RemoveAll to release a username.
 var ErrUsernameAlreadySet = errors.New("identifiers: user already has a different username")
+
+// ErrUsernameAtSign is returned by Ensure(username) when the raw value contains
+// '@': usernames and the email identifier share the login candidate space, and
+// an '@'-shaped username collides with the email class (032a §7 R-a2). Writes
+// are closed; NormalizeUsername stays permissive so pre-existing rows keep
+// resolving at login and via the SAML subject resolver (031).
+var ErrUsernameAtSign = errors.New("identifiers: username may not contain @")

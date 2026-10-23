@@ -236,7 +236,12 @@ org default; each option shows a one-line description; flows whose capability is
 disabled with a reason, not hidden) · **Initial credential** (rendered for the
 *temporary-password* flow: temporary password with `Generate` secondary button + strength hint,
 `Require change at first sign-in` checkbox, on by default) · **Profile** (required schema
-attributes; optional behind a disclosure) · `Submit` `Create user` + `( Cancel )` · `Error`
+attributes; optional behind a disclosure) · **Username helper text** (user decision 2026-10-22,
+`032a` §8 Q3): the username input renders a persistent hint explaining the rule —
+*"Can't contain @ — @ is reserved for email addresses (you can sign in with either your username
+or your email)"* — so the restriction is visible **before** submit, not only as the server-side
+422 (`identifiers.ErrUsernameAtSign`); the server stays the only authority. · `Submit` `Create user`
++ `( Cancel )` · `Error`
 summary + field errors · `LiveRegion`.
 
 **Wireframe**
@@ -251,6 +256,9 @@ summary + field errors · `LiveRegion`.
 | Roles & perm.     |  +-- Account ---------------------------------+ |
 | Attribute schema  |  | Email *     [ alice@northwind.example     ] | |
 | Sessions          |  | Username    [ alice.anderson              ] | |
+|                   |  |  ↳ Can't contain @ — @ is reserved for      | |
+|                   |  |    email addresses (sign-in must tell       | |
+|                   |  |    username from email)                     | |
 | Security          |  | Display *   [ Alice Anderson              ] | |
 |  Signing keys     |  +-- Onboarding ------------------------------+ |
 |  Id. providers    |  | How should this user start?                   | |
@@ -273,7 +281,9 @@ summary + field errors · `LiveRegion`.
 **States (V2).** loading = button `a-button` busy (label + spinner; only submit disables — C5).
 empty = n/a (form). error = `a-form-summary` at top (`role="alert"`, focused) + inline field
 errors; conflict copy "A user with that email already exists." (amber/neutral, parent §5.3 —
-red is reserved for faults); validation copy names field + rule. A duplicate submit with the same
+red is reserved for faults); validation copy names field + rule — for the username field the rule
+is the `@` restriction (`032a` §8 Q3): inline error *"Usernames can't contain @ — @ is reserved
+for email addresses."* mirroring the persistent hint above. A duplicate submit with the same
 idempotency key returns the same result (`M1.5`), never a second user. A flow whose capability is
 absent is **disabled with a reason** (never hidden) so the admin understands why it is unavailable;
 selecting a flow whose backing capability later disappears fails closed to the safe default.
@@ -411,3 +421,11 @@ optional client override** (`017` §4 D5 / §5 nesting rule; **fail-closed**), e
 **only where its backing capability exists** (temp password now; invite at `M2.7`; passkey-first at
 `M2.3`; an unavailable flow is **disabled with a reason**, never hidden). Recorded in parent `024`
 §9 Q4/§8.1 S5; needs a new registered **`D017` key** (onboarding-flow set) — a **G1** dependency.
+
+**Username `@` amendment (2026-10-22, user decision — `032a` §8 Q3):** C4's `Username` input
+gains a persistent **helper text** explaining *why* the rule exists ("Can't contain @ — @ is
+reserved for email addresses (you can sign in with either your username or your email)") plus the
+matching inline validation copy; the server enforces it via `identifiers.ErrUsernameAtSign` (422,
+write-path guard). Wireframe + Slots + States updated in md + HTML. No other shape changed; this
+is the UI half of the `032a` Q3 decision — the console remains server-authoritative (the hint
+advises, the API decides). Self-service B4 needs no hint (its username field is read-only).

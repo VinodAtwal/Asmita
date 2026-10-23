@@ -134,6 +134,8 @@ func mapIdentifierErr(err error) error {
 		return conflict("identifier is already in use")
 	case errors.Is(err, identifiers.ErrInvalidIdentifier):
 		return unprocessable("invalid identifier")
+	case errors.Is(err, identifiers.ErrUsernameAtSign):
+		return unprocessable("username may not contain @ — @ is reserved for email addresses")
 	default:
 		return err
 	}
