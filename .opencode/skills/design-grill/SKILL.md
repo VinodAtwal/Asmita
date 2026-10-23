@@ -93,7 +93,7 @@ Ask and record (in the design doc):
 - **When NOT to build a seam**: only one implementer today and no plausible second consumer
   (rule 10 — extract at second use). State that explicitly; do not silently skip.
 
-This filter is *in addition to* the 16 grill questions below; a proposal that fails the
+This filter is *in addition to* the 17 grill questions below; a proposal that fails the
 seam/default/contract checks without an explicit "sealed because…" reason is `REWORK`.
 
 ### 1. Restate (≤5 lines)
@@ -109,9 +109,16 @@ edge case, and test assertion the implementer needs — a doc that needs guessin
 
 **Grills run exactly 2 times for every proposal**, before the user sees it:
 
-- **Round 1 — self-grill** (this skill, answers 1–16 against the draft doc).
+- **Round 1 — self-grill** (this skill: answers 1–17 **and** the §2b failure-mode probes,
+  against the draft doc).
 - **Round 2 — independent critic** (`design-critic` agent): quote-backed findings only,
   generator ≠ evaluator; the person who wrote the proposal never also evaluates it.
+
+Both rounds are mandatory **before the doc reaches the user**; a design never reaches the
+user with an open BLOCKER/MAJOR finding (§3 severity ladder) — fix, then present. After
+corrections, re-grill **only the changed part** (a targeted follow-up, not a full round); the
+design is ready for the user when a follow-up over the changed part surfaces nothing new.
+A §8 **user answer that changes the design** triggers the post-answer amendment procedure (§4).
 
 **Method (both rounds)** — the decision tree is resolved dependency-first:
 - Ask/answer **one question at a time**; never batch across a dependency.
@@ -119,8 +126,15 @@ edge case, and test assertion the implementer needs — a doc that needs guessin
 - **Codebase-first**: resolve anything answerable from the repo (STRUCTURE.md, designs,
   research, code) before asking the human; ask the human only for true open decisions.
 - Every finding **quotes the doc it comes from** or it is dropped.
-- Exit when **two consecutive rounds surface nothing new**; leftover unknowns go to
-  the design doc §8 as open questions for the user — never silently left open.
+- **Evidence beats consistency**: a design can be internally consistent and still wrong.
+  Every claim about existing code (line citation, signature, policy, caller, shared helper)
+  is verified by grepping the repo before it is accepted; a finding proven against the code
+  outranks one derived from the doc alone, and a doc citation the repo contradicts is itself
+  a finding.
+- **Label every finding with a severity** (§3 ladder) and carry its evidence (doc quote,
+  `file:line`, or the failing reasoning) into the output.
+- Leftover unknowns go to the design doc §8 as open questions for the user — never silently
+  left open.
 
 **Shape**
 1. What is the simplest version that ships this milestone's exit criteria? What can be deleted?
@@ -156,13 +170,64 @@ edge case, and test assertion the implementer needs — a doc that needs guessin
     guessing even one file, signature, SQL statement, edge case, or test assertion? List anything
     a fresh implementer would have to improvise (else it gets implemented wrong or differently).
 
+### 2b. Failure-mode probes (mandatory, both rounds — after answers 1–17)
+
+The 17 questions check *structure*; the probes below check *the defect classes Asmita has
+actually shipped into review rounds* (each proven by a real critic finding). Run every probe
+against every SQL statement, every branch, and every error path the doc specifies; record
+pass/fail in the output. A failed probe is a finding with a severity (§3) — usually BLOCKER
+or MAJOR.
+
+- **P1 — Tenancy/RLS execution trace.** For every SQL statement the design specifies: which
+  transaction executes it, and where is `SET LOCAL app.tenant_id`/`region` set? A query the
+  doc runs on the bare pool where the RLS policy needs the session variable returns zero rows
+  silently ⇒ BLOCKER. (Caught late in 032a: a status query specified outside `tenancy.Begin`.)
+- **P2 — Branch-equivalence (oracle audit).** Enumerate every branch pair a caller can
+  distinguish by data existence or state (found/miss, valid/invalid, exists/taken). For each:
+  (a) equal *class* of work on both branches, or an explicit reason the difference is
+  unobservable; (b) one identical error value (uniform sentinel); (c) no branch-dependent
+  query/compare count. Equalizing only the miss branch, or differing error text, is an
+  enumeration oracle ⇒ BLOCKER. (Caught late in 032a: found/miss timing oracle.)
+- **P3 — Error taxonomy.** Classify every error the design can return: uniform sentinel
+  (credential/auth failures), typed sentinel → mapped HTTP status, wrapped non-sentinel → 500.
+  No PII or secret in any error string; every new sentinel has its caller-side mapping *and*
+  a test pinning that mapping; every infrastructure failure path resolves to deny/500, never
+  to "verified"/"allowed".
+- **P4 — Call-site & test-feasibility completeness.** Every new field, method, and sentinel
+  in the doc's signatures has ≥1 caller in the design (a dead member = finding); every
+  enumerated test assertion references members that exist in the doc's own §signatures and
+  can be written in the planned test environment (seeding helpers, build tags). An assertion
+  that cannot be written without changing the design is a finding.
+- **P5 — Read/write validation symmetry.** A validation rule added to a shared normalizer,
+  helper, or lookup **also runs on read paths**. Decide explicitly: validate writes, keep
+  reads permissive to rows older code may have written (or migrate them first) — a silent
+  behaviour change on reads is a finding. (Codified from the 032a §8 Q3 decision.)
+- **P6 — Reconciliation sweep.** Every stale artefact the doc carries from an earlier revision
+  (comments, risk text, edge numbers, disposition tables, file lists) is updated in the same
+  change as the decision that superseded it. A stale comment contradicting a fresh decision is
+  a finding, not a nit, when the implementer would follow it.
+
 ### 3. Verdict
+
+**Severity ladder** (applies to every finding in both rounds):
+
+- **BLOCKER** — ships a vulnerability/correctness bug, breaks a hard architecture rule, or
+  leaves the implementer with a structural guess. Any open BLOCKER ⇒ **REWORK** (never
+  "approved with blockers outstanding").
+- **MAJOR** — the implementer would build it wrong, or a specified test/audit cannot be
+  written as drafted. Any open MAJOR ⇒ **APPROVED WITH CHANGES** listing every required fix.
+- **MINOR** — real inconsistency/debt with a known fix, not blocking implementation.
+- **NIT** — wording/style.
 
 Produce exactly one:
 
-- **APPROVED** — no blocking issues; ready to implement after user confirms.
-- **APPROVED WITH CHANGES** — list of concrete required changes; re-grill only the changed part.
-- **REWORK** — fundamental problem; state it and propose the alternative to discuss.
+- **APPROVED** — no BLOCKER/MAJOR findings; ready to implement after user confirms.
+- **APPROVED WITH CHANGES** — concrete required changes enumerated (each with severity and
+  evidence); the author applies them, then re-grills **only the changed part**; the verdict
+  stands once that follow-up surfaces nothing new. Record both the findings and their applied
+  disposition in the doc's grill section.
+- **REWORK** — at least one unresolved BLOCKER (or a fundamental problem); state it and
+  propose the alternative to discuss.
 
 ### 4. User gate (mandatory)
 
@@ -179,6 +244,22 @@ the doc: if the agent needs confirmation of anything, **ask the user directly in
 after the user replies with explicit approval does development start — and then only the agreed
 scope, with `MILESTONES.md` status updated at the end.
 
+### 4b. Post-answer amendments (a §8 answer changed the design after round 2)
+
+User answers often *extend* the design (new work item, new file, new edge). Such an amendment
+has **not** been seen by either round, so it must not ride on the earlier verdict:
+
+1. **Apply** the answer's consequences to the doc in full (work items, §signatures, edges,
+   tests, file lists, risks) — never a one-line note.
+2. **Self-check** the amendment against §0/§17 extensiveness and the §2b probes (P1–P6),
+   recorded as a **post-round addendum** subsection in the grill record (e.g. `§10.1`), which
+   explicitly states *the independent critic has not seen this amendment*.
+3. **Offer a targeted critic round** over just the amended sections when the amendment adds a
+   work item, a contract/seam, a file, or security-relevant behaviour; a user answer that only
+   records a decision without scope change needs no extra round.
+4. Present the addendum to the user with the approval ask — the verdict the user approves
+   covers the amended design, not the pre-answer one.
+
 ## Output template
 
 ```markdown
@@ -191,7 +272,9 @@ scope, with `MILESTONES.md` status updated at the end.
 **Contract impact**: events: none|<subject> · openapi: none|<file> · db: <tables>
 **Extends through**: <seam (interface + registry + default) or "explicitly sealed — <why>">
 **Alternatives considered**: 1) ... 2) ...
-**Grill answers**: 1–16 (compact, honest)
+**Grill answers**: 1–17 (compact, honest)
+**Failure-mode probes**: P1 tenancy/RLS · P2 branch-equivalence · P3 error taxonomy · P4 call sites/tests · P5 read/write validation · P6 reconciliation — state pass/fail per probe
+**Findings**: <n> (<b> BLOCKER, <m> MAJOR, <mn> MINOR/NIT) — each with evidence + required change
 **Risks / rollback**: ...
 **Verdict**: APPROVED | APPROVED WITH CHANGES | REWORK
 **Awaiting**: your approval — no code until then.

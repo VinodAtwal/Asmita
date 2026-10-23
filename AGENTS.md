@@ -51,7 +51,7 @@ Every piece of work follows this gate, in order. No step is skipped for convenie
 ```
 PRIORITY & SCOPE CHECK (product vs infra → now / slim / defer; see above)
 → read task → DESIGN DOC (docs/designs/<part>/NNN-*.md, DRAFT)
-→ GRILL #1 self (design-grill answers 1–16 against the doc)
+→ GRILL #1 self (design-grill answers 1–17 + §2b failure-mode probes against the doc)
 → GRILL #2 independent critic (design-critic agent, quote-backed findings, generator ≠ evaluator)
 → apply corrections → come back to the USER for review
 → answer the user's questions (one at a time, recommended answer each, codebase-first)

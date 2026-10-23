@@ -54,7 +54,8 @@ cross-reads, determinism of published artifacts.
 
 ## 7. Grill verdict
 
-Output of `design-grill` / `design-critic`: restatement, answers 1–16, verdict
+Output of `design-grill` / `design-critic`: restatement, answers 1–17, failure-mode probes
+(P1–P6) pass/fail, severity-labelled findings, verdict
 (`APPROVED` / `APPROVED WITH CHANGES` / `REWORK`), required changes.
 
 ## 8. Counter-questions & corrections

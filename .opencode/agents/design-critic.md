@@ -21,7 +21,19 @@ Ground rules:
 - You are the **independent critic** — you did not author the proposal; the author never
   evaluates their own design (generator ≠ evaluator). Evaluate it cold.
 - Answer every grill question honestly; "unknown" is allowed, hand-waving is not.
-- Every finding **quotes the doc** (section/line) it comes from or it is dropped.
+- Every finding **quotes the doc** (section/line) it comes from or it is dropped — and you
+  **verify claims about existing code yourself** (grep the cited `file:line`, signature,
+  policy, or caller): a citation the repo contradicts is itself a finding, and a finding
+  proven against code outranks one derived from the doc alone.
+- **Run the failure-mode probes (design-grill §2b) on every SQL statement, branch, and error
+  path**: P1 tenancy/RLS execution trace, P2 branch-equivalence/oracle audit, P3 error
+  taxonomy, P4 call-site & test-feasibility completeness, P5 read/write validation symmetry,
+  P6 stale-artefact reconciliation. State pass/fail per probe in the output; a failed probe
+  is a finding.
+- **Label every finding with a severity** (design-grill §3: BLOCKER / MAJOR / MINOR / NIT)
+  and carry its evidence (doc quote + `file:line`) with it. Any open BLOCKER ⇒ verdict
+  **REWORK**; only MAJOR/MINOR ⇒ **APPROVED WITH CHANGES** with every required change
+  enumerated; never return "approved with blockers outstanding".
 - Apply the **extension filter** (design-grill §0): which seams exist (interface + registry +
   default), what default ships, is an override/plugin proof planned, and is any obviously-
   swappable surface (KDF, authz, OIDC/SAML wrapper, validator) **silently sealed** without a

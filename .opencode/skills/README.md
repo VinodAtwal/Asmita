@@ -16,7 +16,7 @@ content otherwise unmodified.
 
 | Skill | Purpose |
 | --- | --- |
-| `design-grill` | Grill a design before code; APPROVED / REWORK verdict, user gate; **§0 extensibility filter** — every proposal states its seams (interface+registry+default), shipped defaults, and deliberately-sealed surfaces (enterprise open source) |
+| `design-grill` | Grill a design before code; APPROVED / APPROVED WITH CHANGES / REWORK verdict, user gate; **§0 extensibility filter** — every proposal states its seams (interface+registry+default), shipped defaults, and deliberately-sealed surfaces (enterprise open source); **§2b failure-mode probes** (P1 tenancy/RLS trace, P2 oracle/branch-equivalence, P3 error taxonomy, P4 call sites/tests, P5 read/write validation symmetry, P6 reconciliation) + BLOCKER/MAJOR/MINOR/NIT severity ladder |
 | `asmita-structure` | Repo layout, module rules, SPI seams, where code goes; **extension filter** in the SPI-seams section |
 | `milestone-workflow` | Task loop from `MILESTONES.md` through verification and closeout |
 | `html-artifact` | Author Claude-style standalone HTML artifacts — one self-contained, double-click-openable `.html` file (inline CSS/JS, no build step) as a report, dashboard, explainer/diagram, small tool, or design reference. Router + `references/` (anatomy, design-language, patterns, explainers, quality-bar, templates). Supersedes the former vendored `html-effectiveness-docs` (same trigger surface); Markdown stays the source of truth. |
