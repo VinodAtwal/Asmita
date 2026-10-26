@@ -6,6 +6,7 @@
 > **Depends on**: `020a` (tokens/branding), `020b` (components).
 > **Feeds**: `UX.2`–`UX.5` wireframes; `M2.5` (auth/account shells), `M5.1` (console shell), `M5.5`
 > (operator shell).
+> **Amended by**: [`020d-apple-theme-and-material.md`](020d-apple-theme-and-material.md) (2026-10-26) — at ≥48rem the header becomes a **sticky Liquid Glass** bar (`position: sticky; flex-wrap: nowrap; min-block-size: var(--a-shell-header-h)` = 61px), `.a-brand__name` ellipsizes, `.a-shell__nav` parks at `61 + 12 = 73px`, and `.a-skip-link` moves to `--a-z-overlay` so it outranks the stuck header. Below 48rem nothing changes.
 > **Companion**: `020c-layout-shells.html` (same dir) at review time.
 > **ADR**: `docs/decisions/003-server-rendered-ui-stack.md` (adopted here).
 > **Research**: `R` §3 (SSR + template composition + HTMX), §4 (aesthetic).
@@ -74,6 +75,11 @@ Every shell is a Go template set in `libs/ui/templates/shell/`, embedded via `em
 <footer class="a-shell__footer">  legal · help · build/version            </footer>
 ```
 One `<h1>` per page (in content); exactly one `<main>`; nav landmarks labelled.
+
+> **Order matters (020d §5.4/§5.5):** `.a-skip-link` precedes the header in DOM, so once the header
+> is `position: sticky` (≥48rem) the skip link must sit **above** it — `z-index: var(--a-z-overlay)`
+> (300) rather than `--a-z-sticky` (200) — or the focused skip link would be painted over and
+> become unreachable by keyboard. Asserted by `020d` T14.
 
 > **Nav is frozen by `019` §3.3/§5.3** — the lists below are quoted from the approved doc, not
 > re-invented here. `UX.2`–`UX.5` may not silently rename or drop a nav item.
@@ -199,6 +205,15 @@ func Render(w io.Writer, shell, page string, data Page) error {
 - **Focus on HTMX swap:** swapped fragments may carry `data-focus="<selector>"`; base JS moves focus
   there after swap (2.4.3). Overlays always restore focus to their trigger.
 - **Reduced motion** honoured (`020a` §7).
+- **≥48rem header/nav (020d §5.4):** the header is `position: sticky; top: 0; z-index:
+  var(--a-z-sticky)` with `flex-wrap: nowrap` and `min-block-size: var(--a-shell-header-h)`
+  (61px), so `--a-shell-header-h` is a true height; `.a-shell__nav` keeps `position: sticky` and
+  parks at `top: calc(var(--a-shell-header-h) + var(--a-space-3))` = 73px, below the stuck header.
+  `.a-brand` takes `min-width: 0` and its child `.a-brand__name` takes
+  `white-space: nowrap; text-overflow: ellipsis` (a flex container's own `text-overflow` does not
+  apply to its items). **Below 48rem nothing changes** — the header keeps
+  `background: var(--a-surface-1)` and `flex-wrap: wrap`, and `.a-shell__nav` keeps
+  `position: static`.
 
 ---
 
@@ -244,6 +259,7 @@ identity) so a tenant session can never render it; branding `<style>` nonce'd.
 | S6 | responsive | nav collapses to a drawer/menu under `lg`; drawer keyboard-operable |
 | S7 | HTMX swap focus | `data-focus` honoured; focus not lost |
 | S8 | CSP | every response carries the strict header; nonce matches the emitted `<style>` |
+| S9 | header glass contract (**020d** T14) | inside `@media (min-width: 48rem)`: `position: sticky`, `top: 0`, `flex-wrap: nowrap`, `min-block-size: var(--a-shell-header-h)`, `backdrop-filter: blur(…)`, `.a-brand__name` ellipsis, `.a-shell__nav` `calc(var(--a-shell-header-h)`; `.a-skip-link` uses `--a-z-overlay`; both a11y guards present |
 
 ---
 

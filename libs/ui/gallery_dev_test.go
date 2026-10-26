@@ -136,7 +136,7 @@ func TestGalleryHTTP(t *testing.T) {
 //
 //	?shell=auth|account|console|operator|bare   (default: defaultShell)
 //	?mode=light|dark|system                     (default: system)
-//	?primary=oklch(35% 0.1 264)                 (tenant brand seed, 020a §8.4)
+//	?primary=oklch(33% 0.1 264)                 (tenant brand seed, 020a §8.4)
 //
 // Anything else is a 400 — the harness never guesses.
 func harnessPage(r *http.Request, defaultShell string) (Page, string, error) {

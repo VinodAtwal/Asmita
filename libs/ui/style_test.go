@@ -1,8 +1,10 @@
 package ui
 
 import (
+	"math"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -292,10 +294,11 @@ func TestLayerOrderDeclaration(t *testing.T) {
 } // --- helpers -------------------------------------------------------------
 
 // parsePrimary returns a seed that satisfies the 020a §5.1 feasibility
-// gate (D19/U9): the pair must clear both the on-action and the p-7/white
-// ratios, which only lands for a fairly dark seed.
+// gate (D19/U9): the pair must clear both the on-action and the p-7/page
+// ratios (020d §6.1 — SurfacePage is n-3, so the page is what binds),
+// which only lands for a fairly dark seed.
 func parsePrimary() (oklch.Color, error) {
-	return oklch.Parse("oklch(35% 0.1 264)")
+	return oklch.Parse("oklch(33% 0.1 264)")
 }
 
 func oklchColor(l, c, h float64) oklch.Color {
@@ -506,4 +509,160 @@ func resolveTokenColor(t *testing.T, toks map[string]string, name string) oklch.
 	}
 	t.Fatalf("%s: var() chain too deep", name)
 	return oklch.Color{}
+}
+
+// T13 (020d §3 O7 / §10.2) — the Liquid Glass material contract. Alpha alone
+// does not prove legibility: the fill is composited **in gamma-encoded sRGB**
+// (the space CSS composites in), converted to WCAG luminance, and only then
+// compared against the ink. Linear-light compositing would report a flattering
+// number for pixels a browser never draws (020d §11 F1).
+func TestGlassMaterialContract(t *testing.T) {
+	css := readStatic(t, "base.css")
+	root := tokenValues(t, css, ":root {")
+	overlay := tokenValues(t, css, "[data-theme='dark'] {")
+	system := tokenValues(t, css, "[data-theme='system'] {")
+
+	dark := map[string]string{}
+	for k, v := range root {
+		dark[k] = v
+	}
+	for _, blk := range []map[string]string{overlay, system} {
+		for k, v := range blk {
+			dark[k] = v
+		}
+	}
+
+	themes := []struct {
+		name    string
+		toks    map[string]string
+		minFill float64 // 020d §10.1 floors: secondary/danger over black (light), danger over white (dark)
+		scrimY  float64 // the modal scrim behind the confirm dialog: 0.5 light / 0.65 dark
+	}{
+		{"light", root, 0.682, 128.0 / 255.0},
+		{"dark", dark, 0.732, 89.0 / 255.0},
+	}
+
+	// anyBackdrop: the inks legal on any glass surface, unbounded backdrop
+	// included. withScrim adds muted, which is legal ONLY where the backdrop is
+	// bounded by the modal scrim (020d §10.1 ink policy).
+	anyBackdrop := []string{"--a-text-primary", "--a-text-secondary", "--a-state-danger-text"}
+	withScrim := append(append([]string{}, anyBackdrop...), "--a-text-muted")
+
+	for _, th := range themes {
+		fillRaw, ok := th.toks["--a-glass-fill"]
+		if !ok {
+			t.Fatalf("%s: --a-glass-fill not declared", th.name)
+		}
+		alpha := glassAlpha(t, fillRaw)
+		if alpha < th.minFill {
+			t.Errorf("%s: --a-glass-fill alpha = %.3f, want >= %.3f (020d §10.1 floor)",
+				th.name, alpha, th.minFill)
+		}
+
+		fill := resolveTokenColor(t, th.toks, "--a-glass-fill")
+		fillSRGB := hexChannel(t, fill.Hex())
+
+		// (b) the unbounded backdrop: pure black and pure white.
+		for _, bg := range []struct {
+			what string
+			srgb float64
+		}{{"black", 0}, {"white", 1}} {
+			y := composite(t, alpha, fillSRGB, bg.srgb)
+			for _, ink := range anyBackdrop {
+				if got := ratioY(t, th.toks, ink, y); got < 4.5 {
+					t.Errorf("%s: %s on %s-backed glass = %.2f:1, want >= 4.5",
+						th.name, ink, bg.what, got)
+				}
+			}
+		}
+
+		// (c) the scrimmed modal backdrop bounds what can be behind it, so
+		// muted ink is legal here (light 5.26 / dark 6.57 expected).
+		y := composite(t, alpha, fillSRGB, th.scrimY)
+		for _, ink := range withScrim {
+			if got := ratioY(t, th.toks, ink, y); got < 4.5 {
+				t.Errorf("%s: %s on scrimmed glass = %.2f:1, want >= 4.5", th.name, ink, got)
+			}
+		}
+
+		// (d) the Increase-Contrast branch may only add opacity, never remove it.
+		strong := glassAlpha(t, th.toks["--a-glass-fill-strong"])
+		if strong < alpha {
+			t.Errorf("%s: --a-glass-fill-strong alpha %.3f < --a-glass-fill alpha %.3f",
+				th.name, strong, alpha)
+		}
+	}
+
+	// (e) blur/saturate are theme-independent: :root only. Asserted once, outside
+	// the per-theme loop, because the keys read here (`root`/`overlay`/`system`)
+	// do not vary by theme — running it per theme would only duplicate the check.
+	for _, k := range []string{"--a-glass-blur", "--a-glass-saturate"} {
+		if _, inTheme := overlay[k]; inTheme {
+			t.Errorf("[data-theme=dark] redeclares %s; it must live in :root only", k)
+		}
+		if _, inTheme := system[k]; inTheme {
+			t.Errorf("[data-theme=system] redeclares %s; it must live in :root only", k)
+		}
+		if root[k] == "" {
+			t.Errorf(":root must declare %s", k)
+		}
+	}
+}
+
+// glassAlpha returns the A of an "oklch(L C H / A)" declaration.
+func glassAlpha(t *testing.T, v string) float64 {
+	t.Helper()
+	i := strings.IndexByte(v, '/')
+	if i < 0 {
+		t.Fatalf("glass fill %q has no alpha", v)
+	}
+	a, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v[i+1:]), ")")), 64)
+	if err != nil || a <= 0 || a >= 1 {
+		t.Fatalf("glass fill %q: bad alpha %q", v, v[i+1:])
+	}
+	return a
+}
+
+// srgbY is the WCAG sRGB->linear channel transfer function.
+func srgbY(s float64) float64 {
+	if s <= 0.04045 {
+		return s / 12.92
+	}
+	return math.Pow((s+0.055)/1.055, 2.4)
+}
+
+// composite is source-over in gamma-encoded sRGB, as CSS does, then returns
+// the WCAG relative luminance of the result. The glass fill and every backdrop
+// used here are neutral, so one channel is the whole pixel.
+func composite(t *testing.T, fillAlpha float64, fillSRGB, backdropSRGB float64) float64 {
+	t.Helper()
+	return srgbY(fillAlpha*fillSRGB + (1-fillAlpha)*backdropSRGB)
+}
+
+// hexChannel reads the first channel of a #rrggbb fallback as 0..1.
+func hexChannel(t *testing.T, hex string) float64 {
+	t.Helper()
+	if len(hex) != 7 || hex[0] != '#' {
+		t.Fatalf("expected a #rrggbb fallback, got %q", hex)
+	}
+	v, err := strconv.ParseUint(hex[1:3], 16, 32)
+	if err != nil {
+		t.Fatalf("parse %q: %v", hex, err)
+	}
+	return float64(v) / 255.0
+}
+
+// ratioY contrasts an ink declared in toks against a backdrop of known
+// luminance. The ink's Y comes out of oklch.Contrast against pure white
+// (Y = 1): ratio = 1.05/(Y+0.05).
+func ratioY(t *testing.T, toks map[string]string, ink string, bgY float64) float64 {
+	t.Helper()
+	white := oklchColor(1, 0, 0)
+	r := oklch.Contrast(resolveTokenColor(t, toks, ink), white)
+	inkY := 1.05/r - 0.05
+	hi, lo := inkY, bgY
+	if bgY > inkY {
+		hi, lo = bgY, inkY
+	}
+	return (hi + 0.05) / (lo + 0.05)
 }

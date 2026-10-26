@@ -8,6 +8,7 @@
 > **Unblocks:** `M2.5` (registration / login / account flows), `M5.1` (admin console),
 > `M5.5` (operator console) — all three list `UX.6` in *Depends*.
 > **Built against (approval dates — Q3):** `019` 2026-10-16 · `020`/`020a`/`020b`/`020c` 2026-10-16 ·
+> `020d` 2026-10-26 (amends `020a` §4–§5 and `020c` §3.1/§6 — palette + glass) ·
 > `021*` 2026-10-17 · `022*` 2026-10-20 · `024*` 2026-10-20 · `025*` 2026-10-20. A later amendment of
 > an indexed doc is a signal to **re-check this map**, not to trust it.
 > **Design:** `028-handoff-spec.md` (`APPROVED` 2026-10-21) · **Research:**
@@ -44,6 +45,7 @@ informative.
 | Design tokens, palette, per-tenant branding seam, custom-CSS control spec | `020a` |
 | Base components (`a-*`) + per-component a11y matrix | `020b` |
 | Layout shells, composition contract, focus order, asset/base-head contract | `020c` |
+| Apple-standard palette (ramp/radii/semantics) + the Liquid Glass material tokens and sticky header | `020d` (amends `020a` §4–§5, `020c` §3.1/§6) |
 | Render stack (server-rendered `html/template` + htmx + strict CSP) | ADR `003` |
 | Foundation split + shared decisions S1–S7 | `020` |
 | Auth pages A1–A16 | `021` (umbrella) + `021a`/`021b`/`021c` |
@@ -62,6 +64,8 @@ Read in this order; each hop has one reason.
    then [`020a-design-tokens.md`](020a-design-tokens.md) §4–§9 (tokens + branding seam),
    [`020b-base-components.md`](020b-base-components.md) §3 (the `a-*` inventory),
    [`020c-layout-shells.md`](020c-layout-shells.md) §2–§6 (one shell per family),
+   [`020d-apple-theme-and-material.md`](020d-apple-theme-and-material.md) §4–§5 (the palette and
+   material actually shipped — read it when a colour, radius or glass value surprises you),
    [ADR `003`](../../decisions/003-server-rendered-ui-stack.md). *Why:* everything else is composed from these.
 2. **Inventory & IA** — [`019-page-inventory-and-ia.md`](019-page-inventory-and-ia.md) §5.1–§5.7.
    *Why:* it fixes which page exists, its route, its owner, and the rules that bind every page (§4).
@@ -299,6 +303,7 @@ elsewhere; none is re-opened here. A build task MUST confirm its prerequisites b
 | `020c` amendment **A3** — bare-chrome variant for unknown/suspended tenant | [`025` §8](025-audit-and-states.md) → [`020c` §3](020c-layout-shells.md) | ~~`M2.5`/`M5.1` (D6/D6s)~~ → **landed in S1b** (`shell-bare`, [`032b`](../M2-authentication/032b-ui-foundation.md)) |
 | `020b` amendment **F4** — `alertdialog` role + named `a-confirm-dialog` composition | [`022` §9.2 F4](022-auth-self-service-wireframes.md) → [`020b`](020b-base-components.md) | ~~`M2.5` (B5/B7/B9/B10 confirmation ladder)~~ → **landed in S1b** ([`032b`](../M2-authentication/032b-ui-foundation.md)) |
 | **A13 step-up set** extension (step-up policy set consumed by `022`/`021`) | [`022` §9.2 F7](022-auth-self-service-wireframes.md) | `M2.5` (step-up moments) |
+| `020a`/`020c` amendment **020d** — ramp hue 264→257, radii 2/4/6→4/8/12, light page `n-3`, dark surface ladder, `--a-glass-*` material, ≥48rem sticky glass header | [`020d`](020d-apple-theme-and-material.md) §4–§5 → [`020a`](020a-design-tokens.md) · [`020c`](020c-layout-shells.md) | **landed 2026-10-26** (UX.1 amended in place; no new row) |
 
 ---
 

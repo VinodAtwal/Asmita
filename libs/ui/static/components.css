@@ -105,9 +105,35 @@
       justify-content: start;
     }
 
+    /* 020d §6: the header becomes the scroll-over bar. Sticky gives glass a
+       backdrop (content passes beneath); nowrap makes --a-shell-header-h true. */
+    .a-shell__header {
+      position: sticky;
+      top: 0;
+      z-index: var(--a-z-sticky);
+      flex-wrap: nowrap;
+      min-block-size: var(--a-shell-header-h);
+      background: var(--a-glass-fill);
+      border-bottom: var(--a-border-w) solid var(--a-border-subtle);
+      backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
+      -webkit-backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
+      box-shadow: var(--a-glass-edge);
+    }
+
+    .a-brand {
+      min-width: 0;
+    }
+
+    .a-brand__name {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
     .a-shell__nav {
       position: sticky;
-      top: var(--a-space-5);
+      top: calc(var(--a-shell-header-h) + var(--a-space-3));
     }
   }
 
@@ -246,7 +272,7 @@
     position: absolute;
     left: var(--a-space-2);
     top: var(--a-space-2);
-    z-index: var(--a-z-sticky);
+    z-index: var(--a-z-overlay);
     transform: translateY(-200%);
     background: var(--a-surface-1);
     color: var(--a-text-primary);
@@ -1105,11 +1131,13 @@
 
   .a-modal__inner,
   .a-confirm-dialog__inner {
-    background: var(--a-surface-1);
+    background: var(--a-glass-fill);
     color: var(--a-text-primary);
-    border: var(--a-border-w) solid var(--a-border-subtle);
+    border: var(--a-border-w) solid var(--a-glass-stroke);
     border-radius: var(--a-radius-lg);
-    box-shadow: var(--a-shadow-3);
+    box-shadow: var(--a-glass-shadow), var(--a-glass-edge);
+    backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
+    -webkit-backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
     padding: var(--a-space-5);
     max-inline-size: 32rem;
     width: calc(100vw - var(--a-space-8));
@@ -1142,14 +1170,16 @@
   .a-tooltip {
     position: absolute;
     z-index: var(--a-z-overlay);
-    background: var(--a-surface-1);
+    background: var(--a-glass-fill);
     color: var(--a-text-primary);
-    border: var(--a-border-w) solid var(--a-border-strong);
+    border: var(--a-border-w) solid var(--a-glass-stroke);
     border-radius: var(--a-radius-md);
     padding: var(--a-space-1) var(--a-space-3);
     font-size: var(--a-text-sm);
     max-inline-size: 18rem;
-    box-shadow: var(--a-shadow-2);
+    box-shadow: var(--a-glass-shadow), var(--a-glass-edge);
+    backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
+    -webkit-backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
     margin-top: var(--a-space-2);
   }
 
@@ -1253,6 +1283,32 @@
     flex-direction: column;
     gap: var(--a-space-5);
   }
+
+  /* 020d §5.6 — HIG accessibility fallback #5. `prefers-reduced-transparency` is
+     Chromium-only; the fill alpha alone keeps the floor, so losing blur is safe. */
+  @media (prefers-reduced-transparency: reduce) {
+    .a-shell__header,
+    .a-modal__inner,
+    .a-confirm-dialog__inner,
+    .a-tooltip {
+      background: var(--a-surface-1);
+      border-color: var(--a-border-subtle);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
+  /* Cross-browser proxy for Increase Contrast (Apple maps it to prefers-contrast). */
+  @media (prefers-contrast: more) {
+    .a-shell__header,
+    .a-modal__inner,
+    .a-confirm-dialog__inner,
+    .a-tooltip {
+      background: var(--a-glass-fill-strong);
+      border-color: var(--a-border-strong);
+    }
+  }
+
 }
 
 @keyframes a-spin {

@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>020d — Apple-standard palette + Liquid Glass material — Asmita design review</title>
+<meta name="description" content="Design review pack for Asmita UX.1 sub-design d: an Apple-anchored palette (surface restep, brand ramp, radii) plus a Liquid Glass material layer on three elements in libs/ui. Status DRAFT, open questions Q1-Q10." />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+.lead-p{color:var(--text-muted);max-width:var(--measure);}
+.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
+.panel h3{margin-top:0;}
+.panel p{max-width:none;}
+.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
+.kpi .n{font-size:var(--step-3);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
+.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.verdict h3{margin-top:0;}
+ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
+ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
+ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
+ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
+ol.q .rec b{color:var(--text);}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
+.checklist li{padding-left:1.6rem;position:relative;}
+.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+</style>
+</head>
+
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <div class="kicker">
+      <span class="badge badge--accent">Asmita · design review pack</span>
+      <span class="badge badge--ok">Status: APPROVED</span>
+      <span class="badge">Task UX.1 · sub-design d</span>
+      <span class="badge badge--accent">3 grill rounds · 17 findings · approved 2026-10-26</span>
+    </div>
+    <h1 class="title">020d — Apple-standard palette + Liquid&nbsp;Glass material</h1>
+    <p class="lede">An Apple-anchored palette for <code>libs/ui</code> — the surface restep that makes light and dark themes read as depth, a re-anchored brand ramp, corrected radii — plus a Liquid&nbsp;Glass material layer on three already-floating elements. Design-only; no module, schema, event or dependency.</p>
+    <div class="crumbs" aria-label="UX.1 design set">
+      <a href="020-design-foundation.html">020 Foundation (umbrella)</a>
+      <a href="020a-design-tokens.html">020a Tokens &amp; theming</a>
+      <a href="020b-base-components.html">020b Base components</a>
+      <a href="020c-layout-shells.html">020c Layout shells</a>
+      <a href="020d-apple-theme-and-material.html" aria-current="page">020d Apple theme &amp; material</a>
+    </div>
+    <div class="metaline">
+      <span>Part: <code>UX</code></span>
+      <span>Amends: <code>020a</code> · <code>020c</code></span>
+      <span>Builds in: <code>libs/ui</code></span>
+      <span>Feeds: <code>M2.5</code> · <code>M5.1</code> · <code>M5.5</code></span>
+      <span>Source: <code>docs/designs/UX-design/020d-apple-theme-and-material.md</code></span>
+      <span>Research: <code>2026-10-25-technical-apple-theme-liquid-glass.md</code></span>
+    </div>
+    <div class="actions">
+      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
+      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="Contents">
+    <div class="toc-title">Contents</div>
+    <ol>
+      <li><a href="#why">§0 Why</a></li>
+      <li><a href="#scope">§1 Scope</a></li>
+      <li><a href="#constraints">§2 Constraints</a></li>
+      <li><a href="#options">§3 Options &amp; decisions</a></li>
+      <li><a href="#palette">§4 Palette contract</a></li>
+      <li><a href="#material">§5 Material contract</a></li>
+      <li><a href="#go">§6 Go changes</a></li>
+      <li><a href="#inventory">§7 File inventory &amp; build</a></li>
+      <li><a href="#questions">§8 Open questions</a></li>
+      <li><a href="#standards">§9 Standards &amp; attacks</a></li>
+      <li><a href="#tests">§10 Test plan</a></li>
+      <li><a href="#grill">§11 Grill records</a></li>
+      <li><a href="#rollback">§12 Rollback</a></li>
+      <li><a href="#samedocs">§13 Same-change docs</a></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+
+    <section id="why">
+      <h2><span class="num">00</span>Why</h2>
+      <h3>Problem statement</h3>
+      <p><code>libs/ui</code> ships a correct, AA-verified token system whose <em>visual relationships</em> do not read as a premium platform. Three concrete defects, each measured against Apple's published values (HIG <em>Color</em>, <em>Dark mode</em>, <em>Materials</em>, <em>Liquid Glass</em>):</p>
+      <ol>
+        <li><strong>The light theme is flat.</strong> <code>--a-surface-page</code> is <code>n-0</code> (100% white) and <code>--a-surface-1</code> is <code>n-1</code> (99.4%) — a 0.6-point delta that renders as “one flat white sheet”. Apple's grouped layout is <code>#F2F2F7</code> page (96.3%) against <code>#FFFFFF</code> cards (100%) — a <strong>4-point</strong> jump that is the entire reason macOS System Settings and every iOS grouped list read as depth.</li>
+        <li><strong>The dark theme is flat, too.</strong> Our ladder is 6% → 10% → 16% (jumps of 4). Apple's grouped dark is <code>#000000</code> → <code>#1C1C1E</code> → <code>#2C2C2E</code> (jumps of ~17). <code>--a-surface-1</code> (10%) and <code>--a-surface-2</code>/<code>--a-surface-hover</code> (16%) are separated by 6 points, so a hover highlight and a card surface are nearly the same value.</li>
+        <li><strong>The accent hue is off-anchor and two of our values cannot legally ship.</strong> Our brand ramp is hue <code>264</code> (the sRGB pure-blue axis); Apple's <code>systemBlue</code> is <code>oklch(60.3% 0.218 257.4)</code> — hue <strong>257</strong>. Worse, the current ramp is authored with chroma the sRGB gamut cannot hold at hue 264 (<code>p-5</code> = <code>0.12</code> against a ceiling of <code>0.111</code>), so the browser is already silently clamping a shipped value. There is <strong>no</strong> material/blur layer anywhere: no <code>backdrop-filter</code>, no <code>prefers-contrast</code>, no <code>prefers-reduced-transparency</code> in the repo.</li>
+      </ol>
+      <h3>Value</h3>
+      <ul>
+        <li><strong>Product (visual) capability:</strong> delivers the “Apple-standard” look the user asked for without touching a single contract, template, event or Go API — only values and a small number of rules.</li>
+        <li><strong>Depth without new machinery:</strong> the restep is <strong>six</strong> <code>var()</code> re-points in light (three surfaces + three <code>info</code> re-hues) and <strong>eight</strong> in dark (three surfaces + two ripple fixes + three <code>info</code> re-hues); glass is two-token material on three already-floating elements. Nothing structural changes, so every approved design that <em>consumes</em> the tokens keeps working (<code>020b</code>, <code>028</code>/<code>spec.md</code>, <code>023*</code>, <code>026*</code>, <code>031</code>, <code>032b</code> all reference tokens by name, never by value — grep-verified).</li>
+        <li><strong>The layout change is what makes material possible at all.</strong> The header is <em>not sticky</em> today, so nothing ever scrolls beneath it and <code>backdrop-filter</code> would have nothing to blur. Making it sticky at ≥48rem is the one structural amendment; it also fixes a genuine product gap (the brand/chrome disappears on scroll in a long console table).</li>
+      </ul>
+      <h3>Criticality &amp; priority</h3>
+      <ul>
+        <li><strong>Blast radius if wrong:</strong> visual only — but <em>wide</em>. Every page uses these tokens, so a bad pair ships an AA failure platform-wide. Mitigation: <code>TestMandatoryContrastPairsFromBaseCSS</code> recomputes all 15 pairs × 2 themes = <strong>30 assertions</strong> from <code>base.css</code> on every <code>make check</code>, and this design pre-verifies all 30 (§10 T1) <em>before</em> a line of CSS changes.</li>
+        <li><strong>Blast radius if absent:</strong> none functionally — the system is AA-clean today. This is a <strong>quality-of-experience</strong> amendment, not a correctness gap.</li>
+        <li><strong>Priority:</strong> user-directed (2026-10-25), placed <em>before</em> the remaining M2.4/M2.5 slices so the login/registration pages (<code>032c</code>–<code>032e</code>) are built on final tokens rather than re-themed after. It blocks nothing; it is blocked by nothing.</li>
+        <li><strong>MILESTONES linkage</strong> (row restated): <strong><code>UX.1</code></strong> · <em>Depends</em> <code>UX.0</code> · <em>Done when</em> “token spec + component inventory in <code>docs/designs/UX-design/</code>; matches small-libs/self-host aesthetic” · Status <code>[x]</code>. This design <strong>amends</strong> that row's artefact (the token spec grows to <code>020a</code> + <code>020d</code>); it does not reopen the row and adds no new row — recorded in §8 Q4 for the user to confirm or override. <code>UX.1</code>'s <em>Depends</em> (<code>UX.0</code>, <code>[x]</code>) is satisfied.</li>
+      </ul>
+    </section>
+
+    <section id="scope">
+      <h2><span class="num">01</span>Scope</h2>
+      <p><strong>In scope (this document, one change):</strong></p>
+      <ol>
+        <li><code>libs/ui/static/base.css</code> — surface ladder (light + dark), brand ramp hue/chroma, <code>info</code> hue, radii, new material tokens, new <code>--a-shell-header-h</code>.</li>
+        <li><code>libs/ui/static/components.css</code> — glass on three elements, sticky header at ≥48rem, nav <code>top</code>, skip-link z-index, brand ellipsis guard, <code>prefers-reduced-transparency</code> + <code>prefers-contrast</code> fallback blocks.</li>
+        <li><code>libs/ui/internal/oklch/oklch.go</code> + <code>oklch_test.go</code> — two function bodies and one expected value.</li>
+        <li><code>libs/ui</code> tests — one value update, three new tests (<code>TestConfirmDialogDangerBorderSurvives</code>, <code>TestGlassMaterialContract</code>, <code>TestGlassedSelectorSet</code>).</li>
+        <li>Docs: this file + its HTML sibling; same-change amendments to <code>020a</code> and <code>020c</code> (md <strong>and</strong> their HTML siblings); re-shoot the 13 walkthrough screenshots.</li>
+      </ol>
+      <p><strong>Out of scope (explicit, with reasons):</strong></p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Not doing</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Neutral hue 264 → 286</td><td>Apple's <code>systemGray</code> chroma is <code>0.007</code>; a 22° rotation of a near-achromatic ramp is imperceptible and re-verifies all 30 assertions + the pinned <code>#0b0d12</code> reference for no gain (§3 O3)</td></tr>
+          <tr><td>Status ramps (except <code>info</code>)</td><td>Apple's green/orange/red are <em>glyph</em> colors (2.1:1 on white); ours are already the correct solid/subtle/text construction (§3 O11)</td></tr>
+          <tr><td>New elevation shadow</td><td><code>020a</code> §4.4 documents a 1px-border, rare-shadow aesthetic; glass separates by blur + hairline, not a fourth shadow</td></tr>
+          <tr><td>Glass on <code>.a-shell__nav</code>, <code>.a-menu</code>, <code>.a-toast</code>, <code>.a-table-toolbar</code>, footer, cards</td><td>§3 O7 — no backdrop / status ink / not floating</td></tr>
+          <tr><td>JS measurement of header height</td><td>§3 O9 — CSS derivation is deterministic and testable</td></tr>
+          <tr><td>Sticky header below 48rem</td><td>§3 O10 — a sticky header makes the mobile <strong>Menu</strong> disclosure open <em>above</em> the viewport</td></tr>
+          <tr><td><code>libs/ui</code> → chi import, new dependency, template change, <code>Page.Data</code> read</td><td><code>032b</code> §0 constraints, unchanged</td></tr>
+          <tr><td>Any tenant-settable glass token</td><td>§9 — legibility floor must not be tenant-weakenable</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="constraints">
+      <h2><span class="num">02</span>Constraints inherited (all still binding)</h2>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>#</th><th>Constraint</th><th>Source</th><th>How this design honours it</th></tr></thead>
+        <tbody>
+          <tr><td class="id">C1</td><td>Components reference the <strong>semantic tier only</strong></td><td><code>020a</code> §5</td><td>Glass rules in <code>components.css</code> use <code>var(--a-glass-*)</code>, never primitives</td></tr>
+          <tr><td class="id">C2</td><td><strong>No hard-coded colour</strong> in <code>components.css</code></td><td><code>TestComponentsCSSHasNoHardcodedColours</code></td><td>Every glass/guard declaration is a <code>var()</code>; the <code>prefers-contrast</code> strong fill is a <strong>base.css</strong> token, not a literal</td></tr>
+          <tr><td class="id">C3</td><td><code>[data-theme='dark']</code> and <code>[data-theme='system']</code> carry an <strong>identical token set</strong></td><td><code>032b</code> U9, asserted value-by-value</td><td>Every new/changed dark token is written <strong>twice</strong>, verbatim</td></tr>
+          <tr><td class="id">C4</td><td>Mandatory contrast pairs recomputed from <code>base.css</code></td><td><code>TestMandatoryContrastPairsFromBaseCSS</code></td><td>All 30 pre-verified (§10 T1) before the edit lands</td></tr>
+          <tr><td class="id">C5</td><td>Layer order first statement; <code>@layer components</code> opens <code>components.css</code></td><td><code>TestLayerOrderDeclaration</code></td><td>New media blocks go <strong>inside</strong> the existing <code>@layer components { }</code></td></tr>
+          <tr><td class="id">C6</td><td><code>oklch.Parse</code> rejects <code>var()</code>/<code>url()</code>/quotes and <strong>discards alpha</strong> (<code>Color</code> has no <code>A</code> field)</td><td><code>oklch.go:19</code>, <code>:24</code></td><td>Package API untouched; the new glass test reads alpha with a test-local helper (§7)</td></tr>
+          <tr><td class="id">C7</td><td><code>make check</code> + <code>make test-integration</code> green before close</td><td>AGENTS workflow</td><td>§10 verify record</td></tr>
+          <tr><td class="id">C8</td><td>Small-libs policy: stdlib-only, no new dep</td><td><code>STRUCTURE.md</code> §5</td><td>Zero dependencies added</td></tr>
+        </tbody>
+      </table></div>
+      <h3>§2.1 Extensibility — seam check (design-for-extensibility filter)</h3>
+      <ul>
+        <li><strong>Seams created: none.</strong> This design changes <em>values</em> and adds <em>literal</em> rules; it introduces no interface, registry or swap point, so there is no <code>interface + registry + default</code> to write.</li>
+        <li><strong>Existing seam consumed:</strong> the tenant branding extension point already exists and is unchanged — <code>libs/tenantconfig</code> keys <code>ui.branding.*</code> (9 keys) → <code>libs/ui.RenderStyle</code>, which emits a nonce'd per-page <code>&lt;style&gt;</code> that <strong>overrides</strong> the ramp. A tenant that wants a different identity sets <code>primary_color</code>/<code>accent_color</code>/<code>logo_*</code>/<code>font_family</code>; <code>Derive()</code> re-derives <code>p-1…p-12</code> from their seed, so their ramp follows the new hue/chroma <em>rule</em> automatically. Proved by <code>TestRenderStylePerSetKey</code>, <code>TestDarkBlockAndBaseTokenParity</code>, <code>branding_test.go</code> (valid + infeasible + boundary seeds).</li>
+        <li><strong>Default check:</strong> the shipped default is the Apple-anchored ramp in §4.1; the override default is unchanged — the six §7 row-4b fixture seeds sit at <strong><code>oklch(33% 0.1 264)</code></strong> (§8 <strong>Q8 = B</strong>, the page-boundary seed: <code>parsePrimary()</code>, <code>template_test.go:27</code>, <code>branding_test.go:41/134/150</code>, <code>gallery_dev_test.go:139</code>, plus <code>cmd/asmita/ui_test.go:34</code> in row 4c). The default <em>behaviour</em> — a tenant seed re-derives its own ramp — is untouched.</li>
+        <li><strong>Explicitly sealed — why:</strong>
+          <ol>
+            <li><strong><code>--a-glass-*</code>, <code>--a-shell-header-h</code> and the surface ladder are not tenant-settable.</strong> The legibility floor (§10.1) is a <em>platform</em> guarantee; letting a tenant emit <code>--a-glass-fill: transparent</code> would let one tenant ship AA failures under our name. <code>RenderStyle</code> emits only the 9 branding keys, so the seal is already structural — this design does not open it.</li>
+            <li><strong>Colour identity is the extension point that matters</strong>, and it already exists (point above). Adding “tenant themes the surfaces” would need a second validator, a second contrast floor and a support surface for broken tenants — none of which has a second consumer today (STRUCTURE rule 10: extract at second use).</li>
+            <li><strong>HIG material is a <em>platform</em> opinion</strong>, not a per-tenant one: a per-tenant blur/alpha would make §10.1's verified floors meaningless.</li>
+          </ol>
+        </li>
+        <li><strong>Contract check:</strong> no event subject, no <code>contract/</code> interface, no OpenAPI, no schema — nothing versioned changes.</li>
+      </ul>
+    </section>
+
+    <section id="options">
+      <h2><span class="num">03</span>Options &amp; decisions</h2>
+      <p class="lead-p">Each decision carries the alternatives, the trade-off and a recommendation. Decisions the user must make are repeated in §8.</p>
+
+      <h3>O1 — Light surface ladder</h3>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Option</th><th>Description</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td class="id">A (rec.)</td><td><code>--a-surface-page</code> → <code>var(--a-n-3)</code> (96%), <code>--a-surface-1</code> → <code>var(--a-n-0)</code> (white)</td><td>Delivers Apple's 4-point grouped jump; <strong>no text-tier change needed</strong> (every existing pair gets <em>better</em>: text-primary on page 14.25, on card 16.00). Reuses an existing ramp step — no new primitive token</td></tr>
+          <tr><td class="id">B</td><td>Keep page 100% / card 99.4%</td><td>Zero risk, delivers nothing — the theme stays flat</td></tr>
+          <tr><td class="id">C</td><td>New literal <code>oklch(96.5% 0.004 264)</code> for the page</td><td>A one-off value outside the 16-step ramp breaks the ramp invariant for +0.5pt that no eye resolves</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><p><strong>Consequence of A (accepted, verified):</strong> <code>--a-surface-2</code> (98%) goes from “2pt darker than the page” to “2pt lighter”. Its eight consumers all sit inside a white card <strong>or</strong> carry their own <code>--a-border-subtle</code> outline (`.a-alert`, `.a-help` are bordered; `.a-tag`/`.a-skeleton`/`.a-progress`/inputs live in cards), so no consumer depends on the page delta.</p></div>
+
+      <h3>O2 — Dark surface ladder</h3>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Option</th><th>Description</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td class="id">A (rec.)</td><td>page 6% (unchanged), <code>s1</code> 10%→<strong>16%</strong> (<code>n-13</code>), <code>s2</code> 16%→<strong>25%</strong> (<code>n-12</code>), <code>hover</code> 16%→<strong>25%</strong> (<code>n-12</code>), plus three ripple fixes</td><td>Maximum Apple-like separation <strong>that still passes AA</strong>; preserves today's <em>structural</em> relationship exactly (<code>hover ≡ s2</code>, <code>s1</code> distinct)</td></tr>
+          <tr><td class="id">B</td><td>Keep dark exactly as today (6/10/16)</td><td>No risk, but dark mode stays visibly flat — the defect the user asked to fix</td></tr>
+          <tr><td class="id">C</td><td>Adopt Apple verbatim (6 / 22.7 / 29.4 → <code>#000000</code> / <code>#1c1c1c</code> / <code>#2c2c2c</code>)</td><td><strong>Clears AA — rejected on hierarchy, not contrast</strong> (round-2 F3 corrects an earlier claim). With the same <code>--a-text-muted</code> ripple (<code>n-8</code>, which A already forces) every pair passes: primary <strong>12.40</strong> · secondary <strong>7.45</strong> · muted <strong>5.21</strong> · <code>border-control</code> <strong>3.53</strong> ✓ · focus-ring <strong>8.82</strong> ✓. What it costs instead: the <code>s1</code>→<code>s2</code> step shrinks from <strong>9pt</strong> (16→25) to <strong>6.7pt</strong> (22.7→29.4), so cards separate less from the panels behind them, and the whole ladder sits 6–13pt higher with less spread. Apple's values are calibrated to Apple's text ramp, not ours. Surfaced as <strong>§8 Q9</strong> so the pick stays the user's</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>A's three ripple fixes (each individually forced):</strong></p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Token</th><th>Change</th><th>Why forced</th></tr></thead>
+        <tbody>
+          <tr><td><code>--a-text-muted</code></td><td><code>n-9</code> (60%) → <strong><code>n-8</code> (70%)</strong></td><td>60% on the new 25% card = 4.05:1 ✗; 70% = <strong>5.99</strong> ✓ (7.27 on <code>s1</code>, 7.83 on page)</td></tr>
+          <tr><td><code>--a-border-subtle</code></td><td><code>n-13</code> (16%) → <strong><code>n-11</code> (38%)</strong></td><td>It <em>was</em> <code>s1</code>'s new value (both <code>n-13</code>) — a hairline equal to its own surface is invisible. 38% reads <strong>1.94</strong> on <code>s1</code> and <strong>1.60</strong> on <code>s2</code>, so <code>.a-alert</code>/<code>.a-help</code> borders survive on their own 25% fill</td></tr>
+          <tr><td><code>--a-text-secondary</code></td><td><strong>unchanged</strong> (<code>n-7</code>, 80%)</td><td>80% on the 25% card = <strong>8.57</strong> ✓ — no change required, so the 96/80/70 text ladder is untouched</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Not changed (and why):</strong> <code>--a-surface-selected</code> stays <code>p-12</code> — its only consumer today is <code>.a-shell__nav-link[aria-current='page']</code>, which sits on the <strong>page</strong> (6%), i.e. 22pt apart ✓. <strong>Forward note for M5.1:</strong> if <code>selected</code> is ever used <em>inside a card</em> it would be 3pt from <code>s2</code> and must be re-pointed. Recorded, not fixed (no consumer exists).</p>
+
+      <h3>O3 — Neutral hue</h3>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Option</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td class="id">Keep 264 (rec.)</td><td>Apple's <code>systemGray</code> = <code>oklch(64.8% 0.007 286.2)</code> — chroma <code>0.007</code>. At that magnitude a 22° rotation is not a visible difference. Re-steeping re-verifies the 30 contrast assertions and invalidates <code>oklch_test.go</code>'s pinned <code>n-13 → #0b0d12</code> reference</td></tr>
+          <tr><td class="id">Re-steep to 286</td><td>Costly, invisible; every text and surface value changes</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>O4 — Brand ramp hue + chroma</h3>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Option</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td class="id">A (rec.)</td><td>hue 264→<strong>257</strong>, chroma = <strong>95% of the sRGB in-gamut ceiling</strong> at each <code>L</code>. Every step renders exactly as authored; <code>p-9</code> keeps today's chroma (<code>0.170</code>) so the action fill's weight does not move; only the hue changes where it shows. Fixes the pre-existing <code>p-5</code> out-of-gamut defect</td></tr>
+          <tr><td class="id">B</td><td>hue 257, keep authored chroma — <code>p-1..p-5</code> and <code>p-11</code> go <strong>out of gamut</strong> (<code>maxC(0.97,257)=0.014</code> vs authored <code>0.02</code>) — the browser clamps and the authored value lies about what ships</td></tr>
+          <tr><td class="id">C</td><td>keep hue 264, fix chroma only — fixes the latent defect, delivers none of the Apple character</td></tr>
+        </tbody>
+      </table></div>
+      <p>The 12 resulting values are in §4.2 (all in gamut, computed).</p>
+
+      <h3>O5 — Action fill lightness</h3>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Option</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td class="id">Keep <code>p-9</code> (rec.)</td><td><code>--a-color-on-action</code> (white, 14px) on <code>p-9</code> = <strong>6.12</strong> ✓</td></tr>
+          <tr><td class="id"><code>#007AFF</code></td><td><strong>4.02:1</strong> with white 14px text — a straight AA failure (measured <code>#007aff</code> against white). iOS renders that label bold/large or as a glyph; we render 14px body text</td></tr>
+          <tr><td class="id"><code>L=0.55</code></td><td><code>p-8</code>'s lightness as the fill: <strong>4.96</strong> ✓ but re-points which step is the action, rippling into hover/active/focus and every doc that says “action = <code>p-9</code>”</td></tr>
+        </tbody>
+      </table></div>
+      <p>Ceiling computed holding <code>p-9</code>'s chroma (<code>0.170</code>): <code>L=0.55</code> → <strong>4.94</strong> ✓, <code>L=0.60</code> → <strong>4.00</strong> ✗ — the 4.5 ceiling sits near <code>L≈0.575</code>. The Apple character comes from the <strong>hue</strong>, not from the lightness.</p>
+
+      <h3>O6 — Corner radii (user pick, §8 Q1)</h3>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Option</th><th><code>sm</code> / <code>md</code> / <code>lg</code></th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td class="id">A (rec.)</td><td><strong>4 / 8 / 12</strong></td><td>1:2:3 ratio; inputs 4px (macOS text fields ~5px), buttons 8px (iOS control), cards/panels 12px. Biggest clear improvement over today's 2/4/6 without reading bubbly in a data-dense table</td></tr>
+          <tr><td class="id">B</td><td>6 / 10 / 14</td><td>Rounder, closer to iOS “continuous corner” feel; 14px on <code>.a-table-wrap</code>/<code>.a-card</code> risks looking soft in the console</td></tr>
+          <tr><td class="id">C</td><td>3 / 6 / 10</td><td>Conservative increment — safer, but barely distinguishable from today at 13px text sizes</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>O7 — Glass set</h3>
+      <div class="note"><p><strong>Legibility premise (corrected in round 1 — see §11):</strong> CSS composites alpha <strong>in gamma-encoded sRGB</strong>, not in linear light. All glass numbers below are composited in sRGB and converted to relative luminance per WCAG — the only method that matches what a browser renders (anchor: 50% black over white is <code>#808080</code>, i.e. <strong>3.98</strong>:1, which linear compositing would report as 5.74:1).</p></div>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Option</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td class="id">A (rec.)</td><td>header (desktop) + <code>.a-modal__inner</code> / <code>.a-confirm-dialog__inner</code> + <code>.a-tooltip</code>; <strong><code>.a-menu</code> and <code>.a-toast</code> stay opaque</strong>. HIG checklist #1 (“glass on content is the top violation”) and #2 (“more than the few most important functional elements is a defect”). Every ink holds on these three at the configured alphas, so the exclusion is <strong>a restraint decision, not a math one</strong></td></tr>
+          <tr><td class="id">B</td><td>glass every floating surface incl. menu + toast. With corrected math this <em>does</em> pass (<code>.a-menu</code> danger ink on dark glass over pure white = <strong>5.83</strong> ✓). Rejected on HIG <em>Materials</em>: “<em>text-heavy surfaces and busy backgrounds need the regular (opaque) variant</em>” — a menu is an interactive control surface (hover rows, focus rings, <code>--a-surface-hover</code> changes) and a toast's <strong>colour is its message</strong> (`.a-toast--success`/`--danger` set a 3px status edge), so both are “busy”. Adds two glassed surfaces past HIG's “few most important”</td></tr>
+          <tr><td class="id">C</td><td>glass the header only — delivers half the ask; modal/tooltip are the elements HIG names first (sheets, popovers)</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>The precise rule shipped:</strong> <em>a surface is glassed only when it is a <strong>label or a sheet</strong> — a transient, single-purpose, text-light surface (header chrome, modal, tooltip) — and never when it is a <strong>control surface</strong> (menu, toast) or <strong>content</strong> (tables, cards, footer).</em> That maps 1:1 onto HIG's two-layer separation and is testable: T17 asserts the glassed selector list.</p>
+      <div class="callout"><p><strong>Also a non-goal: the nav rail gets no glass.</strong> <code>.a-shell__nav</code> sits in its own grid column, so no content ever passes beneath it — blur over a flat page background is a mathematical no-op. HIG's <em>Materials</em> guidance is explicit that <strong>sidebars are the <em>more opaque</em> element</strong>, not the clearer one. <code>.a-table-toolbar</code> is <strong>not</strong> sticky (flex + margin only), so it has no backdrop either — correcting an earlier claim made in chat.</p></div>
+
+      <h3>O8 — Glass alpha</h3>
+      <p>Floors = the smallest <code>α</code> at which the named ink clears 4.5:1 over the <strong>hardest backdrop in its theme</strong> (sRGB compositing). Light's hardest backdrop is pure black (a dark image); dark's is pure white (a bright image or an unthemed embed).</p>
+      <div class="tablewrap"><table class="data">
+        <caption>Floor alphas per ink and theme</caption>
+        <thead><tr><th>Ink</th><th>theme</th><th>backdrop</th><th>floor</th></tr></thead>
+        <tbody>
+          <tr><td><code>--a-text-primary</code></td><td>light</td><td>black</td><td class="id">0.532</td></tr>
+          <tr><td><code>--a-text-secondary</code></td><td>light</td><td>black</td><td class="id">0.681</td></tr>
+          <tr><td><code>--a-state-danger-text</code></td><td>light</td><td>black</td><td class="id">0.682</td></tr>
+          <tr><td><code>--a-text-muted</code></td><td>light</td><td>black</td><td class="id">0.789</td></tr>
+          <tr><td><code>--a-text-primary</code></td><td>dark</td><td>white</td><td class="id">0.587</td></tr>
+          <tr><td><code>--a-text-secondary</code></td><td>dark</td><td>white</td><td class="id">0.722</td></tr>
+          <tr><td><code>--a-state-danger-text</code></td><td>dark</td><td>white</td><td class="id">0.732</td></tr>
+          <tr><td><code>--a-text-muted</code></td><td>dark</td><td>white</td><td class="id">0.816</td></tr>
+        </tbody>
+      </table></div>
+      <p><code>--a-text-muted</code>'s floors (<strong>0.789</strong> light / <strong>0.816</strong> dark) sit <em>above</em> both chosen alphas → muted does <strong>not</strong> clear unbounded glass, in either theme. Same conclusion.</p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Option</th><th>Worst ink over worst backdrop</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td><code>oklch(100% 0 0 / 0.68)</code> light</td><td>secondary <strong>4.48</strong> ✗ / danger <strong>4.48</strong> ✗ over black</td><td>0.002 short — a razor miss, not a pass</td></tr>
+          <tr><td class="id">light 0.70 (rec.)</td><td><strong>4.74</strong> ✓ (secondary 4.75, primary 7.59)</td><td>clears every ink over <strong>every</strong> backdrop; inside HIG's 60–80% band</td></tr>
+          <tr><td>dark 0.85 (round-0 proposal)</td><td>7.00 ✓</td><td>works, but <strong>outside HIG's stated 60–80% fill band</strong></td></tr>
+          <tr><td class="id">dark 0.80 (rec.)</td><td><strong>5.83</strong> ✓ (primary 10.09)</td><td>clears every ink over every backdrop; <strong>exactly HIG's band top</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p>So both fills sit inside HIG's prescribed 60–80%, and <em>both themes hold every ink on glass over any backdrop</em> — no α-floor caveat is carried forward. <strong>No <code>@supports</code> legibility fallback is needed</strong>: the floor comes from the fill alpha, so a browser without <code>backdrop-filter</code> still passes; only the blur is lost. Floors are asserted by T13 so a future token edit cannot silently undercut them.</p>
+
+      <h3>O9 — Header height mechanics</h3>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Option</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td class="id">A (rec.)</td><td><code>--a-shell-header-h: calc(var(--a-space-3) * 2 + 2.25rem + var(--a-border-w))</code> (= 12+12+36+1 = <strong>61px</strong>), plus <code>flex-wrap: nowrap</code> at ≥48rem and an ellipsis guard on <code>.a-brand</code>. Pure CSS, deterministic, asserted by a test. Cost: the header may not wrap to a second line at ≥48rem — so long tenant names ellipsize instead</td></tr>
+          <tr><td class="id">B</td><td><code>ResizeObserver</code> measuring the header — JS in a CSS contract; racy with the nonce'd <code>&lt;style&gt;</code>; untestable in <code>go test</code>; violates <code>032b</code>'s “shell needs no JS to render” posture</td></tr>
+          <tr><td class="id">C</td><td>no sticky header → no glass on it — removes the single most visible surface from the ask</td></tr>
+        </tbody>
+      </table></div>
+      <p>Today the header is <code>flex-wrap: wrap</code> (base rule) and its height is <em>accidental</em> — 61px only because nothing wraps. <code>nowrap</code> makes the derivation true rather than lucky.</p>
+
+      <h3>O10 — Mobile behaviour</h3>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Option</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td class="id">A (rec.)</td><td>sticky + glass <strong>only</strong> at ≥48rem; below that the header stays static and opaque (<code>--a-surface-1</code>). Below 48rem the nav is an <em>inline</em> disclosure directly under the header; a sticky header would park the opened nav <strong>above the viewport</strong>, so clicking <strong>Menu</strong> would reveal nothing. Also keeps <code>032b</code> §8 Q4's no-<code>a-drawer</code> decision intact and needs no JS</td></tr>
+          <tr><td class="id">B</td><td>sticky everywhere — breaks the hamburger disclosure (described above); a functional regression for a cosmetic gain</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>O11 — <code>info</code> status hue</h3>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Option</th><th>Trade-off</th></tr></thead>
+        <tbody>
+          <tr><td class="id">A (rec.)</td><td><code>info</code> 240 → <strong>257</strong>, same <code>L</code>/<code>C</code>. After O4 the accent is 257; leaving <code>info</code> at 240 puts two visibly different blues in one UI (HIG <em>Color</em>: blue <strong>is</strong> the accent). All three info pairs re-verified: light text/subtle <strong>8.99</strong> ✓, dark <strong>8.83</strong> ✓, solid-on-page <strong>4.96</strong> ✓</td></tr>
+          <tr><td class="id">B</td><td>leave <code>info</code> at 240 — zero risk; ships a 17° hue split between the accent and the info banner</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>O12 — Guards</h3>
+      <p>Both HIG accessibility fallbacks are implemented (checklist #5):</p>
+      <ul>
+        <li><code>prefers-reduced-transparency: reduce</code> → opaque <code>--a-surface-1</code>, <code>backdrop-filter: none</code>. <strong>Chromium-only media feature</strong> (Safari/Firefox evaluate unknown features to <code>false</code>), so the <code>prefers-contrast: more</code> block below is the cross-browser proxy — also what Apple maps <em>Increase Contrast</em> to.</li>
+        <li><code>prefers-contrast: more</code> → <code>--a-glass-fill-strong</code> + <code>--a-border-strong</code> stroke.</li>
+      </ul>
+    </section>
+
+    <section id="palette">
+      <h2><span class="num">04</span>Palette contract (exact edits)</h2>
+      <div class="note"><p>Every block below is the <strong>final</strong> text. Indentation matches <code>base.css</code> (tokens at 4 spaces in <code>:root</code>, 4 in <code>[data-theme='dark']</code>, 6 in <code>[data-theme='system']</code>).</p></div>
+
+      <h3>§4.1 <code>base.css</code> — §4.2 brand ramp (replace the whole block, lines 91–104)</h3>
+      <pre><code>    /* 4.2 Brand ramp — the built-in default; a tenant&#x27;s Derive() output only
+       ever OVERRIDES these via the nonce&#x27;d per-page &lt;style&gt; (032b §5.2).
+       Hue 257 anchors on Apple systemBlue (oklch(60.3% 0.218 257.4)); chroma is
+       95% of the sRGB in-gamut ceiling at each L so every step renders exactly as
+       authored (020d §4.2). */
+    --a-p-1: oklch(97% 0.014 257);
+    --a-p-2: oklch(94% 0.028 257);
+    --a-p-3: oklch(90% 0.047 257);
+    --a-p-4: oklch(85% 0.071 257);
+    --a-p-5: oklch(78% 0.107 257);
+    --a-p-6: oklch(70% 0.151 257);
+    --a-p-7: oklch(62% 0.197 257);
+    --a-p-8: oklch(55% 0.186 257);
+    --a-p-9: oklch(50% 0.17 257);
+    --a-p-10: oklch(45% 0.153 257);
+    --a-p-11: oklch(38% 0.13 257);
+    --a-p-12: oklch(28% 0.098 257);
+</code></pre>
+      <p>Rendered reference (for review only; <code>base.css</code> stays OKLCH-only):</p>
+      <p><code>p-1 #eff6ff · p-2 #e0ecfe · p-3 #cbe0fe · p-4 #b1d0fd · p-5 #8bbafb · p-6 #5d9ffa · p-7 #2582f9 · p-8 #116ddb · p-9 #0c5fc1 · p-10 #0952a8 · p-11 #053f85 · p-12 #012758</code> — <strong>all in gamut</strong> (the current <code>p-5</code> is not).</p>
+
+      <h3>§4.2 <code>base.css</code> — light status <code>info</code> (§4.3, three lines, hue 240 → 257)</h3>
+      <pre><code>    --a-state-info: oklch(52% 0.14 257);
+    --a-state-info-subtle: oklch(96% 0.03 257);
+    --a-state-info-text: oklch(38% 0.12 257);
+</code></pre>
+
+      <h3>§4.3 <code>base.css</code> — §4.4 radii (already at lines 133–137, in place) + new §4.5 material (insert at line 168, between <code>--a-shadow-*</code> and <code>--a-duration-0</code>)</h3>
+      <pre><code>    --a-radius-none: 0;
+    --a-radius-sm: 4px;
+    --a-radius-md: 8px;
+    --a-radius-lg: 12px;
+    --a-radius-full: 9999px;
+</code></pre>
+      <pre><code>    /* 4.5 Material — Liquid Glass, functional layer only (020d §5). Platform
+       level: NOT tenant-settable, so the legibility floor cannot be weakened.
+       Alphas are the floors + margin from 020d §3 O8 (sRGB compositing); both
+       sit inside HIG&#x27;s 60–80% fill band. */
+    --a-shell-header-h: calc(var(--a-space-3) * 2 + 2.25rem + var(--a-border-w));
+    --a-glass-blur: 24px;
+    --a-glass-saturate: 1.4;
+    --a-glass-fill: oklch(100% 0 0 / 0.7);
+    --a-glass-fill-strong: oklch(100% 0 0 / 0.92);
+    --a-glass-stroke: oklch(100% 0 0 / 0.6);
+    --a-glass-edge: inset 0 1px 0 oklch(100% 0 0 / 0.7);
+    --a-glass-shadow: 0 10px 30px oklch(0% 0 0 / 0.18);
+</code></pre>
+      <p>(<code>--a-shell-header-h</code> is a layout primitive, not a colour — it lives in §4.5 only to keep the new material contract in one contiguous, greppable block.)</p>
+
+      <h3>§4.4 <code>base.css</code> — <code>:root</code> §5 light semantics (three re-points)</h3>
+      <pre><code>    --a-surface-page: var(--a-n-3);
+    --a-surface-1: var(--a-n-0);
+    --a-surface-2: var(--a-n-2);
+    --a-surface-hover: var(--a-n-4);
+    --a-surface-selected: var(--a-p-3);
+</code></pre>
+      <p>(<code>--a-surface-2</code> and <code>--a-surface-hover</code> are shown for context and are <strong>unchanged</strong>; <code>--a-surface-selected</code> moves <code>p-1</code> → <code>p-3</code> because its consumer sits on the <em>page</em>, which moved from 100% to 96%: <code>p-1</code> would have been 1pt from the new page, <code>p-3</code> is 6pt and clearly tinted.)</p>
+
+      <h3>§4.5 <code>base.css</code> — <strong>both</strong> dark selectors, verbatim and identical</h3>
+      <p>Applies to <code>[data-theme='dark'] { … }</code> (lines 214–251) <strong>and</strong> <code>@media (prefers-color-scheme: dark) { [data-theme='system'] { … } }</code> (lines 253–296). U9 asserts the two token sets are identical <strong>value by value</strong> (<code>style_test.go:399–406</code>), so both blocks get these exact lines:</p>
+      <pre><code>      --a-surface-page: var(--a-n-15);
+      --a-surface-1: var(--a-n-13);
+      --a-surface-2: var(--a-n-12);
+      --a-surface-hover: var(--a-n-12);
+      --a-surface-selected: var(--a-p-12);
+      --a-text-primary: var(--a-n-3);
+      --a-text-secondary: var(--a-n-7);
+      --a-text-muted: var(--a-n-8);
+      --a-text-disabled: var(--a-n-11);
+      --a-text-inverse: var(--a-n-13);
+      --a-text-link: var(--a-p-5);
+      --a-border-subtle: var(--a-n-11);
+      --a-border-control: var(--a-n-9);
+      --a-border-strong: var(--a-n-7);
+</code></pre>
+      <p>…plus, appended after <code>--a-overlay</code>:</p>
+      <pre><code>      --a-state-info: oklch(62% 0.14 257);
+      --a-state-info-subtle: oklch(24% 0.05 257);
+      --a-state-info-text: oklch(80% 0.08 257);
+
+      --a-glass-fill: oklch(14% 0 0 / 0.8);
+      --a-glass-fill-strong: oklch(14% 0 0 / 0.94);
+      --a-glass-stroke: oklch(100% 0 0 / 0.16);
+      --a-glass-edge: inset 0 1px 0 oklch(100% 0 0 / 0.12);
+      --a-glass-shadow: 0 10px 30px oklch(0% 0 0 / 0.5);
+</code></pre>
+      <p><code>--a-glass-blur</code> and <code>--a-glass-saturate</code> are theme-independent and stay <code>:root</code>-only.</p>
+      <p><strong>Diff summary of the dark semantics</strong> (8 changed lines out of 40 per block):</p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Token</th><th>from</th><th>to</th></tr></thead>
+        <tbody>
+          <tr><td><code>--a-surface-1</code></td><td><code>var(--a-n-14)</code></td><td><code>var(--a-n-13)</code></td></tr>
+          <tr><td><code>--a-surface-2</code></td><td><code>var(--a-n-13)</code></td><td><code>var(--a-n-12)</code></td></tr>
+          <tr><td><code>--a-surface-hover</code></td><td><code>var(--a-n-13)</code></td><td><code>var(--a-n-12)</code></td></tr>
+          <tr><td><code>--a-text-muted</code></td><td><code>var(--a-n-9)</code></td><td><code>var(--a-n-8)</code></td></tr>
+          <tr><td><code>--a-border-subtle</code></td><td><code>var(--a-n-13)</code></td><td><code>var(--a-n-11)</code></td></tr>
+          <tr><td><code>--a-state-info*</code> (3)</td><td>hue <code>240</code></td><td>hue <code>257</code></td></tr>
+          <tr><td>+ 5 <code>--a-glass-*</code></td><td>—</td><td>new</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>§4.6 Header comment</h3>
+      <p><code>base.css</code> line 91's comment gains the hue/gamut sentence shown in §4.1; line 1's “the full 020a §4/§5 token contract” becomes “the full 020a §4/§5 token contract, as amended by 020d” so the file never contradicts the design that owns its values.</p>
+    </section>
+
+    <section id="material">
+      <h2><span class="num">05</span>Material contract (exact edits to <code>components.css</code>)</h2>
+      <p>All new declarations live <strong>inside</strong> the existing <code>@layer components { … }</code>. Nothing here contains a bare colour — C2 holds.</p>
+
+      <h3>§5.1 <code>.a-modal__inner</code> / <code>.a-confirm-dialog__inner</code> (line 1106)</h3>
+      <p>Replace three declarations inside the shared block (<code>background</code>, <code>border</code>, <code>box-shadow</code>) and add the two <code>backdrop-filter</code> lines:</p>
+      <pre><code>  .a-modal__inner,
+  .a-confirm-dialog__inner {
+    background: var(--a-glass-fill);
+    color: var(--a-text-primary);
+    border: var(--a-border-w) solid var(--a-glass-stroke);
+    border-radius: var(--a-radius-lg);
+    box-shadow: var(--a-glass-shadow), var(--a-glass-edge);
+    backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
+    -webkit-backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
+    padding: var(--a-space-5);
+    max-inline-size: 32rem;
+    width: calc(100vw - var(--a-space-8));
+    display: flex;
+    flex-direction: column;
+    gap: var(--a-space-4);
+  }
+</code></pre>
+      <p>The modal sits over <code>--a-overlay</code> (0.5 light / 0.65 dark), which bounds what can be behind it: the worst backdrop is white content under the scrim → <strong>0.5 sRGB</strong> (light) / <strong>0.35</strong> (dark). Composited in sRGB at the §3 O8 alphas that gives light <strong>primary 11.3 · secondary 7.1 · danger 7.1</strong> and dark <strong>primary 15.6 · secondary 9.4 · danger 9.0</strong> — all ✓. The scrim is what makes glass safe on a <em>destructive confirm</em>; T13 asserts exactly this pair.</p>
+      <div class="note"><p><code>.a-confirm-dialog--danger .a-confirm-dialog__inner { border-color: var(--a-state-danger); }</code> sits <strong>after</strong> this block and has higher specificity (2 classes vs 1), so the danger edge still wins ✓ — <strong>asserted by test T12.</strong></p></div>
+
+      <h3>§5.2 <code>.a-tooltip</code> (line 1142)</h3>
+      <pre><code>  .a-tooltip {
+    position: absolute;
+    z-index: var(--a-z-overlay);
+    background: var(--a-glass-fill);
+    color: var(--a-text-primary);
+    border: var(--a-border-w) solid var(--a-glass-stroke);
+    border-radius: var(--a-radius-md);
+    padding: var(--a-space-1) var(--a-space-3);
+    font-size: var(--a-text-sm);
+    max-inline-size: 18rem;
+    box-shadow: var(--a-glass-shadow), var(--a-glass-edge);
+    backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
+    -webkit-backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
+    margin-top: var(--a-space-2);
+  }
+</code></pre>
+      <p>Tooltip ink is <code>--a-text-primary</code> only — <strong>T17 asserts this</strong> (the selector has a single rule and no descendant sets <code>--a-text-secondary</code> or a status ink). Over arbitrary content the worst cases are light-over-black <strong>7.59</strong> ✓ and dark-over-white <strong>10.09</strong> ✓ (§3 O8).</p>
+
+      <h3>§5.3 <code>.a-menu</code>, <code>.a-toast</code> — <strong>no change</strong></h3>
+      <p><code>.a-menu</code> (line 424) keeps <code>background: var(--a-surface-1)</code> and <code>.a-menu__item--danger</code> (line 451) keeps <code>color: var(--a-state-danger-text)</code>; <code>.a-toast</code> (line 1084) keeps <code>background: var(--a-surface-1)</code> and its status left-borders. Reason recorded in §3 O7 — <strong>not</strong> a contrast failure (corrected math shows this ink would hold on glass): both are <em>control surfaces</em> under HIG Materials, and the toast's colour <strong>is</strong> its message.</p>
+
+      <h3>§5.4 Header — glass + sticky (append to the existing <code>@media (min-width: 48rem)</code> block, line 93)</h3>
+      <pre><code>    /* 020d §6: the header becomes the scroll-over bar. Sticky gives glass a
+       backdrop (content passes beneath); nowrap makes --a-shell-header-h true. */
+    .a-shell__header {
+      position: sticky;
+      top: 0;
+      z-index: var(--a-z-sticky);
+      flex-wrap: nowrap;
+      min-block-size: var(--a-shell-header-h);
+      background: var(--a-glass-fill);
+      border-bottom: var(--a-border-w) solid var(--a-border-subtle);
+      backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
+      -webkit-backdrop-filter: blur(var(--a-glass-blur)) saturate(var(--a-glass-saturate));
+      box-shadow: var(--a-glass-edge);
+    }
+
+    .a-brand {
+      min-width: 0;
+    }
+
+    .a-brand__name {
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .a-shell__nav {
+      top: calc(var(--a-shell-header-h) + var(--a-space-3));
+    }
+</code></pre>
+      <p><strong>Notes:</strong></p>
+      <ul>
+        <li>The header's bottom edge uses <strong><code>--a-border-subtle</code></strong> (a neutral hairline), not <code>--a-glass-stroke</code> (a white translucency): over the light page a white hairline is invisible, while a neutral 86% line reads against a 96% page. The glass stroke is reserved for <em>floating chips</em> (§5.1, §5.2) where Apple's edge highlight actually shows.</li>
+        <li><code>.a-brand__name</code> <strong>already exists as a <code>&lt;span&gt;</code></strong> in <code>templates/head.html:19</code> — no template edit.</li>
+        <li><code>.a-brand</code> is <code>display: inline-flex</code> (components.css:46), so the ellipsis must go on the <em>child</em> span (a flex container's own <code>text-overflow</code> does not apply to its items). <code>.a-brand</code> itself needs only <code>min-width: 0</code> to allow the shrink — no <code>overflow: hidden</code>.</li>
+        <li><code>.a-shell__nav</code> today: <code>position: sticky; top: var(--a-space-5)</code> inside the same media block. Its <code>top</code> becomes <code>61 + 12 = 73px</code> so it parks <em>below</em> the stuck header instead of under it.</li>
+        <li>Below 48rem <strong>nothing changes</strong>: <code>.a-shell__header</code> keeps <code>background: var(--a-surface-1)</code> and <code>flex-wrap: wrap</code>, <code>.a-shell__nav</code> keeps <code>top: var(--a-space-5)</code> in the ≥48rem block and <code>position: static</code> under <code>max-width: 47.999rem</code>.</li>
+      </ul>
+
+      <h3>§5.5 <code>.a-skip-link</code> (line 245) — one token</h3>
+      <pre><code>    z-index: var(--a-z-overlay);
+</code></pre>
+      <p>Today <code>var(--a-z-sticky)</code> (200) — the same tier the sticky header uses, and <code>.a-skip-link</code> <em>precedes</em> the header in DOM (<code>shell-*.html</code>), so with <code>position: sticky</code> the header would paint over the focused skip link and make it unreachable by keyboard. <code>--a-z-overlay</code> (300) puts it above the header and below the modal/toast tiers (400/500).</p>
+
+      <h3>§5.6 Guards (append at the end of <code>@layer components</code>, before its closing brace)</h3>
+      <pre><code>  /* 020d §5.6 — HIG accessibility fallback #5. `prefers-reduced-transparency` is
+     Chromium-only; the fill alpha alone keeps the floor, so losing blur is safe. */
+  @media (prefers-reduced-transparency: reduce) {
+    .a-shell__header,
+    .a-modal__inner,
+    .a-confirm-dialog__inner,
+    .a-tooltip {
+      background: var(--a-surface-1);
+      border-color: var(--a-border-subtle);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+  }
+
+  /* Cross-browser proxy for Increase Contrast (Apple maps it to prefers-contrast). */
+  @media (prefers-contrast: more) {
+    .a-shell__header,
+    .a-modal__inner,
+    .a-confirm-dialog__inner,
+    .a-tooltip {
+      background: var(--a-glass-fill-strong);
+      border-color: var(--a-border-strong);
+    }
+  }
+</code></pre>
+      <p>Both blocks are <code>var()</code>-only ✓ C2. <code>--a-glass-fill-strong</code> clears the §3 O8 floors by a wide margin (0.92 ≥ 0.682 light, 0.94 ≥ 0.732 dark) and never lowers an alpha, so the Increase-Contrast branch can only improve legibility.</p>
+    </section>
+
+    <section id="go">
+      <h2><span class="num">06</span>Go changes (exact)</h2>
+      <h3>§6.1 <code>libs/ui/internal/oklch/oklch.go</code> — three exact edits</h3>
+      <p><strong>(a) <code>SurfacePage()</code> (today at line 220–222) — body + doc comment:</strong></p>
+      <pre><code>// SurfacePage is the reference light page surface: --a-n-3 = oklch(96% 0.004 264),
+// the Apple-anchored grouped background (020d §4.4). Before 020d it was --a-n-0
+// (white). Exported so the accent validator (&gt;= 3:1 focus-ring pair) can reuse it.
+func SurfacePage() Color { return Color{L: 0.96, C: 0.004, H: 264} }
+</code></pre>
+      <p><strong>(b) <code>Color.Feasible()</code> (today at lines 212–218) — it is a METHOD, and only its <em>last line</em> changes. Real current source, verbatim (round-3 check):</strong></p>
+      <pre><code>func (c Color) Feasible() bool {
+	ramp := c.Derive()
+	if Contrast(c.OnAction(), ramp[&quot;p-9&quot;]) &lt; 4.5 {
+		return false
+	}
+	return Contrast(ramp[&quot;p-7&quot;], white) &gt;= 3.0
+}
+</code></pre>
+      <p>The single-line edit — <strong>nothing else in the method moves:</strong></p>
+      <pre><code>return Contrast(ramp[&quot;p-7&quot;], SurfacePage()) &gt;= 3.0
+</code></pre>
+      <p>Doc comment's phrase <code>&gt;= 3:1 against the light page surface</code> is already correct and stays.</p>
+      <p><strong>(c) delete the now-unused <code>white</code> package var</strong> (today lines 168–170):</p>
+      <pre><code>// white is the default light page surface (--a-n-0) used as the contrast
+// reference for focus-ring/derivation feasibility checks.
+var white = Color{L: 1, C: 0, H: 0}
+</code></pre>
+      <p><strong>Behaviour change recorded (not a regression — a correction).</strong> <code>SurfacePage()</code> has two <strong>production</strong> callers beyond the tests:</p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>call site</th><th>what it gates</th></tr></thead>
+        <tbody>
+          <tr><td><code>libs/ui/branding.go:139</code> (<code>validateAccentColor</code>)</td><td><code>ui.branding.accent_color</code> must be ≥3:1 vs the page (the focus-ring pair)</td></tr>
+          <tr><td><code>libs/ui/style.go:68</code> (<code>RenderStyle</code>)</td><td>same check at emission time</td></tr>
+          <tr><td><code>libs/ui/branding.go:119</code> + <code>libs/ui/style.go:46</code> (<code>Feasible</code>)</td><td><code>ui.branding.primary_color</code> derivation</td></tr>
+        </tbody>
+      </table></div>
+      <p>Moving the reference from white (<code>Y = 1.0</code>) to <code>n-3</code> (<code>Y = 0.8847</code>) scales <strong>every</strong> measured focus-ring contrast by <code>(0.8847+0.05)/(1.0+0.05) = 0.890</code> — i.e. the ≥3:1 floor is <strong>11.0% stricter</strong> for every seed. That is the correct semantics: <code>--a-focus-ring-offset</code> is <code>var(--a-surface-page)</code>, so the page colour is <em>always</em> one of the ring's adjacent surfaces, and white (a card) is the other. The ring must clear 3:1 against <strong>both</strong>, so the validator must measure the one that binds.</p>
+      <p><strong>Measured against both references</strong> (round-2 F5: the round-0 figures in this table were wrong):</p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>seed / accent</th><th>expectation</th><th>vs white</th><th>vs <code>n-3</code></th><th>verdict under (b)</th></tr></thead>
+        <tbody>
+          <tr><td><code>oklch(95% 0.1 264)</code> accent</td><td><strong>invalid</strong> (<code>branding_test.go:121</code>)</td><td>1.212</td><td>1.079</td><td>✓ still rejected</td></tr>
+          <tr><td><code>oklch(45% 0.12 264)</code> accent</td><td><strong>valid</strong> (<code>branding_test.go:124</code>)</td><td>7.574</td><td>6.742</td><td>✓ still valid</td></tr>
+          <tr><td><code>oklch(50% 0.17 264)</code> primary</td><td><strong>invalid</strong> (<code>branding_test.go:131</code>)</td><td>1.869</td><td>1.664</td><td>✓ still rejected</td></tr>
+          <tr><td><strong><code>oklch(35% 0.1 264)</code> primary</strong> (<code>parsePrimary</code>, <code>template_test.go:27</code>, <code>branding_test.go:41/134/150</code>)</td><td><strong>valid today</strong></td><td><code>p-7</code> <strong>3.235</strong> ✓</td><td><code>p-7</code> <strong>2.880</strong> ✗</td><td class="id">⚠ flips to invalid</td></tr>
+        </tbody>
+      </table></div>
+      <div class="callout"><p><strong>⚠ Round-2 F1 (BLOCKER) — decision pending, §8 Q8.</strong> The default fixture seed's focus ring clears 3:1 against white but only <strong>2.880</strong> against the new 96% page, so edit (b) alone turns <code>Feasible()</code> false for it and breaks <strong>seven</strong> test functions (<code>style_test.go:24/123/219</code> via <code>parsePrimary</code>, <code>branding_test.go:41/134/150</code>, <code>template_test.go:27</code>) plus the gallery example at <code>gallery_dev_test.go:139</code>. The seed sits at <code>L=0.35</code>; the page-boundary is <code>L≤0.33</code> (<code>0.33 → p-7 = 3.116</code> ✓, <code>0.30 → 3.515</code>, <code>0.28 → 3.815</code>). <strong>(A)</strong> keep <code>white</code> as the reference and drop (a)+(b)+(c) — zero diff, but then a tenant seed at 35% ships a 2.88:1 ring on the page; <strong>(B) recommended</strong> — keep (a)+(b)+(c) and move the fixture seeds to <code>oklch(33% 0.1 264)</code> (6 call sites + the §2.1 line + the stale comment at <code>style_test.go:294</code>); <strong>(C)</strong> lower the gate to 2.8 — rejected, it guts WCAG 1.4.11. Q8 puts this to the user before §6.1 is executed.</p></div>
+      <p>After (a)+(b)+(c) nothing references <code>white</code> (<code>OnAction()</code> returns the literal <code>Color{L: 1, C: 0, H: 0}</code>, not <code>white</code>), so leaving it fails the <code>unused</code> linter in <code>make check</code>. Deleting it is the whole edit. <strong>No production data exists yet</strong> (M0–M2), so no tenant is affected either way. Re-run <code>go test ./...</code> in <code>libs/ui</code> after this step (T10–T11).</p>
+
+      <h3>§6.2 <code>oklch_test.go:80–82</code> — exact existing text → exact new text</h3>
+      <p>Existing (lines 80–82, verbatim):</p>
+      <pre><code>	if got := Contrast(n13, SurfacePage()); math.Abs(got-19.4) &gt; 0.2 {
+		t.Errorf(&quot;contrast(n-13, page) = %.3f, want ~19.4&quot;, got)
+	}
+</code></pre>
+      <p>New (a comment line is added, the two statements are re-valued):</p>
+      <pre><code>	// 020d: SurfacePage moved white → n-3 (96%), so this ratio drops 19.4 → 17.28.
+	if got := Contrast(n13, SurfacePage()); math.Abs(got-17.28) &gt; 0.2 {
+		t.Errorf(&quot;contrast(n-13, page) = %.3f, want ~17.28&quot;, got)
+	}
+</code></pre>
+      <p>Measured: <code>Contrast(n-13, white) = 19.412</code>, <code>Contrast(n-13, n-3) = 17.281</code>.</p>
+      <p>Everything else in that test is unaffected and stays byte-identical: the <code>n13 := Color{L: 0.16, C: 0.01, H: 264}</code> pin and its <code>n13.Hex() == "#0b0d12"</code> check at lines 75–79, the <code>#101820</code> vs <code>#ffffff</code> ≈ 17.9 pin at lines 67–72, and the symmetry check at 83–86.</p>
+      <p><code>TestIsDarkAndAccentFloor</code> needs <strong>no</strong> edit: <code>L=0.95</code> accent against <code>n-3</code> measures <strong>1.079</strong> — still <em>further</em> below 3 than it was against white — and <code>L=0.45</code> measures <strong>6.742</strong>, still well above the floor. Both assertions keep passing unchanged.</p>
+
+      <h3>§6.3 New tests (§10 T12–T17)</h3>
+      <ul>
+        <li><code>libs/ui/static_test.go</code> → extend <code>TestShellResponsiveCSSContract</code> (T14) + new <code>TestConfirmDialogDangerBorderSurvives</code> (T12) + <code>TestGlassedSelectorSet</code> (T17).</li>
+        <li><code>libs/ui/style_test.go</code> → new <code>TestGlassMaterialContract</code> (T13). It reuses <code>readStatic</code>, <code>tokenValues</code>, <code>resolveTokenColor</code> and <code>oklch.Contrast</code>. Because <code>oklch.Parse</code> <strong>discards alpha</strong> (<code>oklch.go:19–21</code>) and <code>Color</code> deliberately has no <code>A</code> field, alpha is read by a test-local helper, and the composite is done <strong>in sRGB</strong> — the space CSS composites in (§3 O7 premise):</li>
+      </ul>
+      <pre><code>// glassAlpha returns the A of an &quot;oklch(L C H / A)&quot; declaration.
+func glassAlpha(t *testing.T, v string) float64 {
+	t.Helper()
+	i := strings.IndexByte(v, &#x27;/&#x27;)
+	if i &lt; 0 {
+		t.Fatalf(&quot;glass fill %q has no alpha&quot;, v)
+	}
+	a, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(v[i+1:]), &quot;)&quot;)), 64)
+	if err != nil || a &lt;= 0 || a &gt;= 1 {
+		t.Fatalf(&quot;glass fill %q: bad alpha %q&quot;, v, v[i+1:])
+	}
+	return a
+}
+
+// srgbY is the WCAG sRGB-&gt;linear channel transfer function.
+func srgbY(s float64) float64 {
+	if s &lt;= 0.04045 {
+		return s / 12.92
+	}
+	return math.Pow((s+0.055)/1.055, 2.4)
+}
+
+// composite is source-over in gamma-encoded sRGB, as CSS does, then returns
+// the WCAG relative luminance of the result.
+func composite(t *testing.T, fillAlpha float64, fillSRGB, backdropSRGB float64) float64 {
+	t.Helper()
+	return srgbY(fillAlpha*fillSRGB + (1-fillAlpha)*backdropSRGB)
+}
+</code></pre>
+      <p>The assertions themselves are in §10.2 T13. <strong>Imports</strong>: <code>style_test.go</code> currently imports <code>os, regexp, strings, testing</code> and <code>oklch</code> only (<strong>lines 3–10</strong>), so this step also adds <code>math</code> and <code>strconv</code>. No change to the <code>oklch</code> package's exported surface.</p>
+      <div class="note"><p>Two further <strong>test-local</strong> helpers the assertions need (no exported-surface change either): <code>hexChannel</code> reads the first channel of the fill's <code>#rrggbb</code> fallback as 0..1 (<code>Color.Hex()</code> is the only exported route from OKLCH to sRGB, and the fill is neutral so one channel is the whole pixel), and <code>ratioY</code> turns a composite luminance into a ratio against an ink — the ink's <code>Y</code> comes out of <code>oklch.Contrast(ink, white)</code> inverted (<code>ratio = 1.05/(Y+0.05)</code>), because <code>luminance()</code> is unexported. The fill colour itself is read through the existing <code>resolveTokenColor</code>, which parses the <code>oklch(...)</code> prefix and discards the alpha (§6.3 premise).</p></div>
+      <p><strong>Two helpers <code>static_test.go</code> needs, because its existing one is not enough.</strong> The repo's <code>cssBlock</code> (<code>libs/ui/static_test.go:228</code>) returns text up to the <strong>first</strong> <code>}</code> — correct for a flat rule, wrong for <code>@media (min-width: 48rem) { … }</code> (it stops at the end of the <em>first</em> nested rule, so <code>.a-shell__nav</code>'s rule is never reachable). T14/T17 therefore add:</p>
+      <pre><code>// cssBlockDepth returns the whole `selector { … }` block, brace-balanced, so a
+// nested at-rule cannot truncate it. &quot;&quot; when absent.
+func cssBlockDepth(css, selector string) string {
+	i := strings.Index(css, selector)
+	if i &lt; 0 {
+		return &quot;&quot;
+	}
+	open := strings.Index(css[i:], &quot;{&quot;)
+	if open &lt; 0 {
+		return &quot;&quot;
+	}
+	depth := 0
+	for j := i + open; j &lt; len(css); j++ {
+		switch css[j] {
+		case &#x27;{&#x27;:
+			depth++
+		case &#x27;}&#x27;:
+			depth--
+			if depth == 0 {
+				return css[i : j+1]
+			}
+		}
+	}
+	return &quot;&quot;
+}
+
+// ruleIn returns the FIRST `selector { … }` rule inside `scope`, brace-balanced.
+// Scoping matters: `.a-shell__header` exists both at top level (line 29) and in
+// the &gt;=48rem block (line 93), so the caller scopes with cssBlockDepth first.
+func ruleIn(scope, selector string) string { return cssBlockDepth(scope, selector) }
+
+// countBackdropBlur counts STANDARD `backdrop-filter: blur(` declarations only:
+// the `-webkit-` prefixed copies share that substring, so a naive
+// strings.Count(css, &quot;backdrop-filter: blur(&quot;) reports 6 (3 + 3 prefixed)
+// once §5 lands (round-2 F4).
+func countBackdropBlur(css string) int {
+	n := 0
+	for i := 0; ; {
+		j := strings.Index(css[i:], &quot;backdrop-filter: blur(&quot;)
+		if j &lt; 0 {
+			return n
+		}
+		i += j
+		if i == 0 || css[i-1] != &#x27;-&#x27; { // skip &quot;-webkit-backdrop-filter&quot;
+			n++
+		}
+		i += len(&quot;backdrop-filter: blur(&quot;)
+	}
+}
+</code></pre>
+    </section>
+
+    <section id="inventory">
+      <h2><span class="num">07</span>Complete file inventory &amp; build sequence</h2>
+      <p><strong>Modified (10) — no file is created, deleted or moved:</strong></p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>#</th><th>File</th><th>What changes</th><th>Section</th></tr></thead>
+        <tbody>
+          <tr><td class="id">1</td><td><code>libs/ui/static/base.css</code></td><td>§4.2 ramp (12 lines + comment), 3 <code>info</code> lines, 4 radii lines (already in place at lines 133–137 — only their values move), new §4.5 block (9 lines, inserted at line 168 between <code>--a-shadow-*</code> and <code>--a-duration-0</code>), 3 light semantics, <strong>8 changed dark lines × 2 selectors</strong>, line-1 comment</td><td>§4.1–§4.6</td></tr>
+          <tr><td class="id">2</td><td><code>libs/ui/static/components.css</code></td><td>modal/confirm inner (3 decls replaced + 2 backdrop-filter lines), tooltip (3 + 2), header block in the ≥48rem media query (+ <code>.a-brand</code>, <code>.a-brand__name</code>, <code>.a-shell__nav</code>), <code>.a-skip-link</code> z-index, two guard blocks</td><td>§5</td></tr>
+          <tr><td class="id">3</td><td><code>libs/ui/internal/oklch/oklch.go</code></td><td><code>SurfacePage()</code> body + comment, <code>Feasible()</code> last line, <strong>delete unused <code>white</code> var</strong></td><td>§6.1</td></tr>
+          <tr><td class="id">4</td><td><code>libs/ui/internal/oklch/oklch_test.go</code></td><td><code>TestContrast</code> expected 19.4 → 17.28 (lines 80–82)</td><td>§6.2</td></tr>
+          <tr><td class="id">4b</td><td><code>libs/ui/{style_test,branding_test,template_test,gallery_dev_test}.go</code></td><td><strong>only if §8 Q8 = B</strong>: the feasibility-gated <code>oklch(35% 0.1 264)</code> fixture seed moves to <code>oklch(33% 0.1 264)</code> at exactly 6 sites — <code>style_test.go:300</code> (<code>parsePrimary</code>) + its comment at <code>:296–299</code> (“the p-7/page ratios”), <code>branding_test.go:41</code>, <code>:134</code>, <code>:150</code>, <code>template_test.go:27</code>, <code>gallery_dev_test.go:139</code>. <strong>Not</strong> <code>oklch_test.go:21</code> (a <code>Parse</code> table row) or <code>:113</code> (<code>TestStringPercentageForm</code>) — neither gates feasibility</td><td>§6.1</td></tr>
+          <tr><td class="id">4c</td><td><code>cmd/asmita/ui_test.go</code></td><td>the 9-key <code>ValidatePolicies</code> fixture seed <code>oklch(35% 0.1 264)</code> → <code>oklch(33% 0.1 264)</code> — same §6.1 feasibility gate, found by verify (step 9) because the validator runs against the new <code>SurfacePage()</code> in the <code>cmd/asmita</code> module, outside <code>libs/ui</code></td><td>§6.1</td></tr>
+          <tr><td class="id">5</td><td><code>libs/ui/static_test.go</code></td><td><code>TestShellResponsiveCSSContract</code> + assertions; new <code>TestConfirmDialogDangerBorderSurvives</code>; new <code>TestGlassedSelectorSet</code>; helpers <code>cssBlockDepth</code>/<code>ruleIn</code>/<code>countBackdropBlur</code></td><td>§6.3</td></tr>
+          <tr><td class="id">6</td><td><code>libs/ui/style_test.go</code></td><td>new <code>TestGlassMaterialContract</code> + <code>glassAlpha</code>/<code>srgbY</code>/<code>composite</code>/<code>hexChannel</code>/<code>ratioY</code> helpers + <code>math</code>/<code>strconv</code> imports</td><td>§6.3</td></tr>
+          <tr><td class="id">7</td><td><code>docs/designs/UX-design/020a-design-tokens.md</code> + <code>.html</code></td><td>value tables amended</td><td>§13</td></tr>
+          <tr><td class="id">8</td><td><code>docs/designs/UX-design/020c-layout-shells.md</code> + <code>.html</code></td><td>layout rules amended</td><td>§13</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Sequence (each step leaves <code>go test ./libs/ui/...</code> green):</strong></p>
+      <ol class="q" style="counter-reset:none;list-style:decimal;padding-left:1.4rem;">
+        <li><strong>Go first</strong> — <code>SurfacePage()</code>, <code>Feasible()</code>, <code>TestContrast</code>, and (if §8 Q8 = B) the six fixture-seed call sites (§6.1–§6.2) in one edit: the package must compile and pass before the CSS it justifies exists. <strong>If Q8 lands on A instead, §6.1 shrinks to no Go change at all.</strong></li>
+        <li><strong>base.css §4.1–§4.4</strong> (ramp, info, radii, light semantics) → run T1.</li>
+        <li><strong>base.css §4.5 twice</strong> (dark + system, byte-identical) → run T1 + T2.</li>
+        <li><strong>base.css §4.5 material block</strong> → run T2 (new keys must appear in both dark selectors) + T13.</li>
+        <li><strong>components.css §5.1–§5.5</strong> → run T3 + T12 + T14.</li>
+        <li><strong>components.css §5.6 guards</strong> → run T14.</li>
+        <li><strong>New tests</strong> (T12–T17) if not already landed with their steps.</li>
+        <li><strong>Docs</strong> (§13) → <code>make docs-links</code>.</li>
+        <li><strong>Independent <code>implementation-critic</code> gate</strong> → apply in-scope findings → <strong>full verify</strong> (§10.3) re-run against the final tree → close. (AGENTS.md order: critic → apply → VERIFY.)</li>
+      </ol>
+      <p>Nothing depends on an unbuilt sibling: no migration, no event, no API, no template.</p>
+    </section>
+
+    <section id="questions">
+      <h2><span class="num">08</span>Open questions &amp; user decisions</h2>
+      <div class="note"><p>The user's answers land here (and in the HTML sibling) as they are given. Only the user flips <code>Status</code> <strong>— Q1–Q10 all answered 2026-10-26</strong>.</p><div class="callout"><p><strong>Approval record (2026-10-26):</strong> user replied “approved” in chat and authorised the agent to write the <code>Status</code> line. Gate met — self-grill (R1, REWORK) + independent <code>design-critic</code> (R2, REWORK, 14 findings applied) + re-grill over the changed part (R3, APPROVED WITH CHANGES, 2 NITs applied), then all ten questions answered before approval. <code>Status</code> moves <code>DRAFT</code> → <code>APPROVED</code>; build may start per §7, then <code>implementation-critic</code>, then §10.3 verify.</p></div></div>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>#</th><th>Question</th><th>Recommended</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="id">Q1</td><td><strong>Radii</strong> — A <code>4/8/12</code>, B <code>6/10/14</code>, C <code>3/6/10</code>?</td><td><strong>A</strong> (§3 O6)</td><td><span class="badge badge--ok">answered 2026-10-26 — A 4/8/12</span></td></tr>
+          <tr><td class="id">Q2</td><td><strong>Glass set</strong> — header (desktop) + modal/confirm + tooltip, with <code>.a-menu</code>/<code>.a-toast</code> <strong>opaque</strong> and <strong>no glass on the nav rail</strong>?</td><td><strong>Yes as stated</strong> (§3 O7) — an honest <strong>HIG-restraint</strong> decision, <em>not</em> a contrast one: the corrected math shows menu/toast ink would hold on glass (5.83+). They stay opaque because HIG calls them out as busy/control surfaces</td><td><span class="badge badge--ok">answered 2026-10-26 — yes as stated</span></td></tr>
+          <tr><td class="id">Q3</td><td><strong>Mobile</strong> — header stays static + opaque below 48rem (a sticky header would open <strong>Menu</strong> above the viewport)?</td><td><strong>Yes, desktop-only</strong> (§3 O10)</td><td><span class="badge badge--ok">answered 2026-10-26 — yes, desktop-only</span></td></tr>
+          <tr><td class="id">Q4</td><td><strong>Milestones</strong> — no new row; record as a user-directed amendment to UX.1/<code>020a</code>+<code>020c</code>?</td><td><strong>No new row</strong> (§0)</td><td><span class="badge badge--ok">answered 2026-10-26 — no new row</span></td></tr>
+          <tr><td class="id">Q5</td><td><strong><code>info</code> re-hue</strong> 240 → 257 in scope?</td><td><strong>Yes</strong> (§3 O11)</td><td><span class="badge badge--ok">answered 2026-10-26 — yes</span></td></tr>
+          <tr><td class="id">Q6</td><td><strong>Screenshots</strong> — re-shoot all 13 <code>.playwright-mcp/design-walkthrough/</code> images in the same change?</td><td><strong>Yes</strong> — they are the review artefact and go stale</td><td><span class="badge badge--ok">answered 2026-10-26 — yes, re-shoot 13</span></td></tr>
+          <tr><td class="id">Q7</td><td><strong>Header height</strong> — fixed CSS derivation + <code>nowrap</code> (vs JS measurement)?</td><td><strong>CSS</strong> (§3 O9)</td><td><span class="badge badge--ok">answered 2026-10-26 — A, CSS</span></td></tr>
+          <tr><td class="id">Q8</td><td><strong>⚠ Round-2 BLOCKER — <code>Feasible()</code>'s contrast reference vs the fixture seed.</strong> Edit §6.1(b) moves the focus-ring floor from <code>white</code> to <code>SurfacePage()</code> (<code>n-3</code>, the new 96% page), which drops the default fixture seed <code>oklch(35% 0.1 264)</code>'s <code>p-7</code> from <strong>3.235</strong> (vs white) to <strong>2.880</strong> (vs page) — below 3 — so <code>Feasible()</code> flips false and <strong>seven</strong> test functions break. (A) keep <code>white</code> → zero diff, but a 35%-class tenant seed then ships a <strong>2.88:1</strong> focus ring on the page; (B) keep the page reference and move the six fixture seeds to <code>oklch(33% 0.1 264)</code> (<code>p-7</code> = <strong>3.116</strong> ✓); (C) lower the gate to 2.8?</td><td><strong>B</strong> — <code>--a-focus-ring-offset</code> is <code>var(--a-surface-page)</code>, so the page is <em>always</em> adjacent to the ring and is the surface that binds; keeping <code>white</code> would let <code>ui.branding.primary_color</code> pass validation while rendering a sub-3:1 ring on the most common surface. C is rejected outright (guts WCAG 1.4.11)</td><td><span class="badge badge--ok">answered 2026-10-26 — B</span></td></tr>
+          <tr><td class="id">Q9</td><td><strong>Dark ladder option C</strong> (round-2 F3 corrects an earlier claim): Apple's verbatim <code>6 / 22.7 / 29.4</code> <strong>does clear AA</strong> once <code>--a-text-muted</code> moves to <code>n-8</code> (muted/card <strong>5.21</strong>, secondary <strong>7.45</strong>, primary <strong>12.40</strong>, focus <strong>8.82</strong>). Reject it on hierarchy anyway?</td><td><strong>Reject (keep A)</strong> — the <code>s1</code>→<code>s2</code> step falls from 9pt to 6.7pt and the ladder crowds upward, so cards separate less from panels; Apple's numbers are calibrated to Apple's text ramp</td><td><span class="badge badge--ok">answered 2026-10-26 — reject C, keep A</span></td></tr>
+          <tr><td class="id">Q10</td><td><strong>Amending the dated research report</strong> (round-2 F13): <code>AGENTS.md</code> lists <code>docs/research/</code> as read-only background, but this design's stated input — <code>docs/research/2026-10-25-technical-apple-theme-liquid-glass.md</code> — carried the <em>same</em> linear-light compositing error as round-2 F1, and has already been corrected in place with a <code>corrected 2026-10-25 (second pass)</code> banner. (a) keep the in-place correction; (b) revert it and append a pointer/correction note instead?</td><td><strong>(a) keep the in-place correction</strong> — it is same-day, it is <em>this design's own input</em>, and leaving wrong numbers there would propagate the BLOCKER into the next reader; the banner preserves the correction trail</td><td><span class="badge badge--ok">answered 2026-10-26 — (a) keep correction</span></td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="standards">
+      <h2><span class="num">09</span>Standards adherence &amp; attack vectors</h2>
+      <p class="kicker">Accessibility / standards</p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Requirement</th><th>How satisfied</th></tr></thead>
+        <tbody>
+          <tr><td>WCAG 1.4.3 (AA text)</td><td>15 surface pairs × 2 themes = <strong>30 assertions</strong> pre-verified; glass: <strong>light worst 4.74</strong> (danger over black at α=0.70; secondary 4.75), <strong>dark worst 5.83</strong> (danger over white at α=0.80), modal (scrim-bounded) light 7.07 / dark 9.04 — all ≥ 4.5</td></tr>
+          <tr><td>WCAG 1.4.11 (non-text contrast)</td><td><code>--a-border-control</code> 3.51 (light) / <strong>5.30</strong> (dark), <code>--a-focus-ring</code> 3.31 / <strong>13.25</strong>, <code>--a-color-action</code> 5.45 / <strong>4.22</strong> (all vs their page, ≥3.0)</td></tr>
+          <tr><td>WCAG 1.4.12 (visual reflow)</td><td>Mobile (&lt;48rem) byte-identical in layout; the 320px reflow proof is unaffected</td></tr>
+          <tr><td>WCAG 2.3.3 / HIG Reduce Motion</td><td>Glass is static — no morph, no refraction; existing U13 block untouched</td></tr>
+          <tr><td>HIG Liquid Glass checklist #1–#5</td><td>Content never glassed (only 3 chrome surfaces); restraint = 3 surfaces; two-layer separation kept (text never blurred by us); no motion; #5 fallbacks implemented in §5.6</td></tr>
+          <tr><td>Keyboard reachability</td><td>Skip-link z raised to <code>--a-z-overlay</code> so the sticky header cannot hide it</td></tr>
+        </tbody>
+      </table></div>
+      <p class="kicker">Security / robustness</p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Vector</th><th>Assessment</th></tr></thead>
+        <tbody>
+          <tr><td>Tenant weakens the legibility floor</td><td><strong>Not possible</strong> — <code>RenderStyle</code> only emits the 9 <code>ui.branding.*</code> keys; <code>--a-glass-*</code> are platform-level and not tenant-settable. Fail-closed material is a design property, stated in §4.3</td></tr>
+          <tr><td>CSS injection</td><td>No new value path: every new declaration is a literal <code>var()</code>. <code>oklch(</code> literals appear only in <code>base.css</code> (static, not per-tenant), so <code>TestComponentsCSSHasNoHardcodedColours</code> still passes</td></tr>
+          <tr><td>Unbounded <code>backdrop-filter</code> cost</td><td>Bounded by construction: 3 selectors, desktop-only header, <code>24px</code> blur (HIG's 20–40px band), no blur on tables/rows/scrolling content</td></tr>
+          <tr><td><code>prefers-*</code> as an attacker lever</td><td>These are OS user settings, not request input; both branches are AA-verified (<code>fill-strong</code> 0.92/0.94)</td></tr>
+          <tr><td>Reduced-transparency bypass (Safari/Firefox)</td><td>The fill alpha <strong>alone</strong> guarantees the floor — losing blur changes nothing about contrast (§3 O8)</td></tr>
+          <tr><td>User-controlled content behind glass</td><td>The header is our own chrome (no user images render inside it); the modal is scrim-bounded; the tooltip is our own text. Content itself is never glassed (HIG #1)</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section id="tests">
+      <h2><span class="num">10</span>Test plan &amp; verify record</h2>
+      <h3>§10.1 Pre-verified numbers (computed before the change; T1 re-asserts them from <code>base.css</code>)</h3>
+      <p><strong>Light</strong> (page = <code>n-3</code> 96%): text-primary/page <strong>14.25</strong> · secondary/page <strong>8.92</strong> · muted/page <strong>6.62</strong> · text-primary/card <strong>16.00</strong> · secondary/card <strong>10.01</strong> · muted/card <strong>7.44</strong> · border-control/page <strong>3.51</strong> · focus-ring/page <strong>3.31</strong> · action/page <strong>5.45</strong> · on-action/action <strong>6.12</strong> · success-text/subtle <strong>10.18</strong> · warning-text/subtle <strong>9.16</strong> · danger-text/subtle <strong>8.69</strong> · info-text/subtle <strong>8.99</strong> · info-solid/page <strong>4.96</strong>.</p>
+      <p><strong>Dark</strong> (page 6%, <code>s1</code> 16%, <code>s2</code> 25%) — re-measured against the <em>real</em> <code>oklch.Contrast</code> pipeline in <code>libs/ui/internal/oklch/oklch.go:160</code> (12 of the round-0 figures here were restatements of the wrong arithmetic — round-2 F2/F12): text-primary/page <strong>18.62</strong> · primary/s1 <strong>17.28</strong> · primary/s2 <strong>14.25</strong> · secondary/page <strong>11.19</strong> · secondary/s1 <strong>10.39</strong> · secondary/s2 <strong>8.57</strong> · muted/page <strong>7.83</strong> · muted/s1 <strong>7.27</strong> · muted/s2 <strong>5.99</strong> · border-control/page <strong>5.30</strong> · border-control/s2 <strong>4.05</strong> · focus-ring/page <strong>13.25</strong> · action/page <strong>4.22</strong> · action/s2 <strong>3.23</strong> · link/page <strong>10.45</strong> · on-action/action <strong>4.96</strong> · success-text/subtle <strong>8.98</strong> · warning-text/subtle <strong>9.80</strong> · danger-text/subtle <strong>8.63</strong> · danger-text/s2 <strong>8.24</strong> · info-text/subtle <strong>8.83</strong> · s2-vs-page <strong>1.31</strong> · s1-vs-page <strong>1.08</strong> · border-subtle/s1 <strong>1.94</strong>.</p>
+      <p><strong>Glass</strong> — every figure composited <strong>source-over in gamma-encoded sRGB</strong>, then converted to WCAG relative luminance (the pipeline CSS uses). Anchor proving the space: 50% black over white = <code>#808080</code> = <strong>3.98:1</strong>; linear-light compositing would report 5.74:1 for the same pixels.</p>
+      <p><strong>Light <code>--a-glass-fill</code> α = 0.70</strong> (renders <code>#b3b3b3</code> over black) — floors for 4.5:1: primary <strong>0.532</strong> · secondary <strong>0.681</strong> · danger <strong>0.682</strong> · muted <strong>0.789</strong>.</p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>backdrop</th><th>primary</th><th>secondary</th><th>danger</th><th>muted</th></tr></thead>
+        <tbody>
+          <tr><td>black (dark image — hardest)</td><td><strong>7.59</strong></td><td><strong>4.75</strong></td><td><strong>4.74</strong></td><td>3.53 ✗ (muted excluded from glass)</td></tr>
+          <tr><td><code>--a-surface-page</code> (96%)</td><td><strong>15.46</strong></td><td><strong>9.68</strong></td><td><strong>9.66</strong></td><td><strong>7.19</strong></td></tr>
+          <tr><td>white card (100%)</td><td>16.00</td><td><strong>10.01</strong></td><td><strong>10.00</strong></td><td>7.44</td></tr>
+          <tr><td>white under a 0.5 scrim (<strong>modal</strong>)</td><td><strong>11.31</strong></td><td><strong>7.08</strong></td><td><strong>7.07</strong></td><td><strong>5.26</strong></td></tr>
+          <tr><td>black, <code>--a-glass-fill-strong</code> (0.92)</td><td><strong>13.37</strong></td><td><strong>8.37</strong></td><td><strong>8.36</strong></td><td><strong>6.22</strong></td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Dark <code>--a-glass-fill</code> α = 0.80</strong> (renders <code>#3a3a3a</code> over white; fill sRGB = <code>0.0355</code>) — floors: primary <strong>0.587</strong> · secondary <strong>0.722</strong> · danger <strong>0.732</strong> · muted <strong>0.816</strong>.</p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>backdrop</th><th>primary</th><th>secondary</th><th>danger</th><th>muted</th></tr></thead>
+        <tbody>
+          <tr><td>white (bright image — hardest)</td><td><strong>10.09</strong></td><td><strong>6.07</strong></td><td><strong>5.83</strong></td><td>4.24 ✗ (muted excluded from glass)</td></tr>
+          <tr><td><code>--a-surface-page</code> (6%)</td><td><strong>17.89</strong></td><td><strong>10.76</strong></td><td><strong>10.35</strong></td><td><strong>7.52</strong></td></tr>
+          <tr><td><code>--a-surface-2</code> (25%)</td><td><strong>17.19</strong></td><td><strong>10.34</strong></td><td><strong>9.94</strong></td><td><strong>7.23</strong></td></tr>
+          <tr><td>white under a 0.65 scrim (<strong>modal</strong>)</td><td><strong>15.64</strong></td><td><strong>9.40</strong></td><td><strong>9.04</strong></td><td><strong>6.57</strong></td></tr>
+          <tr><td>white, <code>--a-glass-fill-strong</code> (0.94)</td><td><strong>15.84</strong></td><td><strong>9.52</strong></td><td><strong>9.16</strong></td><td><strong>6.66</strong></td></tr>
+        </tbody>
+      </table></div>
+      <div class="callout"><p><strong>Ink policy that falls out of this table</strong> (asserted by T13/T17): glass carries <strong>primary</strong> everywhere, <strong>secondary/danger</strong> anywhere except the unbounded header, and <strong>never <code>--a-text-muted</code></strong> — muted is safe only where a scrim bounds the backdrop (modal: <strong>5.26</strong> light / <strong>6.57</strong> dark), and fails over an unbounded bright/dark backdrop (3.53 light / 4.24 dark). In practice: header = brand/buttons (primary + opaque action fills), tooltip = primary only, modal = primary/secondary/danger/muted under the scrim.</p></div>
+      <div class="note"><p><strong>Retracted from round 0</strong> (wrong compositing space — see §11 F1): <code>11.13</code>, <code>4.62</code>, <code>2.67</code>, “α ≥ 0.93”, “dark must be ≥ 0.85”, “light 0.68 is comfortable everywhere”. None of those describe pixels a browser draws.</p></div>
+
+      <h3>§10.2 Enumerated test plan</h3>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>#</th><th>Test</th><th>Assertion</th></tr></thead>
+        <tbody>
+          <tr><td class="id">T1</td><td><code>TestMandatoryContrastPairsFromBaseCSS</code> (existing)</td><td>the 11 base pairs + the 4 status pairs = <strong>15 pairs × 2 themes = 30 assertions</strong> all pass (min 4.5 or 3.0 per row) with <strong>0 failures</strong>; the <code>[data-theme='system']</code> ⊇ dark parity half of the same test also passes</td></tr>
+          <tr><td class="id">T2</td><td><code>TestDarkBlockAndBaseTokenParity</code> (existing)</td><td>every new <code>--a-glass-*</code> key present in <strong>both</strong> dark selectors with identical values; <code>len(system) == len(dark)</code></td></tr>
+          <tr><td class="id">T3</td><td><code>TestComponentsCSSHasNoHardcodedColours</code> (existing)</td><td>0 offenders after glass + guard blocks land</td></tr>
+          <tr><td class="id">T4</td><td><code>TestLayerOrderDeclaration</code> (existing)</td><td><code>@layer reset, tokens;</code> still first; <code>@layer components {</code> still opens <code>components.css</code></td></tr>
+          <tr><td class="id">T5</td><td><code>TestRenderStylePerSetKey</code> + <code>TestEmissionOrder</code> (existing)</td><td>untouched — <code>RenderStyle</code> does not emit glass tokens</td></tr>
+          <tr><td class="id">T6</td><td><code>TestReducedMotionInBaseCSS</code> (existing, U13)</td><td>untouched</td></tr>
+          <tr><td class="id">T7</td><td><code>TestGalleryAxe</code> (<code>go test -tags dev</code>)</td><td><strong>0 violations</strong> in light + dark × auth/account/console/operator/bare</td></tr>
+          <tr><td class="id">T8</td><td>320px reflow proof (existing)</td><td>unchanged — mobile layout byte-identical</td></tr>
+          <tr><td class="id">T9</td><td><code>go test -race ./...</code> in <code>libs/ui</code></td><td>0 races</td></tr>
+          <tr><td class="id">T10</td><td><code>oklch.TestContrast</code> (updated)</td><td><code>Contrast(n-13, SurfacePage()) = 17.28 ± 0.2</code></td></tr>
+          <tr><td class="id">T11</td><td><code>oklch.TestIsDarkAndAccentFloor</code> (existing)</td><td><code>L=0.95</code> &lt; 3, <code>L=0.45</code> ≥ 3 — no edit, must still pass</td></tr>
+          <tr><td class="id">T12</td><td><strong>new</strong> <code>TestConfirmDialogDangerBorderSurvives</code> (in <code>static_test.go</code>)</td><td>the <code>.a-confirm-dialog--danger .a-confirm-dialog__inner</code> rule appears <strong>after</strong> the shared <code>.a-modal__inner, .a-confirm-dialog__inner</code> block in <code>components.css</code> (string index ordering), so the danger edge still wins</td></tr>
+          <tr><td class="id">T13</td><td><strong>new</strong> <code>TestGlassMaterialContract</code> (in <code>style_test.go</code>)</td><td>For <code>:root</code> <strong>and</strong> <code>[data-theme='dark']</code>: <strong>(a)</strong> <code>--a-glass-fill</code> carries an alpha, <strong>light ≥ 0.682</strong> (the secondary/danger-over-black floor) and <strong>dark ≥ 0.732</strong> (the danger-over-white floor); <strong>(b)</strong> composite the fill <strong>in sRGB</strong> with the §6.3 helpers over <code>#000</code> <strong>and</strong> <code>#fff</code>, and assert <code>--a-text-primary</code>, <code>--a-text-secondary</code> and <code>--a-state-danger-text</code> each clear <strong>4.5</strong> on both backdrops (expect light ≥ 4.74, dark ≥ 5.83); <strong>(c)</strong> over the scrimmed modal backdrop — light <code>#808080</code>, dark <code>#595959</code> — assert those three <strong>plus <code>--a-text-muted</code></strong> clear 4.5 (expect ≥ 5.26 / ≥ 6.57); <strong>(d)</strong> <code>--a-glass-fill-strong</code> alpha ≥ <code>--a-glass-fill</code> alpha in both themes; <strong>(e)</strong> <code>--a-glass-blur</code>/<code>--a-glass-saturate</code> are declared in <code>:root</code> only (theme-independent)</td></tr>
+          <tr><td class="id">T14</td><td><code>TestShellResponsiveCSSContract</code> extended</td><td><code>components.css</code> contains, inside the <code>@media (min-width: 48rem)</code> block <strong>read with <code>cssBlockDepth</code></strong> (§6.3 — the existing <code>cssBlock</code> truncates at the first nested <code>}</code>): <code>position: sticky</code>, <code>top: 0</code>, <code>flex-wrap: nowrap</code>, <code>min-block-size: var(--a-shell-header-h)</code>, <code>backdrop-filter:</code>, <code>text-overflow: ellipsis</code>, and <code>.a-shell__nav</code> with <code>calc(var(--a-shell-header-h)</code>; <strong>and</strong> <code>.a-skip-link</code> block contains <code>z-index: var(--a-z-overlay)</code>; <strong>and</strong> both <code>@media (prefers-reduced-transparency: reduce)</code> and <code>@media (prefers-contrast: more)</code> exist</td></tr>
+          <tr><td class="id">T15</td><td>manual/dev-harness visual</td><td><code>go test -tags dev -run TestGalleryHTTP</code> → load each shell × mode, confirm: header glass reads on scroll, modal/tooltip glass, menu/toast opaque, active nav pill visible on the grey page</td></tr>
+          <tr><td class="id">T16</td><td><code>make docs-links</code></td><td>0 dangling links after §13's doc set (<code>020d</code> md + html, the <code>020a</code>/<code>020c</code> amendments in both their md and html, the research report, <code>MILESTONES.md</code>)</td></tr>
+          <tr><td class="id">T17</td><td><strong>new</strong> <code>TestGlassedSelectorSet</code> (in <code>static_test.go</code>)</td><td><code>countBackdropBlur(componentsCSS) == 3</code> (§6.3 helper — the naive <code>strings.Count</code> reports <strong>6</strong>, because each declaration has a <code>-webkit-</code> twin that shares the substring), and the rule block owning each standard declaration — located with <code>cssBlockDepth</code>, the header scoped inside <code>@media (min-width: 48rem)</code> — is, in order: <code>.a-shell__header</code>, <code>.a-modal__inner, .a-confirm-dialog__inner</code>, <code>.a-tooltip</code>. Assert the <code>.a-menu</code>, <code>.a-toast</code>, <code>.a-shell__nav</code> and <code>.a-shell__main</code> blocks contain <strong>no</strong> <code>backdrop-filter</code> (§3 O7/O12), that <code>.a-tooltip</code>'s block declares exactly one <code>color:</code> and it is <code>var(--a-text-primary)</code>, and that neither <code>.a-tooltip</code> nor the header block references <code>--a-text-muted</code> or any <code>--a-state-*</code> ink (§10.1 ink policy)</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3>§10.3 Verify record (filled at build time — never closed without it)</h3>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Step</th><th>Command</th><th>Result</th><th>Exit</th></tr></thead>
+        <tbody>
+          <tr><td class="id">V1</td><td><code>PATH="$PATH:$(go env GOPATH)/bin" make check</code></td><td>build ✓ · vet ✓ · golangci-lint <strong>0 issues</strong> on all 14 modules · boundary OK (14) · all unit tests ✓</td><td><strong>0</strong></td></tr>
+          <tr><td class="id">V2</td><td><code>DATABASE_URL="postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable" make test-integration</code></td><td><strong>41 <code>ok</code></strong>, 0 <code>FAIL</code></td><td><strong>0</strong></td></tr>
+          <tr><td class="id">V3</td><td><code>cd libs/ui &amp;&amp; go test -race ./...</code></td><td><code>libs/ui</code> ok · <code>internal/oklch</code> ok, 0 races</td><td><strong>0</strong></td></tr>
+          <tr><td class="id">V4</td><td><code>cd libs/ui &amp;&amp; go test -tags dev -run TestGalleryAxe .</code></td><td>axe-core 4.14.0: <strong>0 violation type(s)</strong> on the rendered gallery</td><td><strong>0</strong></td></tr>
+          <tr><td class="id">V5</td><td><code>make docs-links</code></td><td>ok — <strong>478 links</strong> checked (class L: 189, class C: 289), 0 dangling (<strong>474</strong>/185 at the first run; +4 from the §13 cross-links)</td><td><strong>0</strong></td></tr>
+          <tr><td class="id">V6</td><td><code>cd libs/ui &amp;&amp; go test ./...</code> (full unit suite, incl. T12/T13/T14/T17)</td><td><code>libs/ui</code> ok · <code>internal/oklch</code> ok</td><td><strong>0</strong></td></tr>
+          <tr><td class="id">V7</td><td>re-shoot of the 13 <code>.playwright-mcp/design-walkthrough/*.png</code> (<strong>§8 Q6</strong>)</td><td>all 13 retaken against the new palette; <code>00-BEFORE-…png</code> left untouched</td><td><strong>0</strong></td></tr>
+        </tbody>
+      </table></div>
+      <div class="callout"><p><strong>Corrections found and applied during verify (2026-10-26):</strong></p><ol>
+        <li><strong><code>cmd/asmita/ui_test.go:34</code> — seed now infeasible.</strong> V1 failed with <code>ValidatePolicies rejected the full 9-key set: … primary_color derivation fails the 020a §5.1 contrast pairs (infeasible seed)</code>. The 9-key branding fixture used the same <code>oklch(35% 0.1 264)</code> seed §8 Q8 moved to 33% — but that site lives in <code>cmd/asmita</code>, <strong>outside</strong> the §7 inventory, because the validator there runs against the new <code>SurfacePage()</code>. Fixed to <code>oklch(33% 0.1 264)</code>; §7 gained row <strong>4c</strong> (md + HTML) in the same change.</li>
+        <li><strong>§6.3 under-specified the test helpers.</strong> The three helpers printed in §6.3 were not enough to express T13 (the fill's sRGB and the ink's luminance are both needed). Added <code>hexChannel</code> + <code>ratioY</code> and recorded them in §6.3 — no exported-surface change in <code>oklch</code>.</li>
+      </ol></div>
+      <div class="callout"><p><strong>Independent <code>implementation-critic</code> gate (AGENTS.md order: critic → apply → VERIFY).</strong> Verdict <strong>APPROVED WITH CHANGES</strong>, no blocker: no contract/event/schema/OpenAPI change, no new dependency, no migration, no PII/secret, module boundary intact, <code>gofmt -l</code> empty, <code>libs/ui</code> still zero runtime deps beyond <code>libs/tenantconfig</code> and still no <code>chi</code>. Nine findings, all in scope, all applied in this change:</p>
+        <table class="data">
+          <thead><tr><th>#</th><th>Sev</th><th>Finding</th><th>Applied</th></tr></thead>
+          <tbody>
+            <tr><td class="id">1</td><td>major</td><td><code>020a:240</code> asserted a “≥3:1 gap between <code>page</code> and <code>surface-2</code>” the tokens do not provide (recomputed <strong>1.31:1</strong> new, <strong>1.08:1</strong> old); the HTML sibling omitted the sentence entirely</td><td>md corrected to the measured pair + a pointer to which §6.1 pairs <em>do</em> carry ≥3:1; the same sentence added to <code>020a…html:404</code></td></tr>
+            <tr><td class="id">2</td><td>major</td><td><code>020a</code> §8.4’s RenderStyle emission example still showed <code>#1f376e</code> / <code>oklch(35% 0.1 264)</code> — a seed <code>Feasible()</code> now rejects (proved by the V1 failure below)</td><td>→ <code>#1a3268</code> / <code>oklch(33% 0.1 264)</code> in md + html; the hex was re-derived from <code>Parse(...).Hex()</code> (<code>feasible=true</code>), not copied</td></tr>
+            <tr><td class="id">3</td><td>major</td><td>§13’s documented sweep no longer returned the <strong>7</strong> rows it printed — <code>19\.4</code> was deliberately dropped from the pattern, so rows 6–7 could never match</td><td>table reconciled to the close-out re-run (<strong>6</strong> files, <code>spec.md</code> gained), a <code>*.html</code> sweep added (finding 9), and the <code>6</code>/<code>3</code> count claims updated</td></tr>
+            <tr><td class="id">4</td><td>minor</td><td>the <code>020d</code> sibling entry in <code>020-design-foundation.md</code> fell outside the <code>&gt; </code> blockquote; §13’s same-change table missed <code>020-design-foundation.{md,html}</code> + <code>spec.md</code></td><td>prefixes restored; three rows added to the table (md + html)</td></tr>
+            <tr><td class="id">5</td><td>minor</td><td>§7 step 9 ordered verify <em>before</em> the critic, contradicting §7’s own approval note and AGENTS.md — and §10.3 had been filled before the gate ran</td><td>step 9 rewritten to critic → apply → verify; §10.3 re-executed after the corrections (below)</td></tr>
+            <tr><td class="id">6</td><td>nit</td><td>§1 still stated the fixture seed conditionally (“if §8 Q8 = B”) although Q8 = B is answered</td><td>resolved to <code>oklch(33% 0.1 264)</code> in md + html</td></tr>
+            <tr><td class="id">7</td><td>nit</td><td>§7 row 4b cited <code>style_test.go:298</code> and a comment at <code>:294–296</code></td><td>→ <code>:300</code> (<code>func parsePrimary</code>) and <code>:296–299</code> (md + html)</td></tr>
+            <tr><td class="id">8</td><td>nit</td><td>T13 assertion (e) sat inside the <code>for _, th := range themes</code> loop while reading only theme-independent keys (<code>root</code>/<code>overlay</code>/<code>system</code>) — it ran twice and read as a per-theme check</td><td>moved below the loop with a why-comment; <code>gofmt</code>/<code>vet</code>/tests green</td></tr>
+            <tr><td class="id">9</td><td>minor</td><td><code>025{,a,b}-*.html</code> carried pre-<code>020d</code> preview token snapshots (<code>p-7 0.17 264</code>, <code>info 240</code>, <code>surface-page var(--a-n-1)</code>, <code>radius-sm 7px</code>) that a <code>--include='*.md'</code> sweep structurally cannot see</td><td>§13 gained a <code>*.html</code> sweep with product-token terms (so doc-chrome <code>--radius-sm:7px</code> never matches); the three snapshots amended; row added to the same-change table</td></tr>
+          </tbody>
+        </table>
+        <p><strong>Re-verify after those nine findings (2026-10-26) — every §10.3 row re-executed against the final tree, so this record postdates it:</strong></p>
+        <table class="data">
+          <thead><tr><th>Step</th><th>Result</th><th>Exit</th></tr></thead>
+          <tbody>
+            <tr><td>V1 <code>make check</code></td><td>build ✓ · vet ✓ · golangci-lint <strong>0 issues</strong> · boundary OK · all unit tests ✓</td><td><strong>0</strong></td></tr>
+            <tr><td>V2 <code>make test-integration</code></td><td><strong>41 <code>ok</code></strong>, 0 <code>FAIL</code></td><td><strong>0</strong></td></tr>
+            <tr><td>V3 <code>go test -race ./...</code> (<code>libs/ui</code>)</td><td>both packages ok, 0 races</td><td><strong>0</strong></td></tr>
+            <tr><td>V4 <code>go test -tags dev -run TestGalleryAxe .</code></td><td><strong>0 violation type(s)</strong></td><td><strong>0</strong></td></tr>
+            <tr><td>V5 <code>make docs-links</code></td><td><strong>478 links</strong>, 0 dangling</td><td><strong>0</strong></td></tr>
+            <tr><td>V6 <code>go test ./...</code> (<code>libs/ui</code>)</td><td><code>libs/ui</code> ok · <code>internal/oklch</code> ok</td><td><strong>0</strong></td></tr>
+            <tr><td>V7 re-shoot</td><td>unchanged — no CSS moved after the 16:25–16:27 edits, so the 13 PNGs still show the final tree</td><td><strong>0</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><strong>V7 method (no repo change):</strong> the dev harness was started with <code>cd libs/ui &amp;&amp; go test -tags dev -v -run TestGalleryHTTP . -timeout 0</code>, and the shots were taken by a throw-away <code>playwright-core@1.49.0</code> script in <code>/tmp/reshoot</code> driving the <strong>system Chrome</strong> (<code>executablePath: /Applications/Google Chrome.app/…</code>) — <code>npm</code>/<code>npx</code> never touched this repo. The original query map was recovered by inspecting the old PNGs first (<code>01</code> = default <code>Asmita</code> brand, <code>03</code> = <code>?brand=Northwind</code>, identical primary, so the brand shot differs by product name only).</p>
+      <p><strong>Evidence the new theme is what got photographed</strong> (pixel-sampled from the new PNGs, not assumed):</p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>probe</th><th>value</th><th>proves</th></tr></thead>
+        <tbody>
+          <tr><td>light page (right gutter, <code>01</code>)</td><td><code>#f0f2f5</code> = <code>n-3</code></td><td>light page re-point landed</td></tr>
+          <tr><td>light card (inside a card, <code>01</code>)</td><td><code>#ffffff</code> = <code>n-0</code></td><td><code>surface-1</code> is white</td></tr>
+          <tr><td>light header bar (<code>01</code>, y=20)</td><td><code>#fafcfd</code></td><td>glass fill 0.70 composited over the new page</td></tr>
+          <tr><td>dark page (<code>02</code>)</td><td><code>#010101</code> = <code>n-15</code></td><td>dark ladder base</td></tr>
+          <tr><td>dark header (<code>02</code>, y=20)</td><td><code>#070707</code></td><td><code>oklch(14% 0 0 / 0.8)</code> over <code>#010101</code> in sRGB</td></tr>
+          <tr><td>mobile header (<code>11</code>, y=20)</td><td><code>#ffffff</code> + <code>#ced1d6</code> at y=63</td><td>glass correctly <strong>not</strong> applied below 48rem</td></tr>
+          <tr><td><code>11</code> vs <code>10</code> content offset</td><td>+573px (original set: +578px)</td><td>the nav really opened</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><p>Frame sizes match the original set's <em>layout</em> (<code>1440×…</code>, <code>375×…</code>, <code>320×…</code>); the originals measured 1425/360/305 only because that shoot reserved a 15px classic-scrollbar gutter — Playwright's headless Chrome draws overlay scrollbars, so the re-shoot is full-width.</p></div>
+    </section>
+
+    <section id="grill">
+      <h2><span class="num">11</span>Grill records</h2>
+      <h3>Round 1 — self-grill (<code>design-grill</code>: answers 1–17 + probes P1–P6)</h3>
+      <p><strong>Priority &amp; scope check</strong>: class = <strong>product</strong> (visual capability) · initial-scope test = user directive 2026-10-25 serving <strong>UX.1</strong> · criticality = visual-only blast radius, AA risk pre-verified by test · overlap = none · decision = <strong>now</strong> (logged in §0 and §8 Q4).</p>
+      <div class="callout"><p><strong>Verdict: REWORK</strong> (1 BLOCKER) → all findings applied → re-run over the changed part only.</p></div>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>#</th><th>Sev</th><th>Where / probe</th><th>Finding</th><th>Disposition</th></tr></thead>
+        <tbody>
+          <tr><td class="id">F1</td><td><strong>BLOCKER</strong></td><td>§3 O8, §5.1–§5.3, §9, §10.1 · P4 + P6</td><td>Glass legibility was computed with <strong>linear-light</strong> compositing. CSS composites alpha in gamma-encoded <strong>sRGB</strong> — anchor: 50% black over white is <code>#808080</code> = <strong>3.98:1</strong>, which the old method reports as 5.74:1. Every glass number was wrong, and the menu/toast exclusion was justified by a failure that does not exist (<code>2.67</code>, “needs α ≥ 0.93”)</td><td>Recomputed every figure in sRGB (§10.1 tables); alphas <strong>0.68 → 0.70</strong> (light) and <strong>0.85 → 0.80</strong> (dark), both now inside HIG's stated 60–80% fill band; floors restated as <strong>0.682 / 0.732</strong>; O7 re-argued on HIG <em>Materials</em> restraint rather than math; T13 rewritten to composite in sRGB; §5.1/§5.2/§9/Q2 corrected; research report §5 corrected in the same change</td></tr>
+          <tr><td class="id">F2</td><td>MAJOR</td><td>§6.1 · Q17 implementability</td><td><code>Feasible()</code> was quoted with a <strong>wrong signature</strong> (<code>func Feasible(primary Color) bool</code>); the real code is a method <code>func (c Color) Feasible() bool</code> with a two-branch body</td><td>§6.1 now quotes the real source; only its last line changes</td></tr>
+          <tr><td class="id">F3</td><td>MAJOR</td><td>§6.1 · P4</td><td><code>SurfacePage()</code> has <strong>two production call sites</strong> (<code>branding.go:139</code> accent validator, <code>style.go:68</code> emission). The doc recorded neither the behaviour change nor the now-unused <code>white</code> var, whose deletion the <code>unused</code> linter demands</td><td>§6.1 adds the call-site table, the rationale, and all four test seeds re-verified still correct; §7 inventory updated to include the <code>white</code> deletion. <strong>Round-2 F5/F1 superseded the seed table and the “~9.8%” figure</strong></td></tr>
+          <tr><td class="id">F4</td><td>MAJOR</td><td>§0b · design-for-extensibility filter</td><td>No explicit <strong>seam / default / sealed-because</strong> statement — non-tenant-settability was argued only as a security property</td><td>§2.1 added: seams created = none · existing seam = <code>ui.branding.*</code> → <code>RenderStyle</code> · default = Apple ramp · sealed for 3 named reasons · contract check = nothing versioned changes</td></tr>
+          <tr><td class="id">F5</td><td>MINOR</td><td>§0 · grill §0 preamble</td><td>The MILESTONES row was paraphrased rather than restated with <em>Depends</em> → <em>Done when</em></td><td>§0 now carries the full row</td></tr>
+          <tr><td class="id">F6</td><td>MINOR</td><td>§13 · P6</td><td>The doc inventory <strong>asserted</strong> other docs quote no values, resting on a narrower claim in the research report</td><td>§13 now requires a verification grep over the whole repo; hits are enumerated</td></tr>
+          <tr><td class="id">F7</td><td>MINOR</td><td>§5.4 · Q17 minimal diff</td><td><code>.a-brand { overflow: hidden }</code> had no consumer — the child span ellipsizes and the flex item cannot overflow</td><td>Dropped; <code>min-width: 0</code> only, with the reason recorded in §5.4</td></tr>
+          <tr><td class="id">F8</td><td>NIT</td><td>§6.2 · Q17</td><td><code>TestContrast</code> was re-invented instead of quoting the existing block</td><td>§6.2 now quotes it verbatim (round-2 F14 corrected the citation to lines <strong>80–82</strong>)</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Probes</strong>: P1 tenancy/RLS <strong>N/A</strong> (no SQL) · P2 branch-equivalence <strong>N/A</strong> (no branches) · P3 error taxonomy <strong>pass</strong> (no new error; <code>oklch.Parse</code> untouched, alpha read test-locally) · P4 call-site feasibility <strong>fail → F2, F3</strong> · P5 read/write symmetry <strong>N/A</strong> · P6 reconciliation sweep <strong>fail → F1 (research §5), F6</strong> (<code>white</code>/<code>19.4</code>/token values confined to <code>oklch.go</code>, <code>oklch_test.go</code>, <code>020a</code> and this doc).</p>
+      <p><strong>Q16 task check</strong>: serves <code>UX.1</code> (Depends <code>UX.0</code>, both <code>[x]</code>) — an amendment to a completed row's artefact, not a new task.</p>
+
+      <h3>Round 2 — independent critic (<code>design-critic</code>, quote-backed)</h3>
+      <div class="callout"><p><strong>Verdict: REWORK</strong> — 14 findings (1 BLOCKER · 3 MAJOR · 9 MINOR · 1 NIT). Every finding below was <strong>re-verified against the code before it was applied</strong> (probe: a transient <code>oklch</code> test that ran the package's own <code>Contrast</code>/<code>Derive</code>, deleted after use).</p></div>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>#</th><th>Sev</th><th>Section</th><th>Finding (as raised)</th><th>Disposition</th></tr></thead>
+        <tbody>
+          <tr><td class="id">F1</td><td><strong>BLOCKER</strong></td><td>§6.1(b), §2.1, §7, §11</td><td>Moving <code>Feasible()</code> to <code>SurfacePage()</code> (<code>n-3</code>) drops the default fixture seed <code>oklch(35% 0.1 264)</code>'s <code>p-7</code> from <strong>3.235</strong> to <strong>2.880</strong> → <code>Feasible()</code> flips false and seven test functions break, contradicting §6.1's “no test seed sits in the window” and §7's “leaves <code>go test</code> green”</td><td><strong>Confirmed by probe</strong> (<code>Contrast(p-7, n-3) = 2.880</code>; boundary <code>L=0.33 → 3.116</code>). §6.1 rewritten with the real table + a ⚠ block; the decision is escalated to <strong>§8 Q8</strong> (A keep <code>white</code> / <strong>B recommended</strong> move six fixtures to <code>33%</code> / C lower the gate = rejected)</td></tr>
+          <tr><td class="id">F2</td><td>MAJOR</td><td>§10.1 dark, §9</td><td>11 of the 23 dark rows were wrong (<code>20.05→18.62</code>, <code>11.99→14.25</code>, <code>13.66→11.19</code>, <code>10.00→5.30</code>, <code>4.02→4.05</code>, <code>4.13→13.25</code>, <code>5.54→4.22</code>, <code>3.86→3.23</code>, <code>8.87→10.45</code>, <code>5.54→4.96</code>, <code>9.80→8.98</code>, <code>11.10→9.80</code>, <code>6.27→8.24</code>, <code>1.40→1.31</code>, <code>1.17→1.08</code>) — re-measured against the real <code>oklch.Contrast</code></td><td><strong>Applied</strong> — the whole dark paragraph replaced, with <code>secondary/s1</code> (10.39) and the method note added; every value re-derived from <code>libs/ui/internal/oklch</code></td></tr>
+          <tr><td class="id">F3</td><td>MAJOR</td><td>§3 O2 option C</td><td>The rejection “Fails AA: 3.05 / 4.23” was wrong — measured <strong>3.527</strong> (<code>n-9</code>) and <strong>5.211</strong> (<code>n-8</code>), so option C <em>clears</em> AA once the same muted ripple applies</td><td><strong>Applied</strong> — O2/C re-written with the real figures and honestly re-rejected on <strong>hierarchy</strong> (s1→s2 falls 9pt → 6.7pt), and surfaced to the user as <strong>§8 Q9</strong></td></tr>
+          <tr><td class="id">F4</td><td>MAJOR</td><td>§10.2 T17</td><td><code>strings.Count(css, "backdrop-filter: blur(") == 3</code> is unsatisfiable — the <code>-webkit-</code> twins share the substring, so it reads <strong>6</strong></td><td><strong>Applied</strong> — §6.3 gains <code>countBackdropBlur</code> (skips a preceding <code>-</code>) and T17 now asserts through it, stating the naive count is 6</td></tr>
+          <tr><td class="id">F5</td><td>MINOR</td><td>§6.1 seed table</td><td>Rows 1–4 wrong (<code>1.12/1.02 → 1.212/1.079</code>, <code>5.33/4.85 → 7.574/6.742</code>, <code>Y 0.906 → 0.8847</code>, <code>~9.8% → 11.0%</code>, <code>L=0.45 ~4.8 → 6.742</code>), and row 3's “p-7 ≈ 5.03” is the actual F1 failure</td><td><strong>Applied</strong> — table re-measured, the stricter-floor derivation rewritten as <code>(0.8847+0.05)/1.05 = 0.890</code>, §6.2's <code>TestIsDarkAndAccentFloor</code> note corrected</td></tr>
+          <tr><td class="id">F6</td><td>MINOR</td><td>§3 O5</td><td><code>#007AFF</code> <code>3.94 → 4.015</code>; <code>L=0.55</code> <code>4.98 → 4.94</code>; <code>L=0.60</code> <code>3.70 → 4.00</code> (conclusions unchanged)</td><td><strong>Applied</strong> — with the chroma basis stated so the sweep is reproducible</td></tr>
+          <tr><td class="id">F7</td><td>MINOR</td><td>§3 O7/O8, §9</td><td>Anchor was quoted 3.95 (<strong>3.98</strong>); worst-in-theme was 4.75/5.81 (<strong>4.74/5.83</strong>)</td><td><strong>Applied</strong> in all four places</td></tr>
+          <tr><td class="id">F8</td><td>MINOR</td><td>§0/§1/§9/§3 O3/O4</td><td>“all <strong>35</strong> pairs” — the test has 11 + 4 = 15 pairs × 2 themes = <strong>30 assertions</strong></td><td><strong>Applied</strong> at all five occurrences</td></tr>
+          <tr><td class="id">F9</td><td>MINOR</td><td>§6.3 / T14</td><td><code>cssBlock</code> (<code>static_test.go:228</code>) stops at the first <code>}</code>, so it cannot read <code>.a-shell__nav</code>'s rule out of the ≥48rem media block</td><td><strong>Applied</strong> — §6.3 adds a depth-aware <code>cssBlockDepth</code>/<code>ruleIn</code>; T14 and T17 now name it</td></tr>
+          <tr><td class="id">F10</td><td>MINOR</td><td>§1, §7</td><td>Under-counts the new tests as two</td><td><strong>Applied</strong> — §1 lists all three; §7 rows 5/6 name them</td></tr>
+          <tr><td class="id">F11</td><td>MINOR</td><td>§5.1</td><td>“Replace two declarations” — it is three (<code>background</code>, <code>border</code>, <code>box-shadow</code>) + 2 new lines</td><td><strong>Applied</strong>, and §7 row 2 corrected for modal <em>and</em> tooltip</td></tr>
+          <tr><td class="id">F12</td><td>MINOR</td><td>§10.1 light, §3 O11</td><td>Four light status rows wrong (<code>9.28→9.16</code>, <code>8.81→8.69</code>, <code>9.03→8.99</code>, <code>5.03→4.96</code>)</td><td><strong>Applied</strong> in §10.1 and O11</td></tr>
+          <tr><td class="id">F13</td><td>MINOR</td><td>§13</td><td>The sweep's claims were wrong (the <code>032b</code> hit is <code>0.17 264</code> at <code>:1145</code>; <code>19\.4</code> matches only <code>v4.19.4</code> noise) and it left the research-report amendment unasked</td><td><strong>Applied</strong> — the sweep was re-run and all <strong>7</strong> hits classified in a table, <code>19\.4</code> dropped from the pattern with the reason; the read-only-research question is escalated to <strong>§8 Q10</strong></td></tr>
+          <tr><td class="id">F14</td><td>NIT</td><td>§6.2, §6.3, §4.3, §4.5, §7</td><td>Line drift: <code>style_test.go</code> imports are 3–10 (not 1–9); the quoted block is 80–82 (not 79–82); §4.5 is <strong>8</strong> changed lines (not 7); radii are <em>already</em> at <code>base.css:133–137</code>; the stale <code>parsePrimary</code> comment at <code>style_test.go:294–296</code> was not inventoried</td><td><strong>Applied</strong> in all six places; §7 gained row 4b</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Round 2 explicitly confirmed correct</strong> (so round 1 is not re-opened): the sRGB correction and every glass table/floor/alpha; the §6.1 and §6.2 source quotes and call-site table; §2.1's seam block; the O1/O2 ripple arithmetic; the light core rows (14.25 · 8.92 · 6.62 · 16.00 · 10.01 · 7.44 · 3.51 · 3.31 · 5.45 · 6.12 · 10.18); every <code>components.css</code> line citation; the absence of any existing <code>backdrop-filter</code>/<code>prefers-*</code>; the 61px + 12px = 73px nav offset; and the governance sections (§0 preamble, §2 constraints, §8 questions, §10 test plan, §12 rollback, §13 same-change docs). Probes P2 (branch-equivalence), P3 (error taxonomy) and P5 (read/write symmetry) all pass.</p>
+
+      <h3>Round 3 — re-grill over the changed part (round-2 corrections)</h3>
+      <div class="callout"><p><strong>Verdict: APPROVED WITH CHANGES</strong> — 2 findings, both NIT/quote-fidelity, <strong>no blocker, no MAJOR, no new numeric error</strong>. (Round 2's independent <code>design-critic</code> session was unavailable at re-grill time — provider limit/DNS — so this pass was run as a mechanical cross-check against the code: every count claim, every cross-section number, every <code>file:line</code> citation re-verified one by one.)</p></div>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>#</th><th>Sev</th><th>Where</th><th>Finding</th><th>Disposition</th></tr></thead>
+        <tbody>
+          <tr><td class="id">R3-F1</td><td>MINOR</td><td>§6.1(b)</td><td>The block introduced as “Real current source, quoted” actually read <code>return Contrast(ramp["p-7"], SurfacePage()) &gt;= 3.0   // was: white</code> — i.e. it already contained the change plus an inline annotation, so it was <strong>not</strong> the real current source</td><td><strong>Applied</strong> — now quoted verbatim (<code>…, white) &gt;= 3.0</code>) with the one-line edit shown separately</td></tr>
+          <tr><td class="id">R3-F2</td><td>NIT</td><td>§6.1(c)</td><td>The <code>white</code> var's doc comment was quoted as <code>// reference for the focus-ring pair (U12/020a §5.1).</code>; the real second line is <code>// reference for focus-ring/derivation feasibility checks.</code></td><td><strong>Applied</strong> — quote corrected to the real text</td></tr>
+        </tbody>
+      </table></div>
+      <p><strong>Cross-checks that passed</strong> (so they are not re-opened): <code>SurfacePage</code> comment at <code>oklch.go:216–218</code> / <code>func</code> at <code>:219</code> (the §6.1 edit shifted it from the pre-build <code>220–222</code>); <code>Feasible</code> at <code>:208–214</code>; <code>var white</code> <strong>deleted</strong> — it no longer exists at the pre-build <code>:168–170</code>; <code>oklch_test.go:80–82</code> is the <code>17.28</code> assertion with the <code>19.4</code> history in its comment; <code>style_test.go</code> imports span <code>3–12</code> (grew by <code>math</code>/<code>strconv</code>); <code>cssBlock</code> at <code>static_test.go:282</code> (the new tests push it down); §10.3 is filled V1–V7 — <strong>no pending row remains</strong> ✓; “3.95” and every <code>19.4</code> / <code>v4.19.4</code> occurrence appears only in a correction, quote or sweep context ✓; the stale round-0 figures (<code>35 pairs</code>, <code>11.13</code>, <code>4.62</code>, <code>2.67</code>, <code>α ≥ 0.93</code>) survive only inside the “Retracted from round 0” note ✓; count claims agree across sections (<code>30 assertions</code> ×5, <code>seven test functions</code>, <code>six fixture</code>/<code>6 call sites</code>, <code>three new tests</code>, <code>6</code> + <code>3</code> sweep files, <code>13</code> screenshots, <code>4.74</code>/<code>5.83</code>, floors <code>0.682</code>/<code>0.732</code>, alphas <code>0.70</code>/<code>0.80</code>, seed <code>2.880</code>/<code>3.116</code>, <code>0.8847</code>/<code>0.890</code>/11.0%, <code>61</code>+<code>12</code>=<code>73px</code>) ✓.</p>
+    </section>
+
+    <section id="rollback">
+      <h2><span class="num">12</span>Rollback &amp; consequences</h2>
+      <ul>
+        <li><strong>Rollback</strong>: revert the single commit — <code>base.css</code>, <code>components.css</code>, <code>oklch.go</code>, <code>oklch_test.go</code>, <code>static_test.go</code>, <code>style_test.go</code>, plus §13's doc set (the research correction + <code>020a</code>/<code>020c</code>/<code>020d</code> each md <strong>and</strong> html = 7, + <code>MILESTONES.md</code>), <strong>+ 3 more fixture files if §8 Q8 = B</strong> (<code>branding_test.go</code>, <code>template_test.go</code>, <code>gallery_dev_test.go</code>), and the 13 re-shot PNGs. No schema, no migration, no event, no API, no template, no dependency: nothing else can be left behind.</li>
+        <li><strong>Tenant-visible</strong>: any tenant whose branding <em>overrides</em> a <code>p-*</code> step keeps its own ramp (their <code>Derive()</code> output is emitted over ours); only the built-in default changes. <code>ui.branding.*</code> keys are unaffected.</li>
+        <li><strong>Downstream docs</strong>: <code>020a</code> §4/§5 and <code>020c</code> §3/§6 quote the old values — amended in the same change (§13). <code>spec.md</code> gained a §7 register row (a pointer, no quoted token) and <code>020b</code> quotes <strong>no</strong> token values (grep-verified) → no further edit.</li>
+        <li><strong><code>.playwright-mcp/design-walkthrough/</code> (13 images)</strong> goes stale → re-shot (§8 Q6).</li>
+      </ul>
+    </section>
+
+    <section id="samedocs">
+      <h2><span class="num">13</span>Same-change docs &amp; artefacts</h2>
+      <p class="kicker">Verification sweep (required before close — this replaces any assumption):</p>
+<pre><code># every doc that quotes a value 020d changes must be amended or proven clean.
+# NOTE: the pattern deliberately drops a bare `19\.4` — in .md files it matches
+# only `v4.19.4` in the 2026-10-07 research reports (version noise); the single
+# real `19.4` is a Go assertion at libs/ui/internal/oklch/oklch_test.go:80 (§6.2).
+grep -rln --include='*.md' \
+  -e 'surface-page' -e '0\.17 264' -e '0\.12 264' -e 'radius-sm' \
+  -e 'hue 264' -e 'n-14' docs/ ARCHITECTURE.md</code></pre>
+      <p><strong>The 6 files this returns on the close-out re-run (2026-10-26), classified:</strong></p>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>file</th><th>why it matched</th><th>disposition</th></tr></thead>
+        <tbody>
+          <tr><td><code>docs/designs/UX-design/020a-design-tokens.md</code></td><td>owns the ramp/semantic tables being amended</td><td><strong>amended</strong> (§13)</td></tr>
+          <tr><td><code>docs/designs/UX-design/020d-apple-theme-and-material.md</code></td><td>this doc</td><td>n/a</td></tr>
+          <tr><td><code>docs/research/2026-10-25-technical-apple-theme-liquid-glass.md</code></td><td>this design's stated input</td><td><strong>corrected</strong> (§8 Q10)</td></tr>
+          <tr><td><code>docs/designs/UX-design/020-design-foundation.md:256,259</code></td><td>records the <em>pre-correction</em> F1 history (<code>--a-surface-page</code>, <code>n-14</code>)</td><td><strong>left as history</strong> — no edit</td></tr>
+          <tr><td><code>docs/designs/M2-authentication/032b-ui-foundation.md:1145</code></td><td><code>oklch(0.5 0.17 264)</code> in a <code>Parse</code> example — unrelated to the ramp</td><td><strong>clean</strong></td></tr>
+          <tr><td><code>docs/designs/UX-design/spec.md:306</code></td><td>the <code>020d</code> amendment-register row this change added (<code>hue 264→257</code>)</td><td><strong>this change</strong> — clean (pointer, not a quoted token)</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note"><p>The two <code>v4.19.4</code> research rows from the drafting-time run are gone: <code>19\.4</code> was deliberately dropped from the pattern (see the NOTE), so a record that no longer reproduces is not kept.</p></div>
+<pre><code># HTML companions embed their own preview snapshot, so sweep them too — with the
+# `a-` prefixed product tokens, so the companion's own doc-chrome variable
+# (`--radius-sm:7px`, NOT `--a-radius-sm`) never matches.
+grep -rln --include='*.html' \
+  -e 'a-p-7:oklch(62% 0.17 264)' -e 'a-info:oklch(52% 0.14 240)' \
+  -e 'a-radius-sm:7px' -e 'a-surface-page:var(--a-n-1)' docs/</code></pre>
+      <p><strong>The 3 files this returned before the change</strong> (implementation-critic finding C9) — <code>025-audit-and-states.html</code>, <code>025a-audit-viewer.html</code>, <code>025b-error-empty-loading-states.html</code> — each embeds a reduced pre-<code>020d</code> token snapshot in its four <code>:root</code> / <code>[data-theme]</code> preview blocks. <strong>Amended</strong>: brand ramp <code>p-1</code>/<code>p-7…p-11</code> → hue 257, <code>info</code> 240 → 257 (light + dark), light <code>surface-page</code> <code>n-1</code> → <code>n-3</code> / <code>surface-1</code> <code>n-2</code> → <code>n-0</code> / <code>surface-2</code> <code>n-4</code> → <code>n-2</code>, dark surfaces → <code>n-13</code>/<code>n-12</code> (16%/25%), radii 7/12 → 4/8. Values only: the previews keep their 020-era token <em>names</em> and their own doc-chrome CSS, which is not part of the <code>020a</code> contract. It now returns <strong>0</strong> files.</p>
+      <div class="note"><p>Re-run at build time and add any new hit to this table before closing.</p></div>
+      <div class="tablewrap"><table class="data">
+        <thead><tr><th>Artefact</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr><td><code>docs/research/2026-10-25-technical-apple-theme-liquid-glass.md</code></td><td><strong>§5 glass math corrected in this change</strong> — the report is this design's stated input, so leaving linear-light numbers in it would propagate the round-1 BLOCKER (§11 F1)</td></tr>
+          <tr><td><code>docs/designs/UX-design/020a-design-tokens.md</code> + <code>.html</code></td><td>§4.2 ramp table, §4.4 radii + new §4.5 material, §5 semantics tables (light + both dark), §7 colour-mode note, §12 test-plan additions, “Amended by 020d” pointer</td></tr>
+          <tr><td><code>docs/designs/UX-design/020c-layout-shells.md</code> + <code>.html</code></td><td>§3 header/nav rules, §6 responsive contract, “Amended by 020d” pointer</td></tr>
+          <tr><td><code>docs/designs/UX-design/020-design-foundation.md</code> + <code>.html</code></td><td>the umbrella’s sibling index + breadcrumb/child card gain the <code>020d</code> entry (§13)</td></tr>
+          <tr><td><code>docs/designs/UX-design/spec.md</code></td><td>built-against line, §1.2 owner row, §2 reading order, §7 register row (§13)</td></tr>
+          <tr><td><code>docs/designs/UX-design/025{,a,b}-*.html</code></td><td>preview token snapshots updated to the <code>020d</code> values (§13)</td></tr>
+          <tr><td><code>docs/designs/UX-design/020d-apple-theme-and-material.md</code> + <code>.html</code></td><td>this doc (source of truth + sibling via <code>html-artifact</code>)</td></tr>
+          <tr><td><code>.playwright-mcp/design-walkthrough/*.png</code></td><td>re-shoot (13)</td></tr>
+          <tr><td><code>MILESTONES.md</code></td><td>one-line status note under the UX track (no row change — §8 Q4)</td></tr>
+          <tr><td><code>docs/STRUCTURE.md</code></td><td><strong>no change</strong> — no dependency, no module, no env var</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita — 020d Apple-standard palette + Liquid Glass material · task UX.1 (sub-design d) · DRAFT, 2 grill rounds · 2026-10-25</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/020d-apple-theme-and-material.md</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.documentElement;
+  var btn=document.getElementById('themeBtn');
+  var saved=null;
+  try{saved=localStorage.getItem('asmita-theme');}catch(e){}
+  if(saved){root.setAttribute('data-theme',saved);}
+  if(btn){btn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+    var next = cur==='dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme',next);
+    try{localStorage.setItem('asmita-theme',next);}catch(e){}
+  });}
+
+  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var map={};
+  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s){map[id]=a;} });
+  if('IntersectionObserver' in window){
+    var obs=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting && map[en.target.id]){
+          links.forEach(function(a){a.classList.remove('active');});
+          map[en.target.id].classList.add('active');
+        }
+      });
+    },{rootMargin:'-20% 0px -70% 0px',threshold:0});
+    Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
+  }
+})();
+</script>
+</body>
+</html>

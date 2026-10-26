@@ -38,7 +38,7 @@ func TestRegisterBranding(t *testing.T) {
 		string(KeyLogoURL):      json.RawMessage(`"/logo.svg"`),
 		string(KeyLogoDarkURL):  json.RawMessage(`"/logo-dark.svg"`),
 		string(KeyFaviconURL):   json.RawMessage(`"/favicon.svg"`),
-		string(KeyPrimaryColor): json.RawMessage(`"oklch(35% 0.1 264)"`),
+		string(KeyPrimaryColor): json.RawMessage(`"oklch(33% 0.1 264)"`),
 		string(KeyAccentColor):  json.RawMessage(`"oklch(45% 0.12 264)"`),
 		string(KeyColorMode):    json.RawMessage(`"dark"`),
 		string(KeyFontFamily):   json.RawMessage(`"Inter, sans-serif"`),
@@ -131,7 +131,7 @@ func TestColourValidators(t *testing.T) {
 	if err := validatePrimaryColor("oklch(50% 0.17 264)"); !errors.Is(err, tenantconfig.ErrInvalidValue) {
 		t.Fatalf("infeasible primary err = %v, want ErrInvalidValue (E6)", err)
 	}
-	if err := validatePrimaryColor("oklch(35% 0.1 264)"); err != nil {
+	if err := validatePrimaryColor("oklch(33% 0.1 264)"); err != nil {
 		t.Fatalf("feasible primary rejected: %v", err)
 	}
 	if err := validatePrimaryColor(""); err != nil {
@@ -147,7 +147,7 @@ func TestBrandingFrom(t *testing.T) {
 			KeyLogoURL:      "/logo.svg",
 			KeyLogoDarkURL:  "/logo-dark.svg",
 			KeyFaviconURL:   "/favicon.svg",
-			KeyPrimaryColor: "oklch(35% 0.1 264)",
+			KeyPrimaryColor: "oklch(33% 0.1 264)",
 			KeyAccentColor:  "oklch(45% 0.12 264)",
 			KeyColorMode:    "dark",
 			KeyFontFamily:   "Inter, sans-serif",

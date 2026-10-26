@@ -1,4 +1,4 @@
-/* Asmita base layer: reset + the full 020a §4/§5 token contract.
+/* Asmita base layer: reset + the full 020a §4/§5 token contract, as amended by 020d.
    Layer ORDER is declared here, once, as the first statement (020 §0c); the
    concatenation into app.css yields:
      @layer reset, tokens; @layer reset {…} @layer tokens {…}
@@ -89,19 +89,22 @@
     --a-n-15: oklch(6% 0.006 264);
 
     /* 4.2 Brand ramp — the built-in default; a tenant's Derive() output only
-       ever OVERRIDES these via the nonce'd per-page <style> (032b §5.2) */
-    --a-p-1: oklch(97% 0.02 264);
-    --a-p-2: oklch(94% 0.04 264);
-    --a-p-3: oklch(90% 0.06 264);
-    --a-p-4: oklch(85% 0.09 264);
-    --a-p-5: oklch(78% 0.12 264);
-    --a-p-6: oklch(70% 0.15 264);
-    --a-p-7: oklch(62% 0.17 264);
-    --a-p-8: oklch(55% 0.18 264);
-    --a-p-9: oklch(50% 0.17 264);
-    --a-p-10: oklch(45% 0.16 264);
-    --a-p-11: oklch(38% 0.14 264);
-    --a-p-12: oklch(28% 0.1 264);
+       ever OVERRIDES these via the nonce'd per-page <style> (032b §5.2).
+       Hue 257 anchors on Apple systemBlue (oklch(60.3% 0.218 257.4)); chroma is
+       95% of the sRGB in-gamut ceiling at each L so every step renders exactly as
+       authored (020d §4.2). */
+    --a-p-1: oklch(97% 0.014 257);
+    --a-p-2: oklch(94% 0.028 257);
+    --a-p-3: oklch(90% 0.047 257);
+    --a-p-4: oklch(85% 0.071 257);
+    --a-p-5: oklch(78% 0.107 257);
+    --a-p-6: oklch(70% 0.151 257);
+    --a-p-7: oklch(62% 0.197 257);
+    --a-p-8: oklch(55% 0.186 257);
+    --a-p-9: oklch(50% 0.17 257);
+    --a-p-10: oklch(45% 0.153 257);
+    --a-p-11: oklch(38% 0.13 257);
+    --a-p-12: oklch(28% 0.098 257);
 
     /* 4.3 Status ramps — light */
     --a-state-success: oklch(48% 0.12 150);
@@ -113,9 +116,9 @@
     --a-state-danger: oklch(52% 0.19 25);
     --a-state-danger-subtle: oklch(96% 0.03 25);
     --a-state-danger-text: oklch(40% 0.16 25);
-    --a-state-info: oklch(52% 0.14 240);
-    --a-state-info-subtle: oklch(96% 0.03 240);
-    --a-state-info-text: oklch(38% 0.12 240);
+    --a-state-info: oklch(52% 0.14 257);
+    --a-state-info-subtle: oklch(96% 0.03 257);
+    --a-state-info-text: oklch(38% 0.12 257);
 
     /* 4.4 Non-colour primitives */
     --a-space-0: 0;
@@ -131,9 +134,9 @@
     --a-space-16: 4rem;
 
     --a-radius-none: 0;
-    --a-radius-sm: 2px;
-    --a-radius-md: 4px;
-    --a-radius-lg: 6px;
+    --a-radius-sm: 4px;
+    --a-radius-md: 8px;
+    --a-radius-lg: 12px;
     --a-radius-full: 9999px;
 
     /* The system stack IS the fallback: style.go emits
@@ -166,6 +169,19 @@
     --a-shadow-2: 0 2px 6px oklch(0% 0 0 / 0.08);
     --a-shadow-3: 0 8px 24px oklch(0% 0 0 / 0.12);
 
+    /* 4.5 Material — Liquid Glass, functional layer only (020d §5). Platform
+       level: NOT tenant-settable, so the legibility floor cannot be weakened.
+       Alphas are the floors + margin from 020d §3 O8 (sRGB compositing); both
+       sit inside HIG's 60–80% fill band. */
+    --a-shell-header-h: calc(var(--a-space-3) * 2 + 2.25rem + var(--a-border-w));
+    --a-glass-blur: 24px;
+    --a-glass-saturate: 1.4;
+    --a-glass-fill: oklch(100% 0 0 / 0.7);
+    --a-glass-fill-strong: oklch(100% 0 0 / 0.92);
+    --a-glass-stroke: oklch(100% 0 0 / 0.6);
+    --a-glass-edge: inset 0 1px 0 oklch(100% 0 0 / 0.7);
+    --a-glass-shadow: 0 10px 30px oklch(0% 0 0 / 0.18);
+
     --a-duration-0: 0ms;
     --a-duration-fast: 90ms;
     --a-duration-base: 150ms;
@@ -182,11 +198,11 @@
     --a-z-toast: 500;
 
     /* 5. Semantic tokens — light */
-    --a-surface-page: var(--a-n-0);
-    --a-surface-1: var(--a-n-1);
+    --a-surface-page: var(--a-n-3);
+    --a-surface-1: var(--a-n-0);
     --a-surface-2: var(--a-n-2);
     --a-surface-hover: var(--a-n-4);
-    --a-surface-selected: var(--a-p-1);
+    --a-surface-selected: var(--a-p-3);
     --a-text-primary: var(--a-n-12);
     --a-text-secondary: var(--a-n-11);
     --a-text-muted: var(--a-n-10);
@@ -212,17 +228,17 @@
 
     /* 5. Semantics — dark. Surfaces pick dark steps, text light steps. */
     --a-surface-page: var(--a-n-15);
-    --a-surface-1: var(--a-n-14);
-    --a-surface-2: var(--a-n-13);
-    --a-surface-hover: var(--a-n-13);
+    --a-surface-1: var(--a-n-13);
+    --a-surface-2: var(--a-n-12);
+    --a-surface-hover: var(--a-n-12);
     --a-surface-selected: var(--a-p-12);
     --a-text-primary: var(--a-n-3);
     --a-text-secondary: var(--a-n-7);
-    --a-text-muted: var(--a-n-9);
+    --a-text-muted: var(--a-n-8);
     --a-text-disabled: var(--a-n-11);
     --a-text-inverse: var(--a-n-13);
     --a-text-link: var(--a-p-5);
-    --a-border-subtle: var(--a-n-13);
+    --a-border-subtle: var(--a-n-11);
     --a-border-control: var(--a-n-9);
     --a-border-strong: var(--a-n-7);
     --a-color-action: var(--a-p-8);
@@ -235,6 +251,12 @@
     --a-selection-bg: var(--a-p-11);
     --a-overlay: oklch(0% 0 0 / 0.65);
 
+    --a-glass-fill: oklch(14% 0 0 / 0.8);
+    --a-glass-fill-strong: oklch(14% 0 0 / 0.94);
+    --a-glass-stroke: oklch(100% 0 0 / 0.16);
+    --a-glass-edge: inset 0 1px 0 oklch(100% 0 0 / 0.12);
+    --a-glass-shadow: 0 10px 30px oklch(0% 0 0 / 0.5);
+
     /* 4.3 Status ramps — dark */
     --a-state-success: oklch(58% 0.13 150);
     --a-state-success-subtle: oklch(24% 0.05 150);
@@ -245,9 +267,9 @@
     --a-state-danger: oklch(62% 0.19 25);
     --a-state-danger-subtle: oklch(24% 0.06 25);
     --a-state-danger-text: oklch(80% 0.1 25);
-    --a-state-info: oklch(62% 0.14 240);
-    --a-state-info-subtle: oklch(24% 0.05 240);
-    --a-state-info-text: oklch(80% 0.08 240);
+    --a-state-info: oklch(62% 0.14 257);
+    --a-state-info-subtle: oklch(24% 0.05 257);
+    --a-state-info-text: oklch(80% 0.08 257);
   }
 
   /* 020a §7: color_mode=system maps to the system preference via the same dark
@@ -257,17 +279,17 @@
       color-scheme: dark;
 
       --a-surface-page: var(--a-n-15);
-      --a-surface-1: var(--a-n-14);
-      --a-surface-2: var(--a-n-13);
-      --a-surface-hover: var(--a-n-13);
+      --a-surface-1: var(--a-n-13);
+      --a-surface-2: var(--a-n-12);
+      --a-surface-hover: var(--a-n-12);
       --a-surface-selected: var(--a-p-12);
       --a-text-primary: var(--a-n-3);
       --a-text-secondary: var(--a-n-7);
-      --a-text-muted: var(--a-n-9);
+      --a-text-muted: var(--a-n-8);
       --a-text-disabled: var(--a-n-11);
       --a-text-inverse: var(--a-n-13);
       --a-text-link: var(--a-p-5);
-      --a-border-subtle: var(--a-n-13);
+      --a-border-subtle: var(--a-n-11);
       --a-border-control: var(--a-n-9);
       --a-border-strong: var(--a-n-7);
       --a-color-action: var(--a-p-8);
@@ -280,6 +302,12 @@
       --a-selection-bg: var(--a-p-11);
       --a-overlay: oklch(0% 0 0 / 0.65);
 
+      --a-glass-fill: oklch(14% 0 0 / 0.8);
+      --a-glass-fill-strong: oklch(14% 0 0 / 0.94);
+      --a-glass-stroke: oklch(100% 0 0 / 0.16);
+      --a-glass-edge: inset 0 1px 0 oklch(100% 0 0 / 0.12);
+      --a-glass-shadow: 0 10px 30px oklch(0% 0 0 / 0.5);
+
       --a-state-success: oklch(58% 0.13 150);
       --a-state-success-subtle: oklch(24% 0.05 150);
       --a-state-success-text: oklch(80% 0.09 150);
@@ -289,9 +317,9 @@
       --a-state-danger: oklch(62% 0.19 25);
       --a-state-danger-subtle: oklch(24% 0.06 25);
       --a-state-danger-text: oklch(80% 0.1 25);
-      --a-state-info: oklch(62% 0.14 240);
-      --a-state-info-subtle: oklch(24% 0.05 240);
-      --a-state-info-text: oklch(80% 0.08 240);
+      --a-state-info: oklch(62% 0.14 257);
+      --a-state-info-subtle: oklch(24% 0.05 257);
+      --a-state-info-text: oklch(80% 0.08 257);
     }
   }
 }

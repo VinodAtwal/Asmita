@@ -165,10 +165,6 @@ func Contrast(a, b Color) float64 {
 	return (ya + 0.05) / (yb + 0.05)
 }
 
-// white is the default light page surface (--a-n-0) used as the contrast
-// reference for focus-ring/derivation feasibility checks.
-var white = Color{L: 1, C: 0, H: 0}
-
 // Derive returns the full p-1..p-12 ramp for the seed c per the 020a §8.4
 // formulas: p-9 verbatim; p-8/10/11/12 by L offsets; p-4..p-7 by L offsets with
 // a tapered chroma C' = max(0.02, C × (1 − ΔL/0.30)); p-1..p-3 absolute light
@@ -214,9 +210,10 @@ func (c Color) Feasible() bool {
 	if Contrast(c.OnAction(), ramp["p-9"]) < 4.5 {
 		return false
 	}
-	return Contrast(ramp["p-7"], white) >= 3.0
+	return Contrast(ramp["p-7"], SurfacePage()) >= 3.0
 }
 
-// SurfacePage is the reference light page surface (--a-n-0 = white); exported
-// so the accent validator (>= 3:1 focus-ring pair) can reuse it.
-func SurfacePage() Color { return white }
+// SurfacePage is the reference light page surface: --a-n-3 = oklch(96% 0.004 264),
+// the Apple-anchored grouped background (020d §4.4). Before 020d it was --a-n-0
+// (white). Exported so the accent validator (>= 3:1 focus-ring pair) can reuse it.
+func SurfacePage() Color { return Color{L: 0.96, C: 0.004, H: 264} }

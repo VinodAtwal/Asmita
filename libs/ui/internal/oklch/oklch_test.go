@@ -77,8 +77,9 @@ func TestContrast(t *testing.T) {
 	if got := n13.Hex(); got != "#0b0d12" {
 		t.Errorf("n-13 hex = %s, want #0b0d12", got)
 	}
-	if got := Contrast(n13, SurfacePage()); math.Abs(got-19.4) > 0.2 {
-		t.Errorf("contrast(n-13, page) = %.3f, want ~19.4", got)
+	// 020d: SurfacePage moved white → n-3 (96%), so this ratio drops 19.4 → 17.28.
+	if got := Contrast(n13, SurfacePage()); math.Abs(got-17.28) > 0.2 {
+		t.Errorf("contrast(n-13, page) = %.3f, want ~17.28", got)
 	}
 
 	if sym := Contrast(Color{L: 0.5}, Color{L: 0.2}); sym != Contrast(Color{L: 0.2}, Color{L: 0.5}) {

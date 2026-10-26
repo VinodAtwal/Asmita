@@ -165,6 +165,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <span>Parent: <code>020</code></span>
       <span>Feeds: <code>UX.2</code>–<code>UX.5</code>, <code>M2.5</code>, <code>M5.1</code>, <code>M5.5</code></span>
       <span>Source: <code>docs/designs/UX-design/020c-layout-shells.md</code></span>
+      <span><strong>Amended by</strong>: <a href="020d-apple-theme-and-material.html">020d</a> (2026-10-26)</span>
       <span>ADR: <code>docs/decisions/003</code></span>
     </div>
     <div class="actions">
@@ -250,6 +251,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 &lt;main id="main" class="a-shell__main" tabindex="-1"&gt;  {{template "content" .}}  &lt;/main&gt;
 &lt;footer class="a-shell__footer"&gt;  legal · help · build/version            &lt;/footer&gt;</code></pre>
       <p>One <code>&lt;h1&gt;</code> per page (in content); exactly one <code>&lt;main&gt;</code>; nav landmarks labelled.</p>
+      <div class="note"><p><strong>Order matters (020d §5.4/§5.5):</strong> <code>.a-skip-link</code> precedes the header in DOM, so once the header is <code>position: sticky</code> (≥48rem) the skip link must sit <strong>above</strong> it — <code>z-index: var(--a-z-overlay)</code> (300) rather than <code>--a-z-sticky</code> (200) — or the focused skip link would be painted over and become unreachable by keyboard. Asserted by <code>020d</code> T14.</p></div>
 
       <div class="callout">
         <p><strong>Nav is frozen by <code>019</code> §3.3/§5.3</strong> — the lists below are quoted from the approved doc, not re-invented here. <code>UX.2</code>–<code>UX.5</code> may not silently rename or drop a nav item.</p>
@@ -344,6 +346,7 @@ func Render(w io.Writer, shell, page string, data Page) error {
         <li>Breakpoints: <code>sm 640</code>, <code>md 768</code>, <code>lg 1024</code> (tokens: <code>--a-bp-*</code> documentation only; media queries in CSS). Mobile-first; console sidebar → drawer under <code>lg</code>.</li>
         <li><strong>Focus on HTMX swap:</strong> swapped fragments may carry <code>data-focus="&lt;selector&gt;"</code>; base JS moves focus there after swap (2.4.3). Overlays always restore focus to their trigger.</li>
         <li><strong>Reduced motion</strong> honoured.</li>
+        <li><strong>≥48rem header/nav (020d §5.4):</strong> the header is <code>position: sticky; top: 0; z-index: var(--a-z-sticky)</code> with <code>flex-wrap: nowrap</code> and <code>min-block-size: var(--a-shell-header-h)</code> (61px), so <code>--a-shell-header-h</code> is a true height; <code>.a-shell__nav</code> keeps <code>position: sticky</code> and parks at <code>top: calc(var(--a-shell-header-h) + var(--a-space-3))</code> = 73px. <code>.a-brand</code> takes <code>min-width: 0</code> and its child <code>.a-brand__name</code> takes <code>white-space: nowrap; text-overflow: ellipsis</code>. <strong>Below 48rem nothing changes.</strong></li>
       </ul>
     </section>
 
@@ -400,6 +403,7 @@ func Render(w io.Writer, shell, page string, data Page) error {
             <tr><td class="id">S6</td><td>responsive</td><td>nav collapses to a drawer/menu under <code>lg</code>; drawer keyboard-operable</td></tr>
             <tr><td class="id">S7</td><td>HTMX swap focus</td><td><code>data-focus</code> honoured; focus not lost</td></tr>
             <tr><td class="id">S8</td><td>CSP</td><td>every response carries the strict header; nonce matches the emitted <code>&lt;style&gt;</code></td></tr>
+            <tr><td class="id">S9</td><td>header glass contract (<strong>020d</strong> T14)</td><td>inside <code>@media (min-width: 48rem)</code>: <code>position: sticky</code>, <code>top: 0</code>, <code>flex-wrap: nowrap</code>, <code>min-block-size: var(--a-shell-header-h)</code>, <code>backdrop-filter: blur(…)</code>, <code>.a-brand__name</code> ellipsis, <code>.a-shell__nav</code> <code>calc(var(--a-shell-header-h)</code>; <code>.a-skip-link</code> uses <code>--a-z-overlay</code>; both a11y guards present</td></tr>
           </tbody>
         </table>
       </div>

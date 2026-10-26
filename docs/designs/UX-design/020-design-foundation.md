@@ -13,7 +13,10 @@
 > **Sibling sub-designs** (this doc is the umbrella/index):
 > [`020a-design-tokens.md`](020a-design-tokens.md) ·
 > [`020b-base-components.md`](020b-base-components.md) ·
-> [`020c-layout-shells.md`](020c-layout-shells.md).
+> [`020c-layout-shells.md`](020c-layout-shells.md) ·
+> [`020d-apple-theme-and-material.md`](020d-apple-theme-and-material.md)
+> (the 2026-10-26 amendment: Apple-standard palette + Liquid Glass material; it re-points `020a`
+> §4–§5 and `020c` §3.1/§6).
 > **ADR**: `docs/decisions/003-server-rendered-ui-stack.md` (adopted from `019` §8 Q6/D3).
 > **Related**: `019` (page inventory, routes, §5.7 branding/custom-CSS guardrails),
 > `M2-authentication/016` (login surface is ours), `00-global/017` (tenant config registry),

@@ -374,6 +374,11 @@ is generated as part of each page's design doc, not at the repo root).
 | UX.5 | Audit viewer + error/empty/loading states: audit log UI, 403/404, empty tables | UX.0 | wireframes + states approved; feeds 5.1 | [x] |
 | UX.6 | Handoff spec: consolidated wireframe set + interaction notes, reviewable as one doc | UX.2, UX.3, UX.4, UX.5 | `docs/designs/UX-design/spec.md` created (design `028` APPROVED 2026-10-21); added to `ENTRY_POINTS`; build tasks in 2.5/5.1 blocked until then | [x] |
 
+> **UX.1 amended 2026-10-26** — design `020d` (Apple-standard palette + Liquid Glass material)
+> `APPROVED`; **no new row** (020d §8 Q4: amend UX.1 in place). It re-points the `020a` ramp/radii/
+> semantics, adds the `--a-glass-*` material tokens + the ≥48rem sticky-glass header, and lands the
+> `libs/ui` T13/T14/T17 contracts. Research: `docs/research/2026-10-25-technical-apple-theme-liquid-glass.md`.
+
 **Proof gate**: user walks the approved wireframe set (auth + self-service + console + audit +
 errors) — the handoff spec is the "design done" signal for 2.5 and 5.1.
 **Parallel-safe**: {UX.0, UX.1} in sequence first (foundation), then {UX.2, UX.3, UX.4, UX.5}

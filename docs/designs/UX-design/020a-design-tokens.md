@@ -5,6 +5,7 @@
 > (`019`, approved 2026-10-16) · **Done when** (contributes): token spec in `docs/designs/UX-design/`.
 > **Parent**: [`020-design-foundation.md`](020-design-foundation.md) (shared decisions S1–S7).
 > **Feeds**: `020b` (components read these tokens), `020c` (shells consume `Branding`).
+> **Amended by**: [`020d-apple-theme-and-material.md`](020d-apple-theme-and-material.md) (2026-10-26) — brand ramp hue 264→257, radii `2/4/6`→`4/8/12`, light page/card re-point (`n-3`/`n-0`), the dark surface ladder (`n-13`/`n-12`), `info` hue 240→257 and the new **§4.5 Liquid Glass material** tokens. The tables below are already amended.
 > **Companion**: `020a-design-tokens.html` (same dir) at review time.
 > **Research**: `R` = `docs/research/2026-10-16-technical-ui-tokens-components-and-rendering.md`
 > (§1 token architecture, §5 custom-CSS isolation).
@@ -123,16 +124,20 @@ threshold on the *page* surface in their theme (verified in §12 T2/T3).
 > the 4.5:1 floor** — too close to ship blind. 45% clears it with margin; T2/T3 are the authority if
 > the seed moves again (the value was corrected during the self-grill).
 
-#### 4.2 Brand ramp `--a-p-1 … --a-p-12` (hue 264, seed)
+#### 4.2 Brand ramp `--a-p-1 … --a-p-12` (hue **257**, seed — *amended by 020d*)
 
 | Token | OKLCH | Token | OKLCH |
 | --- | --- | --- | --- |
-| `--a-p-1` | `oklch(97% 0.02 264)` | `--a-p-7` | `oklch(62% 0.17 264)` |
-| `--a-p-2` | `oklch(94% 0.04 264)` | `--a-p-8` | `oklch(55% 0.18 264)` |
-| `--a-p-3` | `oklch(90% 0.06 264)` | `--a-p-9` | `oklch(50% 0.17 264)` |
-| `--a-p-4` | `oklch(85% 0.09 264)` | `--a-p-10` | `oklch(45% 0.16 264)` |
-| `--a-p-5` | `oklch(78% 0.12 264)` | `--a-p-11` | `oklch(38% 0.14 264)` |
-| `--a-p-6` | `oklch(70% 0.15 264)` | `--a-p-12` | `oklch(28% 0.10 264)` |
+| `--a-p-1` | `oklch(97% 0.014 257)` | `--a-p-7` | `oklch(62% 0.197 257)` |
+| `--a-p-2` | `oklch(94% 0.028 257)` | `--a-p-8` | `oklch(55% 0.186 257)` |
+| `--a-p-3` | `oklch(90% 0.047 257)` | `--a-p-9` | `oklch(50% 0.17 257)` |
+| `--a-p-4` | `oklch(85% 0.071 257)` | `--a-p-10` | `oklch(45% 0.153 257)` |
+| `--a-p-5` | `oklch(78% 0.107 257)` | `--a-p-11` | `oklch(38% 0.13 257)` |
+| `--a-p-6` | `oklch(70% 0.151 257)` | `--a-p-12` | `oklch(28% 0.098 257)` |
+
+> **Amended by 020d §4.2** — hue 264 → **257** (Apple systemBlue `oklch(60.3% 0.218 257.4)`) and
+> chroma re-tabulated at **95% of the sRGB in-gamut ceiling** at each L, so every step renders
+> exactly as authored instead of being clamped. The neutral ramp stays hue 264.
 
 #### 4.3 Status ramps (seed values; each has a solid + subtle + text step, per theme)
 
@@ -144,15 +149,18 @@ threshold on the *page* surface in their theme (verified in §12 T2/T3).
 | warning | dark | `oklch(78% 0.15 80)`  | `oklch(26% 0.05 80)`  | `oklch(85% 0.10 80)`  |
 | danger (h25)   | light | `oklch(52% 0.19 25)`  | `oklch(96% 0.03 25)`  | `oklch(40% 0.16 25)`  |
 | danger | dark | `oklch(62% 0.19 25)`  | `oklch(24% 0.06 25)`  | `oklch(80% 0.10 25)`  |
-| info (h240)    | light | `oklch(52% 0.14 240)` | `oklch(96% 0.03 240)` | `oklch(38% 0.12 240)` |
-| info | dark | `oklch(62% 0.14 240)` | `oklch(24% 0.05 240)` | `oklch(80% 0.08 240)` |
+| info (h**257**) | light | `oklch(52% 0.14 257)` | `oklch(96% 0.03 257)` | `oklch(38% 0.12 257)` |
+| info | dark | `oklch(62% 0.14 257)` | `oklch(24% 0.05 257)` | `oklch(80% 0.08 257)` |
+
+> `info` moved 240 → 257 with the brand ramp (**020d §4.3**) so the family reads as one palette;
+> success/warning/danger keep their hues.
 
 #### 4.4 Non-colour primitives
 
 | Scale | Tokens | Values |
 | --- | --- | --- |
 | **Space** `--a-space-<n>` | 0,1,2,3,4,5,6,8,10,12,16 | `0, .25rem, .5rem, .75rem, 1rem, 1.25rem, 1.5rem, 2rem, 2.5rem, 3rem, 4rem` (4px base) |
-| **Radius** `--a-radius-<n>` | none,sm,md,lg,full | `0, 2px, 4px, 6px, 9999px` |
+| **Radius** `--a-radius-<n>` | none,sm,md,lg,full | `0, 4px, 8px, 12px, 9999px` (*amended by 020d — Apple continuous-corner scale)* |
 | **Type family** | `--a-font-sans`, `--a-font-mono` | system-ui stack; `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` |
 | **Type size** `--a-text-<n>` | xs,sm,base,lg,xl,2xl,3xl | `.75rem, .8125rem, .875rem, 1rem, 1.125rem, 1.5rem, 1.875rem` |
 | **Line height** | `--a-leading-tight`, `--a-leading-normal` | `1.25, 1.5` |
@@ -162,6 +170,26 @@ threshold on the *page* surface in their theme (verified in §12 T2/T3).
 | **Motion** `--a-duration-<n>` | 0,fast,base,slow | `0ms, 90ms, 150ms, 250ms` |
 | **Easing** | `--a-ease-standard`, `--a-ease-out` | `cubic-bezier(.2,0,0,1)`, `cubic-bezier(0,0,.2,1)` |
 | **Z-index** `--a-z-<n>` | base,dropdown,sticky,overlay,modal,toast | `0, 100, 200, 300, 400, 500` |
+
+#### 4.5 Liquid Glass material (new — *added by 020d*)
+
+One functional layer, `var()`-only, **platform-owned** (not tenant-settable, so the legibility floor
+cannot be weakened). Alphas are the sRGB-composited floors of `020d` §3 O8 plus margin.
+
+| Token | `:root` (light) | dark |
+| --- | --- | --- |
+| `--a-shell-header-h` | `calc(var(--a-space-3) * 2 + 2.25rem + var(--a-border-w))` (= **61px**) | *inherited* |
+| `--a-glass-blur` | `24px` | *inherited* |
+| `--a-glass-saturate` | `1.4` | *inherited* |
+| `--a-glass-fill` | `oklch(100% 0 0 / 0.7)` | `oklch(14% 0 0 / 0.8)` |
+| `--a-glass-fill-strong` | `oklch(100% 0 0 / 0.92)` | `oklch(14% 0 0 / 0.94)` |
+| `--a-glass-stroke` | `oklch(100% 0 0 / 0.6)` | `oklch(100% 0 0 / 0.16)` |
+| `--a-glass-edge` | `inset 0 1px 0 oklch(100% 0 0 / 0.7)` | `inset 0 1px 0 oklch(100% 0 0 / 0.12)` |
+| `--a-glass-shadow` | `0 10px 30px oklch(0% 0 0 / 0.18)` | `0 10px 30px oklch(0% 0 0 / 0.5)` |
+
+Blur/saturate are declared in `:root` **only**; the five colour/shadow tokens are re-declared
+verbatim-identically in `[data-theme='dark']` and `[data-theme='system']`. Consumed by
+`020d` §5: header (≥48rem), modal/confirm inner, tooltip — menu/toast/nav stay opaque.
 
 ---
 
@@ -175,18 +203,18 @@ Dark mode **inverts the ramp direction**: surfaces pick *dark* steps (high index
 
 | Semantic token | Light | Dark |
 | --- | --- | --- |
-| `--a-surface-page` | `var(--a-n-0)` | `var(--a-n-15)` |
-| `--a-surface-1` | `var(--a-n-1)` | `var(--a-n-14)` |
-| `--a-surface-2` | `var(--a-n-2)` | `var(--a-n-13)` |
-| `--a-surface-hover` | `var(--a-n-4)` | `var(--a-n-13)` |
-| `--a-surface-selected` | `var(--a-p-1)` | `var(--a-p-12)` |
+| `--a-surface-page` | `var(--a-n-3)` | `var(--a-n-15)` |
+| `--a-surface-1` | `var(--a-n-0)` | `var(--a-n-13)` |
+| `--a-surface-2` | `var(--a-n-2)` | `var(--a-n-12)` |
+| `--a-surface-hover` | `var(--a-n-4)` | `var(--a-n-12)` |
+| `--a-surface-selected` | `var(--a-p-3)` | `var(--a-p-12)` |
 | `--a-text-primary` | `var(--a-n-12)` | `var(--a-n-3)` |
 | `--a-text-secondary` | `var(--a-n-11)` | `var(--a-n-7)` |
-| `--a-text-muted` | `var(--a-n-10)` | `var(--a-n-9)` |
+| `--a-text-muted` | `var(--a-n-10)` | `var(--a-n-8)` |
 | `--a-text-disabled` | `var(--a-n-7)` | `var(--a-n-11)` |
 | `--a-text-inverse` | `var(--a-n-0)` | `var(--a-n-13)` |
 | `--a-text-link` | `var(--a-p-11)` | `var(--a-p-5)` |
-| `--a-border-subtle` | `var(--a-n-6)` | `var(--a-n-13)` |
+| `--a-border-subtle` | `var(--a-n-6)` | `var(--a-n-11)` |
 | `--a-border-control` | `var(--a-n-9)` | `var(--a-n-9)` |
 | `--a-border-strong` | `var(--a-n-11)` | `var(--a-n-7)` |
 | `--a-color-action` | `var(--a-p-9)` | `var(--a-p-8)` |
@@ -198,11 +226,22 @@ Dark mode **inverts the ramp direction**: surfaces pick *dark* steps (high index
 | `--a-focus-ring-offset` | `var(--a-surface-page)` | `var(--a-surface-page)` |
 | `--a-selection-bg` | `var(--a-p-2)` | `var(--a-p-11)` |
 | `--a-overlay` | `oklch(0% 0 0 / .5)` | `oklch(0% 0 0 / .65)` |
+| `--a-glass-*` (§4.5) | light fill/stroke/edge/shadow | dark fill/stroke/edge/shadow |
 | `--a-state-success` / `-subtle` / `-text` | §4.3 light | §4.3 dark |
 | `--a-state-warning` / `-subtle` / `-text` | §4.3 light | §4.3 dark |
 | `--a-state-danger` / `-subtle` / `-text` | §4.3 light | §4.3 dark |
 | `--a-state-info` / `-subtle` / `-text` | §4.3 light | §4.3 dark |
 
+> **Amended by 020d §5** — light page moves `n-0`→`n-3` and `surface-1` `n-1`→`n-0` (the light
+> page becomes a tinted *grouped* background and cards become white — the Apple inset-grouped
+> arrangement); light `surface-selected` `p-1`→`p-3` for a visible selection on that white card.
+> Dark: `surface-1` `n-14`→`n-13`, `surface-2`/`hover` `n-13`→`n-12`, `text-muted` `n-9`→`n-8`,
+> `border-subtle` `n-13`→`n-11`. Every pair in §5.1 was re-measured (`020d` §10.1); the dark
+> `page`↔`surface-2` pair opens from **1.08:1** (old `n-15`/`n-13`) to **1.31:1** (new
+> `n-15`/`n-12`) — a visibly clearer step, but still **under 3:1**, so it is a *ladder* claim,
+> not a contrast guarantee. The ≥3:1 obligations in §6.1 are `border-control`, `focus-ring` and
+> `color-action`, none of which this pair is.
+>
 > Action hover/active **lighten** in dark mode (`p-8→p-7→p-6`) and darken in light mode — the
 > direction is inverted so "hover" always increases contrast against the surface.
 
@@ -257,6 +296,10 @@ permitted.
 - Dark mode re-points **only the semantic tier** (§5) — geometry/composition never change (`R` §1).
 - Base surface is deep-gray (`--a-n-15`), not pure black; elevation increases lightness (`R` §1).
 - `prefers-reduced-motion: reduce` collapses all `--a-duration-*` to `0ms` (2.3.3).
+- **020d §4.5**: the Liquid Glass tokens are theme-*independent* — `--a-glass-blur` /
+  `--a-glass-saturate` / `--a-shell-header-h` live in `:root` only, while the five
+  `--a-glass-fill|fill-strong|stroke|edge|shadow` tokens are re-declared in **both** dark
+  selectors with identical values (asserted by `TestDarkBlockAndBaseTokenParity`).
 
 ---
 
@@ -345,9 +388,9 @@ On `RenderStyle`, with `p = Branding.Primary`:
    the **sRGB hex first**, then the oklch spelling **inside an `@supports` guard**, i.e.
 
    ```css
-   --a-p-9: #1f376e;                                 /* unconditional fallback */
+   --a-p-9: #1a3268;                                 /* unconditional fallback */
    @supports (color: oklch(0% 0 0)) {
-     --a-p-9: oklch(35% 0.1 264);                     /* modern engines win */
+     --a-p-9: oklch(33% 0.1 264);                     /* modern engines win */
    }
    ```
 
@@ -502,6 +545,9 @@ caching).
 | T10 | CVE-2026-86738 pattern | `input[name=csrf][value^=a]{background:url(…)}` rejected |
 | T11 | dark-mode token parity | every semantic token defined in both themes (no undefined-var) |
 | T12 | reduced-motion | all durations collapse to `0ms` |
+| T13 | `TestGlassMaterialContract` (**020d**) | fill alpha ≥ the §4.5 floor; primary/secondary/danger clear 4.5:1 on **both** the black and the white backdrop once composited in sRGB; those **plus** `--a-text-muted` clear 4.5:1 behind the modal scrim; `fill-strong` ≥ `fill`; blur/saturate declared in `:root` only |
+| T14 | `TestShellResponsiveCSSContract` (**020d**) | ≥48rem header is sticky/`nowrap`/glass with `min-block-size: var(--a-shell-header-h)`, `.a-brand__name` ellipsizes, `.a-shell__nav` parks below the header, `.a-skip-link` uses `--a-z-overlay`, both a11y guards present |
+| T17 | `TestGlassedSelectorSet` (**020d**) | exactly 3 glassed rules (header, modal/confirm, tooltip); menu/toast/nav/main stay opaque; tooltip ink is `--a-text-primary` only and neither unbounded surface carries muted/status ink |
 
 Run: `go test ./...` in `libs/ui` + `make check`.
 

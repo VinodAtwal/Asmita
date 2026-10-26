@@ -222,6 +222,60 @@ func TestShellResponsiveCSSContract(t *testing.T) {
 			t.Errorf("%s must contain %q, got: %s", selector, need, strings.Join(strings.Fields(block), " "))
 		}
 	}
+
+	media := cssBlockDepth(css, "@media (min-width: 48rem)")
+	if media == "" {
+		t.Fatal("components.css has no @media (min-width: 48rem) block")
+	}
+	header := ruleIn(media, ".a-shell__header")
+	if header == "" {
+		t.Fatal("no .a-shell__header rule inside the >=48rem block")
+	}
+	for _, want := range []string{
+		"position: sticky",
+		"top: 0",
+		"flex-wrap: nowrap",
+		"min-block-size: var(--a-shell-header-h)",
+		"backdrop-filter: blur(var(--a-glass-blur))",
+		"background: var(--a-glass-fill)",
+		"border-bottom: var(--a-border-w) solid var(--a-border-subtle)",
+	} {
+		if !strings.Contains(header, want) {
+			t.Errorf(">=48rem .a-shell__header must contain %q, got: %s",
+				want, strings.Join(strings.Fields(header), " "))
+		}
+	}
+	if !strings.Contains(ruleIn(media, ".a-brand__name"), "text-overflow: ellipsis") {
+		t.Error(">=48rem .a-brand__name must ellipsize")
+	}
+	if !strings.Contains(ruleIn(media, ".a-brand {"), "min-width: 0") {
+		t.Error(">=48rem .a-brand must allow the shrink (min-width: 0)")
+	}
+	nav := ruleIn(media, ".a-shell__nav")
+	if nav == "" {
+		t.Fatal("no .a-shell__nav rule inside the >=48rem block")
+	}
+	if !strings.Contains(nav, "calc(var(--a-shell-header-h)") {
+		t.Errorf(".a-shell__nav must park below the stuck header, got: %s",
+			strings.Join(strings.Fields(nav), " "))
+	}
+
+	skip := cssBlockDepth(css, ".a-skip-link {")
+	if skip == "" {
+		t.Fatal("components.css has no .a-skip-link rule")
+	}
+	if !strings.Contains(skip, "z-index: var(--a-z-overlay)") {
+		t.Errorf(".a-skip-link must sit above the sticky header, got: %s",
+			strings.Join(strings.Fields(skip), " "))
+	}
+	for _, want := range []string{
+		"@media (prefers-reduced-transparency: reduce)",
+		"@media (prefers-contrast: more)",
+	} {
+		if !strings.Contains(css, want) {
+			t.Errorf("components.css missing the accessibility guard %q", want)
+		}
+	}
 }
 
 // cssBlock returns the first `selector { … }` block, or "" when absent.
@@ -235,4 +289,162 @@ func cssBlock(css, selector string) string {
 		return ""
 	}
 	return css[i : i+end+1]
+}
+
+// cssBlockDepth returns the whole `selector { … }` block, brace-balanced, so a
+// nested at-rule cannot truncate it. "" when absent. cssBlock above stops at
+// the FIRST `}`, which is correct for a flat rule but truncates
+// `@media (min-width: 48rem) { … }` at the end of its first nested rule — so
+// .a-shell__nav / .a-shell__header are unreachable through it (020d §6.3).
+func cssBlockDepth(css, selector string) string {
+	i := strings.Index(css, selector)
+	if i < 0 {
+		return ""
+	}
+	open := strings.Index(css[i:], "{")
+	if open < 0 {
+		return ""
+	}
+	depth := 0
+	for j := i + open; j < len(css); j++ {
+		switch css[j] {
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth == 0 {
+				return css[i : j+1]
+			}
+		}
+	}
+	return ""
+}
+
+// ruleIn returns the FIRST `selector { … }` rule inside `scope`,
+// brace-balanced. Scoping matters: `.a-shell__header` exists both at top level
+// (components.css:29) and inside the >=48rem block, so callers scope it with
+// cssBlockDepth first (020d §6.3).
+func ruleIn(scope, selector string) string { return cssBlockDepth(scope, selector) }
+
+// countBackdropBlur counts STANDARD `backdrop-filter: blur(` declarations only:
+// each has a `-webkit-` prefixed twin sharing that substring, so a naive
+// strings.Count reports 6 (3 + 3 prefixed) once 020d §5 lands.
+func countBackdropBlur(css string) int {
+	n := 0
+	for i := 0; ; {
+		j := strings.Index(css[i:], "backdrop-filter: blur(")
+		if j < 0 {
+			return n
+		}
+		i += j
+		if i == 0 || css[i-1] != '-' { // skip "-webkit-backdrop-filter"
+			n++
+		}
+		i += len("backdrop-filter: blur(")
+	}
+}
+
+// T12 (020d §5.1) — the danger edge must still win on the destructive
+// confirm: the `.a-confirm-dialog--danger …` rule has to come AFTER the shared
+// glass block it overrides (higher specificity does the rest).
+func TestConfirmDialogDangerBorderSurvives(t *testing.T) {
+	raw, err := os.ReadFile("static/components.css")
+	if err != nil {
+		t.Fatalf("read components.css: %v", err)
+	}
+	css := string(raw)
+
+	shared := strings.Index(css, ".a-modal__inner,")
+	if shared < 0 {
+		t.Fatal("components.css has no shared .a-modal__inner / .a-confirm-dialog__inner block")
+	}
+	danger := strings.Index(css, ".a-confirm-dialog--danger .a-confirm-dialog__inner {")
+	if danger < 0 {
+		t.Fatal("components.css has no .a-confirm-dialog--danger rule")
+	}
+	if danger < shared {
+		t.Errorf("danger rule (index %d) precedes the shared glass block (index %d): "+
+			"the danger border would be painted over by the glass border", danger, shared)
+	}
+	if got := cssBlockDepth(css, ".a-confirm-dialog--danger .a-confirm-dialog__inner {"); !strings.Contains(got, "border-color: var(--a-state-danger)") {
+		t.Errorf("danger rule must set border-color: var(--a-state-danger), got: %s", strings.Join(strings.Fields(got), " "))
+	}
+}
+
+// T17 (020d §5.3/§10.1 ink policy) — exactly three glass surfaces, and the
+// unbounded ones carry no muted/status ink.
+func TestGlassedSelectorSet(t *testing.T) {
+	raw, err := os.ReadFile("static/components.css")
+	if err != nil {
+		t.Fatalf("read components.css: %v", err)
+	}
+	css := string(raw)
+
+	if n := countBackdropBlur(css); n != 3 {
+		t.Errorf("components.css has %d standard backdrop-filter: blur( declarations, want exactly 3 "+
+			"(header, modal/confirm, tooltip)", n)
+	}
+
+	media := cssBlockDepth(css, "@media (min-width: 48rem)")
+	blocks := []struct{ name, sel, scope string }{
+		{"header", ".a-shell__header", media},
+		{"modal/confirm", ".a-modal__inner,", css},
+		{"tooltip", ".a-tooltip {", css},
+	}
+	prev := -1
+	owned := map[string]string{}
+	for _, b := range blocks {
+		rule := ruleIn(b.scope, b.sel)
+		if rule == "" {
+			t.Errorf("no %s rule found", b.name)
+			continue
+		}
+		if n := countBackdropBlur(rule); n != 1 {
+			t.Errorf("%s rule owns %d standard backdrop-filter declarations, want 1", b.name, n)
+		}
+		owned[b.name] = rule
+		at := strings.Index(css, rule)
+		if at <= prev {
+			t.Errorf("%s rule (index %d) is out of document order after the previous glassed rule (index %d)",
+				b.name, at, prev)
+		}
+		prev = at
+	}
+
+	// Opaque control surfaces stay opaque (020d §3 O7 — HIG restraint, not a
+	// contrast failure): menu, toast, nav rail and main carry no glass.
+	for _, sel := range []string{".a-menu {", ".a-toast {", ".a-shell__nav {", ".a-shell__main {"} {
+		rule := cssBlockDepth(css, sel)
+		if rule == "" {
+			t.Errorf("components.css has no %s rule", sel)
+			continue
+		}
+		if strings.Contains(rule, "backdrop-filter") {
+			t.Errorf("%s must stay opaque — found backdrop-filter", sel)
+		}
+	}
+
+	// Ink policy: the unbounded glass (tooltip, header) never carries muted or
+	// status ink; the tooltip's only colour declaration is text-primary.
+	if r, ok := owned["tooltip"]; ok {
+		colors := regexp.MustCompile(`(?m)^\s*color:`).FindAllString(r, -1)
+		if len(colors) != 1 {
+			t.Errorf("tooltip must declare exactly one `color:`, got %d", len(colors))
+		} else if !strings.Contains(r, "color: var(--a-text-primary)") {
+			t.Errorf("tooltip ink must be var(--a-text-primary), got: %s",
+				strings.Join(strings.Fields(r), " "))
+		}
+	}
+	for _, name := range []string{"tooltip", "header"} {
+		r, ok := owned[name]
+		if !ok {
+			continue
+		}
+		if strings.Contains(r, "--a-text-muted") {
+			t.Errorf("%s glass must never carry --a-text-muted (fails on an unbounded backdrop)", name)
+		}
+		if strings.Contains(r, "--a-state-") {
+			t.Errorf("%s glass must never carry a --a-state-* ink", name)
+		}
+	}
 }

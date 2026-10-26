@@ -31,7 +31,7 @@ func TestNewRegistryBranding(t *testing.T) {
 		"ui.branding.logo_url":      json.RawMessage(`"/logo.svg"`),
 		"ui.branding.logo_dark_url": json.RawMessage(`"/logo-dark.svg"`),
 		"ui.branding.favicon_url":   json.RawMessage(`"/favicon.svg"`),
-		"ui.branding.primary_color": json.RawMessage(`"oklch(35% 0.1 264)"`),
+		"ui.branding.primary_color": json.RawMessage(`"oklch(33% 0.1 264)"`),
 		"ui.branding.accent_color":  json.RawMessage(`"oklch(45% 0.12 264)"`),
 		"ui.branding.color_mode":    json.RawMessage(`"dark"`),
 		"ui.branding.font_family":   json.RawMessage(`"Inter, sans-serif"`),

@@ -167,6 +167,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <span>Feeds: <code>020b</code>, <code>020c</code></span>
       <span>Source: <code>docs/designs/UX-design/020a-design-tokens.md</code></span>
       <span>Research: <code>R</code> §1, §5</span>
+      <span><strong>Amended by</strong>: <a href="020d-apple-theme-and-material.html">020d</a> (2026-10-26)</span>
     </div>
     <div class="actions">
       <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
@@ -288,20 +289,21 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <p class="lead-p">The ramp is a single light→dark scale; <strong>light and dark modes pick different steps</strong>. Steps are chosen so three text levels (primary/secondary/muted) and the control border each clear their WCAG threshold on the <em>page</em> surface in their theme (verified in T2/T3).</p>
       <div class="note"><p><strong>Why <code>--a-n-10</code> is 45% (not 50%):</strong> at <code>oklch(50%…)</code> the muted-text/white pair sits <strong>at or just under the 4.5:1 floor</strong> — too close to ship blind. 45% clears it with margin; T2/T3 are the authority if the seed moves again.</p></div>
 
-      <h3>5.2 Brand ramp <code>--a-p-1 … --a-p-12</code> (hue 264, seed)</h3>
+      <h3>5.2 Brand ramp <code>--a-p-1 … --a-p-12</code> (hue <strong>257</strong>, seed — <em>amended by 020d</em>)</h3>
       <div class="tablewrap">
         <table class="data">
           <thead><tr><th>Token</th><th>OKLCH</th><th>Token</th><th>OKLCH</th></tr></thead>
           <tbody>
-            <tr><td class="tok">--a-p-1</td><td class="okl">oklch(97% 0.02 264)</td><td class="tok">--a-p-7</td><td class="okl">oklch(62% 0.17 264)</td></tr>
-            <tr><td class="tok">--a-p-2</td><td class="okl">oklch(94% 0.04 264)</td><td class="tok">--a-p-8</td><td class="okl">oklch(55% 0.18 264)</td></tr>
-            <tr><td class="tok">--a-p-3</td><td class="okl">oklch(90% 0.06 264)</td><td class="tok">--a-p-9</td><td class="okl">oklch(50% 0.17 264)</td></tr>
-            <tr><td class="tok">--a-p-4</td><td class="okl">oklch(85% 0.09 264)</td><td class="tok">--a-p-10</td><td class="okl">oklch(45% 0.16 264)</td></tr>
-            <tr><td class="tok">--a-p-5</td><td class="okl">oklch(78% 0.12 264)</td><td class="tok">--a-p-11</td><td class="okl">oklch(38% 0.14 264)</td></tr>
-            <tr><td class="tok">--a-p-6</td><td class="okl">oklch(70% 0.15 264)</td><td class="tok">--a-p-12</td><td class="okl">oklch(28% 0.10 264)</td></tr>
+            <tr><td class="tok">--a-p-1</td><td class="okl">oklch(97% 0.014 257)</td><td class="tok">--a-p-7</td><td class="okl">oklch(62% 0.197 257)</td></tr>
+            <tr><td class="tok">--a-p-2</td><td class="okl">oklch(94% 0.028 257)</td><td class="tok">--a-p-8</td><td class="okl">oklch(55% 0.186 257)</td></tr>
+            <tr><td class="tok">--a-p-3</td><td class="okl">oklch(90% 0.047 257)</td><td class="tok">--a-p-9</td><td class="okl">oklch(50% 0.17 257)</td></tr>
+            <tr><td class="tok">--a-p-4</td><td class="okl">oklch(85% 0.071 257)</td><td class="tok">--a-p-10</td><td class="okl">oklch(45% 0.153 257)</td></tr>
+            <tr><td class="tok">--a-p-5</td><td class="okl">oklch(78% 0.107 257)</td><td class="tok">--a-p-11</td><td class="okl">oklch(38% 0.13 257)</td></tr>
+            <tr><td class="tok">--a-p-6</td><td class="okl">oklch(70% 0.151 257)</td><td class="tok">--a-p-12</td><td class="okl">oklch(28% 0.098 257)</td></tr>
           </tbody>
         </table>
       </div>
+      <div class="note"><p><strong>Amended by 020d §4.2</strong> — hue 264 → <strong>257</strong> (Apple systemBlue <code>oklch(60.3% 0.218 257.4)</code>) and chroma re-tabulated at <strong>95% of the sRGB in-gamut ceiling</strong> at each L, so every step renders exactly as authored instead of being clamped. The neutral ramp stays hue 264.</p></div>
 
       <h3>5.3 Status ramps (solid + subtle + text, per theme)</h3>
       <div class="tablewrap">
@@ -314,11 +316,12 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
             <tr><td>warning</td><td>dark</td><td class="okl">oklch(78% 0.15 80)</td><td class="okl">oklch(26% 0.05 80)</td><td class="okl">oklch(85% 0.10 80)</td></tr>
             <tr><td>danger (h25)</td><td>light</td><td class="okl">oklch(52% 0.19 25)</td><td class="okl">oklch(96% 0.03 25)</td><td class="okl">oklch(40% 0.16 25)</td></tr>
             <tr><td>danger</td><td>dark</td><td class="okl">oklch(62% 0.19 25)</td><td class="okl">oklch(24% 0.06 25)</td><td class="okl">oklch(80% 0.10 25)</td></tr>
-            <tr><td>info (h240)</td><td>light</td><td class="okl">oklch(52% 0.14 240)</td><td class="okl">oklch(96% 0.03 240)</td><td class="okl">oklch(38% 0.12 240)</td></tr>
-            <tr><td>info</td><td>dark</td><td class="okl">oklch(62% 0.14 240)</td><td class="okl">oklch(24% 0.05 240)</td><td class="okl">oklch(80% 0.08 240)</td></tr>
+            <tr><td>info (h<strong>257</strong>)</td><td>light</td><td class="okl">oklch(52% 0.14 257)</td><td class="okl">oklch(96% 0.03 257)</td><td class="okl">oklch(38% 0.12 257)</td></tr>
+            <tr><td>info</td><td>dark</td><td class="okl">oklch(62% 0.14 257)</td><td class="okl">oklch(24% 0.05 257)</td><td class="okl">oklch(80% 0.08 257)</td></tr>
           </tbody>
         </table>
       </div>
+      <div class="note"><p><code>info</code> moved 240 → 257 with the brand ramp (<strong>020d §4.3</strong>) so the family reads as one palette; success/warning/danger keep their hues.</p></div>
 
       <h3>5.4 Non-colour primitives</h3>
       <div class="tablewrap">
@@ -326,7 +329,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
           <thead><tr><th>Scale</th><th>Tokens</th><th>Values</th></tr></thead>
           <tbody>
             <tr><td><strong>Space</strong> <code>--a-space-&lt;n&gt;</code></td><td>0,1,2,3,4,5,6,8,10,12,16</td><td><code>0, .25rem, .5rem, .75rem, 1rem, 1.25rem, 1.5rem, 2rem, 2.5rem, 3rem, 4rem</code> (4px base)</td></tr>
-            <tr><td><strong>Radius</strong> <code>--a-radius-&lt;n&gt;</code></td><td>none,sm,md,lg,full</td><td><code>0, 2px, 4px, 6px, 9999px</code></td></tr>
+            <tr><td><strong>Radius</strong> <code>--a-radius-&lt;n&gt;</code></td><td>none,sm,md,lg,full</td><td><code>0, 4px, 8px, 12px, 9999px</code> (<em>amended by 020d — Apple continuous-corner scale</em>)</td></tr>
             <tr><td><strong>Type family</strong></td><td><code>--a-font-sans</code>, <code>--a-font-mono</code></td><td>system-ui stack; <code>ui-monospace, SFMono-Regular, Menlo, Consolas, monospace</code></td></tr>
             <tr><td><strong>Type size</strong> <code>--a-text-&lt;n&gt;</code></td><td>xs,sm,base,lg,xl,2xl,3xl</td><td><code>.75rem, .8125rem, .875rem, 1rem, 1.125rem, 1.5rem, 1.875rem</code></td></tr>
             <tr><td><strong>Line height</strong></td><td><code>--a-leading-tight</code>, <code>--a-leading-normal</code></td><td><code>1.25, 1.5</code></td></tr>
@@ -339,6 +342,25 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
           </tbody>
         </table>
       </div>
+
+      <h3>5.5 Liquid Glass material (new — <em>added by 020d</em>)</h3>
+      <p class="lead-p">One functional layer, <code>var()</code>-only, <strong>platform-owned</strong> (not tenant-settable, so the legibility floor cannot be weakened). Alphas are the sRGB-composited floors of <code>020d</code> §3 O8 plus margin.</p>
+      <div class="tablewrap">
+        <table class="data">
+          <thead><tr><th>Token</th><th><code>:root</code> (light)</th><th>dark</th></tr></thead>
+          <tbody>
+            <tr><td class="tok">--a-shell-header-h</td><td><code>calc(var(--a-space-3) * 2 + 2.25rem + var(--a-border-w))</code> (= <strong>61px</strong>)</td><td><em>inherited</em></td></tr>
+            <tr><td class="tok">--a-glass-blur</td><td><code>24px</code></td><td><em>inherited</em></td></tr>
+            <tr><td class="tok">--a-glass-saturate</td><td><code>1.4</code></td><td><em>inherited</em></td></tr>
+            <tr><td class="tok">--a-glass-fill</td><td class="okl">oklch(100% 0 0 / 0.7)</td><td class="okl">oklch(14% 0 0 / 0.8)</td></tr>
+            <tr><td class="tok">--a-glass-fill-strong</td><td class="okl">oklch(100% 0 0 / 0.92)</td><td class="okl">oklch(14% 0 0 / 0.94)</td></tr>
+            <tr><td class="tok">--a-glass-stroke</td><td class="okl">oklch(100% 0 0 / 0.6)</td><td class="okl">oklch(100% 0 0 / 0.16)</td></tr>
+            <tr><td class="tok">--a-glass-edge</td><td><code>inset 0 1px 0 oklch(100% 0 0 / 0.7)</code></td><td><code>inset 0 1px 0 oklch(100% 0 0 / 0.12)</code></td></tr>
+            <tr><td class="tok">--a-glass-shadow</td><td><code>0 10px 30px oklch(0% 0 0 / 0.18)</code></td><td><code>0 10px 30px oklch(0% 0 0 / 0.5)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="lead-p">Blur/saturate are declared in <code>:root</code> <strong>only</strong>; the five colour/shadow tokens are re-declared in both dark selectors with identical values. Consumed by <code>020d</code> §5: header (≥48rem), modal/confirm inner, tooltip — menu/toast/nav stay opaque.</p>
     </section>
 
     <section id="semantic">
@@ -348,18 +370,18 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
         <table class="data">
           <thead><tr><th>Semantic token</th><th>Light</th><th>Dark</th></tr></thead>
           <tbody>
-            <tr><td class="tok">--a-surface-page</td><td class="tok">var(--a-n-0)</td><td class="tok">var(--a-n-15)</td></tr>
-            <tr><td class="tok">--a-surface-1</td><td class="tok">var(--a-n-1)</td><td class="tok">var(--a-n-14)</td></tr>
-            <tr><td class="tok">--a-surface-2</td><td class="tok">var(--a-n-2)</td><td class="tok">var(--a-n-13)</td></tr>
-            <tr><td class="tok">--a-surface-hover</td><td class="tok">var(--a-n-4)</td><td class="tok">var(--a-n-13)</td></tr>
-            <tr><td class="tok">--a-surface-selected</td><td class="tok">var(--a-p-1)</td><td class="tok">var(--a-p-12)</td></tr>
+            <tr><td class="tok">--a-surface-page</td><td class="tok">var(--a-n-3)</td><td class="tok">var(--a-n-15)</td></tr>
+            <tr><td class="tok">--a-surface-1</td><td class="tok">var(--a-n-0)</td><td class="tok">var(--a-n-13)</td></tr>
+            <tr><td class="tok">--a-surface-2</td><td class="tok">var(--a-n-2)</td><td class="tok">var(--a-n-12)</td></tr>
+            <tr><td class="tok">--a-surface-hover</td><td class="tok">var(--a-n-4)</td><td class="tok">var(--a-n-12)</td></tr>
+            <tr><td class="tok">--a-surface-selected</td><td class="tok">var(--a-p-3)</td><td class="tok">var(--a-p-12)</td></tr>
             <tr><td class="tok">--a-text-primary</td><td class="tok">var(--a-n-12)</td><td class="tok">var(--a-n-3)</td></tr>
             <tr><td class="tok">--a-text-secondary</td><td class="tok">var(--a-n-11)</td><td class="tok">var(--a-n-7)</td></tr>
-            <tr><td class="tok">--a-text-muted</td><td class="tok">var(--a-n-10)</td><td class="tok">var(--a-n-9)</td></tr>
+            <tr><td class="tok">--a-text-muted</td><td class="tok">var(--a-n-10)</td><td class="tok">var(--a-n-8)</td></tr>
             <tr><td class="tok">--a-text-disabled</td><td class="tok">var(--a-n-7)</td><td class="tok">var(--a-n-11)</td></tr>
             <tr><td class="tok">--a-text-inverse</td><td class="tok">var(--a-n-0)</td><td class="tok">var(--a-n-13)</td></tr>
             <tr><td class="tok">--a-text-link</td><td class="tok">var(--a-p-11)</td><td class="tok">var(--a-p-5)</td></tr>
-            <tr><td class="tok">--a-border-subtle</td><td class="tok">var(--a-n-6)</td><td class="tok">var(--a-n-13)</td></tr>
+            <tr><td class="tok">--a-border-subtle</td><td class="tok">var(--a-n-6)</td><td class="tok">var(--a-n-11)</td></tr>
             <tr><td class="tok">--a-border-control</td><td class="tok">var(--a-n-9)</td><td class="tok">var(--a-n-9)</td></tr>
             <tr><td class="tok">--a-border-strong</td><td class="tok">var(--a-n-11)</td><td class="tok">var(--a-n-7)</td></tr>
             <tr><td class="tok">--a-color-action</td><td class="tok">var(--a-p-9)</td><td class="tok">var(--a-p-8)</td></tr>
@@ -371,6 +393,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
             <tr><td class="tok">--a-focus-ring-offset</td><td class="tok">var(--a-surface-page)</td><td class="tok">var(--a-surface-page)</td></tr>
             <tr><td class="tok">--a-selection-bg</td><td class="tok">var(--a-p-2)</td><td class="tok">var(--a-p-11)</td></tr>
             <tr><td class="tok">--a-overlay</td><td class="okl">oklch(0% 0 0 / .5)</td><td class="okl">oklch(0% 0 0 / .65)</td></tr>
+            <tr><td class="tok">--a-glass-* (§5.5)</td><td>light fill/stroke/edge/shadow</td><td>dark fill/stroke/edge/shadow</td></tr>
             <tr><td class="tok">--a-state-success / -subtle / -text</td><td>§5.3 light</td><td>§5.3 dark</td></tr>
             <tr><td class="tok">--a-state-warning / -subtle / -text</td><td>§5.3 light</td><td>§5.3 dark</td></tr>
             <tr><td class="tok">--a-state-danger / -subtle / -text</td><td>§5.3 light</td><td>§5.3 dark</td></tr>
@@ -378,6 +401,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
           </tbody>
         </table>
       </div>
+      <div class="note"><p><strong>Amended by 020d §5</strong> — light page moves <code>n-0</code>→<code>n-3</code> and <code>surface-1</code> <code>n-1</code>→<code>n-0</code> (the light page becomes a tinted <em>grouped</em> background and cards become white — the Apple inset-grouped arrangement); light <code>surface-selected</code> <code>p-1</code>→<code>p-3</code>. Dark: <code>surface-1</code> <code>n-14</code>→<code>n-13</code>, <code>surface-2</code>/<code>hover</code> <code>n-13</code>→<code>n-12</code>, <code>text-muted</code> <code>n-9</code>→<code>n-8</code>, <code>border-subtle</code> <code>n-13</code>→<code>n-11</code>. Every pair was re-measured (<code>020d</code> §10.1). The dark <code>page</code>↔<code>surface-2</code> pair opens from <strong>1.08:1</strong> (old <code>n-15</code>/<code>n-13</code>) to <strong>1.31:1</strong> (new <code>n-15</code>/<code>n-12</code>) — a visibly clearer step, but still <strong>under 3:1</strong>, so it is a <em>ladder</em> claim, not a contrast guarantee. The ≥3:1 obligations in §6.1 are <code>border-control</code>, <code>focus-ring</code> and <code>color-action</code>, none of which this pair is.</p></div>
       <div class="note"><p>Action hover/active <strong>lighten</strong> in dark mode (<code>p-8→p-7→p-6</code>) and darken in light mode — the direction is inverted so "hover" always increases contrast against the surface.</p></div>
 
       <h3>6.1 Mandatory contrast pairs (asserted in the test plan)</h3>
@@ -425,6 +449,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
         <li>Dark mode re-points <strong>only the semantic tier</strong> — geometry/composition never change.</li>
         <li>Base surface is deep-gray (<code>--a-n-15</code>), not pure black; elevation increases lightness.</li>
         <li><code>prefers-reduced-motion: reduce</code> collapses all <code>--a-duration-*</code> to <code>0ms</code> (2.3.3).</li>
+        <li><strong>020d §4.5</strong>: <code>--a-glass-blur</code> / <code>--a-glass-saturate</code> / <code>--a-shell-header-h</code> live in <code>:root</code> <strong>only</strong>, while the five <code>--a-glass-*</code> colour/shadow tokens are re-declared in <strong>both</strong> dark selectors with identical values.</li>
       </ul>
     </section>
 
@@ -482,9 +507,9 @@ func (b Branding) RenderStyle(nonce string, opts StyleOpts) (template.HTML, erro
       <p class="lead-p">On <code>RenderStyle</code>, with <code>p = Branding.Primary</code>:</p>
       <ol class="alg">
         <li>Emit the <strong>full primary subset the semantic tier references in both themes</strong> — <code>--a-p-1 … --a-p-12</code> — each as a <strong>valid</strong> declaration in <strong>F9 emission order</strong> (clarified, D19 in <code>032b</code>): the <strong>sRGB hex first</strong>, then the oklch spelling <strong>inside an <code>@supports</code> guard</strong>, i.e.
-          <pre><code>--a-p-9: #1f376e;                                 /* unconditional fallback */
+          <pre><code>--a-p-9: #1a3268;                                 /* unconditional fallback */
 @supports (color: oklch(0% 0 0)) {
-  --a-p-9: oklch(35% 0.1 264);                     /* modern engines win */
+  --a-p-9: oklch(33% 0.1 264);                     /* modern engines win */
 }</code></pre>
           <p>The earlier wording (“an <code>oklch(…)</code> line <em>followed by</em> a hex fallback line”) cannot work for custom properties: custom-property declarations are <strong>last-wins</strong>, so a trailing hex would always defeat the oklch and the modern spelling would never apply. Emitting hex first and letting the <code>@supports</code> block override it is the only order that degrades correctly. Step 9 is the tenant brand; the rest are derived by moving <strong>lightness only</strong> (hold C, H), clamped to <code>[0,1]</code>: <code>p-8=L+0.06</code>, <code>p-10=L−0.06</code>, <code>p-11=L−0.12</code>, <code>p-12=L−0.20</code>; <code>p-4…p-7</code> = lighter tints; <code>p-1…p-3</code> (subtle) = <code>L≈0.90/0.94/0.97, C×0.2</code>.</p>
         </li>
@@ -566,6 +591,9 @@ type StyleOpts struct {
             <tr><td class="id">T10</td><td>CVE-2026-86738 pattern</td><td><code>input[name=csrf][value^=a]{background:url(…)}</code> rejected</td></tr>
             <tr><td class="id">T11</td><td>dark-mode token parity</td><td>every semantic token defined in both themes (no undefined-var)</td></tr>
             <tr><td class="id">T12</td><td>reduced-motion</td><td>all durations collapse to <code>0ms</code></td></tr>
+            <tr><td class="id">T13</td><td><code>TestGlassMaterialContract</code> (<strong>020d</strong>)</td><td>fill alpha ≥ the §5.5 floor; primary/secondary/danger clear 4.5:1 on <strong>both</strong> the black and the white backdrop once composited in sRGB; those <strong>plus</strong> <code>--a-text-muted</code> clear 4.5:1 behind the modal scrim; <code>fill-strong</code> ≥ <code>fill</code>; blur/saturate in <code>:root</code> only</td></tr>
+            <tr><td class="id">T14</td><td><code>TestShellResponsiveCSSContract</code> (<strong>020d</strong>)</td><td>≥48rem header is sticky/<code>nowrap</code>/glass with <code>min-block-size: var(--a-shell-header-h)</code>, <code>.a-brand__name</code> ellipsizes, <code>.a-shell__nav</code> parks below the header, <code>.a-skip-link</code> uses <code>--a-z-overlay</code>, both a11y guards present</td></tr>
+            <tr><td class="id">T17</td><td><code>TestGlassedSelectorSet</code> (<strong>020d</strong>)</td><td>exactly 3 glassed rules (header, modal/confirm, tooltip); menu/toast/nav/main stay opaque; tooltip ink is <code>--a-text-primary</code> only and neither unbounded surface carries muted/status ink</td></tr>
           </tbody>
         </table>
       </div>
@@ -597,7 +625,7 @@ type StyleOpts struct {
             <li>Light/dark palettes + contrast pairs accepted.</li>
             <li>Branding slot set agreed (Q1).</li>
             <li>Custom-CSS spec + default agreed (Q2).</li>
-            <li>Test plan T1–T12 accepted.</li>
+            <li>Test plan T1–T12 accepted (T13/T14/T17 added by 020d).</li>
           </ul>
         </div>
         <div class="panel">

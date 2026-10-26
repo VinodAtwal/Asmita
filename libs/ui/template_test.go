@@ -24,7 +24,7 @@ func TestRenderGalleryIntoEveryShell(t *testing.T) {
 	branding.Mode = ModeDark
 	// A set Branding means the derivation-relevant keys: without a primary
 	// the style step is legitimately empty (step 4 of RenderStyle).
-	primary, err := oklch.Parse("oklch(35% 0.1 264)")
+	primary, err := oklch.Parse("oklch(33% 0.1 264)")
 	if err != nil {
 		t.Fatalf("parse primary: %v", err)
 	}
