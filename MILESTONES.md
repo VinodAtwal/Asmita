@@ -221,9 +221,31 @@
 >   green (`make check` exit 0 · `make test-integration` exit 0, 39 ok; timing proof I5 0.06s /
 >   I11 0.06s equal) recorded in `032a` §11. Remaining: S1b (`032b` `libs/ui` + `020b`/`020c`
 >   amendments), S2–S4 — M2.4/M2.5 stay `[~]`.
+> - **S1b `[x]` 2026-10-25 (second slice closed)** — design `032b` (UI foundation) APPROVED
+>   (user 2026-10-24; Q1=A, Q2=A, Q3=B, then Q4=A 2026-10-25). Built `libs/ui` (zero runtime Go
+>   deps beyond `libs/tenantconfig`): `base.css`/`components.css` token + component layers, the 5
+>   layout shells (`shell-auth/account/console/operator/bare`) + 46 `a-*` partials, the component
+>   gallery, `RenderStyle` fail-closed branding over the 9 `ui.branding.*` keys (F9 hex-then-
+>   `@supports` emission), `asset()` hashed URLs, and `SecurityHeaders` (S6 CSP + Trusted Types +
+>   `hx-csp` + `no-referrer`/`no-store`) with a per-response nonce; `cmd/asmita` grew `ui.go`
+>   (chi `ui.Routes`) + `ui_test.go`. The `020b`/`020c` amendments A1/A3/A4/F4 landed in the same
+>   change (incl. `shell-bare`), and the **responsive collapse was built now** (§8 Q4) as a
+>   hamburger `data-a-nav-toggle` disclosure driving the existing `ui.js` machinery — no new
+>   component, so `020b` §10 Q1's M5.1 `a-drawer` deferral stands. 2 independent critic rounds
+>   (design `design-critic` REWORK → 9 findings applied; build `implementation-critic` → verdict
+>   APPROVED WITH CHANGES, 6 findings F1–F6 grep-verified and applied, `032b` §11). Verify green
+>   (`make check` exit 0 · `make test-integration` exit 0, 41 ok · `go test -race ./...` exit 0 ·
+>   `go test -tags dev` axe 0 violations · §11 M1–M3: live axe 13/13 `{"violations":[]}`, `hx-csp`
+>   nonce-mismatch strip proof, 320px reflow clean on all 5 shells + reduced-motion `0ms`) with 13
+>   screenshots in `.playwright-mcp/design-walkthrough/`. Companion HTML synced across
+>   `032b`/`032`/`020a`/`020b`/`020c`/`028` (6 docs) and `make docs-links` green (471 links).
+>   Remaining: S2 (`032c`) → S3/S4 (`032d`/`032e`) — M2.4/M2.5 stay `[~]`.
 >   **Blocked prerequisites carried forward** (`spec.md` §7, not dropped): M1.2 pending-deletion +
->   `restore_until` (blocks B10); the D017 grace-length key + purge job; `ui.branding.*` keys
->   registered; the `020b`/`020c` amendments (A1/A3/A4/F4) and the A13 step-up set extension.
+>   `restore_until` (blocks B10); the D017 grace-length key + purge job; ~~`ui.branding.*` keys
+>   registered~~ and ~~the `020b`/`020c` amendments A1/A3/A4/F4~~ — **both landed in S1b** — plus
+>   the A13 step-up set extension (→ `032e`). The M5.1-only prerequisites (A2 no-data lists, the
+>   real `custom_css` sanitizer + emission-time re-validation, CI axe wiring, `a-drawer`) are
+>   recorded in `032b` §11.
 
 ## GitHub tracking
 

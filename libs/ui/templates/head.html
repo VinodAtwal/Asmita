@@ -1,0 +1,20 @@
+{{define "head"}}
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='extensions:"hx-csp",safeEval:true'>
+  <title>{{t .Title}}</title>
+  {{if .Branding.FaviconURL}}<link rel="icon" href="{{.Branding.FaviconURL}}">
+  {{else}}<link rel="icon" href="{{asset "favicon.svg"}}">{{end}}
+  <link rel="stylesheet" href="{{asset "app.css"}}">
+  {{.BrandStyle}}
+  <script nonce="{{.Nonce}}"></script>
+  <script src="{{asset "htmx-4.0.0.min.js"}}"></script>
+  <script src="{{asset "hx-csp-4.0.0.js"}}"></script>
+  <script src="{{asset "ui.js"}}" defer></script>
+{{end}}
+
+{{define "brand-name"}}
+  {{if .Branding.LogoURL}}<img class="a-logo a-logo--light" src="{{.Branding.LogoURL}}" alt="" width="24" height="24">{{end}}
+  {{if .Branding.LogoDarkURL}}<img class="a-logo a-logo--dark" src="{{.Branding.LogoDarkURL}}" alt="" width="24" height="24">{{end}}
+  <span class="a-brand__name">{{t .Branding.ProductName}}</span>
+{{end}}

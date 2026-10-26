@@ -1,0 +1,54 @@
+{{define "a-alert"}}
+<div class="a-alert a-alert--{{or .Variant "info"}}"{{if eq .Variant "danger"}} role="alert"{{end}}>
+{{if .Title}}<h2 class="a-alert__title">{{.Title}}</h2>{{end}}
+{{if .Body}}<p class="a-alert__body">{{.Body}}</p>{{end}}
+</div>
+{{end}}
+
+{{define "a-toast"}}
+<div class="a-toast a-toast--{{or .Variant "neutral"}}" role="status">
+<p class="a-toast__message">{{.Message}}</p>
+</div>
+{{end}}
+
+{{define "a-modal"}}
+<dialog class="a-modal{{if .Destructive}} a-modal--destructive{{end}}" id="{{.ID}}" aria-labelledby="{{.ID}}-title">
+<div class="a-modal__inner">
+<h2 class="a-modal__title" id="{{.ID}}-title">{{.Title}}</h2>
+<div class="a-modal__body">{{.Body}}</div>
+<form method="dialog" class="a-modal__actions"><button class="a-button a-button--secondary" value="close">Close</button></form>
+</div>
+</dialog>
+{{end}}
+
+{{define "a-confirm-dialog"}}
+<dialog class="a-confirm-dialog{{if .Danger}} a-confirm-dialog--danger{{end}}" id="{{.ID}}" role="alertdialog" aria-modal="true" aria-labelledby="{{.ID}}-title" aria-describedby="{{.ID}}-body">
+<div class="a-confirm-dialog__inner">
+<h2 class="a-confirm-dialog__title" id="{{.ID}}-title">{{.Title}}</h2>
+<p class="a-confirm-dialog__body" id="{{.ID}}-body">{{.Body}}</p>
+<div class="a-confirm-dialog__actions">
+<form method="dialog"><button class="a-button a-button--secondary" value="cancel" autofocus>{{or .CancelLabel "Cancel"}}</button></form>
+<form method="dialog"><button class="a-button {{if .Danger}}a-button--danger{{else}}a-button--primary{{end}}" value="confirm">{{or .ConfirmLabel "Confirm"}}</button></form>
+</div>
+</div>
+</dialog>
+{{end}}
+
+{{define "a-tooltip"}}<span class="a-tooltip" id="{{.Target}}-tip" role="tooltip" hidden>{{.Text}}</span>{{end}}
+
+{{define "a-inline-error"}}
+<div class="a-inline-error" role="alert">
+{{if .Status}}<p class="a-inline-error__status">{{.Status}}</p>{{end}}
+<h1 class="a-inline-error__heading">{{.Heading}}</h1>
+{{if .Body}}<p class="a-inline-error__body">{{.Body}}</p>{{end}}
+{{if .Actions}}<div class="a-inline-error__actions">{{range .Actions}}{{template "a-button" .}}{{end}}</div>{{end}}
+{{if .RequestID}}<p class="a-inline-error__request"><span class="a-visually-hidden">Request ID: </span><code class="a-code">{{.RequestID}}</code></p>{{end}}
+</div>
+{{end}}
+
+{{define "a-help-slot"}}
+<aside class="a-help" aria-label="{{or .Title "Help"}}">
+<h2 class="a-help__title">{{.Title}}</h2>
+<div class="a-help__body">{{.Body}}</div>
+</aside>
+{{end}}

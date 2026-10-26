@@ -70,7 +70,7 @@ Every shell is a Go template set in `libs/ui/templates/shell/`, embedded via `em
 <a class="a-skip-link" href="#main">Skip to content</a>
 <header class="a-shell__header">  logo/name · … · help slot · [user menu]  </header>
 <nav class="a-shell__nav" aria-label="…">   (B/C/E only)                 </nav>
-<main id="main" class="a-shell__main" tabindex="-1">  {{template "content"}}  </main>
+<main id="main" class="a-shell__main" tabindex="-1">  {{template "content" .}}  </main>
 <footer class="a-shell__footer">  legal · help · build/version            </footer>
 ```
 One `<h1>` per page (in content); exactly one `<main>`; nav landmarks labelled.
@@ -111,6 +111,18 @@ One `<h1>` per page (in content); exactly one `<main>`; nav landmarks labelled.
   a zero `Branding`); distinct visual identity so an operator cannot confuse it with a tenant
   console.
 
+#### 3.6 Bare chrome (X) — `shell-bare` *(amendment **A3**, `025` §8)*
+
+- **Used by D6 (unknown tenant) and D6s (suspended tenant)** — the two states where nothing may be
+  revealed about the workspace (`019` §5.2 anti-enumeration).
+- **Content:** product header only (logo + product name), `{{template "content" .}}`, footer-less,
+  no nav, no help slot, no tenant name.
+- **Never tenant-branded, not even indirectly:** the shell emits **no** `BrandStyle` `<style>`,
+  hardcodes `data-theme="system"` and does not read `Branding` at all — so a caller cannot leak a
+  tenant's theme/primary/name through the one shell whose whole purpose is to reveal nothing.
+  Uniform copy is `025` §3 S6; the page title is caller-owned and must stay generic.
+- Shipped by `libs/ui` (`032b`), asserted by the `shell-bare` anti-enumeration test.
+
 ---
 
 ### 4. Template composition contract (removes the collision trap)
@@ -125,10 +137,15 @@ var base = template.Must(template.New("ui").
         "templates/pages/*.html"))
 // shells and pages are {{define "shell-auth"}} / {{define "auth/login"}} etc.
 
-// per request: clone, then execute the named shell with request-scoped data
+// per request: clone, bind the page's {{define "content"}} tree, execute
 func Render(w io.Writer, shell, page string, data Page) error {
     t, err := base.Clone()            // clone BEFORE executing → no cross-request race
     if err != nil { return err }
+    src, ok := t.Lookup(page)         // the page's own {{define}} tree …
+    if !ok { return errUndefinedPage }
+    // … spliced in AS "content" so the shell's content slot resolves to it
+    // (D1/D2 — without this, {{template "content" .}} errors at execute time)
+    if _, err := t.AddParseTree("content", src.Tree.Copy()); err != nil { return err }
     var buf bytes.Buffer
     if err := t.ExecuteTemplate(&buf, shell, data); err != nil { return err }
     _, err = w.Write(buf.Bytes())     // no half-written 200 on error
@@ -137,11 +154,18 @@ func Render(w io.Writer, shell, page string, data Page) error {
 ```
 - **One associated set** parsed with `template.ParseFS`; each page is its own `{{define}}` name, so
   blocks never collide (`R` §3). `Clone()` per request keeps execution race-free.
+- **The content slot carries the dot** — `{{template "content" .}}`, never `{{template "content"}}`
+  (amendment, D2 in `032b`): without the dot the page receives a nil context and every field
+  reference in the page errors at execute time. The `AddParseTree` splice above is the half that
+  was missing from the original sketch — it is what makes the slot resolve at all.
 - **Per-request values (`nonce`, `branding`) are fields of `Page`, not template funcs** — a startup
   `FuncMap` closure cannot carry a per-response nonce (fixed after the critic).
 - `Page` struct: `{ Title string; Branding ui.Branding; Nonce string; Data any; Nav NavState }`.
 - `staticFuncs`: only `asset <name>` → content-hashed URL (§5) and `t` (i18n-ready identity, no
   framework — `019` §0). **No** `nonce`/`branding` funcs.
+- **`Branding.WrapperClass` emission is `M5.1`-owned** (`020a` §8.5): the field exists on the struct
+  now, but custom-CSS step 3 and its `.a-t-<hash>` scope are guarded off until the sanitizer lands,
+  so nothing emits it in `032b`'s S1b.
 
 ---
 

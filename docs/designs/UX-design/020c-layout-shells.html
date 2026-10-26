@@ -247,7 +247,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <pre><code>&lt;a class="a-skip-link" href="#main"&gt;Skip to content&lt;/a&gt;
 &lt;header class="a-shell__header"&gt;  logo/name · … · help slot · [user menu]  &lt;/header&gt;
 &lt;nav class="a-shell__nav" aria-label="…"&gt;   (B/C/E only)                 &lt;/nav&gt;
-&lt;main id="main" class="a-shell__main" tabindex="-1"&gt;  {{template "content"}}  &lt;/main&gt;
+&lt;main id="main" class="a-shell__main" tabindex="-1"&gt;  {{template "content" .}}  &lt;/main&gt;
 &lt;footer class="a-shell__footer"&gt;  legal · help · build/version            &lt;/footer&gt;</code></pre>
       <p>One <code>&lt;h1&gt;</code> per page (in content); exactly one <code>&lt;main&gt;</code>; nav landmarks labelled.</p>
 
@@ -280,6 +280,13 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
           <p>Top bar (<strong>platform mark · operator menu</strong>) + <strong>left nav</strong>: <strong>Tenants · Platform health · Platform audit</strong>.</p>
           <p><strong>Not tenant-branded</strong> — default theme only (the serving module passes a zero <code>Branding</code>); distinct visual identity so an operator cannot confuse it with a tenant console.</p>
         </div>
+        <div>
+          <h3>4.6 Bare chrome (X) — <code>shell-bare</code> <em>(amendment <strong>A3</strong>, <code>025</code> §8)</em></h3>
+          <p><strong>Used by D6 (unknown tenant) and D6s (suspended tenant)</strong> — the two states where nothing may be revealed about the workspace (<code>019</code> §5.2 anti-enumeration).</p>
+          <p><strong>Content:</strong> product header only (logo + product name), <code>{{template "content" .}}</code>, footer-less, no nav, no help slot, no tenant name.</p>
+          <p><strong>Never tenant-branded, not even indirectly:</strong> the shell emits <strong>no</strong> <code>BrandStyle</code> <code>&lt;style&gt;</code>, hardcodes <code>data-theme="system"</code> and does not read <code>Branding</code> at all — so a caller cannot leak a tenant’s theme/primary/name through the one shell whose whole purpose is to reveal nothing. Uniform copy is <code>025</code> §3 S6; the page title is caller-owned and must stay generic.</p>
+          <p>Shipped by <code>libs/ui</code> (<code>032b</code>), asserted by the <code>shell-bare</code> anti-enumeration test.</p>
+        </div>
       </div>
     </section>
 
@@ -294,10 +301,15 @@ var base = template.Must(template.New("ui").
         "templates/pages/*.html"))
 // shells and pages are {{define "shell-auth"}} / {{define "auth/login"}} etc.
 
-// per request: clone, then execute the named shell with request-scoped data
+// per request: clone, bind the page's {{define "content"}} tree, execute
 func Render(w io.Writer, shell, page string, data Page) error {
     t, err := base.Clone()            // clone BEFORE executing → no cross-request race
     if err != nil { return err }
+    src, ok := t.Lookup(page)         // the page's own {{define}} tree …
+    if !ok { return errUndefinedPage }
+    // … spliced in AS "content" so the shell's content slot resolves to it
+    // (D1/D2 — without this, {{template "content" .}} errors at execute time)
+    if _, err := t.AddParseTree("content", src.Tree.Copy()); err != nil { return err }
     var buf bytes.Buffer
     if err := t.ExecuteTemplate(&buf, shell, data); err != nil { return err }
     _, err = w.Write(buf.Bytes())     // no half-written 200 on error
@@ -305,9 +317,11 @@ func Render(w io.Writer, shell, page string, data Page) error {
 }</code></pre>
       <ul>
         <li><strong>One associated set</strong> parsed with <code>template.ParseFS</code>; each page is its own <code>{{define}}</code> name, so blocks never collide. <code>Clone()</code> per request keeps execution race-free.</li>
+        <li><strong>The content slot carries the dot</strong> — <code>{{template "content" .}}</code>, never <code>{{template "content"}}</code> (amendment, D2 in <code>032b</code>): without the dot the page receives a nil context and every field reference in the page errors at execute time. The <code>AddParseTree</code> splice above is the half that was missing from the original sketch — it is what makes the slot resolve at all.</li>
         <li><strong>Per-request values (<code>nonce</code>, <code>branding</code>) are fields of <code>Page</code>, not template funcs</strong> — a startup <code>FuncMap</code> closure cannot carry a per-response nonce.</li>
         <li><code>Page</code> struct: <code>{ Title string; Branding ui.Branding; Nonce string; Data any; Nav NavState }</code>.</li>
         <li><code>staticFuncs</code>: only <code>asset &lt;name&gt;</code> → content-hashed URL and <code>t</code> (i18n-ready identity, no framework). <strong>No</strong> <code>nonce</code>/<code>branding</code> funcs.</li>
+        <li><strong><code>Branding.WrapperClass</code> emission is <code>M5.1</code>-owned</strong> (<code>020a</code> §8.5): the field exists on the struct now, but custom-CSS step 3 and its <code>.a-t-&lt;hash&gt;</code> scope are guarded off until the sanitizer lands, so nothing emits it in <code>032b</code>’s S1b.</li>
       </ul>
     </section>
 

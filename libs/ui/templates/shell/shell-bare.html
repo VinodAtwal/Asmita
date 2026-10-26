@@ -1,0 +1,26 @@
+{{define "shell-bare"}}
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='extensions:"hx-csp",safeEval:true'>
+<title>{{t .Title}}</title>
+<link rel="icon" href="{{asset "favicon.svg"}}">
+<link rel="stylesheet" href="{{asset "app.css"}}">
+<script nonce="{{.Nonce}}"></script>
+<script src="{{asset "htmx-4.0.0.min.js"}}"></script>
+<script src="{{asset "hx-csp-4.0.0.js"}}"></script>
+<script src="{{asset "ui.js"}}" defer></script>
+</head>
+<body class="a-shell a-shell--bare">
+{{template "a-skip-link"}}
+<header class="a-shell__header a-shell__header--bare">
+<a class="a-brand" href="/"><img class="a-logo a-logo--light" src="{{asset "favicon.svg"}}" alt="" width="24" height="24"><span class="a-brand__name">Asmita</span></a>
+</header>
+<main id="main" class="a-shell__main" tabindex="-1">
+{{template "content" .}}
+</main>
+</body>
+</html>
+{{end}}

@@ -235,6 +235,10 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       <h2><span class="num">04</span>Component inventory</h2>
       <p class="lead-p">Legend: <strong>States</strong> = default/hover/active/focus/disabled (+loading/invalid/selected where relevant).</p>
 
+      <div class="note">
+        <p><strong>Amendments landed</strong> (recorded by the wireframe docs, applied here in the <code>032b</code> S1b change, 2026-10-25): <strong>A1</strong> — <code>a-inline-error</code> gains a <code>429</code> variant (<a href="025-audit-and-states.md"><code>025</code> §8</a>); <strong>A4</strong> — <code>a-input</code> gains a <code>date</code> variant (<a href="025-audit-and-states.md"><code>025</code> §8</a>); <strong>F4</strong> — the named <code>a-confirm-dialog</code> composition with <code>role=alertdialog</code> (<a href="022-auth-self-service-wireframes.md"><code>022</code> §9.2 F4</a>). The components are implemented by <code>libs/ui</code> (<code>032b</code>).</p>
+      </div>
+
       <h3>4.1 Actions &amp; navigation</h3>
       <div class="tablewrap">
         <table class="data">
@@ -260,7 +264,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
           <thead><tr><th>Component</th><th>Variants</th><th>States</th><th>Key a11y</th></tr></thead>
           <tbody>
             <tr><td class="comp">a-field</td><td>wrapper</td><td>default/invalid/required/disabled</td><td>renders <code>&lt;label for&gt;</code>, hint (<code>aria-describedby</code>), error (<code>role=alert</code> on change, <code>aria-live</code>), required as text not colour (1.4.1/3.3.2)</td></tr>
-            <tr><td class="comp">a-input</td><td>text, email, password, number, search, tel, url</td><td>default/hover/focus/disabled/readonly/invalid</td><td><code>autocomplete</code> token required (1.3.5); readonly is active → ≥3:1 (1.4.11)</td></tr>
+            <tr><td class="comp">a-input</td><td>text, email, password, number, search, tel, url, <strong>date</strong> (amendment <strong>A4</strong>)</td><td>default/hover/focus/disabled/readonly/invalid</td><td><code>autocomplete</code> token required (1.3.5); readonly is active → ≥3:1 (1.4.11); <code>date</code> = <code>type="date"</code> + <code>min</code>/<code>max</code>, UTC day semantics, a11y label contract</td></tr>
             <tr><td class="comp">a-password</td><td>with reveal toggle + strength meter</td><td>as input + revealed</td><td><strong>paste + autofill allowed</strong> (3.3.8); strength is advisory, not a block</td></tr>
             <tr><td class="comp">a-textarea</td><td>—</td><td>as input</td><td>resize allowed; character count <code>aria-live</code> polite</td></tr>
             <tr><td class="comp">a-select</td><td>native <code>&lt;select&gt;</code>, custom listbox</td><td>default/focus/open/disabled</td><td>native by default; custom = <code>role=listbox</code> + keyboard</td></tr>
@@ -310,9 +314,10 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
             <tr><td class="comp">a-alert</td><td>inline banner info/success/warning/danger</td><td>—</td><td><code>role=status</code> (polite) or <code>alert</code> (assertive) per severity; icon + text</td></tr>
             <tr><td class="comp">a-toast</td><td>—</td><td>enter/exit/stacked</td><td><code>role=status</code>; ≥5s or dismissible (2.2.1); pause on hover</td></tr>
             <tr><td class="comp">a-modal</td><td>dialog, confirm-destructive</td><td>open/closed</td><td><code>role=dialog</code> <code>aria-modal</code>, focus trap, <strong>Esc closes</strong>, focus restored, labelled by heading</td></tr>
+            <tr><td class="comp">a-confirm-dialog</td><td>confirm, confirm-destructive (amendment <strong>F4</strong>)</td><td>open/closed</td><td>named composition of <code>a-modal</code> + <code>a-button</code> (<code>022</code> §6.2); <code>role=alertdialog</code>, labelled by its heading, destructive button <strong>never</strong> the default focus (B5/B7/B9/B10 confirmation ladder)</td></tr>
             <tr><td class="comp">a-drawer</td><td>right slide-over</td><td>open/closed</td><td>as modal; used for editors</td></tr>
             <tr><td class="comp">a-tooltip</td><td>—</td><td>hidden/shown</td><td><code>aria-describedby</code>; also on focus, not hover-only (1.4.13)</td></tr>
-            <tr><td class="comp">a-inline-error</td><td>403/404/500/offline</td><td>—</td><td>heading + recovery action (D family, <code>UX.5</code>)</td></tr>
+            <tr><td class="comp">a-inline-error</td><td>403/404/500/offline/<strong>429</strong> (amendment <strong>A1</strong>)</td><td>—</td><td>heading + recovery action (D family, <code>UX.5</code>); <code>429</code> = plain-language wait copy + optional retry, used by <code>025</code> D4 rate-limit/lockout</td></tr>
             <tr><td class="comp">a-help-slot</td><td>—</td><td>—</td><td>one fixed slot in every shell, consistent order (<strong>3.2.6 Consistent Help</strong>)</td></tr>
           </tbody>
         </table>

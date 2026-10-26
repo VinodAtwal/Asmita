@@ -1,0 +1,56 @@
+{{define "shell-console"}}
+<!doctype html>
+<html lang="en" data-theme="{{or .Branding.Mode "system"}}">
+<head>
+{{template "head" .}}
+</head>
+<body class="a-shell a-shell--console">
+{{template "a-skip-link"}}
+<header class="a-shell__header">
+<a class="a-brand" href="{{.Nav.Base}}/admin">{{template "brand-name" .}}</a>
+<div class="a-shell__header-actions">
+<button type="button" class="a-button a-button--secondary a-shell__nav-toggle" data-a-nav-toggle aria-expanded="false" aria-controls="shell-console-nav" hidden>Menu</button>
+<div class="a-shell__menu">
+<button type="button" class="a-dropdown-trigger" data-a-menu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="shell-console-menu">{{t .Branding.ProductName}}</button>
+<ul id="shell-console-menu" class="a-menu" data-a-menu role="menu" hidden>
+<li role="none"><a role="menuitem" class="a-menu__item" href="{{.Nav.Base}}/admin/settings">Settings</a></li>
+<li role="none"><a role="menuitem" class="a-menu__item" href="{{.Nav.Base}}/logout">Sign out</a></li>
+</ul>
+</div>
+</div>
+</header>
+<div class="a-shell__body">
+<nav id="shell-console-nav" class="a-shell__nav" aria-label="Console">
+<ul class="a-shell__nav-list">
+<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/admin"{{if eq $.Nav.Current "/admin"}} aria-current="page"{{end}}>Dashboard</a></li>
+<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/admin/users"{{if eq $.Nav.Current "/admin/users"}} aria-current="page"{{end}}>Users</a></li>
+<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/admin/groups"{{if eq $.Nav.Current "/admin/groups"}} aria-current="page"{{end}}>Groups</a></li>
+<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/admin/roles"{{if eq $.Nav.Current "/admin/roles"}} aria-current="page"{{end}}>Roles &amp; permissions</a></li>
+<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/admin/attribute-schema"{{if eq $.Nav.Current "/admin/attribute-schema"}} aria-current="page"{{end}}>Attribute schema</a></li>
+<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/admin/sessions"{{if eq $.Nav.Current "/admin/sessions"}} aria-current="page"{{end}}>Sessions</a></li>
+<li class="a-shell__nav-group">
+<a class="a-shell__nav-link" href="{{.Nav.Base}}/admin/security/keys"{{if eq $.Nav.Current "/admin/security/keys"}} aria-current="page"{{end}}>Security</a>
+<ul class="a-shell__nav-sublist">
+<li><a class="a-shell__nav-link a-shell__nav-link--sub" href="{{.Nav.Base}}/admin/security/keys"{{if eq $.Nav.Current "/admin/security/keys"}} aria-current="page"{{end}}>Keys</a></li>
+<li><a class="a-shell__nav-link a-shell__nav-link--sub" href="{{.Nav.Base}}/admin/security/idp"{{if eq $.Nav.Current "/admin/security/idp"}} aria-current="page"{{end}}>Identity providers</a></li>
+<li><a class="a-shell__nav-link a-shell__nav-link--sub" href="{{.Nav.Base}}/admin/security/clients"{{if eq $.Nav.Current "/admin/security/clients"}} aria-current="page"{{end}}>Clients</a></li>
+</ul>
+</li>
+<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/admin/audit"{{if eq $.Nav.Current "/admin/audit"}} aria-current="page"{{end}}>Audit log</a></li>
+<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/admin/provisioning"{{if eq $.Nav.Current "/admin/provisioning"}} aria-current="page"{{end}}>Provisioning</a></li>
+<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/admin/compliance"{{if eq $.Nav.Current "/admin/compliance"}} aria-current="page"{{end}}>Compliance</a></li>
+<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/admin/settings"{{if eq $.Nav.Current "/admin/settings"}} aria-current="page"{{end}}>Settings</a></li>
+</ul>
+</nav>
+<main id="main" class="a-shell__main" tabindex="-1">
+{{template "content" .}}
+</main>
+<aside class="a-shell__rail" aria-label="Context"></aside>
+<aside class="a-shell__help" aria-label="Help"></aside>
+</div>
+<footer class="a-shell__footer">
+<p class="a-shell__legal">{{t .Branding.ProductName}}</p>
+</footer>
+</body>
+</html>
+{{end}}

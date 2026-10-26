@@ -1,0 +1,405 @@
+/* Asmita base layer: reset + the full 020a §4/§5 token contract.
+   Layer ORDER is declared here, once, as the first statement (020 §0c); the
+   concatenation into app.css yields:
+     @layer reset, tokens; @layer reset {…} @layer tokens {…}
+     @layer base {…} @layer components {…}
+   Colour primitives are OKLCH; semantics are var() aliases re-pointed per
+   theme. Components reference the semantic tier ONLY (020a §5). */
+
+@layer reset, tokens;
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  p,
+  figure,
+  blockquote,
+  dl,
+  dd {
+    margin: 0;
+  }
+
+  ul[role='list'],
+  ol[role='list'] {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  img,
+  picture,
+  svg,
+  video,
+  canvas {
+    display: block;
+    max-width: 100%;
+  }
+
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+}
+
+@layer tokens {
+  :root {
+    color-scheme: light;
+
+    /* 4.1 Neutral ramp (hue 264, near-achromatic) */
+    --a-n-0: oklch(100% 0 0);
+    --a-n-1: oklch(99.4% 0.002 264);
+    --a-n-2: oklch(98% 0.003 264);
+    --a-n-3: oklch(96% 0.004 264);
+    --a-n-4: oklch(93% 0.005 264);
+    --a-n-5: oklch(90% 0.006 264);
+    --a-n-6: oklch(86% 0.007 264);
+    --a-n-7: oklch(80% 0.008 264);
+    --a-n-8: oklch(70% 0.01 264);
+    --a-n-9: oklch(60% 0.012 264);
+    --a-n-10: oklch(45% 0.014 264);
+    --a-n-11: oklch(38% 0.014 264);
+    --a-n-12: oklch(25% 0.012 264);
+    --a-n-13: oklch(16% 0.01 264);
+    --a-n-14: oklch(10% 0.008 264);
+    --a-n-15: oklch(6% 0.006 264);
+
+    /* 4.2 Brand ramp — the built-in default; a tenant's Derive() output only
+       ever OVERRIDES these via the nonce'd per-page <style> (032b §5.2) */
+    --a-p-1: oklch(97% 0.02 264);
+    --a-p-2: oklch(94% 0.04 264);
+    --a-p-3: oklch(90% 0.06 264);
+    --a-p-4: oklch(85% 0.09 264);
+    --a-p-5: oklch(78% 0.12 264);
+    --a-p-6: oklch(70% 0.15 264);
+    --a-p-7: oklch(62% 0.17 264);
+    --a-p-8: oklch(55% 0.18 264);
+    --a-p-9: oklch(50% 0.17 264);
+    --a-p-10: oklch(45% 0.16 264);
+    --a-p-11: oklch(38% 0.14 264);
+    --a-p-12: oklch(28% 0.1 264);
+
+    /* 4.3 Status ramps — light */
+    --a-state-success: oklch(48% 0.12 150);
+    --a-state-success-subtle: oklch(96% 0.03 150);
+    --a-state-success-text: oklch(34% 0.09 150);
+    --a-state-warning: oklch(70% 0.15 80);
+    --a-state-warning-subtle: oklch(97% 0.04 80);
+    --a-state-warning-text: oklch(38% 0.09 80);
+    --a-state-danger: oklch(52% 0.19 25);
+    --a-state-danger-subtle: oklch(96% 0.03 25);
+    --a-state-danger-text: oklch(40% 0.16 25);
+    --a-state-info: oklch(52% 0.14 240);
+    --a-state-info-subtle: oklch(96% 0.03 240);
+    --a-state-info-text: oklch(38% 0.12 240);
+
+    /* 4.4 Non-colour primitives */
+    --a-space-0: 0;
+    --a-space-1: 0.25rem;
+    --a-space-2: 0.5rem;
+    --a-space-3: 0.75rem;
+    --a-space-4: 1rem;
+    --a-space-5: 1.25rem;
+    --a-space-6: 1.5rem;
+    --a-space-8: 2rem;
+    --a-space-10: 2.5rem;
+    --a-space-12: 3rem;
+    --a-space-16: 4rem;
+
+    --a-radius-none: 0;
+    --a-radius-sm: 2px;
+    --a-radius-md: 4px;
+    --a-radius-lg: 6px;
+    --a-radius-full: 9999px;
+
+    /* The system stack IS the fallback: style.go emits
+       "--a-font-sans: <tenant>, var(--a-font-fallback);" when a tenant sets
+       ui.branding.font_family, so the token must exist here (020a §4 lists
+       --a-font-sans/--a-font-mono as the only type-family tokens). */
+    --a-font-fallback: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica,
+      Arial, sans-serif;
+    --a-font-sans: var(--a-font-fallback);
+    --a-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --a-text-xs: 0.75rem;
+    --a-text-sm: 0.8125rem;
+    --a-text-base: 0.875rem;
+    --a-text-lg: 1rem;
+    --a-text-xl: 1.125rem;
+    --a-text-2xl: 1.5rem;
+    --a-text-3xl: 1.875rem;
+
+    --a-leading-tight: 1.25;
+    --a-leading-normal: 1.5;
+
+    --a-weight-normal: 400;
+    --a-weight-medium: 500;
+    --a-weight-bold: 650;
+
+    --a-border-w: 1px;
+
+    --a-shadow-1: 0 1px 2px oklch(0% 0 0 / 0.06);
+    --a-shadow-2: 0 2px 6px oklch(0% 0 0 / 0.08);
+    --a-shadow-3: 0 8px 24px oklch(0% 0 0 / 0.12);
+
+    --a-duration-0: 0ms;
+    --a-duration-fast: 90ms;
+    --a-duration-base: 150ms;
+    --a-duration-slow: 250ms;
+
+    --a-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --a-ease-out: cubic-bezier(0, 0, 0.2, 1);
+
+    --a-z-base: 0;
+    --a-z-dropdown: 100;
+    --a-z-sticky: 200;
+    --a-z-overlay: 300;
+    --a-z-modal: 400;
+    --a-z-toast: 500;
+
+    /* 5. Semantic tokens — light */
+    --a-surface-page: var(--a-n-0);
+    --a-surface-1: var(--a-n-1);
+    --a-surface-2: var(--a-n-2);
+    --a-surface-hover: var(--a-n-4);
+    --a-surface-selected: var(--a-p-1);
+    --a-text-primary: var(--a-n-12);
+    --a-text-secondary: var(--a-n-11);
+    --a-text-muted: var(--a-n-10);
+    --a-text-disabled: var(--a-n-7);
+    --a-text-inverse: var(--a-n-0);
+    --a-text-link: var(--a-p-11);
+    --a-border-subtle: var(--a-n-6);
+    --a-border-control: var(--a-n-9);
+    --a-border-strong: var(--a-n-11);
+    --a-color-action: var(--a-p-9);
+    --a-color-action-hover: var(--a-p-10);
+    --a-color-action-active: var(--a-p-11);
+    --a-color-action-subtle: var(--a-p-1);
+    --a-color-on-action: var(--a-n-0);
+    --a-focus-ring: var(--a-p-7);
+    --a-focus-ring-offset: var(--a-surface-page);
+    --a-selection-bg: var(--a-p-2);
+    --a-overlay: oklch(0% 0 0 / 0.5);
+  }
+
+  [data-theme='dark'] {
+    color-scheme: dark;
+
+    /* 5. Semantics — dark. Surfaces pick dark steps, text light steps. */
+    --a-surface-page: var(--a-n-15);
+    --a-surface-1: var(--a-n-14);
+    --a-surface-2: var(--a-n-13);
+    --a-surface-hover: var(--a-n-13);
+    --a-surface-selected: var(--a-p-12);
+    --a-text-primary: var(--a-n-3);
+    --a-text-secondary: var(--a-n-7);
+    --a-text-muted: var(--a-n-9);
+    --a-text-disabled: var(--a-n-11);
+    --a-text-inverse: var(--a-n-13);
+    --a-text-link: var(--a-p-5);
+    --a-border-subtle: var(--a-n-13);
+    --a-border-control: var(--a-n-9);
+    --a-border-strong: var(--a-n-7);
+    --a-color-action: var(--a-p-8);
+    --a-color-action-hover: var(--a-p-7);
+    --a-color-action-active: var(--a-p-6);
+    --a-color-action-subtle: var(--a-p-12);
+    --a-color-on-action: var(--a-n-0);
+    --a-focus-ring: var(--a-p-4);
+    --a-focus-ring-offset: var(--a-surface-page);
+    --a-selection-bg: var(--a-p-11);
+    --a-overlay: oklch(0% 0 0 / 0.65);
+
+    /* 4.3 Status ramps — dark */
+    --a-state-success: oklch(58% 0.13 150);
+    --a-state-success-subtle: oklch(24% 0.05 150);
+    --a-state-success-text: oklch(80% 0.09 150);
+    --a-state-warning: oklch(78% 0.15 80);
+    --a-state-warning-subtle: oklch(26% 0.05 80);
+    --a-state-warning-text: oklch(85% 0.1 80);
+    --a-state-danger: oklch(62% 0.19 25);
+    --a-state-danger-subtle: oklch(24% 0.06 25);
+    --a-state-danger-text: oklch(80% 0.1 25);
+    --a-state-info: oklch(62% 0.14 240);
+    --a-state-info-subtle: oklch(24% 0.05 240);
+    --a-state-info-text: oklch(80% 0.08 240);
+  }
+
+  /* 020a §7: color_mode=system maps to the system preference via the same dark
+     map — identical token set to [data-theme='dark'] (asserted by 032b U9). */
+  @media (prefers-color-scheme: dark) {
+    [data-theme='system'] {
+      color-scheme: dark;
+
+      --a-surface-page: var(--a-n-15);
+      --a-surface-1: var(--a-n-14);
+      --a-surface-2: var(--a-n-13);
+      --a-surface-hover: var(--a-n-13);
+      --a-surface-selected: var(--a-p-12);
+      --a-text-primary: var(--a-n-3);
+      --a-text-secondary: var(--a-n-7);
+      --a-text-muted: var(--a-n-9);
+      --a-text-disabled: var(--a-n-11);
+      --a-text-inverse: var(--a-n-13);
+      --a-text-link: var(--a-p-5);
+      --a-border-subtle: var(--a-n-13);
+      --a-border-control: var(--a-n-9);
+      --a-border-strong: var(--a-n-7);
+      --a-color-action: var(--a-p-8);
+      --a-color-action-hover: var(--a-p-7);
+      --a-color-action-active: var(--a-p-6);
+      --a-color-action-subtle: var(--a-p-12);
+      --a-color-on-action: var(--a-n-0);
+      --a-focus-ring: var(--a-p-4);
+      --a-focus-ring-offset: var(--a-surface-page);
+      --a-selection-bg: var(--a-p-11);
+      --a-overlay: oklch(0% 0 0 / 0.65);
+
+      --a-state-success: oklch(58% 0.13 150);
+      --a-state-success-subtle: oklch(24% 0.05 150);
+      --a-state-success-text: oklch(80% 0.09 150);
+      --a-state-warning: oklch(78% 0.15 80);
+      --a-state-warning-subtle: oklch(26% 0.05 80);
+      --a-state-warning-text: oklch(85% 0.1 80);
+      --a-state-danger: oklch(62% 0.19 25);
+      --a-state-danger-subtle: oklch(24% 0.06 25);
+      --a-state-danger-text: oklch(80% 0.1 25);
+      --a-state-info: oklch(62% 0.14 240);
+      --a-state-info-subtle: oklch(24% 0.05 240);
+      --a-state-info-text: oklch(80% 0.08 240);
+    }
+  }
+}
+
+/* Base layer: element defaults only — no component classes here (020 §0c). */
+@layer base {
+  html {
+    font-family: var(--a-font-sans);
+    font-size: 100%;
+    line-height: var(--a-leading-normal);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--a-surface-page);
+    color: var(--a-text-primary);
+    font-size: var(--a-text-base);
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    line-height: var(--a-leading-tight);
+    font-weight: var(--a-weight-bold);
+    color: var(--a-text-primary);
+  }
+
+  h1 {
+    font-size: var(--a-text-3xl);
+  }
+
+  h2 {
+    font-size: var(--a-text-2xl);
+  }
+
+  h3 {
+    font-size: var(--a-text-xl);
+  }
+
+  h4 {
+    font-size: var(--a-text-lg);
+  }
+
+  a {
+    color: var(--a-text-link);
+    text-decoration-thickness: var(--a-border-w);
+    text-underline-offset: 2px;
+  }
+
+  a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--a-focus-ring);
+    outline-offset: 2px;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--a-font-mono);
+    font-size: 0.9em;
+  }
+
+  code {
+    background: var(--a-surface-2);
+    border-radius: var(--a-radius-sm);
+    padding: 0 var(--a-space-1);
+  }
+
+  fieldset {
+    border: var(--a-border-w) solid var(--a-border-subtle);
+    border-radius: var(--a-radius-md);
+    margin: 0;
+    padding: var(--a-space-4);
+  }
+
+  legend {
+    font-weight: var(--a-weight-medium);
+    padding: 0 var(--a-space-2);
+  }
+
+  dialog {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  dialog::backdrop {
+    background: var(--a-overlay);
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+/* 020a §7 / WCAG 2.3.3: reduced motion collapses every duration to 0ms.
+   Deliberately UNLAYERED so it wins over any layered transition timing. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --a-duration-fast: 0ms;
+    --a-duration-base: 0ms;
+    --a-duration-slow: 0ms;
+  }
+}

@@ -53,7 +53,7 @@ approvable, implementable, and verifiable, and lands as its own shippable slice.
 | Child | Slice | Bounded concern | Consumes / unblocks |
 | --- | --- | --- | --- |
 | [`032a-identity-seams.md`](032a-identity-seams.md) | **S1a** | `directory/contract` seams: `CredentialVerifier` + `IdentifierResolver` (uniform error, timing-equalized inside the directory) | unblocks `032c`; research axis 1 |
-| `032b-ui-foundation.md` (**drafted next, after 032a**) | **S1b** | `libs/ui` (design tokens, `a-*` components, layout shells) + the `020b`/`020c` amendments A1/A3/A4/F4 | unblocks the HTML render contract of `032c`/`032e`; UX.1 |
+| [`032b-ui-foundation.md`](032b-ui-foundation.md) | **S1b** | `libs/ui` (design tokens, `a-*` components, layout shells) + the `020b`/`020c` amendments A1/A3/A4/F4 | unblocks the HTML render contract of `032c`/`032e`; UX.1 |
 | `032c-signin.md` (**after 032a + 032b**) | **S2** | sign-in step machine A1→A2→(A4)→A5, `/login` mount-gate fix, real credential verification, PRG, stored destination | unblocks `032d`/`032e`; research axis 3 |
 | `032d-mfa.md` (**after 032c**) | **S3** | TOTP + backup codes, corrected `000004` migration, `mfa.*` policy keys, A4/A9/A10 | M2.4 *Done when*; research axis 2 |
 | `032e-registration-selfservice.md` (**after 032c**) | **S4** | registration + attribute collection (A6/A7), self-service (A11–A16, B1–B10), `AttributeSchemaReader`/`UserWriter` seams | M2.5 *Done when*; research axis 4 |

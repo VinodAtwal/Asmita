@@ -36,7 +36,8 @@ Asmita/
 │   ├── spi/                   # M0.6  seam interfaces + registries (defaults live in modules)
 │   ├── tenancy/               # M1.1  TenantCtx tx wrapper (SET LOCAL) + tenant_app/system_batch/tenant_lookup role pools (D008/M2.1)
 │   ├── tenantconfig/          # G1    capability/policy registry + resolver + profile bounds (D017); stdlib-only, sub-pkg profiles/ ships default/fips-140-3/gdpr-eu
-│   └── cache/                 # G1    018 byte-oriented cache SPI seam (Get/Set/Delete/Close) + registry + default in-memory provider; stdlib-only
+│   ├── cache/                 # G1    018 byte-oriented cache SPI seam (Get/Set/Delete/Close) + registry + default in-memory provider; stdlib-only
+│   └── ui/                    # S1b   032b render layer: `Page`/`Render` + the five 020c shells, the 46 020b `a-*` partials, 020a token/branding emission, hashed static assets + CSP/nonce helpers (all `go:embed`); router-agnostic (no chi), zero runtime deps
 ├── plugins/                   # provider plugins — own go.mod, carry a third-party dep, register a libs/ seam impl
 │   └── cache-redis/           # G1    018 libs/cache provider backed by go-redis (own go.mod; imported only when cmd selects it)
 ├── scripts/
@@ -175,6 +176,7 @@ module's `go.mod`+`go.sum` in the same change.
 | `go-jose/go-jose/v4` | M2.1 | JWS/JWE envelope — used by our JOSE registry/substrate (and transitively by the engine); we directly depend on v4 for storage signatures and per-tenant policy enforcement (§7.14). | chosen (D016) |
 | `go-webauthn/webauthn` (BSD-3-Clause) | M2.3 | passkeys/WebAuthn — RP-side credential/ceremony parsing (`AttestationObject`, `Assertion`, COSE/ASN.1 attestation formats, CBOR). Hand-rolling CBOR + attestation verification is a security trap; single-purpose, no framework weight, **confined to `modules/authn/internal/webauthn`** by the import firewall. Pinned **v0.18.2** (protocol code — deliberately pinned; upgrade deliberately) | **chosen** (`026` §8.1) — direct dep of `modules/authn` |
 | `descope/virtualwebauthn` (MIT) | M2.3 | **test-only** (build tag `integration`) in-process virtual authenticator that produces real attestation/assertion responses, so the `026c` ceremony proofs exercise our handler + store end-to-end without a browser/real key. MIT, single-purpose, no production weight; never imported by non-test code | **chosen** (`026c` §8 test plan; user-approved as test-only) — direct dep of `modules/authn` |
+| `axe-core` 4.14.0 (npm tarball, vendored **JS**) | S1b | **test-only, not a Go module.** The `032b` §8 Q2 accessibility proof: `libs/ui/testdata/axe.min.js` (sha256 `20c09fe157a8a34a30e241aaa1fcdade657734f08ab379ecfbeb7d45cc46e878`) is read **only** by `libs/ui/accessibility_dev_test.go` (build tag `dev`), which serves the component gallery under the real CSP and drives installed headless Chrome to run it against the rendered DOM. Never embedded, never served to a client, adds nothing to `go.mod` | **vendored test asset** (`032b` §3 D6, §8 Q2=A; CI wiring deferred to M5.1) |
 | `pquerna/otp` | M2.4 | TOTP/HOTP (small-libs candidate; ADR at M2) | chosen (D007) |
 | `crewjam/saml` | M2.6 | SAML 2.0 SP — assertion parsing/validation, SP metadata, AuthnRequest signing. Hand-rolling XML-DSig + SAML profile validation is a security trap; single-purpose, no framework weight, **confined to `modules/authn/internal/saml`** by the import firewall. Pinned **v0.5.1** (protocol code — deliberately pinned; upgrade deliberately) | **chosen** (`031` §3.1, Q3) — direct dep of `modules/authn`; ADR `docs/decisions/005-saml-patch-vigilance.md` |
 | `russellhaering/goxmldsig` | M2.6 | XML-DSig validation behind `crewjam/saml` (enveloped-signature + canonicalisation). **Direct** dep so the D1 floor is ours to enforce: `v1.6.1` (fixes CVE-2026-33487 / GO-2026-4753) is asserted by test I12 and a downgrade cannot be pulled in transitively. Same firewall confinement as `crewjam/saml` | **chosen** (`031` §2 D1, Q4) — direct dep of `modules/authn` |
@@ -220,6 +222,12 @@ module's `go.mod`+`go.sum` in the same change.
 > it was already in the module graph via `crewjam/saml`, so this adds no new module. Patch-
 > monitoring duty and the swap criteria live in ADR
 > `docs/decisions/005-saml-patch-vigilance.md`.
+
+> **S1b (`032b` `libs/ui`) adds no Go dependency at all.** Everything in `libs/ui` — OKLCH colour
+> maths, CSP nonce/format, content-hash asset URLs, `html/template` composition — is stdlib. The
+> only non-Go artifact it carries is the vendored **`axe-core`** JS file above, which exists purely
+> so the §8 Q2 manual accessibility run is reproducible and is excluded from `go:embed` by living
+> under `testdata/`.
 
 ## 6. Conventions
 

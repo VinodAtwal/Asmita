@@ -63,6 +63,13 @@ in v1).
 
 Legend: **States** = default/hover/active/focus/disabled (+loading/invalid/selected where relevant).
 
+> **Amendments landed** (recorded by the wireframe docs, applied here in the `032b` S1b change,
+> 2026-10-25): **A1** — `a-inline-error` gains a `429` variant ([`025` §8](025-audit-and-states.md));
+> **A4** — `a-input` gains a `date` variant ([`025` §8](025-audit-and-states.md));
+> **F4** — the named `a-confirm-dialog` composition with `role=alertdialog`
+> ([`022` §9.2 F4](022-auth-self-service-wireframes.md)). The components are implemented by
+> `libs/ui` (`032b`).
+
 #### 3.1 Actions & navigation
 
 | Component | Variants | States | Key a11y |
@@ -83,7 +90,7 @@ Legend: **States** = default/hover/active/focus/disabled (+loading/invalid/selec
 | Component | Variants | States | Key a11y |
 | --- | --- | --- | --- |
 | `a-field` (wrapper) | — | default/invalid/required/disabled | renders `<label for>`, hint (`aria-describedby`), error (`role=alert` on change, `aria-live`), required as text not colour (1.4.1/3.3.2) |
-| `a-input` | text, email, password, number, search, tel, url | default/hover/focus/disabled/readonly/invalid | `autocomplete` token required (1.3.5); readonly is active → ≥3:1 (1.4.11) |
+| `a-input` | text, email, password, number, search, tel, url, **date** (amendment **A4**) | default/hover/focus/disabled/readonly/invalid | `autocomplete` token required (1.3.5); readonly is active → ≥3:1 (1.4.11); `date` = `type="date"` + `min`/`max`, UTC day semantics, a11y label contract |
 | `a-password` | with reveal toggle + strength meter | as input + revealed | **paste + autofill allowed** (3.3.8); strength is advisory, not a block |
 | `a-textarea` | — | as input | resize allowed; character count `aria-live` polite |
 | `a-select` | native `<select>`, custom listbox | default/focus/open/disabled | native by default; custom = `role=listbox` + keyboard |
@@ -125,9 +132,10 @@ Legend: **States** = default/hover/active/focus/disabled (+loading/invalid/selec
 | `a-alert` | inline banner info/success/warning/danger | — | `role=status` (polite) or `alert` (assertive) per severity; icon + text |
 | `a-toast` | — | enter/exit/stacked | `role=status`; ≥5s or dismissible (2.2.1); pause on hover |
 | `a-modal` | dialog, confirm-destructive | open/closed | `role=dialog` `aria-modal`, focus trap, **Esc closes**, focus restored, labelled by heading |
+| `a-confirm-dialog` (amendment **F4**) | confirm, confirm-destructive | open/closed | named composition of `a-modal` + `a-button` (`022` §6.2); `role=alertdialog`, labelled by its heading, destructive button **never** the default focus (B5/B7/B9/B10 confirmation ladder) |
 | `a-drawer` | right slide-over | open/closed | as modal; used for editors |
 | `a-tooltip` | — | hidden/shown | `aria-describedby`; also on focus, not hover-only (1.4.13) |
-| `a-inline-error` | 403/404/500/offline | — | heading + recovery action (D family, `UX.5`) |
+| `a-inline-error` | 403/404/500/offline/**429** (amendment **A1**) | — | heading + recovery action (D family, `UX.5`); `429` = plain-language wait copy + optional retry, used by `025` D4 rate-limit/lockout |
 | `a-help-slot` | — | — | one fixed slot in every shell, consistent order (**3.2.6 Consistent Help**) |
 
 ---

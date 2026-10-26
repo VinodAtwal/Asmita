@@ -1,0 +1,54 @@
+{{define "a-button"}}{{if .Href}}<a class="a-button a-button--{{or .Variant "secondary"}} a-button--{{or .Size "md"}}{{if .Loading}} is-loading{{end}}" href="{{.Href}}"{{if .Disabled}} aria-disabled="true" tabindex="-1"{{end}}>{{if .Loading}}<span class="a-spinner a-spinner--sm" role="status"><span class="a-visually-hidden">Loading</span></span>{{end}}{{.Label}}</a>{{else}}<button class="a-button a-button--{{or .Variant "secondary"}} a-button--{{or .Size "md"}}{{if .Loading}} is-loading{{end}}" type="{{or .Type "button"}}"{{if .Disabled}} disabled{{end}}{{if .Loading}} aria-busy="true" disabled{{end}}{{if .Name}} name="{{.Name}}"{{end}}{{if .Value}} value="{{.Value}}"{{end}}>{{.Label}}</button>{{end}}{{end}}
+
+{{define "a-link"}}<a class="a-link" href="{{.Href}}"{{if .External}} target="_blank" rel="noopener noreferrer"{{end}}>{{.Text}}</a>{{end}}
+
+{{define "a-button-group"}}
+<div class="a-button-group" role="group"{{if .Label}} aria-label="{{.Label}}"{{end}}>
+{{range .Buttons}}
+{{if .Href}}<a class="a-button a-button--{{or .Variant "secondary"}} a-button--{{or .Size "md"}}" href="{{.Href}}"{{if .Disabled}} aria-disabled="true" tabindex="-1"{{end}}>{{.Label}}</a>{{else}}<button class="a-button a-button--{{or .Variant "secondary"}} a-button--{{or .Size "md"}}" type="{{or .Type "button"}}"{{if .Disabled}} disabled{{end}}>{{.Label}}</button>{{end}}
+{{end}}
+</div>
+{{end}}
+
+{{define "a-skip-link"}}<a class="a-skip-link" href="#main">Skip to content</a>{{end}}
+
+{{define "a-breadcrumb"}}
+<nav class="a-breadcrumb" aria-label="Breadcrumb">
+<ol class="a-breadcrumb__list">
+{{range $i, $c := .Items}}<li class="a-breadcrumb__item">{{if $i}}<span class="a-breadcrumb__sep" aria-hidden="true">/</span>{{end}}<a class="a-breadcrumb__link" href="{{$c.Href}}"> {{$c.Label}}</a></li>
+{{end}}
+</ol>
+</nav>
+{{end}}
+
+{{define "a-tabs"}}
+<div class="a-tabs" data-a-tabs id="{{.ID}}">
+<div class="a-tabs__list" role="tablist">
+{{range .Items}}<button type="button" class="a-tabs__tab" role="tab" id="{{$.ID}}-{{.ID}}-tab" aria-controls="{{$.ID}}-{{.ID}}-panel" aria-selected="{{if .Selected}}true{{else}}false{{end}}" tabindex="{{if .Selected}}0{{else}}-1{{end}}">{{.Label}}</button>
+{{end}}
+</div>
+{{range .Items}}<div class="a-tabs__panel" role="tabpanel" id="{{$.ID}}-{{.ID}}-panel" aria-labelledby="{{$.ID}}-{{.ID}}-tab" tabindex="0"{{if not .Selected}} hidden{{end}}></div>
+{{end}}
+</div>
+{{end}}
+
+{{define "a-pagination"}}
+<nav class="a-pagination" aria-label="Pagination">
+<ul class="a-pagination__list">
+<li>{{if .Prev}}<a class="a-button a-button--secondary a-button--sm" href="{{.Prev}}">Previous</a>{{else}}<span class="a-button a-button--secondary a-button--sm is-disabled" aria-disabled="true">Previous</span>{{end}}</li>
+<li class="a-pagination__status">Page {{.Page}} of {{.Pages}}</li>
+<li>{{if .Next}}<a class="a-button a-button--secondary a-button--sm" href="{{.Next}}">Next</a>{{else}}<span class="a-button a-button--secondary a-button--sm is-disabled" aria-disabled="true">Next</span>{{end}}</li>
+</ul>
+</nav>
+{{end}}
+
+{{define "a-menu"}}
+<ul id="{{.ID}}" class="a-menu" data-a-menu role="menu"{{if .Label}} aria-label="{{.Label}}"{{end}} hidden>
+{{range .Items}}<li role="none"><a role="menuitem" class="a-menu__item{{if .Danger}} a-menu__item--danger{{end}}" href="{{.Href}}">{{.Name}}</a></li>
+{{end}}
+</ul>
+{{end}}
+
+{{define "a-dropdown-trigger"}}<button type="button" class="a-dropdown-trigger" data-a-menu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="{{.MenuID}}">{{.Label}}</button>{{end}}
+
+{{define "a-avatar"}}{{if .Src}}<img class="a-avatar" src="{{.Src}}" alt="">{{else}}<span class="a-avatar a-avatar--initials">{{.Initials}}</span>{{end}}{{end}}

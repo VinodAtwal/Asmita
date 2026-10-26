@@ -1,0 +1,116 @@
+{{define "a-card"}}
+<section class="a-card">
+{{if .Title}}<h2 class="a-card__title">{{.Title}}</h2>{{end}}
+<div class="a-card__body">{{.Body}}</div>
+</section>
+{{end}}
+
+{{define "a-panel"}}
+<section class="a-panel">
+<h2 class="a-panel__heading">{{.Heading}}</h2>
+<div class="a-panel__body">{{.Body}}</div>
+</section>
+{{end}}
+
+{{define "a-table"}}
+{{/* tabindex so a horizontally scrollable wrapper is keyboard-reachable
+     (WCAG 2.1.1 / axe scrollable-region-focusable); named when captioned. */}}
+<div class="a-table-wrap"{{if .Caption}} role="region" aria-label="{{.Caption}}"{{end}} tabindex="0">
+<table class="a-table">
+{{if .Caption}}<caption class="a-table__caption">{{.Caption}}</caption>{{end}}
+<thead>
+<tr>
+{{range .Columns}}<th scope="col" class="a-table__th"{{if .Sortable}} aria-sort="none"{{end}}>{{.Label}}</th>
+{{end}}
+</tr>
+</thead>
+<tbody>
+{{range .Rows}}{{$row := .}}<tr class="a-table__row"{{if $row.Key}} data-row-key="{{$row.Key}}"{{end}}>
+{{range $.Columns}}<td class="a-table__td">{{index $row.Cells .Key}}</td>
+{{end}}
+</tr>
+{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+
+{{define "a-table-toolbar"}}
+<div class="a-table-toolbar">
+{{if .Search}}<div class="a-table-toolbar__search"><label class="a-visually-hidden" for="a-table-search">Search</label><input class="a-input" id="a-table-search" type="search" name="q" placeholder="{{.Search}}"></div>{{end}}
+{{if .Filters}}<div class="a-table-toolbar__filters" role="group" aria-label="Filters">{{range .Filters}}{{template "a-button" .}}{{end}}</div>{{end}}
+{{if .Actions}}<div class="a-table-toolbar__actions">{{range .Actions}}{{template "a-button" .}}{{end}}</div>{{end}}
+</div>
+{{end}}
+
+{{define "a-badge"}}<span class="a-badge a-badge--{{or .Variant "neutral"}}">{{.Label}}</span>{{end}}
+
+{{define "a-tag"}}
+<span class="a-tag">{{.Label}}{{if .Removable}}<button type="button" class="a-tag__remove" aria-label="Remove {{.Label}}">&times;</button>{{end}}</span>
+{{end}}
+
+{{define "a-status-dot"}}
+<span class="a-status a-status--{{or .State "unknown"}}"><span class="a-status__dot" aria-hidden="true"></span><span class="a-status__label">{{.Label}}</span></span>
+{{end}}
+
+{{define "a-empty-state"}}
+<div class="a-empty">
+<h2 class="a-empty__heading">{{.Heading}}</h2>
+{{if .Body}}<p class="a-empty__body">{{.Body}}</p>{{end}}
+{{if .Action.Label}}{{template "a-button" .Action}}{{end}}
+</div>
+{{end}}
+
+{{define "a-skeleton"}}
+<div class="a-skeleton a-skeleton--{{or .Variant "text"}}" aria-busy="true" aria-hidden="true"></div>
+{{end}}
+
+{{define "a-spinner"}}
+<span class="a-spinner a-spinner--{{or .Size "md"}}" role="status"><span class="a-visually-hidden">Loading</span></span>
+{{end}}
+
+{{define "a-progress"}}
+<div class="a-progress" role="progressbar" aria-label="{{or .Label "Progress"}}" aria-valuenow="{{.Value}}" aria-valuemin="0" aria-valuemax="{{or .Max 100}}">
+<div class="a-progress__fill a-progress__fill--{{.PercentClass}}"></div>
+</div>
+{{end}}
+
+{{define "a-code"}}
+<span class="a-code-wrap"><code class="a-code">{{.Value}}</code>{{if .Copyable}}<button type="button" class="a-button a-button--ghost a-button--sm" data-a-copy data-a-copy-text="{{.Value}}" aria-label="Copy code">Copy</button>{{end}}</span>
+{{end}}
+
+{{define "a-secret"}}
+<span class="a-secret">
+<code class="a-secret__value" data-a-secret data-masked="true" data-value="{{.Value}}">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</code>
+<button type="button" class="a-button a-button--ghost a-button--sm" data-a-reveal data-a-reveal-kind="secret" aria-pressed="false">{{or .RevealLabel "Reveal"}}</button>
+</span>
+{{end}}
+
+{{define "a-qr"}}
+<figure class="a-qr">
+<img class="a-qr__img" src="{{.Src}}" alt="{{.Alt}}" width="160" height="160">
+{{if .ManualKey}}<figcaption class="a-qr__key"><span class="a-visually-hidden">Manual entry key: </span><code class="a-code">{{.ManualKey}}</code></figcaption>{{end}}
+</figure>
+{{end}}
+
+{{define "a-consent-scopes"}}
+<ul class="a-scopes">
+{{range .Scopes}}<li class="a-scope"><span class="a-scope__name">{{.Name}}</span><span class="a-scope__desc">{{.Description}}</span></li>
+{{end}}
+</ul>
+{{end}}
+
+{{define "a-session-row"}}
+<li class="a-session{{if .Current}} is-current{{end}}">
+<span class="a-session__device">{{.Device}}{{if .Current}}<span class="a-badge a-badge--neutral">This device</span>{{end}}</span>
+<span class="a-session__meta">{{.IP}} &middot; {{.LastSeen}}</span>
+<span class="a-session__actions">{{if .Revoke.Label}}{{template "a-button" .Revoke}}{{end}}</span>
+</li>
+{{end}}
+
+{{define "a-attribute-list"}}
+<dl class="a-attrs">
+{{range .Attrs}}<div class="a-attr{{if .Sensitivity}} a-attr--{{.Sensitivity}}{{end}}"><dt class="a-attr__name">{{.Name}}</dt><dd class="a-attr__value">{{.Value}}</dd></div>
+{{end}}
+</dl>
+{{end}}

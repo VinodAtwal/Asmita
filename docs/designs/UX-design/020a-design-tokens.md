@@ -341,9 +341,21 @@ func (b Branding) RenderStyle(nonce string, opts StyleOpts) (template.HTML, erro
 On `RenderStyle`, with `p = Branding.Primary`:
 
 1. Emit the **full primary subset the semantic tier references in *both* themes** — `--a-p-1 …
-   --a-p-12` — each as a **valid** `--a-p-<n>: oklch(L% C H);` **followed by an sRGB-hex fallback
-   line** (F9). Step 9 is the tenant brand; the rest are derived by moving **lightness only** (hold
-   C, H), all clamped to `[0,1]`:
+   --a-p-12` — each as a **valid** declaration in **F9 emission order** (clarified, D19 in `032b`):
+   the **sRGB hex first**, then the oklch spelling **inside an `@supports` guard**, i.e.
+
+   ```css
+   --a-p-9: #1f376e;                                 /* unconditional fallback */
+   @supports (color: oklch(0% 0 0)) {
+     --a-p-9: oklch(35% 0.1 264);                     /* modern engines win */
+   }
+   ```
+
+   The earlier wording ("an `oklch(...)` line *followed by* a hex fallback line") cannot work for
+   custom properties: custom-property declarations are **last-wins**, so a trailing hex would always
+   defeat the oklch and the modern spelling would never apply. Emitting hex first and letting the
+   `@supports` block override it is the only order that degrades correctly. Step 9 is the tenant
+   brand; the rest are derived by moving **lightness only** (hold C, H), all clamped to `[0,1]`:
    - `p-8 = clamp(L+0.06)`, `p-10 = clamp(L−0.06)`, `p-11 = clamp(L−0.12)`, `p-12 = clamp(L−0.20)`
    - `p-4 … p-7` = lighter tints (`L+0.12 … L+0.30`, chroma tapered) — needed for dark-mode
      hover/active/focus (§5)

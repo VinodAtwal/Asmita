@@ -1,0 +1,98 @@
+{{define "a-field"}}
+<div class="a-field{{if .Error}} is-invalid{{end}}">
+<label class="a-label" for="{{.ID}}">{{.Label}}{{if .Required}}<span class="a-label__req" aria-hidden="true">*</span><span class="a-visually-hidden"> (required)</span>{{end}}</label>
+{{.Body}}
+{{if .Hint}}<p class="a-hint" id="{{.ID}}-hint">{{.Hint}}</p>{{end}}
+{{if .Error}}<p class="a-error" id="{{.ID}}-error">{{.Error}}</p>{{end}}
+</div>
+{{end}}
+
+{{define "a-input"}}
+<div class="a-input-wrap{{if .Error}} is-invalid{{end}}">
+<input class="a-input" id="{{.ID}}" name="{{.Name}}" type="{{or .Type "text"}}"{{if .Value}} value="{{.Value}}"{{end}}{{if .Placeholder}} placeholder="{{.Placeholder}}"{{end}}{{if .Autocomplete}} autocomplete="{{.Autocomplete}}"{{end}}{{if .Required}} required{{end}}{{if .Invalid}} aria-invalid="true"{{end}}{{if .Disabled}} disabled{{end}}{{if .ReadOnly}} readonly{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.ID}}-hint {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}}>
+{{if .Hint}}<p class="a-hint" id="{{.ID}}-hint">{{.Hint}}</p>{{end}}
+{{if .Error}}<p class="a-error" id="{{.ID}}-error">{{.Error}}</p>{{end}}
+</div>
+{{end}}
+
+{{define "a-password"}}
+<div class="a-input-wrap a-input-wrap--password{{if .Error}} is-invalid{{end}}">
+<div class="a-password">
+<input class="a-input" id="{{.ID}}" name="{{.Name}}" type="password" value="{{.Value}}"{{if .Autocomplete}} autocomplete="{{.Autocomplete}}"{{end}}{{if .Required}} required{{end}}{{if .Invalid}} aria-invalid="true"{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.ID}}-hint {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}}>
+<button type="button" class="a-password__toggle" data-a-reveal aria-controls="{{.ID}}" aria-pressed="false">Show</button>
+</div>
+{{if .Hint}}<p class="a-hint" id="{{.ID}}-hint">{{.Hint}}</p>{{end}}
+{{if .Error}}<p class="a-error" id="{{.ID}}-error">{{.Error}}</p>{{end}}
+</div>
+{{end}}
+
+{{define "a-textarea"}}
+<div class="a-input-wrap">
+<label class="a-visually-hidden" for="{{.ID}}">{{.Name}}</label>
+<textarea class="a-textarea" id="{{.ID}}" name="{{.Name}}" rows="{{or .Rows 4}}"{{if .Autocomplete}} autocomplete="{{.Autocomplete}}"{{end}}>{{.Value}}</textarea>
+</div>
+{{end}}
+
+{{define "a-select"}}
+<div class="a-input-wrap">
+<select class="a-select" id="{{.ID}}" name="{{.Name}}">
+{{range .Options}}<option value="{{.Value}}"{{if eq $.Value .Value}} selected{{end}}>{{.Label}}</option>
+{{end}}
+</select>
+</div>
+{{end}}
+
+{{define "a-checkbox"}}
+<div class="a-check">
+<input class="a-check__input" type="checkbox" id="{{.ID}}" name="{{.Name}}"{{if .Checked}} checked{{end}}{{if .Indeterminate}} data-a-indeterminate{{end}}>
+<label class="a-check__label" for="{{.ID}}">{{.Label}}</label>
+</div>
+{{end}}
+
+{{define "a-radio-group"}}
+<fieldset class="a-fieldset">
+<legend class="a-legend">{{.Legend}}</legend>
+{{range .Options}}<div class="a-check a-check--radio">
+<input class="a-check__input" type="radio" id="{{$.ID}}-{{.Value}}" name="{{$.Name}}" value="{{.Value}}"{{if eq $.Value .Value}} checked{{end}}>
+<label class="a-check__label" for="{{$.ID}}-{{.Value}}">{{.Label}}</label>
+</div>
+{{end}}
+</fieldset>
+{{end}}
+
+{{define "a-switch"}}
+<div class="a-switch">
+<input class="a-switch__input" type="checkbox" role="switch" id="{{.ID}}" name="{{.Name}}"{{if .On}} checked{{end}}>
+<label class="a-switch__label" for="{{.ID}}">{{.Label}}</label>
+</div>
+{{end}}
+
+{{define "a-fieldset"}}
+<fieldset class="a-fieldset">
+{{if .Legend}}<legend class="a-legend">{{.Legend}}</legend>{{end}}
+{{.Body}}
+</fieldset>
+{{end}}
+
+{{define "a-form-summary"}}
+<div class="a-form-summary" tabindex="-1">
+<h2 class="a-form-summary__heading">{{.Heading}}</h2>
+<ul class="a-form-summary__list">
+{{range .Errors}}<li class="a-form-summary__item"><a class="a-link" href="#{{.ID}}">{{.Message}}</a></li>
+{{end}}
+</ul>
+</div>
+{{end}}
+
+{{define "a-otp"}}
+<div class="a-otp">
+<label class="a-visually-hidden" for="{{.ID}}">One-time code</label>
+<input class="a-input a-input--otp" id="{{.ID}}" name="{{.Name}}" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="{{or .Length 6}}" value="{{.Value}}">
+</div>
+{{end}}
+
+{{define "a-file-upload"}}
+<div class="a-file">
+<input class="a-file__input" type="file" id="{{.ID}}" name="{{.Name}}"{{if .Accept}} accept="{{.Accept}}"{{end}}{{if .Multiple}} multiple{{end}}>
+</div>
+{{end}}

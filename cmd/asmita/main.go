@@ -129,7 +129,11 @@ func main() {
 		auditStore := wireAudit(ctx, log, checks, pool)
 		wireDirectoryRelay(ctx, log, checks, systemPool)
 
-		reg := tenantconfig.NewRegistry()
+		reg, err := newRegistry()
+		if err != nil {
+			log.Error("tenant-config registry wiring failed", "err", err)
+			os.Exit(1)
+		}
 		var authnCfg *authn.Config
 		if authn.Enabled() {
 			c, err := authn.ConfigFromEnv()
@@ -162,6 +166,10 @@ func main() {
 			authn.StartSessionMaintenance(ctx, systemPool, auditStore, authnCfg.SessionPurgeInterval, log)
 		}
 	}
+
+	// Static assets are tenant-independent (032b §5.7 / D4) — mounted whether
+	// or not a DATABASE_URL configured the rest of the gateway.
+	routes = append(routes, uiRoutes()...)
 
 	srv := &http.Server{
 		Addr:              addr,

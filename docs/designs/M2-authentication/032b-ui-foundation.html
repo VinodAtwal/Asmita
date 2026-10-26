@@ -1,0 +1,1182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>032b — UI foundation: libs/ui (M2.4/M2.5 slice S1b) — Asmita design review</title>
+<meta name="description" content="Design review for Asmita M2.4/M2.5 slice S1b: the libs/ui module — design tokens, 46 a-* component partials, 5 layout shells, per-tenant branding emission, CSP/nonce security headers, vendored htmx 4 + hx-csp — plus the 020b/020c amendments A1/A3/A4/F4." />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:74ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.wrap{max-width:1120px;margin:0 auto;padding:var(--s-5) var(--s-4) var(--s-8);}
+header.doc{border-bottom:1px solid var(--border);padding-bottom:var(--s-5);margin-bottom:var(--s-6);}
+.eyebrow{font:600 var(--step--1)/1 var(--font-sans);letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin:0 0 var(--s-3);}
+h1{font-size:var(--step-3);margin:0 0 var(--s-3);}
+.sub{color:var(--text-muted);max-width:var(--measure);margin:0;}
+.badges{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-4);}
+.badge{font:600 var(--step--1)/1 var(--font-sans);padding:.4em .75em;border-radius:99px;border:1px solid var(--border);background:var(--surface);}
+.badge.draft{color:var(--warn);border-color:color-mix(in oklab,var(--warn) 45%,transparent);background:color-mix(in oklab,var(--warn) 10%,var(--surface));}
+.badge.task{color:var(--accent);border-color:color-mix(in oklab,var(--accent) 40%,transparent);background:var(--accent-soft);}
+.badge.ok{color:var(--ok);border-color:color-mix(in oklab,var(--ok) 45%,transparent);background:color-mix(in oklab,var(--ok) 10%,var(--surface));}
+nav.toc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin-bottom:var(--s-6);}
+nav.toc h2{font-size:var(--step--1);text-transform:uppercase;letter-spacing:.08em;margin:0 0 var(--s-3);border:0;padding:0;color:var(--text-muted);}
+nav.toc ol{columns:2;column-gap:var(--s-6);margin:0;padding-left:1.2em;font-size:var(--step--1);}
+@media (max-width:640px){nav.toc ol{columns:1;}}
+section{margin-bottom:var(--s-7);}
+h2{font-size:var(--step-2);margin:0 0 var(--s-4);padding-bottom:var(--s-2);border-bottom:1px solid var(--border);}
+h3{font-size:var(--step-1);margin:var(--s-5) 0 var(--s-3);}
+p,ul,ol{max-width:var(--measure);}
+ul,ol{padding-left:1.3em;}
+li{margin-bottom:var(--s-2);}
+code{font:.9em var(--font-mono);background:var(--surface-2);padding:.12em .38em;border-radius:5px;}
+pre{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--s-4);overflow-x:auto;font:var(--step--1)/1.55 var(--font-mono);max-width:100%;}
+pre code{background:none;padding:0;}
+table{width:100%;border-collapse:collapse;font:var(--step--1)/1.5 var(--font-sans);margin:var(--s-3) 0;}
+th,td{text-align:left;vertical-align:top;padding:.55em .7em;border-bottom:1px solid var(--border);}
+th{font-weight:650;background:var(--surface-2);}
+tbody tr:hover{background:var(--surface);}
+.tbl-scroll{overflow-x:auto;}
+.decision{border-left:3px solid var(--accent);background:var(--surface);padding:var(--s-3) var(--s-4);border-radius:0 var(--radius-sm) var(--radius-sm) 0;margin-bottom:var(--s-3);max-width:var(--measure);}
+.decision strong{color:var(--accent);}
+.callout{border:1px solid color-mix(in oklab,var(--warn) 40%,var(--border));background:color-mix(in oklab,var(--warn) 7%,var(--surface));border-radius:var(--radius-sm);padding:var(--s-3) var(--s-4);max-width:var(--measure);margin-bottom:var(--s-4);}
+.q{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-sm);padding:var(--s-4);margin-bottom:var(--s-4);max-width:var(--measure);}
+.q h3{margin-top:0;font-size:var(--step-0);}
+.q .rec{display:inline-block;font:600 var(--step--1)/1 var(--font-sans);color:var(--ok);background:color-mix(in oklab,var(--ok) 12%,var(--surface));border:1px solid color-mix(in oklab,var(--ok) 40%,transparent);border-radius:99px;padding:.35em .8em;margin:0 0 var(--s-2);}
+.sev{font:650 var(--step--1)/1 var(--font-sans);padding:.25em .6em;border-radius:5px;white-space:nowrap;}
+.sev.blocker{color:#fff;background:var(--danger);}
+.sev.major{color:var(--danger);border:1px solid color-mix(in oklab,var(--danger) 45%,transparent);}
+.sev.minor{color:var(--warn);border:1px solid color-mix(in oklab,var(--warn) 45%,transparent);}
+.sev.nit{color:var(--text-muted);border:1px solid var(--border);}
+.toolbar{position:fixed;right:var(--s-4);bottom:var(--s-4);display:flex;gap:var(--s-2);z-index:40;}
+.toolbar button{font:600 var(--step--1)/1 var(--font-sans);color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:.55em 1em;cursor:pointer;box-shadow:var(--shadow);}
+.toolbar button:hover{border-color:var(--accent);}
+footer{border-top:1px solid var(--border);padding-top:var(--s-4);color:var(--text-muted);font:var(--step--1) var(--font-sans);}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;}}
+@media print{.toolbar,.skip-link{display:none;}body{background:#fff;}section{break-inside:avoid-page;}pre{white-space:pre-wrap;}}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="wrap">
+<header class="doc">
+  <p class="eyebrow">Asmita · design 032b · slice S1b of the 032 rework</p>
+  <h1>UI foundation: <code>libs/ui</code> (tokens, components, shells)</h1>
+  <p class="sub">The HTML render contract every remaining auth-flow slice consumes: a new <code>libs/ui</code> module with the <code>020a</code> design tokens as CSS custom properties, 46 <code>a-*</code> component partials, five layout shells, per-tenant branding emitted fail-closed through <code>tenantconfig.Effective</code>, one nonce/CSP security posture for every HTML response, and vendored htmx 4.0.0 + <code>hx-csp</code> — plus the approved amendments A1/A3/A4/F4 landing in <code>020b</code>/<code>020c</code>.</p>
+  <div class="badges">
+    <span class="badge ok">Status: APPROVED (user, 2026-10-24 — Q1=A, Q2=A, Q3=B; Q4=A 2026-10-25)</span>
+    <span class="badge task">Task: M2.4/M2.5 [~] · reopen slice S1b</span>
+    <span class="badge">Owner: libs/ui + cmd/asmita wiring</span>
+    <span class="badge ok">Self-grill (round 1): APPROVED — 15 findings applied (§9)</span>
+    <span class="badge ok">Critic (round 2): APPROVED W/ CHANGES — 16/16 applied (§10; round 1 void, fabricated quotes)</span>
+    <span class="badge ok">Verify: green — <code>make check</code> exit 0 · <code>make test-integration</code> exit 0 (41 ok) · §11 recorded (2026-10-25)</span>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <h2>Contents</h2>
+  <ol>
+    <li><a href="#why">Why (preamble)</a></li>
+    <li><a href="#scope">Scope</a></li>
+    <li><a href="#constraints">Constraints inherited</a></li>
+    <li><a href="#options">Options considered (D1–D15)</a></li>
+    <li><a href="#decisions">Decisions (the contract)</a></li>
+    <li><a href="#walkthrough">Implementation walkthrough</a></li>
+    <li><a href="#tests">Test plan</a></li>
+    <li><a href="#risks">Consequences, risks &amp; rollback</a></li>
+    <li><a href="#questions">Open questions (for you)</a></li>
+    <li><a href="#grill">Self-grill (round 1)</a></li>
+    <li><a href="#critic">Independent critic (round 2)</a></li>
+    <li><a href="#verify">Verify record</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+<section id="why">
+  <h2>0 · Why we're building this</h2>
+  <h3>Problem statement</h3>
+  <p><code>M2.4</code> + <code>M2.5</code> were reopened (2026-10-22) because the auth flows have <strong>no renderable UI</strong>: every HTML surface beyond the M2.1 login stub is a <code>501 not_implemented</code> or a hand-rolled inline template. Slice <strong>S1a</strong> (<code>032a</code>, closed) delivered the cross-module identity seams. Still missing before <code>032c</code> (sign-in) and <code>032e</code> (registration + self-service) can build is the <strong>HTML render contract itself</strong>: the approved UX.1 designs specify a <code>libs/ui</code> module (<code>020</code> §0c: “It specifies the <code>libs/ui</code> module that the first consuming build (<code>M2.5</code>) creates”) that does not exist yet. Without it there is nothing to render a login page with, no CSP/nonce discipline, no per-tenant branding emission, and no component vocabulary shared by <code>032c</code>/<code>032d</code>/<code>032e</code>.</p>
+  <h3>Value</h3>
+  <ul>
+    <li><strong>Unblocks the M2.5 build spine.</strong> Umbrella <code>032</code> §2: <code>032b</code> “unblocks the HTML render contract of <code>032c</code>/<code>032e</code>”. Once <code>libs/ui</code> exists, the remaining slices are handlers + page templates consuming an approved, tested component/shell library — no more per-page hand-rolled markup or inline <code>&lt;style&gt;</code> (which <code>020c</code> forbids).</li>
+    <li><strong>One security posture for every HTML response.</strong> <code>020c</code> §5 + S8 (nonce + CSP + <code>hx-csp</code> + SecurityHeaders) becomes executable: the strict S6 policy + Trusted Types + <code>hx-csp</code> is what makes “no <code>unsafe-inline</code>” workable with htmx. Today nothing emits a nonce or a CSP for pages.</li>
+    <li><strong>Per-tenant branding, fail-closed.</strong> <code>020a</code> §5 (custom-property re-pointing) + §8 (Go oklch derivation + validation) becomes code: a tenant’s <code>ui.branding.*</code> resolves through <code>tenantconfig.Effective</code> (G1) and is validated at the write path so a bad value can never render an invisible-action-button contrast failure.</li>
+    <li><strong>Design↔build fidelity.</strong> The 47-component inventory, five shells and the token layers are specified in approved docs (<code>020a</code>/<code>020b</code>/<code>020c</code>) with ARIA/state matrices; this slice turns them into greppable, tested code so the M2.5 proof gate is rendered by the <em>approved</em> wireframes, not approximations.</li>
+  </ul>
+  <h3>Criticality &amp; priority</h3>
+  <p><strong>Criticality: high for M2.5, contained blast radius.</strong> It is a new lib + one wiring file — it cannot regress existing behaviour (no existing code modified except <code>cmd/asmita/main.go</code>’s registry + routes append). But <em>absent</em>, every downstream slice improvises its own markup/CSP/branding — the exact failure mode that got M2.4/M2.5 reopened.</p>
+  <p><strong>Priority: first in the S1–S4 spine, before S2 (sign-in).</strong> Umbrella <code>032</code> §2 row: <strong>S1b</strong> — <em>Depends</em> <code>032a</code> (closed) → <em>Done when</em> “UI foundation lands so <code>032c</code>/<code>032e</code> can render approved wireframes with a tested, secure, brandable component library; <code>make check</code> + gallery proof green”. Parent milestone row <strong>2.5</strong>: <em>Depends</em> UX.6, 1.3, 2.2 → <em>Done when</em> “flows collect profile attributes per schema; validation rejections are server-side and safe”. S1b is the <em>first half</em> of <code>032a</code>’s successor: it delivers the render contract, not the flows.</p>
+  <h3>Priority &amp; scope check (product vs infra)</h3>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Item</th><th>Class</th><th>Decision</th></tr></thead>
+    <tbody>
+      <tr><td><code>libs/ui</code> shells/components/tokens + nonce/CSP + branding emission</td><td><strong>product</strong> (user-facing capability, needed by the M2.5 proof gate)</td><td><strong>now</strong></td></tr>
+      <tr><td>axe-core accessibility fixture (dev-only dep)</td><td>product-adjacent QA (WCAG 2.2 AA is an acceptance norm)</td><td><strong>now, dev-only</strong> — CI enforcement deferred to M5.1 (§8 Q2)</td></tr>
+      <tr><td>Custom-CSS write path (9th <code>ui.branding.custom_css</code> key, structural-only validation)</td><td><strong>product</strong>, per <code>020a</code> §8.1’s approved registration timing</td><td><strong>now</strong> (§8 Q1=A, user 2026-10-24) — writes are bounded (≤ 4096 chars, no control chars); emission stays guarded</td></tr>
+      <tr><td>Custom-CSS step-3 emission + sanitizer + pre-existing-row re-validation</td><td>product, but M5.1’s scope per <code>spec.md</code> §7</td><td><strong>defer</strong> to M5.1</td></tr>
+      <tr><td><code>SecurityHeaders</code> wrapping of existing authn routes</td><td>infra/hardening; no HTML routes exist yet</td><td><strong>defer to S2</strong> (<code>032c</code>) — middleware + tests land now, the wrap is a one-line addition when <code>/login</code> becomes a real HTML route</td></tr>
+      <tr><td>Theme persistence (<code>data-theme</code> toggle + <code>localStorage</code>)</td><td>UX.6 <code>022a</code> interaction-note territory</td><td><strong>defer</strong> — S1b provides the <code>data-theme</code> values</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="scope">
+  <h2>1 · Scope</h2>
+  <h3>1.1 In scope</h3>
+  <ol>
+    <li><strong>New module <code>libs/ui</code></strong> (one <code>go.mod</code>, glued by <code>go.work</code>):
+      <ul>
+        <li><code>template.go</code> — <code>Page</code>/<code>NavState</code> types, startup template build, <strong>define-uniqueness guard</strong>, <code>Render(w, shell, page, Page)</code>;</li>
+        <li><code>assets.go</code> — <code>MountPath = "/assets"</code>, embedded hashed static assets, router-agnostic <code>StaticHandler()</code> (D4; <code>libs/ui</code> must not import a router lib), <code>asset</code>/<code>AssetURL</code> helpers;</li>
+        <li><code>branding.go</code> — <code>Mode</code>, <code>Branding</code>, <code>RegisterBranding(reg)</code> (9 <code>ui.branding.*</code> policies — the 8 usable keys + <code>custom_css</code> with structural-only validation, §8 Q1=A), <code>BrandingFrom(eff)</code>, <code>DefaultBranding()</code>, and the 9 exported <code>Key*</code> constants (<code>KeyProductName … KeyCustomCSS</code>) the M5.1 settings page consumes;</li>
+        <li><code>style.go</code> — <code>RenderStyle(nonce, StyleOpts{Dark, AllowCustomCSS})</code> (steps 1/2/4; step 3 guarded off) + <code>Page.BrandStyle()</code>;</li>
+        <li><code>internal/oklch</code> — <code>Parse</code>/<code>Contrast</code>/<code>IsDark</code>/<code>Derive</code> (the <code>020a</code> §8.4 policy subset);</li>
+        <li><code>securityheaders.go</code> — <code>SecurityHeaders</code> middleware (nonce in ctx + the <code>020c</code> §5 header set, D14), <code>NonceFromContext</code>, <code>NewNonce</code>;</li>
+        <li><code>templates/components/*.html</code> — <strong>46 partials</strong> = the <code>020b</code> §3 inventory (47) minus the §10-Q1 deferrals (<code>a-drawer</code>, <code>a-combobox</code> → M5.1) plus the F4 amendment (<code>a-confirm-dialog</code>);</li>
+        <li><code>templates/shell/*.html</code> — <code>shell-auth</code>, <code>shell-account</code>, <code>shell-console</code>, <code>shell-operator</code> + the A3 amendment <code>shell-bare</code>;</li>
+        <li><code>templates/pages/gallery.html</code> + <code>gallery-fragment.html</code> — the gallery fixture (<code>020b</code> §9 mandates it);</li>
+        <li><code>static/base.css</code>, <code>static/components.css</code> — the <code>020</code> §0c two-layer CSS split (<code>@layer reset, tokens, base, components</code>);</li>
+        <li><code>static/ui.js</code> — the <code>020</code> §0c unobtrusive-JS behaviours, <strong>Trusted-Types-safe</strong> (§6 U24);</li>
+        <li><code>static/htmx-4.0.0.min.js</code> + <code>static/hx-csp-4.0.0.js</code> — vendored htmx <strong>4.0.0</strong> + the <code>hx-csp</code> extension, provenance (URL + SHA-256) recorded in <code>libs/ui/README.md</code>;</li>
+        <li><code>README.md</code> — module dossier.</li>
+      </ul>
+    </li>
+    <li><strong><code>020b</code> amendments</strong> (documented here, applied to <code>020b</code> in the same change): <strong>A1</strong> (<code>a-inline-error</code> gains <code>429</code>), <strong>A4</strong> (<code>a-input</code> gains <code>date</code> variant), <strong>F4</strong> (<code>a-confirm-dialog</code> component).</li>
+    <li><strong><code>020c</code> amendments</strong>: <strong>A3</strong> (<code>shell-bare</code> — bare chrome for the unknown/suspended-tenant state D6/D6s per <code>025</code> §8), <strong>§4 content-template correction</strong> (<code>{{template "content" .}}</code> carries the dot — D2 — plus the missing <code>AddParseTree</code> content-slot wiring, per D1’s reconciliation), and a note that <code>WrapperClass</code> emission is M5.1-owned. <strong><code>020a</code> amendment</strong>: §8.4 F9 mechanism clarification (D19 — hex-fallback + <code>@supports</code> emission order). <em>(Note on A4: <code>spec.md</code> §7 assigns A4 to M5.1; S1b implements the <code>a-input date</code> variant now — amend once at the source, not twice.)</em></li>
+    <li><strong><code>cmd/asmita</code> wiring</strong>: <code>newRegistry()</code> registering <code>ui.RegisterBranding</code> + the <code>/assets</code> static route; a unit test proving both.</li>
+    <li><strong>Docs in the same change</strong>: <code>go.work</code> (+<code>./libs/ui</code>), <code>docs/STRUCTURE.md</code> tree line, <code>spec.md</code> §7 rows A1/A3/A4/F4 marked landed, <code>MILESTONES.md</code> S1b note, umbrella <code>032</code> §2 row link.</li>
+  </ol>
+  <h3>1.2 Out of scope (with destination — nothing dropped)</h3>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Deferred</th><th>Where</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><code>a-drawer</code>, <code>a-combobox</code> partials</td><td><strong>M5.1</strong> (console)</td><td><code>020b</code> §10 Q1 (user, 2026-10-16): “console-only, built with M5.1”</td></tr>
+      <tr><td>Custom-CSS <strong>step 3 emission</strong> + the real sanitizer + <strong>emission-time re-validation of any pre-M5.1 stored <code>custom_css</code> rows</strong></td><td><strong>M5.1</strong> (settings page C14)</td><td><code>spec.md</code> §7; S1b registers the 9th key with structural-only validation (§8 Q1=A) but step 3 stays guarded off</td></tr>
+      <tr><td><code>WrapperClass</code> style-step-4 emission</td><td><strong>M5.1</strong> (custom-CSS scoping)</td><td><code>020a</code> §8.5 defines the field; no consumer in S1b — speculative otherwise</td></tr>
+      <tr><td><code>SecurityHeaders</code> wrapping of existing authn routes</td><td><strong>S2</strong> (<code>032c</code>)</td><td>no HTML route exists in S1b; S2 mounts <code>/login</code> and wraps</td></tr>
+      <tr><td>axe-core in CI (Node workflow)</td><td><strong>M5.1</strong> (§8 Q2)</td><td>infra/DX, not the proof gate; a recorded manual axe run proves it</td></tr>
+      <tr><td>Theme persistence (<code>localStorage</code> + toggle)</td><td><strong>UX.6/<code>022a</code> + flow slices</strong></td><td>interaction-note scope; S1b only provides the three <code>data-theme</code> values</td></tr>
+      <tr><td><code>libs/ui</code> sanitizer dep</td><td><strong>M5.1</strong></td><td>small-libs: zero deps in S1b (D6)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="constraints">
+  <h2>2 · Constraints (inherited, not re-litigated)</h2>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Constraint</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Server-rendered HTML + htmx 4 + <code>hx-csp</code>, no client-side framework; no <code>unsafe-inline</code> in CSP</td><td><code>020</code> §3, <code>020c</code> Q1 (user, 2026-10-16: “htmx 4 + hx-csp/safeEval”), ADR 003</td></tr>
+      <tr><td>CSP <strong>S6</strong> = <code>script-src 'self' 'nonce-{nonce}'; style-src 'self' 'nonce-{nonce}'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'</code> + <code>X-Content-Type-Options: nosniff</code> (full set reproduced verbatim in §5.2)</td><td><code>020</code> §3 S6</td></tr>
+      <tr><td><code>libs/ui</code> <strong>must not import chi</strong>; <code>StaticHandler</code> is router-agnostic</td><td>D4 (this doc; a lib must not drag a router into every consumer)</td></tr>
+      <tr><td>Small-libs policy: stdlib-first; new dep needs <code>STRUCTURE.md</code> §5 justification</td><td><code>STRUCTURE.md</code> rule 6</td></tr>
+      <tr><td><code>Page</code> struct pinned: exactly <code>{Title, Branding, Nonce, Data, Nav}</code></td><td><code>020c</code> S3</td></tr>
+      <tr><td>Shells build once at startup; pages registered by name; render is <code>Clone</code> + fill</td><td><code>020c</code> S2</td></tr>
+      <tr><td>One root class per component; <strong>S1b partials carry no <code>hx-*</code></strong> (the flows that enhance them arrive in S2–S4); wherever <code>hx-*</code> appears the element carries <code>hx-nonce="{{.Nonce}}"</code> (the extension strips non-matching elements, fail-closed); <code>hx-*</code> is never emitted by a <code>shell</code> template</td><td><code>020b</code> §2 (HTMX contract), hx-csp docs (fetched 2026-10-24)</td></tr>
+      <tr><td>Tokens: semantic layer only via CSS custom properties; no hard-coded colour values in component CSS; dark via re-point (explicit <code>[data-theme=…]</code>)</td><td><code>020a</code> §2/§5, D-S1/D-S2</td></tr>
+      <tr><td>Branding slots: 9 keys; <code>AllowCustomCSS=false</code> on auth</td><td><code>020a</code> §8.1, <code>020c</code> §3.2</td></tr>
+      <tr><td>All <code>a-*</code> styling must pass <code>020b</code> §5 contrast/AA targets</td><td><code>020b</code> §5</td></tr>
+      <tr><td>No PII/secrets in templates, assets or logs</td><td><code>STRUCTURE.md</code> rule 7</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section id="options">
+  <h2>3 · Options considered (alternatives with trade-offs)</h2>
+
+  <h3>D1 — How a page is composed per request (the render mechanism)</h3>
+  <p><strong>Problem.</strong> <code>html/template</code> has no slot mechanism; the shell must inject the page’s body (<code>content</code> template) and the page’s <code>&lt;style&gt;</code>/assets into <code>&lt;head&gt;</code>. Naïve approaches break under concurrency or leak styles between pages.</p>
+  <ul>
+    <li><strong>M1 — per-request <code>Clone</code> + <code>AddParseTree("content", page.Tree.Copy())</code></strong> <em>(recommended)</em>: one startup-parsed base; per request: <code>t, _ := base.Clone(); t.AddParseTree("content", base.Lookup(page).Tree.Copy()); t.ExecuteTemplate(w, shell, data)</code>.
+      <ul>
+        <li>✅ Each request gets its own tree — no shared state; proven race-free under <code>-race</code> with 100 concurrent renders (probe <code>/tmp/tmplprobe</code>; reproduced as U3). The <code>.Copy()</code> is <strong>mandatory</strong>: <code>AddParseTree</code> with the <em>shared</em> tree is a data race (html/template lazily escapes on first execution — proven; U4 pins it).</li>
+        <li>✅ Pages are data-driven: per-page styles/assets are fields on <code>Page</code>.</li>
+        <li>❌ <code>base</code> must never be executed directly (a <code>Clone</code> after execution panics) — safe because <code>base</code> is unexported and only <code>Render</code> touches it.</li>
+        <li>❌ A missing page name fails at render time, not parse time — mitigated by existence assertions and <code>ErrUndefinedPage</code>.</li>
+        <li><strong>Reconciliation with <code>020c</code> §4:</strong> the approved sketch shows only <code>Clone</code> + <code>ExecuteTemplate(shell)</code> and never injects the page body — taken literally it errors (“template content not defined”). D1 implements the sketch’s stated intent <em>plus</em> the missing content-slot wiring; the <code>020c</code> §4 amendment applied in this change adds the <code>AddParseTree</code> line and the dot-corrected invocation (§1.1 item 3).</li>
+      </ul>
+    </li>
+    <li><strong>M2 — one composite template per (shell,page) at startup</strong>: ✅ fastest per request; ❌ N×M construction is brittle and per-request styles still need data — no benefit we need (renders are O(µs)).</li>
+    <li><strong>M3 — two-pass render + re-parse of the buffer</strong>: ✅ conceptually simple; ❌ double-escaping hazards, regex/AST surgery on live HTML, slower — the exact class of bug <code>html/template</code> exists to prevent.</li>
+  </ul>
+  <p class="decision"><strong>Decision: M1.</strong></p>
+
+  <h3>D2 — Content-slot invocation syntax</h3>
+  <p><code>020c</code> §4 writes <code>{{template "content"}}</code> (no dot). Proven: without the dot the invoked template receives <code>nil</code>, so any <code>{{.Field}}</code> inside the page body fails at execution.</p>
+  <p class="decision"><strong>Decision: shells invoke <code>{{template "content" .}}</code></strong> (dot passed — <code>020c</code> §4 corrected in this change; amendment recorded in §1.1 item 3).</p>
+
+  <h3>D3 — Duplicate-define detection</h3>
+  <p><code>ParseFS</code> across multiple files <strong>silently last-wins</strong> on a duplicate <code>{{define "x"}}</code> (proven with the probe; within one parse it errors). Two page files defining <code>a-button</code> differently would ship one silently.</p>
+  <ul>
+    <li><strong>A — startup uniqueness guard</strong> <em>(recommended)</em>: before <code>ParseFS</code>, parse every embedded template file individually and collect defined names; any name defined in &gt;1 file ⇒ <code>panic</code> at package init with the file list (developer-time bug — fail loud, like <code>template.Must</code>). Deterministic, zero runtime cost.</li>
+    <li><strong>B — convention + code review only</strong>: no guard; the trap is proven and silent.</li>
+    <li><strong>C — name-prefix convention (<code>page:login</code>…)</strong>: verbose, breaks <code>020c</code> S2’s “named top-level templates” and the <code>a-*</code> naming contract.</li>
+  </ul>
+  <p class="decision"><strong>Decision: A.</strong></p>
+
+  <h3>D4 — Static asset mount point</h3>
+  <ul>
+    <li><strong>Global <code>/assets/*</code></strong> <em>(recommended)</em>: <code>const MountPath = "/assets"</code>, one mount in <code>cmd/asmita</code>, <code>StaticHandler</code> strips the prefix via <code>path.Base</code>. htmx/CSS/JS are origin-global; per-tenant URLs buy nothing because assets are <strong>content-hashed</strong> and tenant-independent (branding is server-emitted <code>&lt;style&gt;</code>, not files). Compatible with the future <code>ops</code> host (<code>019</code> Q10).</li>
+    <li><strong>Per-tenant <code>/t/{tenant}/assets/*</code></strong>: rejected — the <code>asset</code> helper would need the tenant path injected everywhere; hashed files are cache-shareable across tenants; strictly more work, no isolation gain.</li>
+    <li><strong>CDN/external</strong>: rejected — <code>020</code> §3 forbids external origins (CSP is <code>'self'</code>).</li>
+  </ul>
+  <p class="decision"><strong>Decision: global <code>/assets/*</code>.</strong> Chi v5.3.2 supports the <code>/*</code> catch-all (verified by probe); <code>StaticHandler</code> stays router-agnostic so a future router swap doesn’t touch it.</p>
+
+  <h3>D5 — Navigation model</h3>
+  <ul>
+    <li><strong><code>NavState{Base, Current}</code> + hardcoded nav lists in shells</strong> <em>(recommended)</em>: the nav sets are frozen by <code>019</code> §5.3 (account 10 items, console 11); hardcoding them in the shells with <code>aria-current</code> matching on <code>.Nav.Current</code> is the smallest correct model. ❌ Adding/renaming a nav item touches shell markup — acceptable: nav changes are approved wireframe changes.</li>
+    <li><strong><code>Page.NavItems []NavItem</code> built by handlers</strong>: pushes frozen design data into every handler, invites divergence — rejected.</li>
+    <li><strong>Full menu model (sections, sub-items, permissions)</strong>: M5.1 console needs sub-nav (Security → keys/idp/clients); defer — S1b ships the flat top level; the extension point is recorded (<code>NavItem</code> slice can replace the hardcode in M5.1 without API change; §7).</li>
+  </ul>
+  <p class="decision"><strong>Decision: <code>NavState{Base, Current}</code>; shells hardcode the frozen lists.</strong></p>
+
+  <h3>D6 — Dependency posture for <code>libs/ui</code></h3>
+  <ul>
+    <li><strong>Zero runtime deps + dev-only <code>axe-core</code></strong> <em>(recommended)</em>: everything (oklch math, CSP, static serving, templates) is stdlib. <code>axe-core</code> is a <strong>test-only</strong> dep — recorded in <code>STRUCTURE.md</code> §5 like <code>virtualwebauthn</code>. The htmx/hx-csp JS files are vendored <strong>assets</strong>, not Go deps.</li>
+    <li><strong>Runtime dep on a template/UI kit or <code>tdewolff/parse</code></strong>: rejected for S1b — the sanitizer is M5.1’s job (§1.2).</li>
+  </ul>
+  <p class="decision"><strong>Decision: zero runtime deps; <code>axe-core</code> dev-only.</strong></p>
+
+  <h3>D7 — <code>Mode</code> representation</h3>
+  <ul>
+    <li><strong><code>type Mode string</code></strong> with <code>ModeLight/ModeDark/ModeSystem</code> <em>(recommended)</em>: emitted verbatim into <code>data-theme="…"</code>; <code>or</code>/<code>eq</code> work in templates; JSON/log friendly; a zero <code>Mode</code> falls back via <code>{{or .Branding.Mode "system"}}}</code>.</li>
+    <li><strong><code>uint8</code> enum</strong>: needs a mapping function in every template and in <code>RenderStyle</code> — rejected.</li>
+  </ul>
+  <p class="decision"><strong>Decision: string-based <code>Mode</code>.</strong></p>
+
+  <h3>D8 — Custom-CSS (step 3) timing</h3>
+  <ul>
+    <li><strong>Guard the emission unconditionally</strong> <em>(decided)</em>: <code>RenderStyle</code> takes <code>StyleOpts.AllowCustomCSS</code>; S1b callers always pass <code>false</code> and step 3 is skipped <strong>even if <code>Branding.CustomCSS</code> is non-empty</strong> (deny-closed at emission).</li>
+    <li><strong>Ship step 3 + the sanitizer dep now</strong>: grows S1b by a dep + the whole sanitizer contract for zero M2.5-proof value — rejected.</li>
+    <li><strong>Registration timing was §8 Q1’s subject — answered A (user, 2026-10-24):</strong> the 9th <code>ui.branding.custom_css</code> key <strong>is registered in S1b</strong> with <strong>structural-only</strong> validation (≤ 4096 chars, no control chars — <code>020a</code> §8.1’s approved shape), so tenant writes are bounded; the real sanitizer and the step-3 emission are M5.1’s. Because a pre-M5.1 stored row is only structurally validated, <strong>M5.1 owes emission-time re-validation</strong> of any such row before its first emission. No silent path where unsanitised CSS could reach a <code>&lt;style&gt;</code>: the emission guard is off in S1b regardless of what is stored.</li>
+  </ul>
+  <p class="decision"><strong>Decision: emission guarded off in S1b; all 9 policies registered (Q1=A).</strong></p>
+
+  <h3>D9 — Dark-mode emission strategy</h3>
+  <ul>
+    <li><strong>Re-emit the full override block under <code>[data-theme="dark"]</code> when <code>Dark</code></strong> <em>(recommended)</em>: one source of truth (the dark map already exists in <code>base.css</code>); no <code>@media</code> in the server style; explicit per <code>020a</code> §5.</li>
+    <li><strong>Class-based (<code>.theme-dark</code>)</strong>: rejected — <code>020a</code> §5 chose the attribute explicitly.</li>
+    <li><strong><code>@media (prefers-color-scheme: dark)</code> in emitted styles</strong>: rejected — <code>system</code> mode is handled by <code>base.css</code>’s own media block.</li>
+  </ul>
+  <p class="decision"><strong>Decision: re-emit the override block when <code>Mode == ModeDark</code>.</strong></p>
+
+  <h3>D10 — Where the per-page <code>&lt;style&gt;</code> comes from</h3>
+  <ul>
+    <li><strong><code>Page.BrandStyle()</code> method → <code>RenderStyle(p.Nonce, StyleOpts{…})</code></strong> <em>(recommended)</em>: shells call <code>{{.BrandStyle}}</code> in <code>&lt;head&gt;</code>; one implementation; <code>Page</code> carries <code>Nonce</code> so the emitted <code>&lt;style nonce="…"&gt;</code> matches the CSP.</li>
+    <li><strong><code>ui.Style</code> func in <code>FuncMap</code></strong>: same power, less discoverable; rejected.</li>
+  </ul>
+  <p class="decision"><strong>Decision: <code>Page.BrandStyle() (template.HTML, error)</code>.</strong> Error path: a failed derivation renders an empty style + the error surfaces to <code>Render</code> (fail-closed: no half-styled page; §6 U14).</p>
+
+  <h3>D11 — Component input convention</h3>
+  <ul>
+    <li><strong>One exported Go struct per partial</strong> <em>(recommended)</em>: e.g. <code>ui.Button{Label, Variant, Size, Href, Type, Disabled, Loading, Name, Value}</code>; handlers construct structs, pass them via <code>Page.Data</code>; templates call <code>{{template "a-button" .}}</code>. Typed, greppable, IDE-friendly.</li>
+    <li><strong><code>map[string]any</code> data</strong>: no type safety, typo-at-runtime — rejected.</li>
+    <li><strong>Codegen from the <code>020b</code> tables</strong>: tooling debt, no consumer yet — rejected.</li>
+  </ul>
+  <p>Wrapper components (<code>a-card</code>, <code>a-panel</code>, <code>a-fieldset</code>) take <code>Body template.HTML</code> because <code>html/template</code> has no block params; <code>Body</code> is trusted server-composed markup (never request data) — documented on each struct.</p>
+  <p class="decision"><strong>Decision: struct-per-partial.</strong></p>
+
+  <h3>D12 — <code>hx-nonce</code> stamping</h3>
+  <ul>
+    <li><strong>The <code>hx-*</code> element stamps its own <code>hx-nonce="{{.Nonce}}"</code></strong> <em>(recommended)</em>: verbatim <code>hx-csp</code> requirement (“stamp <code>hx-nonce</code> on every element that carries htmx attributes”). In S1b the only <code>hx-*</code> emission is the gallery page/fragment template, so stamping lives there; when S2–S4 build interactive partials, an enhanced partial carries <code>hx-*</code> <strong>and</strong> <code>hx-nonce</code> from its input (<code>020b</code> §2’s HTMX contract is honoured — partials may be progressively enhanced; the nonce is never guessed). A static test asserts every rendered <code>hx-*</code> element carries the exact <code>Page.Nonce</code> (U16).</li>
+    <li><strong>Middleware HTML-rewrite to inject <code>hx-nonce</code></strong>: rejected — CSP-safe rewriting of live HTML is exactly the parse hazard <code>hx-csp</code> avoids; duplicates htmx’s own fail-closed design.</li>
+  </ul>
+  <p class="decision"><strong>Decision: element-side stamping.</strong></p>
+
+  <h3>D13 — Security-header content (asks the user as §8 Q3)</h3>
+  <p>The baseline is <strong>inherited, not open</strong>: <code>020</code> §3 S6 defines the CSP string verbatim, and <code>020c</code> §5 already mandates <code>Cache-Control: no-store</code> on HTML pages (also the <code>hx-csp</code> nonce-reuse guard). What the approved docs left open — written before the htmx-4/<code>hx-csp</code> adoption was verified against the extension docs — is the <strong>Trusted Types pair</strong> and the <strong>Referrer-Policy value</strong>:</p>
+  <ul>
+    <li><strong>B — S6 verbatim + TT pair + <code>no-referrer</code> + <code>no-store</code></strong> <em>(recommended)</em>: plus <code>; require-trusted-types-for 'script'; trusted-types htmx</code> — the <code>hx-csp</code> docs state the extension auto-creates a <code>'htmx'</code> TT policy and <strong>fails closed</strong> (all htmx blocked) if it isn’t whitelisted; plus <code>Referrer-Policy: no-referrer</code> (zero leakage; no external links under <code>'self'</code>).</li>
+    <li><strong>A — S6 + nosniff + no-store only</strong>: weaker — <code>hx-csp</code>’s TT layer is inert/blocked; the extension was adopted precisely for its TT integration (<code>020c</code> Q1).</li>
+    <li><strong>C — B + <code>default-src 'none'</code></strong>: would block a same-origin-path favicon (the <code>default-src</code> fallback applies to icon fetches) — deferred to M6.4 with a favicon-behaviour test.</li>
+  </ul>
+  <p class="decision"><strong>Decision: B (subject to §8 Q3 user confirmation).</strong> <code>form-action</code> is deliberately omitted: the SAML ACS uses HTTPRedirectBinding (POST-back is via redirect, not <code>&lt;form action&gt;</code>), recorded in §7 for M6.4 review.</p>
+
+  <h3>D14 — Where <code>SecurityHeaders</code> runs</h3>
+  <p><code>020c</code> assigns it to <code>libs/ui</code> as middleware wrapping “the routes of every module that serves HTML”. S1b ships the middleware + tests; <code>032c</code> (S2) wraps the authn routes the moment <code>/login</code> becomes a real HTML route (§1.2).</p>
+  <p class="decision"><strong>Decision: middleware now, wrap in S2.</strong></p>
+
+  <h3>D15 — CSS delivery shape</h3>
+  <ul>
+    <li><strong>Single hashed <code>app.css</code></strong> = <code>base.css</code> + <code>components.css</code> concatenated at startup, content-hashed (<code>app.&lt;sha256[:16]&gt;.css</code>) <em>(recommended)</em>: one request, immutable caching, no FOUC ordering risk; the two-layer split is preserved <em>in source</em> and merged only at the asset boundary. <code>020c</code> §5’s “build-once hashed app.css” names this shape.</li>
+    <li><strong>Separate hashed files per layer</strong>: two requests, ordering fragility — rejected.</li>
+    <li><strong>Inline <code>&lt;style&gt;</code></strong>: rejected outright by <code>020c</code>.</li>
+  </ul>
+  <p class="decision"><strong>Decision: single hashed <code>app.css</code>.</strong></p>
+</section>
+<section id="decisions">
+  <h2>4 · Decisions (the contract — implementation must match)</h2>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>#</th><th>Decision</th><th>Ref</th></tr></thead>
+    <tbody>
+      <tr><td>D1</td><td>Per-request <code>base.Clone()</code> + <code>AddParseTree("content", page.Tree.Copy())</code> + <code>ExecuteTemplate(w, shell, data)</code>; <code>base</code> never executed</td><td>§3 D1</td></tr>
+      <tr><td>D2</td><td>Shells invoke <code>{{template "content" .}}</code> (with dot); <code>020c</code> §4 corrected in this change</td><td>§3 D2</td></tr>
+      <tr><td>D3</td><td>Startup define-uniqueness guard over embedded files; duplicate ⇒ init panic listing files</td><td>§3 D3</td></tr>
+      <tr><td>D4</td><td>Static mount: <code>const MountPath = "/assets"</code>; <code>StaticHandler()</code> router-agnostic (<code>path.Base</code>, GET/HEAD, <code>nosniff</code>, <code>ETag</code>, immutable caching)</td><td>§3 D4</td></tr>
+      <tr><td>D5</td><td><code>NavState{Base, Current string}</code>; shells hardcode the <code>019</code> §5.3 nav lists with <code>aria-current</code> matching <code>Current</code></td><td>§3 D5</td></tr>
+      <tr><td>D6</td><td>Zero runtime Go deps; <code>axe-core</code> dev-only (test); htmx 4.0.0 + hx-csp vendored with provenance</td><td>§3 D6</td></tr>
+      <tr><td>D7</td><td><code>type Mode string</code> (<code>light</code>/<code>dark</code>/<code>system</code>); <code>data-theme="{{or .Branding.Mode "system"}}"</code></td><td>§3 D7</td></tr>
+      <tr><td>D8</td><td><code>StyleOpts{Dark, AllowCustomCSS, WrapperClass}</code> — the full <code>020a</code> §8.5 struct; step 3 emits <code>b.CustomCSS</code> only when <code>AllowCustomCSS</code> (never true in S1b — the emission guard is unconditional); all <strong>9</strong> policies registered (§8 Q1=A: <code>custom_css</code> with structural-only validation); <code>BrandingFrom</code> resolves <code>CustomCSS</code> but nothing emits it in S1b</td><td>§3 D8, <code>020a</code> §8.5, §8 Q1=A</td></tr>
+      <tr><td>D9</td><td><code>ModeDark</code> ⇒ re-emit the full dark override block under <code>[data-theme="dark"]</code></td><td>§3 D9</td></tr>
+      <tr><td>D10</td><td><code>Page.BrandStyle() (template.HTML, error)</code> → <code>RenderStyle(p.Nonce, StyleOpts{Dark: Mode==ModeDark, AllowCustomCSS: false, WrapperClass: ""})</code>; derivation error ⇒ page render error (fail-closed)</td><td>§3 D10</td></tr>
+      <tr><td>D11</td><td>One exported struct per partial; wrapper components take <code>Body template.HTML</code> (trusted, server-composed)</td><td>§3 D11</td></tr>
+      <tr><td>D12</td><td>Every <code>hx-*</code> element carries <code>hx-nonce="{{.Nonce}}"</code> (element-side stamping); in S1b only the gallery page/fragment emit <code>hx-*</code>; static test enforces</td><td>§3 D12</td></tr>
+      <tr><td>D13</td><td>SecurityHeaders: S6 verbatim (incl. <code>frame-ancestors 'none'</code>) + TT pair + nosniff + <code>no-referrer</code> + <code>no-store</code>; nonce via ctx</td><td>§3 D13, §8 Q3</td></tr>
+      <tr><td>D14</td><td><code>SecurityHeaders</code> middleware ships in S1b; wrapping existing routes is S2 (<code>032c</code>)</td><td>§3 D14</td></tr>
+      <tr><td>D15</td><td>Single content-hashed <code>app.css</code> (concat of the two source layers)</td><td>§3 D15</td></tr>
+      <tr><td>D16</td><td>Template func map: <code>asset</code> (hashed URL), <code>t</code> (identity, per <code>020</code> §2); shells/page templates use <strong>only</strong> these + stdlib</td><td><code>020</code> §2</td></tr>
+      <tr><td>D17</td><td>Page data: typed struct in <code>Page.Data</code>; pages read <code>{{.Data.Field}}</code>; gallery page ships as the fixture</td><td>D11, <code>020c</code> S3</td></tr>
+      <tr><td>D18</td><td><code>Branding</code> policies registered in S1b: the <strong>9</strong> <code>ui.branding.*</code> keys — the 8 usable ones with full validators per <code>020a</code> §8.1/§8.3 (parse-rules, bounds, enum, charset, <code>data:</code>/<code>/</code> images, accent ≥3:1, primary derivation feasibility) plus <code>custom_css</code> with structural-only validation (≤ 4096 chars, no control chars; sanitizer + emission are M5.1’s)</td><td><code>020a</code> §8.1/§8.3, §8 Q1=A</td></tr>
+      <tr><td>D19</td><td>F9 emission mechanism: each <code>--a-p-N</code> emitted as a hex fallback line <strong>first</strong>, then the <code>oklch(L% C H)</code> line inside <code>@supports (color: oklch(0% 0 0))</code> — a literal “oklch line followed by hex” double-declaration cannot work for custom properties (untyped values: last declaration wins everywhere); the <code>@supports</code> wrapper is the only CSS-correct realization of <code>020a</code> §8.4’s F9 intent (clarification amendment applied in this change)</td><td><code>020a</code> §8.4 F9</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="walkthrough">
+  <h2>5 · Implementation walkthrough (exact — the implementer does not improvise)</h2>
+  <h3>5.1 Module layout</h3>
+  <pre><code>libs/ui/
+  go.mod                      # module github.com/VinodAtwal/Asmita/libs/ui
+  README.md                   # module dossier + vendored-JS provenance (URL + version + SHA-256)
+  doc.go                      # package doc (module purpose, pointer to 020*)
+  template.go                 # Page, NavState, Render, FuncMap, define guard
+  assets.go                   # MountPath, embedded FS, hashed asset map, StaticHandler, AssetURL
+  branding.go                 # Mode, Branding, RegisterBranding, BrandingFrom, DefaultBranding
+  style.go                    # StyleOpts, RenderStyle, Page.BrandStyle
+  securityheaders.go          # SecurityHeaders, NewNonce, NonceFromContext
+  internal/oklch/oklch.go     # Parse, String, Hex, IsDark, Derive, Contrast
+  templates/
+    head.html                 # {{define "head"}} — meta/asset/style/script block
+    shell/shell-auth.html     # {{define "shell-auth"}}
+    shell/shell-account.html  # {{define "shell-account"}}
+    shell/shell-console.html  # {{define "shell-console"}}
+    shell/shell-operator.html # {{define "shell-operator"}}
+    shell/shell-bare.html     # {{define "shell-bare"}} (A3)
+    components/actions.html   # a-button, a-link, a-button-group, a-skip-link, a-breadcrumb,
+                              # a-tabs, a-pagination, a-menu, a-dropdown-trigger, a-avatar
+    components/forms.html     # a-field, a-input, a-password, a-textarea, a-select, a-checkbox,
+                              # a-radio-group, a-switch, a-fieldset, a-form-summary, a-otp,
+                              # a-file-upload
+    components/display.html   # a-card, a-panel, a-table, a-table-toolbar, a-badge, a-tag,
+                              # a-status-dot, a-empty-state, a-skeleton, a-spinner, a-progress,
+                              # a-code, a-secret, a-qr, a-consent-scopes, a-session-row,
+                              # a-attribute-list
+    components/feedback.html  # a-alert, a-toast, a-modal, a-confirm-dialog, a-tooltip,
+                              # a-inline-error, a-help-slot
+    pages/gallery.html        # {{define "gallery"}} — the 020b §9 gallery fixture
+    pages/gallery-fragment.html # {{define "gallery-fragment"}} — hx-get target for the M2 swap proof
+  static/
+    base.css                  # @layer reset, tokens (+ dark/system blocks, reduced-motion)
+    components.css            # @layer base, components  (the 020b §5 spec)
+    ui.js                     # 020 §0c unobtrusive behaviours (Trusted-Types-safe)
+    htmx-4.0.0.min.js         # vendored htmx 4.0.0 (provenance in README.md)
+    hx-csp-4.0.0.js           # vendored hx-csp extension (same version line)
+    favicon.svg               # default "Asmita" mark (single-colour, works on dark)
+  template_test.go  assets_test.go  branding_test.go  style_test.go
+  securityheaders_test.go  static_test.go  gallery_test.go
+  gallery_dev_test.go    // //go:build dev — the harness + ?axe=1 handler (§11 evidence)
+  accessibility_dev_test.go  // //go:build dev — headless axe-core pass (§8 Q2)</code></pre>
+  <ul>
+    <li><code>go.mod</code>: <code>module github.com/VinodAtwal/Asmita/libs/ui</code>, <code>go 1.26.3</code>, a workspace-resolved <code>require</code> on <code>libs/tenantconfig</code> (the <code>modules/authn</code> sibling-require pattern).</li>
+    <li>Import direction: <code>libs/ui</code> may import <code>libs/tenantconfig</code> (lib→lib, allowed — <code>020a</code> §8.2 N3); no module imports (U23 boundary test).</li>
+    <li><strong>Reconciliation with <code>020</code> §0c:</strong> that tree draws <code>ui.js</code>/<code>htmx-&lt;ver&gt;.min.js</code> at the module root while its own <code>assets.go</code> line says <code>go:embed static/* templates/*</code> — root-level files would not be embedded. S1b places all static assets under <code>static/</code> (the only embed-consistent reading).</li>
+  </ul>
+
+  <h3>5.2 Go API — exact signatures</h3>
+  <h4><code>template.go</code></h4>
+  <pre><code>package ui
+
+// Page is the per-request data passed to Render (020c S3 — pinned struct).
+type Page struct {
+	Title    string
+	Branding Branding
+	Nonce    string // "" → Render returns ErrNonceRequired (fail-closed)
+	Data     any    // page-specific typed struct (gallery: GalleryData)
+	Nav      NavState
+}
+
+// NavState drives shell navigation; Base is the tenant prefix (e.g. "/t/acme"),
+// Current is the tenant-relative path matched for aria-current.
+type NavState struct {
+	Base    string
+	Current string
+}
+
+var (
+	ErrNonceRequired   = errors.New("ui: page nonce is required")
+	ErrUndefinedPage   = errors.New("ui: undefined page template")
+	ErrDuplicateDefine = errors.New("ui: duplicate template define") // init panic detail
+)
+
+// Render renders page into shell for data. It never touches the shared base template:
+// per-request Clone + AddParseTree("content", page.Tree.Copy()) (D1 — proven race-free).
+func Render(w io.Writer, shell, page string, data Page) error
+
+// staticFuncs: asset (hashed URL), t (identity per 020 §2).
+var staticFuncs = template.FuncMap{
+	"asset": AssetURL,
+	"t":     func(s string) string { return s },
+}
+
+//go:embed templates/* templates/shell/* templates/components/* templates/pages/*
+var assetsFS embed.FS
+
+// base is built once at package init:
+//
+//	html/template.New("ui").Funcs(staticFuncs).ParseFS(assetsFS, "templates/*.html",
+//	    "templates/shell/*.html", "templates/components/*.html", "templates/pages/*.html")
+//
+// via template.Must — a parse failure panics at startup (020c S2). checkDefines(assetsFS)
+// runs first and panics with ErrDuplicateDefine + the offending file names (D3).</code></pre>
+  <p><code>Render</code> logic, verbatim:</p>
+  <pre><code>func Render(w io.Writer, shell, page string, data Page) error {
+	if data.Nonce == "" {
+		return ErrNonceRequired
+	}
+	t, err := base.Clone()
+	if err != nil {
+		return err
+	}
+	src := base.Lookup(page)
+	if src == nil {
+		return fmt.Errorf("%w: %s", ErrUndefinedPage, page)
+	}
+	if _, err := t.AddParseTree("content", src.Tree.Copy()); err != nil {
+		return err
+	}
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&amp;buf, shell, data); err != nil {
+		return err
+	}
+	_, err = w.Write(buf.Bytes())
+	return err
+}</code></pre>
+  <p><code>checkDefines</code> (startup guard, D3): walk <code>templates/**.html</code>; for each file parse it (with <code>staticFuncs</code>); collect every defined template name → <code>map[name][]file</code>; any name with &gt;1 file ⇒ <code>panic(fmt.Errorf("%w: %q defined in %v", ErrDuplicateDefine, name, files))</code>. Reproduces the <code>/tmp/tmplprobe</code> trap as a startup failure. Unit-tested with a synthetic FS (U20).</p>
+
+  <h4><code>assets.go</code></h4>
+  <pre><code>// MountPath is the global mount point (D4). Registered as a route by cmd/asmita.
+const MountPath = "/assets"
+
+//go:embed static/*
+var staticFS embed.FS
+
+// hashed map built once at init: logical name → "/assets/" + output name, where the output
+// name = source stem + "." + sha256[:16] + final extension (020c §5 naming):
+//
+//	"app.css"              → /assets/app.&lt;h16&gt;.css        (base.css + "\n" + components.css)
+//	"ui.js"                → /assets/ui.&lt;h16&gt;.js
+//	"htmx-4.0.0.min.js"    → /assets/htmx-4.0.0.&lt;h16&gt;.js
+//	"hx-csp-4.0.0.js"      → /assets/hx-csp-4.0.0.&lt;h16&gt;.js
+//	"favicon.svg"          → /assets/favicon.&lt;h16&gt;.svg
+func AssetURL(logical string) string // "" when unknown (template guard)
+
+// StaticHandler serves embedded hashed assets; router-agnostic (path.Base), GET/HEAD only.
+// Sets Content-Type (from ext map), ETag "\"&lt;hash&gt;\"", Cache-Control
+// "public, max-age=31536000, immutable", X-Content-Type-Options: nosniff; 404 otherwise.
+func StaticHandler() http.Handler</code></pre>
+  <p><code>ext</code> map: <code>.css</code> → <code>text/css; charset=utf-8</code>, <code>.js</code> → <code>text/javascript; charset=utf-8</code>, <code>.svg</code> → <code>image/svg+xml</code>. <code>r.URL.Path</code> is <code>TrimPrefix</code>ed of <code>MountPath</code> then <code>path.Base</code>’d (traversal-safe: <code>/assets/../x</code> → <code>x</code> → 404).</p>
+
+  <h4><code>branding.go</code></h4>
+  <pre><code>type Mode string
+
+const (
+	ModeLight  Mode = "light"
+	ModeDark   Mode = "dark"
+	ModeSystem Mode = "system"
+)
+
+// Branding is the 020a §8.2 type (field-for-field); CustomCSS resolves from the 9th key
+// (Q1=A) but is never emitted in S1b — D8.
+type Branding struct {
+	ProductName string       // 020a §8.1 default "Asmita"
+	LogoURL     string       // optional, same-origin path or data:image/ (F1)
+	LogoDarkURL string
+	FaviconURL  string
+	Primary     oklch.Color  // zero value (L=0,C=0,H=0) = unset → token defaults
+	Accent      *oklch.Color // nil = unset (020a §8.2 — pointer, optional)
+	Mode        Mode         // "" → templates fall back to "system"
+	FontFamily  string       // "" = default stack
+	CustomCSS   string       // resolved (structural-only validation, Q1=A) but NEVER emitted
+	                         // in S1b: step 3 guarded off (AllowCustomCSS=false) — D8
+}
+
+// DefaultBranding returns the 020a §8.1 defaults (tests + zero-Branding callers, E5).
+func DefaultBranding() Branding
+
+// RegisterBranding registers the 9 policies with the G1 registry (D18 — the 8 usable
+// keys plus custom_css with structural-only validation, Q1=A).
+func RegisterBranding(reg *tenantconfig.Registry) error
+
+// BrandingFrom resolves the 9 keys from Effective; missing keys take defaults; a stored
+// invalid value returns an error (validation happens at write; resolve is post-validation).
+func BrandingFrom(eff tenantconfig.Effective) (Branding, error)
+
+// The 9 policy keys as exported constants — the name surface M5.1's tenant
+// settings/branding page consumes (it must not re-type the literals).
+const (
+	KeyProductName  tenantconfig.Key = "ui.branding.product_name"
+	KeyLogoURL      tenantconfig.Key = "ui.branding.logo_url"
+	KeyLogoDarkURL  tenantconfig.Key = "ui.branding.logo_dark_url"
+	KeyFaviconURL   tenantconfig.Key = "ui.branding.favicon_url"
+	KeyPrimaryColor tenantconfig.Key = "ui.branding.primary_color"
+	KeyAccentColor  tenantconfig.Key = "ui.branding.accent_color"
+	KeyColorMode    tenantconfig.Key = "ui.branding.color_mode"
+	KeyFontFamily   tenantconfig.Key = "ui.branding.font_family"
+	KeyCustomCSS    tenantconfig.Key = "ui.branding.custom_css"
+)</code></pre>
+  <p>Policy keys, defaults and validators — the <code>020a</code> §8.1 table verbatim, made concrete (each <code>Decode</code> parses the typed value, <code>Validate</code> fails closed with <code>tenantconfig.ErrInvalidValue</code>):</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Key</th><th>Type</th><th>Default</th><th>Validator (register-time, deny-closed)</th></tr></thead>
+    <tbody>
+      <tr><td><code>ui.branding.product_name</code></td><td>string</td><td><code>"Asmita"</code></td><td>≤ <strong>40</strong> chars, no control chars (escaped on render)</td></tr>
+      <tr><td><code>ui.branding.logo_url</code></td><td>string</td><td><code>""</code> (mark only)</td><td>empty, OR same-origin path (<code>/…</code>) or <code>data:</code>; ≤ <strong>512</strong> chars; remote <code>https://</code> <strong>rejected</strong> (CSP <code>img-src 'self' data:</code>)</td></tr>
+      <tr><td><code>ui.branding.logo_dark_url</code></td><td>string</td><td><code>""</code></td><td>as <code>logo_url</code></td></tr>
+      <tr><td><code>ui.branding.favicon_url</code></td><td>string</td><td><code>""</code> (built-in)</td><td>as <code>logo_url</code></td></tr>
+      <tr><td><code>ui.branding.primary_color</code></td><td>string (oklch)</td><td><code>""</code> → <code>--a-p-9</code> seed</td><td>empty, OR parses per §8.3 <strong>and derivation feasibility</strong> holds: <code>Derive(c)</code> + on-action/focus satisfy the <code>020a</code> §5.1 pairs (§6 U9) — infeasible ⇒ <code>ErrInvalidValue</code></td></tr>
+      <tr><td><code>ui.branding.accent_color</code></td><td>string (oklch)</td><td><code>""</code> (token accent)</td><td>empty, OR parses per §8.3 and <code>Contrast(surface_page) ≥ 3.0</code> (focus-ring pair, §6 U12)</td></tr>
+      <tr><td><code>ui.branding.color_mode</code></td><td>enum</td><td><code>"system"</code></td><td>∈ {light, dark, system}</td></tr>
+      <tr><td><code>ui.branding.font_family</code></td><td>string</td><td><code>""</code> (default stack)</td><td>empty, OR ≤ <strong>80</strong> chars, charset allowlist (no <code>;{}()</code> — concrete: <code>[A-Za-z0-9 ,'-]</code>), appended before the system-stack fallback</td></tr>
+      <tr><td><code>ui.branding.custom_css</code></td><td>string</td><td><code>""</code></td><td><strong>structural only</strong> (§8 Q1=A): ≤ <strong>4096</strong> chars, no control chars; the real sanitizer is M5.1’s, and <strong>S1b never emits the value</strong> (step 3 guarded off — D8); M5.1 owes emission-time re-validation of any pre-M5.1 stored row</td></tr>
+    </tbody>
+  </table></div>
+  <p><code>RegisterBranding</code> loops <code>tenantconfig.RegisterPolicy</code> over the 9 entries (the <code>modules/authn/internal/token/policy.go</code> pattern); a duplicate key propagates <code>ErrDuplicateKey</code>. <code>custom_css</code>’s validator is <strong>structural-only</strong> by user decision (§8 Q1=A, 2026-10-24 — the approved <code>020a</code> §8.1 registration timing): it bounds what can be <em>stored</em> (≤ 4096 chars, no control chars) while the sanitizer + step-3 emission are M5.1’s, and the emission guard (<code>AllowCustomCSS=false</code>, D8) means nothing in <code>Branding.CustomCSS</code> reaches a <code>&lt;style&gt;</code> in S1b regardless.</p>
+
+  <h4><code>style.go</code></h4>
+  <pre><code>// StyleOpts: what the caller is permitted to render — the 020a §8.5 struct, field-for-field.
+type StyleOpts struct {
+	Dark           bool   // resolved color_mode for this response (Mode==ModeDark → D9 block)
+	AllowCustomCSS bool   // ALWAYS false in S1b (D8); step 3 guarded off
+	WrapperClass   string // "a-t-&lt;hash&gt;" — M5.1's sanitizer scope prefix; ignored in S1b
+}
+
+// RenderStyle emits the nonce'd per-page &lt;style&gt; element (020a §8.5 order):
+//   step 1: :root { --a-p-1..--a-p-12 (D19 emission), --a-color-on-action, --a-color-accent +
+//           --a-focus-ring re-point (accent set) } — only for keys the tenant actually set;
+//           empty Branding → "" (nothing emitted, §6 U1)
+//   step 2: [data-theme="dark"] { full dark override re-emit } when opts.Dark (D9)
+//   step 3: b.CustomCSS — ONLY when opts.AllowCustomCSS (never true in S1b; BrandingFrom
+//           DOES resolve the stored value — Q1=A — but the emission guard is the single
+//           unconditional deny: no S1b caller passes AllowCustomCSS=true, so no stored
+//           custom_css ever reaches a &lt;style&gt; — D8)
+// The &lt;style&gt; carries nonce="&lt;nonce&gt;" (CSP style-src 'nonce-…').
+// A derivation/validation failure returns an error → Render fails (fail-closed, E13).
+func (b Branding) RenderStyle(nonce string, opts StyleOpts) (template.HTML, error)
+
+// BrandStyle is the shell-facing helper: {{.BrandStyle}} in &lt;head&gt; (D10).
+func (p Page) BrandStyle() (template.HTML, error)</code></pre>
+  <p><code>Derive(c)</code> per <code>020a</code> §8.4 — the exact formulas (the source pins p-1…p-3/p-8…p-12 and says “chroma tapered” for p-4…p-7; the taper below is the concrete realization):</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Token</th><th>Value</th></tr></thead>
+    <tbody>
+      <tr><td><code>p-9</code></td><td><code>c</code> verbatim (the tenant brand)</td></tr>
+      <tr><td><code>p-8</code></td><td><code>L+0.06</code> clamped [0,1]</td></tr>
+      <tr><td><code>p-10</code></td><td><code>L−0.06</code> clamped</td></tr>
+      <tr><td><code>p-11</code></td><td><code>L−0.12</code> clamped</td></tr>
+      <tr><td><code>p-12</code></td><td><code>L−0.20</code> clamped</td></tr>
+      <tr><td><code>p-4…p-7</code></td><td><code>L+0.12 / +0.18 / +0.24 / +0.30</code> clamped; chroma tapered <code>C' = max(0.02, C × (1 − ΔL/0.30))</code></td></tr>
+      <tr><td><code>p-1…p-3</code></td><td>absolute <code>L = 0.90 / 0.94 / 0.97</code>, <code>C' = C × 0.2</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Emission per token (D19): the hex fallback line <strong>first</strong>, the <code>oklch(L% C H)</code> line inside <code>@supports (color: oklch(0% 0 0))</code> — pre-oklch browsers keep the hex and modern browsers override. <code>--a-color-on-action</code>: <strong><code>var(--a-n-0)</code> (white) when <code>c.L &lt; 0.623</code>, else <code>var(--a-n-13)</code> (near-black)</strong> (<code>020a</code> §8.4 point 2 — the rule keys on the <strong>primary’s own</strong> lightness, not p-8). When <code>Accent != nil</code>: <code>--a-color-accent</code> + <code>--a-focus-ring</code> re-point to the accent (the ≥3:1 clamp was already enforced by the write validator).</p>
+
+  <h4><code>internal/oklch</code></h4>
+  <pre><code>type Color struct{ L, C, H float64 } // L in [0,1], C ≥ 0, H in [0,360)
+
+// Parse accepts oklch(L% C H) and oklch(L C H), plus the optional "/ A" alpha form of
+// 020a §8.3 (alpha parsed and DISCARDED — contrast math assumes opaque; Color has no A).
+// Rejects var(, ;, {, }, url(, &lt;, &gt; anywhere (020a §8.3 normative list); quotes rejected
+// as defence in depth (the value is emitted inside &lt;style&gt;).
+func Parse(s string) (Color, error)
+func (c Color) String() string           // emission form: "oklch(L% C H)" (F9 — percentage)
+func (c Color) Hex() string              // sRGB hex fallback "#rrggbb" (gamut-clamped)
+func (c Color) IsDark() bool             // L &lt; 0.623 (020a §4/§8.4)
+func (c Color) Derive() map[string]Color // p-1..p-12 per the table above
+// Contrast: oklch → OKLab → linear sRGB → clamp gamut → WCAG Y;
+// ratio = (Ylight+0.05)/(Ydark+0.05) (020a §8.4 note).
+func Contrast(a, b Color) float64</code></pre>
+  <p>Pure stdlib, no colour library (small-libs; <code>020</code> §0c “no third-party colour dependency”). Unit-tested against known values (U10–U12).</p>
+
+  <h4><code>securityheaders.go</code></h4>
+  <pre><code>// SecurityHeaders wraps HTML-serving routes (020c §5; D14 — wrapping existing routes is S2's
+// one-line change). Emits, verbatim (D13/Q3-B):
+//
+//	Content-Security-Policy: script-src 'self' 'nonce-{n}'; style-src 'self' 'nonce-{n}';
+//	  img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none';
+//	  base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script';
+//	  trusted-types htmx
+//	X-Content-Type-Options: nosniff
+//	Referrer-Policy: no-referrer
+//	Cache-Control: no-store            (020c §5 — HTML pages are no-store)
+//
+// and stores a fresh nonce in the request context for Page.Nonce.
+func SecurityHeaders(next http.Handler) http.Handler
+
+// NewNonce: 32 random bytes → base64.RawURLEncoding (crypto/rand).
+func NewNonce() string
+func NonceFromContext(ctx context.Context) string</code></pre>
+  <p>The first eight CSP directives are <code>020</code> §3 <strong>S6 verbatim</strong> (incl. <code>frame-ancestors 'none'</code>); the TT pair and <code>Referrer-Policy</code>/<code>Cache-Control</code> values are Q3’s subject (recommended B). Nonce is created <strong>per response</strong> (never reused across responses — <code>hx-csp</code> “Nonce Reuse Protection”; the extension scrubs stale nonces on history restore, which requires fresh per-response nonces). <code>Page.Nonce = ui.NonceFromContext(r.Context())</code> is the handler contract (<code>032c</code> wires it).</p>
+</section>
+<section id="templates">
+  <h3>5.3 Template conventions</h3>
+  <p><strong>1. Head partial</strong> (<code>head.html</code>), exact content:</p>
+  <pre><code>{{define "head"}}
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;meta name="htmx-config" content='extensions:"hx-csp",safeEval:true'&gt;
+  &lt;title&gt;{{t .Title}}&lt;/title&gt;
+  {{if .Branding.FaviconURL}}&lt;link rel="icon" href="{{.Branding.FaviconURL}}"&gt;
+  {{else}}&lt;link rel="icon" href="{{asset "favicon.svg"}}"&gt;{{end}}
+  &lt;link rel="stylesheet" href="{{asset "app.css"}}"&gt;
+  {{.BrandStyle}}
+  &lt;script nonce="{{.Nonce}}"&gt;&lt;/script&gt;
+  &lt;script src="{{asset "htmx-4.0.0.min.js"}}"&gt;&lt;/script&gt;
+  &lt;script src="{{asset "hx-csp-4.0.0.js"}}"&gt;&lt;/script&gt;
+  &lt;script src="{{asset "ui.js"}}" defer&gt;&lt;/script&gt;
+{{end}}</code></pre>
+  <ul>
+    <li>The empty <code>&lt;script nonce&gt;</code> is the <strong>page-nonce carrier</strong>: the <code>hx-csp</code> docs read the page nonce from the <strong>first <code>script[nonce]</code></strong> element; the carrier exists solely for that and is CSP-legal via <code>'nonce-…'</code>. It is the first script in <code>&lt;head&gt;</code>.</li>
+    <li><code>&lt;meta name="htmx-config" …&gt;</code> is the <code>hx-csp</code> docs’ verbatim config (extension registration + <code>safeEval:true</code>, the posture <code>020c</code> Q1 approved: “htmx 4 + <code>hx-csp</code>/<code>safeEval</code>”). <code>safeEval</code> is only <em>required</em> for JS-expression features (<code>hx-on:</code>, <code>js:</code> values), which this design forbids (<code>020b</code> §2, S6 CSP); it is retained unchanged because <code>020c</code> Q1 approved that exact config — tightening it would be an <code>020c</code> Q1 change, not an S1b one (the <code>hx-csp</code> docs’ own “Safe Eval” section, fetched 2026-10-24).</li>
+    <li>The three asset scripts are same-origin <code>'self'</code> — they do <strong>not</strong> need their own nonce.</li>
+    <li>Favicon: tenant override when set, else the hashed built-in.</li>
+    <li>htmx runs without <code>defer</code> so <code>hx-*</code> works at first paint; <code>ui.js</code> is <code>defer</code> (post-DOM behaviours).</li>
+  </ul>
+  <p><strong>2. Shell anatomy</strong> (all five shells), per <code>020c</code> §3.1 + the D2 correction:</p>
+  <pre><code>{{define "shell-account"}}
+&lt;!doctype html&gt;
+&lt;html lang="en" data-theme="{{or .Branding.Mode "system"}}"&gt;
+&lt;head&gt;{{template "head" .}}&lt;/head&gt;
+&lt;body class="a-shell a-shell--account"&gt;
+  {{template "a-skip-link"}}
+  &lt;header class="a-shell__header"&gt;…tenant name ({{t .Branding.ProductName}}) · user menu…&lt;/header&gt;
+  &lt;nav class="a-shell__nav" aria-label="Account"&gt;…10 items, aria-current={{eq $.Nav.Current "…"}}…&lt;/nav&gt;
+  &lt;main id="main" class="a-shell__main" tabindex="-1"&gt;
+    {{template "content" .}}
+  &lt;/main&gt;
+  &lt;footer class="a-shell__footer"&gt;…&lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+{{end}}</code></pre>
+  <ul>
+    <li><code>shell-auth</code> (<code>020c</code> §3.2): no app nav; centered column (<code>max-inline-size: 28rem</code>); product name/logo; <code>&lt;h1&gt;{{t .Title}}&lt;/h1&gt;</code>; the content; a <strong>help/recovery link</strong> rendered only when <code>.Nav.Current != "/recover"</code> (href <code>{{.Nav.Base}}/recover</code>); an <strong>escape link</strong> (“back to sign-in”, href <code>{{.Nav.Base}}/login</code>) rendered only when <code>.Nav.Current != "/login"</code> (E10 — never a self-link). <code>AllowCustomCSS=false</code> hardcoded.</li>
+    <li><code>shell-account</code> (<code>020c</code> §3.3): top bar (tenant name via <code>brand-name</code> define · <code>a-menu</code> user menu: Overview/Sign out) + left nav (the 10 <code>019</code> §5.3 items, table below); single content column <code>max-inline-size: 48rem</code>; <strong>help slot</strong> (<code>a-help-slot</code>, one fixed slot per <code>020b</code> §5 row 3.2.6).</li>
+    <li><code>shell-console</code> (<code>020c</code> §3.4): top bar + left nav (the 11 items) + <strong>right rail placeholder</strong> (<code>&lt;aside class="a-shell__rail"&gt;</code>, empty in S1b) + help slot.</li>
+    <li><code>shell-operator</code> (<code>020c</code> §3.5 + <code>019</code> Q2): <strong>own origin</strong> (<code>ops.{host}</code>, M5.5); visually distinct (default palette; the serving module passes a <strong>zero <code>Branding</code></strong> — no tenant <code>Effective</code> exists on the platform origin); header shows the platform mark (“Asmita Platform”, hardcoded — zero-Branding-safe); left nav = the 3 <code>019</code> §3.3 items below (M5.5 builds the pages).</li>
+    <li><code>shell-bare</code> (A3 amendment): minimal chrome — <code>lang</code>, viewport, default favicon, <code>app.css</code>, nonce-carrier + <code>htmx</code>/<code>ui.js</code>, product header (logo + name) only; <strong>no</strong> tenant branding, <strong>no</strong> nav, <code>&lt;main id="main"&gt;</code> + content. Its purpose (<code>025</code> §8 A3): the <strong>unknown/suspended-tenant</strong> full-page state D6/D6s, where no tenant shell may be rendered (an unknown tenant must never be confirmed to exist — uniform 404 chrome).</li>
+    <li><code>aria-current="page"</code> on the active item via <code>{{if eq $.Nav.Current "…"}}…</code> (U21).</li>
+  </ul>
+  <p><strong>Nav tables (frozen — <code>019</code> §5.3; hardcoded in the shells, D5).</strong> <code>Current</code> is the tenant-relative path; <code>Base</code> is the <code>/t/{tenant}</code> prefix.</p>
+  <p><code>shell-account</code> (10 items):</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Label</th><th>href</th><th><code>Current</code></th></tr></thead>
+    <tbody>
+      <tr><td>Overview (security hub)</td><td><code>{{.Nav.Base}}/account</code></td><td><code>/account</code></td></tr>
+      <tr><td>Profile</td><td><code>…/account/profile</code></td><td><code>/account/profile</code></td></tr>
+      <tr><td>Password</td><td><code>…/account/password</code></td><td><code>/account/password</code></td></tr>
+      <tr><td>Identifiers</td><td><code>…/account/identifiers</code></td><td><code>/account/identifiers</code></td></tr>
+      <tr><td>Passkeys</td><td><code>…/account/passkeys</code></td><td><code>/account/passkeys</code></td></tr>
+      <tr><td>Authenticator app</td><td><code>…/account/authenticator</code></td><td><code>/account/authenticator</code></td></tr>
+      <tr><td>Backup codes</td><td><code>…/account/backup-codes</code></td><td><code>/account/backup-codes</code></td></tr>
+      <tr><td>Sessions</td><td><code>…/account/sessions</code></td><td><code>/account/sessions</code></td></tr>
+      <tr><td>Connected apps</td><td><code>…/account/apps</code></td><td><code>/account/apps</code></td></tr>
+      <tr><td>Danger zone</td><td><code>…/account/danger</code></td><td><code>/account/danger</code></td></tr>
+    </tbody>
+  </table></div>
+  <p><code>shell-console</code> (11 items; Security’s sub-items are C10–C12 pages, rendered by M5.1):</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Label</th><th>href</th><th><code>Current</code></th></tr></thead>
+    <tbody>
+      <tr><td>Dashboard</td><td><code>{{.Nav.Base}}/admin</code></td><td><code>/admin</code></td></tr>
+      <tr><td>Users</td><td><code>…/admin/users</code></td><td><code>/admin/users</code></td></tr>
+      <tr><td>Groups</td><td><code>…/admin/groups</code></td><td><code>/admin/groups</code></td></tr>
+      <tr><td>Roles &amp; permissions</td><td><code>…/admin/roles</code></td><td><code>/admin/roles</code></td></tr>
+      <tr><td>Attribute schema</td><td><code>…/admin/attribute-schema</code></td><td><code>/admin/attribute-schema</code></td></tr>
+      <tr><td>Sessions</td><td><code>…/admin/sessions</code></td><td><code>/admin/sessions</code></td></tr>
+      <tr><td>Security</td><td><code>…/admin/security/keys</code></td><td><code>/admin/security/keys</code> (+ <code>idp</code>, <code>clients</code> sub-links)</td></tr>
+      <tr><td>Audit log</td><td><code>…/admin/audit</code></td><td><code>/admin/audit</code></td></tr>
+      <tr><td>Provisioning</td><td><code>…/admin/provisioning</code></td><td><code>/admin/provisioning</code></td></tr>
+      <tr><td>Compliance</td><td><code>…/admin/compliance</code></td><td><code>/admin/compliance</code></td></tr>
+      <tr><td>Settings</td><td><code>…/admin/settings</code></td><td><code>/admin/settings</code></td></tr>
+    </tbody>
+  </table></div>
+  <p><code>shell-operator</code> (3 items, <code>019</code> §3.3): <strong>Tenants</strong> (<code>/platform/tenants</code>) · <strong>Platform health</strong> (<code>/platform/health</code>) · <strong>Platform audit</strong> (<code>/platform/audit</code>) — M5.5’s namespace (<code>019</code> Q10); the shell ships the nav markup now, pages later.</p>
+
+  <p><strong>3. Component partials</strong> — one exported struct per partial (D11). The full 46-item inventory (all fields <code>string</code> unless noted; the state matrices of <code>020b</code> §4 are the behaviour contract):</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>#</th><th>Partial</th><th>Input struct (key fields)</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code>a-button</code></td><td><code>Button{Label, Variant (primary/secondary/ghost/danger), Size (sm/md), Href, Type (button/submit/reset), Disabled, Loading, Name, Value}</code> — <code>Href</code> set ⇒ renders <code>&lt;a&gt;</code></td></tr>
+      <tr><td>2</td><td><code>a-link</code></td><td><code>Link{Href, Text, External}</code></td></tr>
+      <tr><td>3</td><td><code>a-button-group</code></td><td><code>ButtonGroup{Label, Buttons []Button}</code></td></tr>
+      <tr><td>4</td><td><code>a-skip-link</code></td><td><em>(none)</em> — “Skip to content” → <code>#main</code> (U22)</td></tr>
+      <tr><td>5</td><td><code>a-breadcrumb</code></td><td><code>Breadcrumb{Items []Crumb{Href, Label}}</code></td></tr>
+      <tr><td>6</td><td><code>a-tabs</code></td><td><code>Tabs{ID, Items []Tab{ID, Label, Selected}}</code> — roving tabindex, <code>aria-controls</code></td></tr>
+      <tr><td>7</td><td><code>a-pagination</code></td><td><code>Pagination{Prev, Next string, Page, Pages int}</code></td></tr>
+      <tr><td>8</td><td><code>a-menu</code></td><td><code>Menu{ID, Label, Items []MenuItem{Name, Href, Danger}}</code> — <code>role=menu</code>, Esc/arrow keys (ui.js)</td></tr>
+      <tr><td>9</td><td><code>a-dropdown-trigger</code></td><td><code>Dropdown{Label, MenuID}</code> — <code>aria-haspopup</code>, <code>aria-expanded</code></td></tr>
+      <tr><td>10</td><td><code>a-avatar</code></td><td><code>Avatar{Initials, Src}</code></td></tr>
+      <tr><td>11</td><td><code>a-field</code></td><td><code>Field{ID, Label, Hint, Error, Required}</code> — wraps one control slot via <code>Body template.HTML</code></td></tr>
+      <tr><td>12</td><td><code>a-input</code></td><td><code>Input{ID, Name, Type (text/email/number/search/tel/url per <code>020b</code> §3.2 + <code>date</code> — A4), Value, Placeholder, Autocomplete, Required, Invalid, Disabled, ReadOnly, Hint, Error}</code> — <code>Disabled</code>/<code>ReadOnly</code> render the matching HTML attributes (<code>020b</code> §4.2 states)</td></tr>
+      <tr><td>13</td><td><code>a-password</code></td><td><code>PasswordInput{ID, Name, Value, Autocomplete, Required, Invalid, Hint, Error}</code> — reveal toggle (ui.js)</td></tr>
+      <tr><td>14</td><td><code>a-textarea</code></td><td><code>Textarea{ID, Name, Value, Rows, Autocomplete}</code></td></tr>
+      <tr><td>15</td><td><code>a-select</code></td><td><code>Select{ID, Name, Options []Option{Value, Label}, Value}</code></td></tr>
+      <tr><td>16</td><td><code>a-checkbox</code></td><td><code>Checkbox{ID, Name, Label, Checked, Indeterminate}</code></td></tr>
+      <tr><td>17</td><td><code>a-radio-group</code></td><td><code>RadioGroup{ID, Name, Legend, Options []Option, Value}</code></td></tr>
+      <tr><td>18</td><td><code>a-switch</code></td><td><code>Switch{ID, Name, Label, On}</code></td></tr>
+      <tr><td>19</td><td><code>a-fieldset</code></td><td><code>Fieldset{Legend, Body template.HTML}</code> — <strong>row-group wrapper</strong> (a wrapper, not a form)</td></tr>
+      <tr><td>20</td><td><code>a-form-summary</code></td><td><code>FormSummary{Heading, Errors []FieldError{ID, Message}}</code></td></tr>
+      <tr><td>21</td><td><code>a-otp</code></td><td><code>OTP{ID, Name, Length (6/8), Value}</code> — <code>autocomplete="one-time-code"</code>, paste-friendly</td></tr>
+      <tr><td>22</td><td><code>a-file-upload</code></td><td><code>FileUpload{ID, Name, Accept, Multiple}</code></td></tr>
+      <tr><td>23</td><td><code>a-card</code></td><td><code>Card{Title, Body template.HTML}</code></td></tr>
+      <tr><td>24</td><td><code>a-panel</code></td><td><code>Panel{Heading, Body template.HTML}</code></td></tr>
+      <tr><td>25</td><td><code>a-table</code></td><td><code>Table{Caption, Columns []Column{Key, Label, Sortable}, Rows []Row{Key, Cells map[string]string}}</code> — real <code>&lt;table&gt;</code>, <code>&lt;th scope&gt;</code>, <code>aria-sort</code></td></tr>
+      <tr><td>26</td><td><code>a-table-toolbar</code></td><td><code>TableToolbar{Search, Filters []Button, Actions []Button}</code></td></tr>
+      <tr><td>27</td><td><code>a-badge</code></td><td><code>Badge{Variant, Label}</code> (colour + text — 1.4.1)</td></tr>
+      <tr><td>28</td><td><code>a-tag</code></td><td><code>Tag{Label, Removable}</code></td></tr>
+      <tr><td>29</td><td><code>a-status-dot</code></td><td><code>StatusDot{State, Label}</code> — <code>sr-only</code> text</td></tr>
+      <tr><td>30</td><td><code>a-empty-state</code></td><td><code>EmptyState{Heading, Body, Action Button}</code></td></tr>
+      <tr><td>31</td><td><code>a-skeleton</code></td><td><code>Skeleton{Variant (text/block/row)}</code> — <code>aria-busy</code></td></tr>
+      <tr><td>32</td><td><code>a-spinner</code></td><td><code>Spinner{Size}</code> — <code>role=status</code> + sr-only “Loading”</td></tr>
+      <tr><td>33</td><td><code>a-progress</code></td><td><code>Progress{Value, Max}</code> — <code>role=progressbar</code></td></tr>
+      <tr><td>34</td><td><code>a-code</code></td><td><code>Code{Value, Copyable}</code> — copy chip (ui.js)</td></tr>
+      <tr><td>35</td><td><code>a-secret</code></td><td><code>Secret{Value, RevealLabel}</code> — masked until explicit reveal</td></tr>
+      <tr><td>36</td><td><code>a-qr</code></td><td><code>QR{Alt, Src, ManualKey}</code></td></tr>
+      <tr><td>37</td><td><code>a-consent-scopes</code></td><td><code>ConsentScopes{Scopes []Scope{Name, Description}}</code></td></tr>
+      <tr><td>38</td><td><code>a-session-row</code></td><td><code>SessionRow{Device, IP, LastSeen, Current, Revoke Button}</code></td></tr>
+      <tr><td>39</td><td><code>a-attribute-list</code></td><td><code>AttributeList{Attrs []Attr{Name, Value, Sensitivity}}</code></td></tr>
+      <tr><td>40</td><td><code>a-alert</code></td><td><code>Alert{Variant, Title, Body}</code> — <code>role=alert</code> for danger</td></tr>
+      <tr><td>41</td><td><code>a-toast</code></td><td><code>Toast{Message, Variant}</code></td></tr>
+      <tr><td>42</td><td><code>a-modal</code></td><td><code>Modal{ID, Title, Body template.HTML, Destructive}</code> — native <code>&lt;dialog&gt;</code>, focus trap + return</td></tr>
+      <tr><td>43</td><td><code>a-confirm-dialog</code></td><td><code>ConfirmDialog{ID, Title, Body, ConfirmLabel, CancelLabel, Danger}</code> — <strong>F4</strong> (<code>022</code> §6.2): <code>role="alertdialog"</code> + <code>aria-modal="true"</code>, labelled by its heading; the heading <strong>names the consequence</strong> (never “Are you sure?”); initial focus <strong>Cancel</strong> (the safe action — <code>autofocus</code>), focus returned to the invoker on close; buttons are <strong>specific verbs</strong>, destructive = <code>a-button--danger</code>, never default-focused; Cancel is a real button distinct from the close affordance; Esc closes without acting; variants <code>a-confirm-dialog--danger</code> (B5/B7/B9/B10) and plain (B6/B8); built on native <code>&lt;dialog&gt;</code> (free focus trap + Esc + <code>inert</code>, <code>020</code> F10)</td></tr>
+      <tr><td>44</td><td><code>a-tooltip</code></td><td><code>Tooltip{Target, Text}</code> — focus AND hover (1.4.13), Esc dismiss</td></tr>
+      <tr><td>45</td><td><code>a-inline-error</code></td><td><code>InlineError{Status (403/404/500/429 — A1/offline), Heading, Body, Actions []Button, RequestID}</code></td></tr>
+      <tr><td>46</td><td><code>a-help-slot</code></td><td><code>HelpSlot{Title, Body template.HTML}</code> — one fixed slot per shell (in <code>shell-account</code>/<code>shell-console</code>)</td></tr>
+    </tbody>
+  </table></div>
+  <p>Naming: the <code>a-</code> prefix maps to a Go type (<code>a-button</code> → <code>ui.Button</code>); partial name == the <code>020b</code> §3 name verbatim so a designer can diff doc↔code. In S1b no partial carries <code>hx-*</code> (D12/U16); interactive enhancement arrives with S2–S4 under the element-side stamping rule.</p>
+
+  <p><strong>4. Gallery page</strong> (<code>pages/gallery.html</code> + <code>pages/gallery-fragment.html</code>): one page template rendering every partial in <code>020b</code> §3 order with representative data (defined in <code>gallery_test.go</code> as <code>GalleryData{…}</code> + fixture constructors). This is the fixture <strong><code>020b</code> §9 mandates</strong> (“an axe-core run against a rendered component gallery page (<code>libs/ui</code> test fixture) + manual keyboard pass”) and the manual-test surface (M1–M3); the fragment (<code>{{define "gallery-fragment"}}</code>, one <code>a-table</code>-row + an <code>a-button</code> carrying <code>hx-get</code>/<code>hx-nonce</code>) is the M2 swap proof’s <code>hx-get</code> target, served by the dev harness at <code>GET /gallery/row</code>. The page is <strong>not</strong> a product route — no <code>cmd/asmita</code> route serves it.</p>
+  <p>Optional dev harness (build-tagged <code>dev</code>, no CI dependency): <code>libs/ui/gallery_dev_test.go</code> with <code>TestGalleryHTTP</code> serving <code>GET /</code> → <code>Render(w, "shell-console", "gallery", …)</code> and <code>GET /gallery/row</code> → the fragment rendered with a fresh <code>Page.Nonce</code>, both via <code>httptest</code> + <code>SecurityHeaders</code>, so a human can <code>curl</code>/browser-walk the gallery (M1) and watch the htmx swap (M2). A chi-agnostic <code>http.ServeMux</code> variant proves mounting works without chi (U18).</p>
+</section>
+<section id="css">
+  <h3>5.4 CSS contract (<code>base.css</code>, <code>components.css</code>)</h3>
+  <ul>
+    <li><code>base.css</code> opens with <code>@layer reset, tokens;</code> (declared order: <code>reset, tokens, base, components</code>, per <code>020</code> §0c — the layer ORDER line lives in <code>base.css</code> as the first statement so the concatenation yields <code>@layer reset, tokens; @layer reset {…} @layer tokens {…} @layer base {…} @layer components {…}</code>).</li>
+    <li><code>@layer tokens</code> holds <strong>every</strong> <code>020a</code> §4/§5 token: primitives (the <strong>default</strong> <code>--a-p-1..12</code> — the built-in brand the tenant’s <code>Derive()</code> output only ever <em>overrides</em> — the <code>--a-n-*</code> neutral scale, spacing <code>--a-space-1..9</code>, radii, motion, breakpoints) and semantics (<code>--a-color-*</code>, <code>--a-font-*</code>, <code>--a-size-*</code>) — <strong>light under <code>:root</code></strong>, dark re-points under <code>[data-theme="dark"]</code> <strong>and</strong> <code>[data-theme="system"]</code> inside <code>@media (prefers-color-scheme: dark)</code> (both selectors, <code>020a</code> §7 — U9).</li>
+    <li><code>@media (prefers-reduced-motion: reduce)</code> collapses <code>--a-duration-fast/med/slow</code> to <code>0ms</code> (<code>020a</code> §4 — U13).</li>
+    <li><strong>No hard-coded colour values in <code>@layer components</code></strong> — only <code>var(--…)</code> references (static scan test U9).</li>
+    <li><code>components.css</code> implements the <code>020b</code> §5 class contract: every partial’s root class with its variants via <code>[data-variant]</code> or modifier classes (`.a-button--primary`); the contrast targets are asserted by <code>style_test.go</code> (U9) recomputing the semantic pairs from <code>base.css</code> tokens (light + dark).</li>
+    <li><strong>Responsive (<code>020c</code> §6 / <code>019</code> §5.3 — WCAG 1.4.10, §8 Q4).</strong> The shell grid is mobile-first: single column (<code>minmax(0, 1fr)</code>) at the base, the sidebar tracks only inside <code>@media (min-width: 48rem)</code>; the console’s third track is <code>auto</code> (with <code>.a-shell__rail:not(:empty)</code>/<code>.a-shell__help:not(:empty)</code> sized <code>min-width: 10rem; max-width: 16rem</code>) so an empty help slot collapses instead of holding a hollow column. <code>.a-shell .a-shell__nav-toggle</code> is <code>display: none</code> except under <code>@media (max-width: 47.999rem)</code> where <code>:not([hidden])</code> lets it show — the <code>[hidden]</code> guard is required because <code>.a-button</code> sets <code>display</code> and would otherwise beat the UA rule. Two sizing invariants found broken by the live pass and fixed here: <code>.a-progress</code> carries <code>width: 100%</code> (as a flex child it collapsed to 0px wide) and <code>.a-table-wrap</code> carries <code>min-width: 0</code> (without it the table’s <code>white-space: nowrap</code> headers pushed the whole page sideways instead of scrolling inside the region). Locked by <code>TestShellResponsiveCSSContract</code>.</li>
+  </ul>
+  <h3>5.5 <code>ui.js</code> behaviours (<code>020</code> §0c, unobtrusive)</h3>
+  <p>Loaded <code>defer</code> from every shell; <strong>no inline JS anywhere</strong> (CSP <code>script-src 'self'</code>); all behaviours are progressive (page works without JS except htmx swaps).</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Behaviour</th><th>Selector contract</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Menu keyboard</td><td><code>[data-a-menu]</code></td><td>arrow keys, Home/End, Esc closes + restores focus, click-outside closes</td></tr>
+      <tr><td>Tabs</td><td><code>[data-a-tabs]</code></td><td>roving tabindex, <code>aria-selected</code>, panel show/hide</td></tr>
+      <tr><td>Confirm dialog</td><td><code>[data-a-confirm]</code></td><td>opens the matching <code>&lt;dialog id&gt;</code>, returns focus to invoker</td></tr>
+      <tr><td>Modal</td><td><code>[data-a-modal-open="&lt;id&gt;"]</code></td><td><code>dialog.showModal()</code>; focus return on close</td></tr>
+      <tr><td>Copy chip</td><td><code>[data-a-copy]</code></td><td><code>navigator.clipboard.writeText</code>, announce “copied”</td></tr>
+      <tr><td>Secret reveal</td><td><code>[data-a-reveal]</code></td><td>toggles <code>type</code>/mask; announces state</td></tr>
+      <tr><td>Checkbox indeterminate</td><td><code>input[data-a-indeterminate]</code></td><td>sets <code>.indeterminate</code></td></tr>
+      <tr><td>Tooltip</td><td><code>[data-a-tooltip]</code></td><td>show on hover AND focus, Esc dismiss</td></tr>
+      <tr><td>Focus after swap</td><td><code>.a-shell__main</code> + <code>htmx:afterSwap</code></td><td>moves focus to the swapped container (<code>aria-live</code> region) — <code>020</code> §0c <code>data-focus</code> contract</td></tr>
+      <tr><td>Nav collapse</td><td><code>[data-a-nav-toggle]</code></td><td>hamburger → <code>aria-expanded</code>, focus managed</td></tr>
+    </tbody>
+  </table></div>
+  <p>Static-scan test (U24) asserts <code>ui.js</code> contains no <code>innerHTML</code>, <code>eval</code>, <code>new Function</code>, <code>document.write</code>, <code>setTimeout("…")</code> strings (Trusted-Types-safe).</p>
+  <h3>5.6 Vendored JS provenance</h3>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>File (embedded → served)</th><th>Source (pinned)</th><th>Version</th></tr></thead>
+    <tbody>
+      <tr><td><code>static/htmx-4.0.0.min.js</code> → <code>/assets/htmx-4.0.0.&lt;h16&gt;.js</code></td><td><code>https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/htmx.min.js</code></td><td>4.0.0 (npm dist-tag <code>next</code>; only 4.x release)</td></tr>
+      <tr><td><code>static/hx-csp-4.0.0.js</code> → <code>/assets/hx-csp-4.0.0.&lt;h16&gt;.js</code></td><td><code>https://cdn.jsdelivr.net/npm/htmx.org@4.0.0/dist/ext/hx-csp.js</code></td><td>4.0.0</td></tr>
+    </tbody>
+  </table></div>
+  <p><code>libs/ui/README.md</code> records the URLs, the download date and the <strong>SHA-256 of each file</strong> (the <code>020c</code> Q1 answer: “pin the vendored file + SHA”). No SRI at runtime (same-origin + hashed URL + <code>nosniff</code>); the SHA is the update-review artifact. Upgrade = re-download, update README, re-run the smoke (M2).</p>
+  <h3>5.7 <code>cmd/asmita</code> wiring (exact)</h3>
+  <pre><code>// cmd/asmita/ui.go  (new file — keeps main.go diffs minimal)
+func newRegistry() (*tenantconfig.Registry, error) {
+	reg := tenantconfig.NewRegistry()
+	if err := ui.RegisterBranding(reg); err != nil {
+		return nil, fmt.Errorf("register ui branding: %w", err)
+	}
+	return reg, nil
+}
+
+func uiRoutes() []contract.Route {
+	h := ui.StaticHandler()
+	return []contract.Route{
+		{Method: http.MethodGet, Path: ui.MountPath + "/*", Handler: h},
+		{Method: http.MethodHead, Path: ui.MountPath + "/*", Handler: h}, // chi 405s HEAD on a GET-only route
+	}
+}</code></pre>
+  <p><code>main.go</code>: replace the inline <code>reg := tenantconfig.NewRegistry()</code> (line ~132) with <code>reg, err := newRegistry(); if err != nil { log/slog error + os.Exit(1) }</code> (fail-closed at startup — a registry error never boots a half-configured process), and append <code>uiRoutes()</code> to the <code>routes</code> slice before <code>gateway.NewRouter(...)</code>. The static route is <strong>unconditional</strong> (no tenant resolution — hashed assets are tenant-independent, D4).</p>
+  <p>Chi v5.3.2 supports <code>/assets/*</code> (wildcard — verified by probe, chi v5.3.2); <code>StaticHandler</code> itself is router-agnostic (<code>path.Base</code>), so the same handler mounts on any router (U18).</p>
+  <h3>5.8 Data flow — one page request (S2 perspective; S1b ships the pieces)</h3>
+  <pre><code>GET /t/acme/login
+  → gateway route → handler (S2)
+      nonce := ui.NonceFromContext(r.Context()) // minted per response by SecurityHeaders (S2)
+      page  := ui.Page{Title: "Sign in", Branding: branding, Nonce: nonce,
+                       Nav: ui.NavState{Base: "/t/acme", Current: "/login"},
+                       Data: LoginPage{…}}
+      w.Header().Set("Content-Type", "text/html; charset=utf-8")
+      ui.Render(w, "shell-auth", "login", page)
+        → Clone base → AddParseTree("content", login.Tree.Copy())
+        → shell-auth: head (meta + hashed app.css + BrandStyle(nonce) + htmx/hx-csp/ui.js
+          + nonce-carrier script) → skip-link → header → {{template "content" .}} → footer
+  → response: CSP with nonce, nosniff, no-store, Referrer-Policy (SecurityHeaders — S2 wrap)</code></pre>
+  <p><code>hx-csp</code> then gates every <code>hx-*</code> element against the page nonce; htmx swaps carry <code>HX-Request</code> and fragments are rendered with a <strong>fresh per-response nonce</strong> (<code>hx-csp</code> partial rule — S2’s fragment handlers pass their own <code>Page.Nonce</code>; a cached nonced response is excluded by <code>no-store</code>).</p>
+  <h3>5.9 Edge cases (each has a test or a documented rule)</h3>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>#</th><th>Case</th><th>Handling</th></tr></thead>
+    <tbody>
+      <tr><td>E1</td><td><code>Page.Nonce == ""</code></td><td><code>Render</code> → <code>ErrNonceRequired</code>; handler maps to 500 (U2)</td></tr>
+      <tr><td>E2</td><td>unknown <code>shell</code> or <code>page</code> name</td><td><code>ExecuteTemplate</code>/<code>Lookup</code> error → 500, never a half page</td></tr>
+      <tr><td>E3</td><td>duplicate <code>{{define}}</code> across files</td><td>init panic with file list (D3; U20)</td></tr>
+      <tr><td>E4</td><td><code>Render</code> called concurrently</td><td>safe — per-request Clone+Copy (U3, <code>-race</code>)</td></tr>
+      <tr><td>E5</td><td>zero <code>Branding</code> (operator/bare)</td><td>defaults; no <code>&lt;style&gt;</code>; <code>data-theme="system"</code>; nav hardcodes (“Asmita Platform”) still render (U1b)</td></tr>
+      <tr><td>E6</td><td>tenant sets an extreme primary (e.g. L=0.99)</td><td>write-path validator rejects (infeasible derivation, §6 U9) — never reaches render</td></tr>
+      <tr><td>E7</td><td>tenant sets <code>custom_css</code> today</td><td><strong>accepted + stored</strong> under structural-only validation (≤ 4096 chars, no control chars — §8 Q1=A); an over-length/control-char value → <code>ErrInvalidValue</code>; <strong>never emitted in S1b</strong> (step 3 guarded off, D8)</td></tr>
+      <tr><td>E8</td><td><code>BrandStyle</code> derivation error</td><td><code>Render</code> fails closed (U14)</td></tr>
+      <tr><td>E9</td><td>path traversal on <code>/assets/…</code></td><td><code>path.Base</code> + map lookup → 404 (U19)</td></tr>
+      <tr><td>E10</td><td>auth shell self-link (“back to sign-in” on <code>/login</code>)</td><td>suppressed by the <code>Current</code> guard (U17)</td></tr>
+      <tr><td>E11</td><td>stored invalid value (pre-validation data)</td><td><code>BrandingFrom</code> errors → handler 500 (fail-closed)</td></tr>
+      <tr><td>E12</td><td>fragment re-render with old nonce</td><td>each response renders with its own nonce; <code>no-store</code> prevents cache reuse (D13)</td></tr>
+      <tr><td>E13</td><td><code>BrandStyle</code> fails mid-render</td><td>page render errors; no half-styled HTML reaches the client (U14)</td></tr>
+      <tr><td>E14</td><td><code>hx-*</code> in a partial by mistake</td><td>static test fails CI (U16)</td></tr>
+      <tr><td>E15</td><td><code>a-field</code> with empty <code>Body</code></td><td>renders label/hint/error skeleton (empty control slot) — documented; page passes the control via <code>Body</code></td></tr>
+      <tr><td>E16</td><td>empty <code>Page.Data</code></td><td>fine for shells with no <code>{{.Data.…}}</code> reads (all shells)</td></tr>
+      <tr><td>E17</td><td>long <code>ProductName</code> (&gt; 40 chars)</td><td>write-path validator rejects (<code>020a</code> §8.1 bound); template escapes</td></tr>
+      <tr><td>E18</td><td><code>Mode</code> invalid string (stored bad value)</td><td><code>data-theme</code> falls back to <code>system</code> via <code>or</code> (template); validator prevents storage</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="tests">
+  <h2>6 · Test plan (enumerated — every assertion named)</h2>
+  <p>All tests run under <code>make check</code> (unit) unless marked integration <strong>or tagged <code>dev</code></strong> — the two <code>//go:build dev</code> files (<code>gallery_dev_test.go</code>, <code>accessibility_dev_test.go</code>) need <code>-tags dev</code> and are run explicitly, recorded in §11. <strong><code>-race</code> is not wired into <code>make check</code> or CI</strong> (<code>Makefile</code> runs a plain <code>go test ./…</code>): the U3 race proof is produced by an explicit <code>go test -race ./…</code> inside <code>libs/ui</code>, also recorded in §11.</p>
+  <h3>Unit — <code>template_test.go</code></h3>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>#</th><th>Assertion</th></tr></thead>
+    <tbody>
+      <tr><td>U1</td><td><code>Render</code> of the gallery page into each of the 5 shells succeeds (gallery <code>Page</code> carries a set <code>Branding</code>); output contains <code>&lt;!doctype html&gt;</code>, <code>data-theme</code>, the nonce’d <code>&lt;style&gt;</code>, the hashed <code>app.css</code> link, and exactly one <code>id="main"</code></td></tr>
+      <tr><td>U2</td><td><code>Page{Nonce:""}</code> → <code>errors.Is(err, ErrNonceRequired)</code>; no bytes written; unknown page name → <code>errors.Is(err, ErrUndefinedPage)</code>; unknown shell name → error, no bytes written</td></tr>
+      <tr><td>U3</td><td>100 concurrent <code>Render</code> calls (mixed shells/pages, shared <code>base</code>) under <code>-race</code> → zero races, zero errors (the <code>/tmp/tmplprobe</code> race is structurally impossible with <code>Copy()</code>)</td></tr>
+      <tr><td>U4</td><td>synthetic FS with a duplicate <code>{{define "a-button"}}</code> in two files → <code>checkDefines</code> returns/panics <code>ErrDuplicateDefine</code> naming both files (the proven last-wins trap)</td></tr>
+      <tr><td>U5</td><td><code>AssetURL("app.css")</code> returns <code>/assets/app.&lt;16-hex&gt;.css</code>; unknown name → <code>""</code>; two calls identical (deterministic hash)</td></tr>
+      <tr><td>U6</td><td><code>RegisterBranding</code> on a fresh registry: <code>ValidatePolicies</code> accepts the <strong>9</strong> keys with typed values (incl. a ≤ 4096-char <code>ui.branding.custom_css</code>); rejects <code>custom_css</code> with a 4097-char value and with a control-char value (<code>tenantconfig.ErrInvalidValue</code> — structural-only, §8 Q1=A); <code>RegisterBranding</code> twice → <code>ErrDuplicateKey</code></td></tr>
+      <tr><td>U7</td><td><code>BrandingFrom</code> with all <strong>9</strong> keys set → values round-trip (incl. <code>Accent != nil</code> when set, <code>Accent == nil</code> when not, and <code>CustomCSS</code> carrying the stored string — carried but unemitted); with none set → <code>DefaultBranding()</code>; with one key invalid → error</td></tr>
+      <tr><td>U8</td><td><code>RenderStyle</code> emits per set key: primary set ⇒ <code>--a-p-1</code>…<code>--a-p-12</code> + <code>--a-color-on-action</code> present; accent set ⇒ <code>--a-color-accent</code> + <code>--a-focus-ring</code> re-point; <code>font_family</code> set ⇒ the <code>font-family</code> rule; unset keys emit nothing; logo URLs never appear in the style block (they are <code>&lt;img src&gt;</code> values)</td></tr>
+      <tr><td>U9</td><td><code>RenderStyle(Dark:true)</code> → output contains <code>[data-theme="dark"]</code> block re-emitting the full dark map; <code>Dark:false</code> → absent; <code>base.css</code> has BOTH <code>[data-theme="dark"]</code> and the <code>[data-theme="system"]</code> media block with identical token sets (parsed and compared)</td></tr>
+      <tr><td>U10</td><td><code>oklch.Parse</code> accepts <code>oklch(0.5 0.17 264)</code>, <code>oklch(50% 0.17 264)</code> and the alpha form <code>oklch(50% 0.17 264 / 0.5)</code> (alpha discarded); rejects <code>var(--x)</code>, <code>url(x)</code>, <code>red</code>, <code>oklch(…);}</code>, <code>{</code>, <code>&lt;</code>, quotes</td></tr>
+      <tr><td>U11</td><td><code>Contrast</code>: <code>oklch(1 0 0)</code> vs <code>oklch(0 0 0)</code> ≈ 21.0 (±0.1); known pair <code>#101820</code> (n-13) vs <code>#ffffff</code> = <strong>17.9</strong> (±0.2) — the WCAG recomputation of the pair, corrected in critic round 2 (F1)</td></tr>
+      <tr><td>U12</td><td><code>IsDark</code> threshold: L=0.62 dark, L=0.63 light; accent validator: <code>Contrast(surface_page) ≥ 3.0</code> enforced (an L=0.95 accent is rejected)</td></tr>
+      <tr><td>U13</td><td>reduced-motion: <code>base.css</code> contains the <code>prefers-reduced-motion</code> block collapsing <code>--a-duration-*</code> to <code>0ms</code></td></tr>
+      <tr><td>U14</td><td><code>RenderStyle</code> with a derivation-failing <code>Primary</code> returns an error; <code>Page.BrandStyle</code> surfaces it; <code>Render</code> fails (fail-closed)</td></tr>
+      <tr><td>U15</td><td><code>SecurityHeaders</code>: response has the exact D13/Q3-B header set (full CSP string incl. <code>frame-ancestors 'none'</code> + TT pair, nosniff, <code>no-referrer</code>, <code>no-store</code>); <code>NonceFromContext</code> non-empty, unique per request, and appears in the CSP string</td></tr>
+      <tr><td>U25</td><td>CSP string unit test: exact match on S6 + TT pair (Q3-B); contains no <code>unsafe-inline</code>/<code>unsafe-eval</code></td></tr>
+      <tr><td>U26</td><td>D19 emission order: for a set primary, the emitted <code>&lt;style&gt;</code> contains the hex fallback line for <code>--a-p-9</code> <strong>before</strong> the <code>@supports (color: oklch(0% 0 0))</code> block that carries the <code>oklch(L% C H)</code> line; <code>String()</code> emits the percentage form (<code>020a</code> F9)</td></tr>
+      <tr><td>U27</td><td><code>TestShellResponsiveCSSContract</code> (<code>static_test.go</code>): <code>components.css</code> carries <code>@media (min-width: 48rem)</code> + <code>@media (max-width: 47.999rem)</code> + the <code>.a-shell__rail:not(:empty)</code>/<code>.a-shell__help:not(:empty)</code> sizing + the console 3-track rule ending in <code>auto</code>; the base <code>.a-shell__body</code> block is single-column (<code>minmax(0, 1fr)</code>); and the five block-level invariants that the live pass proved broken — <code>.a-progress { width: 100% }</code>, <code>.a-table-wrap { min-width: 0 }</code>, <code>.a-file__input { min-height: 2.25rem }</code>, <code>.a-shell .a-shell__nav-toggle { display: none }</code>, <code>.a-shell__auth-col { min-width: 0 }</code> (§8 Q4)</td></tr>
+      <tr><td>U28</td><td><code>TestTwoColumnShellsCarryNavToggle</code> (<code>template_test.go</code>): <code>shell-console</code>/<code>shell-account</code>/<code>shell-operator</code> each render exactly one <code>data-a-nav-toggle</code> whose <code>aria-controls</code> resolves to their own <code>&lt;nav id&gt;</code>, <code>aria-expanded="false"</code> and the button <code>hidden</code>; <code>shell-auth</code>/<code>shell-bare</code> render none (§8 Q4 — progressive: no JS ⇒ no button ⇒ plain stacked nav)</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Unit — <code>gallery_test.go</code> / <code>accessibility_dev_test.go</code> (<code>//go:build dev</code>)</h3>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>#</th><th>Assertion</th></tr></thead>
+    <tbody>
+      <tr><td>U16</td><td>static scan of all <code>templates/**.html</code>: no <code>hx-</code> attribute inside <code>templates/components/**</code> or <code>templates/shell/**</code> (the S1b state per D12 — when S2–S4 land the first interactive partial, this scan narrows to the nonce-stamp requirement); the gallery <strong>page and fragment</strong> <code>hx-*</code> elements all carry the exact <code>Page.Nonce</code></td></tr>
+      <tr><td>U17</td><td>auth shell: on <code>Current="/login"</code> the escape link is absent; on <code>Current="/register"</code> it renders with <code>href="{Base}/login"</code>; recovery link suppressed on <code>/recover</code></td></tr>
+      <tr><td>U18</td><td>gallery renders on <code>http.ServeMux</code> (no chi) and on a chi v5 router via <code>r.Handle("/*", …)</code> — both serve <code>GET /gallery</code> 200 text/html (chi’s <code>/{path}</code> wildcard cannot match <code>/</code> — it requires a segment; the <code>/*</code> form is the mounting pattern <code>uiRoutes</code> uses); proves the <code>StaticHandler</code>/shell stack is router-agnostic</td></tr>
+      <tr><td>U19</td><td><code>StaticHandler</code> (handler-level via <code>httptest</code>, no router): <code>GET /assets/&lt;app.css&gt;</code> → 200, <code>text/css</code>, <code>ETag</code>, <code>Cache-Control: immutable</code>, <code>nosniff</code>; <code>HEAD</code> → 200 headers-only (the handler answers HEAD itself); <code>/assets/../../etc/passwd</code> and <code>/assets/nope</code> → 404; <code>POST</code> → 405. Via the mounted router (<code>uiRoutes</code>): GET and HEAD both 200 (HEAD is registered explicitly — chi 405s HEAD on a GET-only route); I1 asserts both routes exist</td></tr>
+      <tr><td>U1b</td><td><code>Render</code> with a <strong>zero <code>Branding</code></strong> into <code>shell-operator</code> and <code>shell-bare</code> succeeds, contains <strong>no</strong> <code>&lt;style</code> element and no <code>--a-p-</code>/<code>--a-color-</code> declarations, and <code>data-theme="system"</code> (<code>020c</code> §11 S5 — the operator surface never looks like a tenant surface; F7/round-2)</td></tr>
+      <tr><td>U20</td><td>duplicate page define (<code>{{define "login"}}</code> in two page files, synthetic FS) → startup guard errors (D3)</td></tr>
+      <tr><td>U21</td><td><code>shell-account</code> with <code>Nav{Base:"/t/acme", Current:"/account/passkeys"}</code> → <code>aria-current="page"</code> exactly once, on the Passkeys item; all 10 <code>019</code> §5.3 hrefs present and correct</td></tr>
+      <tr><td>U22</td><td><code>a-skip-link</code> → <code>href="#main"</code>; every shell renders <code>id="main"</code> on <code>&lt;main&gt;</code></td></tr>
+      <tr><td>U23</td><td><code>libs/ui</code> import graph: <code>go list -deps</code> contains no <code>modules/*</code> package (boundary; cross-checked by the repo boundary test)</td></tr>
+      <tr><td>U24</td><td><code>ui.js</code> static scan: no <code>innerHTML</code>, <code>eval</code>, <code>new Function</code>, <code>document.write</code> (Trusted-Types-safe)</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Integration (CI, <code>-tags integration</code>)</h3>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>#</th><th>Assertion</th></tr></thead>
+    <tbody>
+      <tr><td>I1</td><td><code>newRegistry()</code> in <code>cmd/asmita</code> succeeds and <code>ValidatePolicies</code> accepts the <strong>9</strong> registered <code>ui.branding.*</code> keys (typed values); <code>uiRoutes()</code> returns exactly two routes — <code>GET /assets/*</code> and <code>HEAD /assets/*</code> — with a non-nil handler (chi answers 405 to HEAD on a GET-only route, so HEAD is registered explicitly; no chi in <code>libs/ui</code>)</td></tr>
+    </tbody>
+  </table></div>
+  <h3>Manual / recorded (proof evidence, §11)</h3>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>#</th><th>Walk</th></tr></thead>
+    <tbody>
+      <tr><td>M1</td><td>gallery walkthrough in a browser (via the dev harness or a temporary route): keyboard tab-order sane; menu/tabs/tooltip keyboard behaviours work; axe-core run on the gallery page with <strong>zero critical/serious violations</strong> (axe-core vendored file, run manually — CI wiring is M5.1 per §8 Q2)</td></tr>
+      <tr><td>M2</td><td>with <code>SecurityHeaders</code> applied to the dev harness route: DevTools console shows <strong>no CSP violations</strong> during gallery load + a scripted htmx swap (a demo <code>hx-get</code> on the gallery round-trips a fragment); <code>hx-csp</code> blocks a tampered <code>hx-nonce</code> element (fail-closed proof)</td></tr>
+      <tr><td>M3</td><td>400% browser zoom + <code>prefers-reduced-motion: reduce</code> emulation on the gallery: no horizontal scroll, no lost focus, no animation</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section id="risks">
+  <h2>7 · Consequences, risks and rollback</h2>
+  <ul>
+    <li><strong>New module</strong> <code>libs/ui</code> with zero runtime deps — small-libs policy honoured; the only additions to <code>STRUCTURE.md</code> §5 are the dev-only <code>axe-core</code> (test fixture) and the vendored JS assets (not Go deps).</li>
+    <li><strong>Template-partial composition model</strong> (<code>Body template.HTML</code> for wrappers) is a documented constraint of <code>html/template</code>; pages compose wrappers explicitly. Accepted trade-off (§3 D11).</li>
+    <li><strong>Risks</strong>: (1) <em>define collisions grow as S2–S4 add pages</em> — the startup guard (D3) converts them to loud failures; (2) <em>branding validation false-rejects</em> — validators are pure functions unit-tested against the <code>020a</code> §8.4 table, and a rejected tenant value is a safe failure (deny-closed); (3) <em>htmx 4 is <code>next</code></em> — pinned + provenance-pinned (§5.6), downgrade path is swapping two vendored files (documented in README).</li>
+    <li><strong>Rollback</strong>: the module is additive; <code>cmd/asmita</code> reverts to <code>tenantconfig.NewRegistry()</code> inline + dropping <code>uiRoutes()</code>; no schema, no migration, no behavioural change to existing routes. <code>git revert</code> of the merge commit fully restores prior state.</li>
+    <li><strong>Carried-forward items recorded elsewhere</strong> (not dropped): <strong>M5.1</strong> — the custom-CSS sanitizer + step-3 emission, plus <strong>emission-time re-validation of any pre-M5.1 stored <code>custom_css</code> rows</strong> (§8 Q1=A: the key is writable from S1b under structural-only validation) and the <strong>axe-core CI wiring</strong> (§8 Q2=A); <strong>M6.4</strong> — a <code>default-src 'none'</code> hardening pass with a favicon-behaviour test, and the <code>form-action</code> directive review (§8 Q3, §3 D13); keystore “one active key” invariant (<code>016</code> §13 #17) before M2.8; <code>app_metadata</code> subject-key index (<code>031</code> §11.6); A13 step-up set extension (<code>spec.md</code> §7 → <code>032e</code>).</li>
+  </ul>
+</section>
+
+<section id="questions">
+  <h2>8 · Open questions for you (one at a time, each with a recommended answer)</h2>
+  <div class="q">
+    <h3>Q1 — <code>ui.branding.custom_css</code> registration timing</h3>
+    <p><code>020a</code> §8.1 (approved) registers all <strong>9</strong> keys in the change that first consumes branding, with <code>custom_css</code>’s register-time validation <strong>structural only</strong> (≤ 4096 chars, no control chars) and the real §9 sanitizer deferred to M5.1’s write path; <code>020a</code> §12 <strong>T6</strong> tests “all 9 keys”. That leaves a window (S1b→M5.1) where a tenant can <strong>store</strong> arbitrary CSS (e.g. <code>@import url(…)</code>) that no sanitizer has seen; RenderStyle never emits it in S1b (deny-closed), but M5.1’s emission assumes “already sanitized at write time” — a pre-M5.1 stored row would then be emitted unsanitised unless M5.1 also re-validates at emission.</p>
+    <ul>
+      <li><strong>(A)</strong> register 9 now per the approved text (structural-only validator; M5.1 must add emission-time re-validation for pre-existing rows);</li>
+      <li><strong>(B)</strong> register the <strong>8</strong> usable keys now and add the 9th with M5.1’s sanitizer (a write to <code>custom_css</code> fails <code>ErrUnknownKey</code> until then — no unsanitised row can ever exist). <em>Deviation note:</em> B departs from <code>020a</code> §8.1/T6’s registration timing (the 9-slot design contract stands either way); T6 is amended to 8+S1b.</li>
+    </ul>
+    <p class="rec">Recommended: B — <strong>Answered: A</strong> (user, 2026-10-24)</p>
+    <p>The user chose <strong>A</strong>: register 9 now per the approved text. Applied throughout: the 9th key is registered with structural-only validation (≤ 4096 chars, no control chars); step-3 emission stays guarded off; <strong>M5.1 owes emission-time re-validation</strong> of any pre-M5.1 stored row (recorded §0, §1.2, §3 D8, §4 D8, §5.2, §7). The original recommendation B stood on capability-hygiene grounds; A is defensible as the approved-registration-timing choice with the re-validation obligation made explicit.</p>
+  </div>
+  <div class="q">
+    <h3>Q2 — axe-core CI timing</h3>
+    <ul>
+      <li><strong>(A)</strong> one recorded <strong>manual</strong> axe run on the gallery page as the S1b proof (vendored axe file, evidence in §11); CI wiring (Node step in the Makefile/CI workflow) at <strong>M5.1</strong> when HTML pages multiply;</li>
+      <li><strong>(B)</strong> wire the axe CI step now.</li>
+    </ul>
+    <p class="rec">Recommended: A — <strong>Answered: A</strong> (user, 2026-10-24)</p>
+    <p>A avoids a Node toolchain in CI for a single page and matches the priority check (CI wiring = infra/DX, not the proof gate). One recorded manual axe run against the gallery page is the S1b proof evidence (§11); the CI wiring is M5.1’s.</p>
+  </div>
+  <div class="q">
+    <h3>Q3 — Trusted-Types + Referrer-Policy on HTML responses</h3>
+    <p>The baseline is fixed by the approved docs — S6 CSP verbatim (incl. <code>frame-ancestors 'none'</code>), nosniff, and <code>Cache-Control: no-store</code> (<code>020c</code> §5). What they predate is the <code>hx-csp</code> adoption: the extension docs state the TT policy (<code>'htmx'</code>) is auto-created and <strong>fails closed</strong> if not whitelisted, so htmx needs <code>require-trusted-types-for 'script'; trusted-types htmx</code> in the CSP, and cached nonced responses must not exist (<code>no-store</code> covers it).</p>
+    <ul>
+      <li><strong>(A)</strong> S6 + nosniff + no-store only — <code>hx-csp</code>’s TT layer stays inert/blocked;</li>
+      <li><strong>(B)</strong> A + the TT pair + <code>Referrer-Policy: no-referrer</code> (zero referrer leakage; no external links exist under <code>'self'</code>);</li>
+      <li><strong>(C)</strong> B + <code>default-src 'none'</code> — would block a same-origin-path favicon (the <code>default-src</code> fallback applies to <code>icon</code> fetches), so deferred to M6.4 with a favicon-behaviour test.</li>
+    </ul>
+    <p class="rec">Recommended: B — <strong>Answered: B</strong> (user, 2026-10-24)</p>
+    <p>Completes the htmx-4 security posture the UX.1 docs already approved in intent (<code>020c</code> Q1: htmx 4 + hx-csp/safeEval). The implemented header set (D13, §5.2, U15/U25) stands as B; the <code>default-src 'none'</code> piece of C is carried to M6.4 with the favicon-behaviour test (§7).</p>
+  </div>
+  <div class="q">
+    <h3>Q4 — Responsive collapse: which slice owns it?</h3>
+    <p>The shells as built had <strong>no media queries at all</strong>, so at 375px the console content column measured <strong>0px</strong> (grid <code>192px 0px 160px</code>) and the document scrolled horizontally (scrollWidth 512 vs viewport 375) — a straight WCAG <strong>1.4.10 Reflow</strong> failure, which <code>028</code> §5.2 makes normative for every page family. Three approved docs already require the behaviour (<code>020c</code> §6 + proof row <strong>S6</strong>; <code>020c</code> §3.3/§3.4; <code>019</code> §5.3), and <code>032b</code> §5.5 already lists the <code>Nav collapse</code> selector contract — only the markup and CSS were missing. The one counterweight: <code>020b</code> §10 Q1 (user, 2026-10-16) deferred the <strong><code>a-drawer</code> component</strong> to M5.1.</p>
+    <ul>
+      <li><strong>(A)</strong> build the collapse now with a hamburger <code>&lt;button data-a-nav-toggle aria-expanded aria-controls&gt;</code> driving the existing <code>ui.js</code> disclosure machinery — no new component, so the <code>a-drawer</code> deferral stands and M5.1 later swaps in the real drawer;</li>
+      <li><strong>(B)</strong> collapse with one media query (nav stacks above content, no button, no JS) — smallest diff, but visibly departs from <code>020c</code> §3.3’s “hamburger, aria-expanded, focus managed”;</li>
+      <li><strong>(C)</strong> defer to M5.1 with the drawer and record a known 1.4.10 gap.</li>
+    </ul>
+    <p><strong>Breakpoint reconciliation:</strong> <code>020c</code> §6 says “<code>lg</code>” while <code>020c</code> §3.4 and <code>019</code> §5.3 both say <code>48rem</code>/<code>md</code> — the two-of-three <code>48rem</code> reading is adopted (the <code>lg</code> mention is treated as a doc slip, not a third opinion). <strong>Rendering note:</strong> <code>020b</code> v1 has no icon component, so the “hamburger” ships as a text <code>Menu</code> button — the same text-button convention the header’s tenant/user trigger already uses.</p>
+    <p class="rec">Recommended: A — <strong>Answered: A</strong> (user, 2026-10-25)</p>
+    <p>A is what the approved design already describes, needs no deferred component, and removes a live AA failure instead of carrying it to Part 6. Built in S1b: <code>ui.js</code> <code>initNavToggle</code> gained <code>matchMedia</code> sync (the nav must never carry <code>hidden</code> at ≥48rem, where the attribute would drop it from the a11y tree while CSS forces it visible), the grid was rewritten mobile-first with <code>@media (min-width: 48rem)</code> for the sidebar and <code>@media (max-width: 47.999rem)</code> for the toggle, and <code>TestShellResponsiveCSSContract</code> + <code>TestTwoColumnShellsCarryNavToggle</code> lock both halves.</p>
+  </div>
+  <div class="callout"><p style="margin:0"><strong>Process note:</strong> <code>form-action</code> is deliberately absent from the header set — the SAML ACS HTTPRedirectBinding posts via redirect, not <code>&lt;form action&gt;</code>, so no <code>form-action</code> directive is needed today; recorded for M6.4 review.</p></div>
+</section>
+
+<section id="grill">
+  <h2>9 · Self-grill (round 1 — <code>design-grill</code> answers 1–17 + §2b failure-mode probes)</h2>
+  <p>Run 2026-10-23 against this doc, codebase-first (every claim verified against <code>libs/tenantconfig/registry.go</code>, the <code>modules/authn/internal/token/policy.go</code> policy-registration pattern, <code>cmd/asmita/main.go:132–165</code>, <code>modules/gateway/contract/route.go</code>, and the approved source texts <code>020</code> §0c/S2–S6/F1–F12, <code>020a</code> §7/§8.1–§8.6/§12, <code>020b</code> §5/§10, <code>020c</code> §3–§5/§8, <code>019</code> §3.3/§5.3, <code>022</code> §6.2, <code>025</code> §8, <code>spec.md</code> §7).</p>
+  <p><strong>§0 extensiveness:</strong> why-preamble ✓ · research cited ✓ · constraints inherited ✓ · exact signatures (no SQL — no DB) ✓ · walkthrough + every edge case ✓ (§5.1–§5.9, E1–E18) · complete enumerated test plan ✓ (§6 U1–U28 (+ U1b)/I1/M1–M3) · alternatives with cost ✓ (§3 D1–D15) · open questions with recommendations ✓ · rollback ✓ · same-change docs ✓. <strong>Pass.</strong></p>
+  <p><strong>§0b extensibility filter:</strong> seams = branding (tenant-configurable: <code>ui.branding.*</code> → <code>Effective</code> → <code>Branding</code>), the nav model (swappable to a <code>NavItem</code> slice in M5.1 without API change), <code>StyleOpts</code> (caller-permission seam). Explicitly sealed with reasons: the template <strong>FuncMap</strong> (a per-request value in a startup FuncMap is a data race), the <strong>renderer</strong> (ADR 003), the <strong>sanitizer</strong> (M5.1 owns it). <strong>Pass.</strong></p>
+  <p><strong>Grill answers 1–17</strong> (condensed; the doc carries the full text): 1 simplest version = exactly the listed scope · 2 every decision carries 2–3 alternatives with cost · 3 10x-safe (µs renders, startup guard, O(1) asset lookup, no shared mutable state) · 4 contracts: none (events/openapi/db) · 5 immutability n/a · 6 tenant_id/region n/a (no rows) · 7 no PDP in S1b; branding write gated by the gateway PEP, read public per tenant; resolve failure ⇒ no <code>Effective</code> ⇒ deny · 8 no secrets/PII · 9 n/a · 10 n/a (no DB) · 11 layout holds (one <code>go.mod</code>, <code>go.work</code> glue) · 12 seams per §0b · 13 stdlib-only runtime; <code>axe-core</code> dev-only · 14 minimal diff (additive module + ~40 wiring lines) · 15 verify/rollback pinned · 16 MILESTONES task M2.5 via umbrella <code>032</code> S1b — stop check passed · 17 nothing left to improvise.</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Probe</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>P1 tenancy/RLS</td><td><strong>Pass (n/a)</strong> — no SQL, no tables, no pool access.</td></tr>
+      <tr><td>P2 branch-equivalence</td><td><strong>Pass</strong> — the only data-distinguishable branches are branding set/unset (public configuration, not an authorization surface) and static asset found/miss (200/404 on public content-hashed names). No error-text or work-count oracle on anything gated.</td></tr>
+      <tr><td>P3 error taxonomy</td><td><strong>Pass</strong> — sentinels <code>ErrNonceRequired</code>/<code>ErrUndefinedPage</code>/<code>ErrDuplicateDefine</code> + wrapped <code>tenantconfig</code> errors; all resolve to 500/deny, never a rendered-but-wrong page; error strings carry template/key names only, no PII.</td></tr>
+      <tr><td>P4 call-sites &amp; tests</td><td><strong>One considered finding, dispositioned</strong> — <code>BrandingFrom</code> has no production caller in S1b (its caller is <code>032c</code>’s handlers, one slice ahead). Kept as the tested half of the branding seam (the same ship-ahead-of-consumer pattern approved for <code>032a</code>); U7 pins its behaviour.</td></tr>
+      <tr><td>P5 read/write symmetry</td><td><strong>Pass (explicit)</strong> — validation at write; reads go through <code>Effective</code>, and <code>resolve.go</code> <strong>re-validates stored values</strong>; <code>BrandingFrom</code> never re-validates — symmetric by construction.</td></tr>
+      <tr><td>P6 reconciliation sweep</td><td><strong>Pass after fixes</strong> — the audit found and fixed 15 stale/incorrect items; no stale text remains that contradicts a corrected decision.</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Findings (round 1) — 15, all applied.</strong> MAJOR: (1) <code>on-action</code> re-keyed to the primary’s own <code>p.L &lt; 0.623</code>; (2) focus ring re-pointed to the <em>accent</em> (≥3:1 at write); (3) D19 — F9 hex-fallback + <code>@supports</code> emission (the literal double-declaration cannot work for custom properties); (4) <code>StyleOpts</code> restored to the full 3-field <code>020a</code> §8.5 struct; (5) <code>Accent</code> restored to <code>*oklch.Color</code>; (6) validator bounds corrected (product_name ≤ 40, logo ≤ 512 chars) + Parse rules aligned to §8.3; (7) the promised nav tables added (account 10 / console 11 / operator 3, verified against <code>019</code>). MINOR: operator nav labels corrected to <code>019</code> §3.3’s <em>Tenants · Platform health · Platform audit</em>; the CSP string spelled verbatim; vendored filenames aligned to <code>020c</code> §5’s <code>htmx-&lt;ver&gt;.&lt;hash&gt;.js</code> convention; <code>no-store</code> reframed as inherited (<code>020c</code> §5), Q3 = TT pair + Referrer-Policy only; the <code>020c</code> §4 amendment extended to <code>AddParseTree</code>; the <code>020</code> §0c root-vs-<code>static/</code> tree reconciled; Q1 rewritten with the unsanitised-window rationale. NIT: the <code>a-confirm-dialog</code> row completed with the full <code>022</code> §6.2 contract.</p>
+  <p><strong>Round-1 verdict: APPROVED (self)</strong> — 15 findings, all applied in-document; the changed parts were re-checked and surfaced nothing further. Doc proceeds to round 2 (independent <code>design-critic</code>).</p>
+</section>
+
+<section id="critic">
+  <h2>10 · Independent critic round (round 2 — <code>design-critic</code>)</h2>
+  <div class="callout"><p style="margin:0"><strong>Process note.</strong> The first critic subagent run was <strong>void</strong>: it returned 16 findings quoting text (<code>renderBrand</code>, <code>support_email</code>, <code>@layer branding</code>, <code>#888888</code>, <code>authn_ui_base</code>, <code>clampBrandString</code>, <code>E19</code>/<code>E20</code>, …) that exists <strong>nowhere in the document or anywhere in the repo</strong> (grep-verified: 0 hits for every quoted string); its one on-topic claim (that the <code>hx-csp</code> docs “never mention <code>safeEval</code>”) was checked directly against the live docs (fetched 2026-10-24) and was <strong>false</strong> — the “Safe Eval” section contains the exact meta tag this design specifies. A re-run with a hardened prompt (every finding must quote a <code>grep -F</code>-verified verbatim substring; a void-check line required) produced the authoritative record below.</p></div>
+  <p><strong>Round 2 verdict: APPROVED WITH CHANGES</strong> — no BLOCKER; 5 MAJOR + 8 MINOR + 3 NIT, all applied. Probe summary: P1 PASS (no data store/RLS surface) · P2 FAIL (F1) · P3 PASS (error taxonomy E1–E18) · P4 FAIL (F2, F3, F6, F12) · P5 PASS (policy <code>Resolve</code> re-validation matches <code>libs/tenantconfig/resolve.go:119-123</code>) · P6 FAIL (F4, F8, F9, F10). The critic’s own void-check: 7 candidate findings dropped after their quotes failed verification.</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>#</th><th>Severity</th><th>Finding (quote-verified)</th><th>Disposition</th></tr></thead>
+    <tbody>
+      <tr><td>F1</td><td><span class="sev major">MAJOR</span></td><td>U11’s oracle <code>#101820</code> vs <code>#ffffff</code> = 18.9 is arithmetically wrong (WCAG recomputation: <strong>17.895</strong>); the mandated constant could never pass</td><td><strong>Applied</strong> — U11 now 17.9 ±0.2, labelled the corrected value</td></tr>
+      <tr><td>F2</td><td><span class="sev major">MAJOR</span></td><td>U18 mounts chi <code>/{path}</code> which cannot match <code>/</code>, and carries a stray <code>"</code>; the router-agnostic proof would fail as written</td><td><strong>Applied</strong> — U18 rewritten (<code>r.Handle("/*", …)</code>; the <code>/{path}</code> segment requirement noted)</td></tr>
+      <tr><td>F3</td><td><span class="sev major">MAJOR</span></td><td><code>uiRoutes()</code> registers GET only; chi answers 405 to HEAD, so U19’s HEAD claim is unprovable via the mounted router</td><td><strong>Applied</strong> — <code>uiRoutes</code> returns GET + HEAD; I1 asserts two routes; U19 split handler-level vs via-router</td></tr>
+      <tr><td>F4</td><td><span class="sev major">MAJOR</span></td><td>“partials never own <code>hx-*</code>” (cited <code>D-S6</code>) contradicts <code>020b</code> §2’s HTMX contract (“interactive partials … progressively enhanced with <code>hx-get/post</code>”), and <code>032</code> D-S6 is about research citation, not hx</td><td><strong>Applied</strong> — D12 rewritten to <strong>element-side stamping</strong> (the <code>hx-*</code> element carries <code>hx-nonce</code>; S1b partials ship hx-free because the flows arrive in S2–S4); §2 constraint row + §4 row + §5.3 naming line reconciled; <code>020b</code> §2 + hx-csp docs cited</td></tr>
+      <tr><td>F5</td><td><span class="sev major">MAJOR</span></td><td>§6 M2’s “demo <code>hx-get</code> on the gallery round-trips a fragment” references an endpoint the design never specifies</td><td><strong>Applied</strong> — <code>pages/gallery-fragment.html</code> + harness route <code>GET /gallery/row</code> specified (§5.1 tree, §5.3 item 4)</td></tr>
+      <tr><td>F6</td><td><span class="sev minor">MINOR</span></td><td>§5.2 references <code>assetsFS</code> but no declaration exists</td><td><strong>Applied</strong> — <code>//go:embed templates/* …</code> + <code>var assetsFS embed.FS</code> added to the template.go block</td></tr>
+      <tr><td>F7</td><td><span class="sev minor">MINOR</span></td><td>E5’s zero-Branding behaviour is asserted by no test (U1 uses a set Branding)</td><td><strong>Applied</strong> — U1b added (zero <code>Branding</code> → no <code>&lt;style&gt;</code>, <code>data-theme="system"</code>, <code>020c</code> §11 S5); E5 re-cited</td></tr>
+      <tr><td>F8</td><td><span class="sev minor">MINOR</span></td><td>the router-agnostic constraint cited a phantom “<code>R</code> §7/F6” (the research report has no §7 and never mentions chi)</td><td><strong>Applied</strong> — cited to D4 + <code>STRUCTURE.md</code> §5; §2 row + §5.1 tree fixed</td></tr>
+      <tr><td>F9</td><td><span class="sev minor">MINOR</span></td><td><code>020c</code> test-ID drift: the gallery is not <code>020c</code> S3 (S3 = asset hashing), S9 does not exist, and <code>020c</code> has no gallery test at all</td><td><strong>Applied</strong> — gallery re-cited to <code>020b</code> §9 (which mandates it); §0 → <code>020c</code> §5 + S8; WrapperClass → <code>020a</code> §8.5 + <code>spec.md</code> §7</td></tr>
+      <tr><td>F10</td><td><span class="sev minor">MINOR</span></td><td>the header cited “020 §7 / 020b §9 / 020c §6 amendment items A1, A3, A4, F4” — those locations hold no such items</td><td><strong>Applied</strong> — header now cites <code>spec.md</code> §7 + owners (<code>025</code> §8 for A1/A3/A4, <code>022</code> §9.2 for F4)</td></tr>
+      <tr><td>F11</td><td><span class="sev minor">MINOR</span></td><td>the §2 constraints row truncates S6’s CSP to 5 directives</td><td><strong>Applied</strong> — full 8-directive set + <code>nosniff</code></td></tr>
+      <tr><td>F12</td><td><span class="sev minor">MINOR</span></td><td><code>a-input</code> narrowed <code>020b</code> §3.2’s type set and omitted the <code>Disabled</code>/<code>ReadOnly</code> states §4.2 defines</td><td><strong>Applied</strong> — types = <code>020b</code> §3.2’s list + <code>date</code> (A4); <code>Disabled</code>/<code>ReadOnly</code> fields added</td></tr>
+      <tr><td>F13</td><td><span class="sev minor">MINOR</span></td><td><code>shell-bare</code>’s “also M5.5’s operator upgrade target” is unsourced (<code>025</code> §8 A3 scopes it to D6/D6s)</td><td><strong>Applied</strong> — M5.5 clause dropped; D6/D6s citation kept</td></tr>
+      <tr><td>F14</td><td><span class="sev nit">NIT</span></td><td>axe-core citation “<code>020b</code> §9/N7” is a phantom locator with a paraphrased quote</td><td><strong>Applied</strong> — cited to <code>020b</code> §9 verbatim</td></tr>
+      <tr><td>F15</td><td><span class="sev nit">NIT</span></td><td>§5.8 sketch shows <code>ui.NewNonce()</code> while the contract is <code>NonceFromContext</code></td><td><strong>Applied</strong> — sketch fixed</td></tr>
+      <tr><td>F16</td><td><span class="sev nit">NIT</span></td><td>“verified in gateway tests” is false provenance for the chi wildcard</td><td><strong>Applied</strong> — “verified by probe (chi v5.3.2)”</td></tr>
+    </tbody>
+  </table></div>
+  <p><strong>Checked clean</strong> (critic): package layout &amp; boundary (no router import); nonce-only CSP + <code>ErrNonceRequired</code> fail-closed; the tenant-config seam against the real <code>libs/tenantconfig</code> API; the 46-component arithmetic (47 − 3 deferrals + F4 + fragment); the nav tables vs <code>019</code> §5.3; D19’s hex-then-oklch emission; <code>020a</code> §8.4 derivation arithmetic; the A1/A3/A4/F4 amendment mapping; small-libs posture; the §8 open questions each carrying a recommendation.</p>
+  <p><strong>Round-1 kernel retained.</strong> The void run’s single checkable claim — that <code>safeEval</code> is only needed for JS-expression features — was verified directly against the <code>hx-csp</code> docs’ “Safe Eval” section and folded into §5.3 as a precision sentence (config unchanged; <code>020c</code> Q1’s approved posture stands).</p>
+</section>
+
+<section id="verify">
+  <h2>11 · Verify record (mandatory before close)</h2>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>Command</th><th>Result</th><th>Date</th></tr></thead>
+    <tbody>
+      <tr><td><code>make check</code></td><td><strong>exit 0</strong> — build + vet + golangci-lint + module-boundary test + unit tests, every module (incl. <code>libs/ui</code> U1–U28)</td><td>2026-10-25</td></tr>
+      <tr><td><code>make test-integration</code></td><td><strong>exit 0</strong> — 41 packages <code>ok</code>, 0 failures, against <code>asmita-dev-postgres-1</code></td><td>2026-10-25</td></tr>
+      <tr><td><code>go test -race ./…</code> in <code>libs/ui</code></td><td><strong>exit 0</strong> — race-free proof for U3 (<code>TestRenderConcurrent</code>); <code>-race</code> is not part of <code>make check</code>/CI (§6 note)</td><td>2026-10-25</td></tr>
+      <tr><td><code>go test -tags dev -run TestGalleryAxe ./…</code></td><td><strong>PASS</strong> — <code>axe-core 4.14.0: 0 violation type(s) on the rendered gallery</code></td><td>2026-10-25</td></tr>
+      <tr><td>§6 manual M1–M3</td><td><strong>recorded below</strong> — live Playwright pass + live <code>?axe=1</code> axe-core run</td><td>2026-10-25</td></tr>
+    </tbody>
+  </table></div>
+
+  <p>Manual evidence was produced against the dev harness (<code>cd libs/ui &amp;&amp; go test -tags dev -run TestGalleryHTTP ./... -v -timeout 0</code>) with URL-addressable state: <code>?shell={auth,account,console,operator,bare}</code> · <code>?mode={light,dark,system}</code> · <code>?primary=oklch(...)</code> · <code>?brand=...</code> · <code>?axe=1</code>. <code>?axe=1</code> is injected <strong>server-side by the handler</strong> — Trusted Types blocks every client-side injection, by design.</p>
+
+  <h3>M1 — gallery walkthrough: keyboard, responsive, axe</h3>
+  <ul>
+    <li><strong>axe-core 4.14.0, live in Chromium under the shipped CSP + Trusted Types: 13/13 runs <code>{"violations":[]}</code></strong> — 5 shells × light/dark at 1440, plus <code>console@375</code>, <code>account@375</code> (dark) and <code>console@760</code> (dark).</li>
+    <li>Headless runner agrees: <code>go test -tags dev -run TestGalleryAxe</code> → <code>axe-core 4.14.0: 0 violation type(s) on the rendered gallery</code> (§8 Q2 — one recorded manual run is this task’s proof; CI wiring is an M5.1 obligation).</li>
+    <li><strong>Zero console errors or warnings on load</strong> across <code>console</code>/<code>auth</code>/<code>account</code>, light + dark.</li>
+    <li><strong>Keyboard</strong>: 12/12 tab stops carry the <code>:focus-visible</code> ring (<code>outline: solid 2px oklch(0.62 0.17 264)</code>, 2px offset); the skip link is the first stop.</li>
+    <li><strong>Disclosure state machine (§8 Q4), measured at 375px on <code>shell-console</code>:</strong>
+      <div class="tbl-scroll"><table>
+        <thead><tr><th>step</th><th><code>aria-expanded</code></th><th><code>#shell-console-nav</code></th><th>focus</th></tr></thead>
+        <tbody>
+          <tr><td>initial</td><td><code>false</code></td><td><code>hidden</code> (14 links out of the a11y tree)</td><td><code>BODY</code></td></tr>
+          <tr><td>click <code>Menu</code></td><td><code>true</code></td><td>visible</td><td>first <code>.a-shell__nav-link</code></td></tr>
+          <tr><td><code>Escape</code></td><td><code>false</code></td><td><code>hidden</code></td><td>back on the <code>Menu</code> button</td></tr>
+          <tr><td>re-open</td><td><code>true</code></td><td>visible</td><td>first nav link</td></tr>
+          <tr><td>resize → 1440 while open</td><td>—</td><td>visible, button <code>hidden</code></td><td>—</td></tr>
+          <tr><td>resize → 375</td><td><code>false</code></td><td><code>hidden</code></td><td>—</td></tr>
+        </tbody>
+      </table></div>
+      The nav never carries <code>hidden</code> at ≥48rem, so CSS can never force it visible while it is removed from the a11y tree.</li>
+    <li><strong>Grid tracks and reflow</strong> (<code>scrollWidth</code> vs <code>innerWidth</code>, <code>document.documentElement</code>):
+      <div class="tbl-scroll"><table>
+        <thead><tr><th>shell</th><th>1440</th><th>900</th><th>760</th><th>480</th><th>375</th><th>320</th></tr></thead>
+        <tbody>
+          <tr><td>console</td><td><code>224px 768px 0px</code></td><td><code>224px 573px 0px</code></td><td><code>713px</code></td><td><code>433px</code></td><td><code>328px</code></td><td><code>273px</code></td></tr>
+          <tr><td>account / operator</td><td><code>224px 1137px</code></td><td><code>224px 597px</code></td><td><code>713px</code></td><td><code>433px</code></td><td><code>328px</code></td><td><code>273px</code></td></tr>
+          <tr><td>auth / bare</td><td>block</td><td>block</td><td>block</td><td>block</td><td>block</td><td><code>col 305</code></td></tr>
+        </tbody>
+      </table></div>
+      <strong>No width in the set overflows.</strong> Before this work: <code>console@375</code> rendered <code>192px 0px 160px</code> with <code>scrollWidth 512 &gt; 375</code>, and <code>shell-auth</code> overflowed at 320px.</li>
+    <li><strong>Component measurements</strong>: <code>.a-progress</code> 384×8 (was 0×8) · <code>.a-file__input</code> 286×40 (was 276×21.5 native) · <code>.a-table-wrap</code> right edge ≤ viewport at every width.</li>
+    <li>13 screenshots in <code>.playwright-mcp/design-walkthrough/</code>, with <code>00-BEFORE-console-375px-broken.png</code> kept alongside <code>10-console-375px.png</code> as the before/after pair.</li>
+  </ul>
+
+  <h3>M2 — CSP</h3>
+  <ul>
+    <li>Page load <strong>plus a real htmx swap</strong> (<code>hx-get=/gallery/row</code>, response <code>hx-nonce</code> taken from the CSP, target <code>#gallery-swap</code>): the fragment lands (404 chars) with <strong>0 console errors or warnings</strong>.</li>
+    <li><strong>Trusted Types, twice</strong>: <code>el.innerHTML = ''</code> → <code>requires 'TrustedHTML' assignment</code>; <code>page.addScriptTag()</code> → <code>requires 'TrustedScriptURL'</code>/<code>TrustedHTML</code>. Both refused by the browser.</li>
+    <li><strong><code>hx-csp</code> fail-closed proof</strong>: a button forged <em>after</em> initial processing (simulating injection) carrying <code>hx-nonce="forged-by-attacker"</code> was handed to <code>htmx.process()</code> → <strong>both <code>hx-nonce</code> and <code>hx-get</code> were stripped</strong> (<code>null</code> afterwards) and htmx logged <code>htmx: [hx-csp] blocked &lt;button&gt;: nonce mismatch (possible injection) {reason: 'nonce-mismatch'}</code>. The extension gates on <code>htmx_before_init</code>/<code>htmx_before_on_init</code>, i.e. at <strong>processing</strong> time rather than per request — mutating <code>hx-nonce</code> on an already-processed element re-triggers nothing, which is why the proof injects rather than edits.</li>
+  </ul>
+
+  <h3>M3 — 400% zoom and reduced motion</h3>
+  <ul>
+    <li><strong>400% zoom ≡ 1280 ÷ 4 = 320 CSS px</strong>: all five shells report <code>scrollWidth 305 / innerWidth 320</code> — <strong>no horizontal scroll</strong>; <code>shell-auth</code>’s column measures 305 (325 before <code>min-width: 0</code>).</li>
+    <li><strong><code>prefers-reduced-motion: reduce</code></strong> → <code>--a-duration-fast</code>, <code>--a-duration-base</code>, <code>--a-duration-slow</code> all resolve to <strong><code>0ms</code></strong>.</li>
+  </ul>
+
+  <h3>Corrections applied during the build</h3>
+  <p>Beyond the §10 critic findings. Each is verified before/after above or by the test named.</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr><th>#</th><th>Correction</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>C1</td><td><strong>U1 split into U1 + U1b</strong> — U1 only covered a <em>set</em> <code>Branding</code>; a zero <code>Branding</code> now has to render <code>shell-operator</code>/<code>shell-bare</code> with defaults and emit no <code>&lt;style&gt;</code> (E5)</td><td><code>template_test.go:17</code>, <code>:79</code></td></tr>
+      <tr><td>C2</td><td><strong><code>TestRenderStyleFailsClosed</code> switched to <code>shell-console</code></strong> — the proof that <code>Render</code> writes 0 bytes after a <code>BrandStyle</code> error must run through the shell that actually emits the style block</td><td><code>style_test.go:192</code></td></tr>
+      <tr><td>C3</td><td><strong><code>Progress.Percent()</code> / <code>PercentClass()</code></strong> — a dynamic bar width cannot be an inline <code>style=</code> (CSP forbids it), so it is expressed as a 020a §8.4 <em>state class</em> bucketed to the nearest 5%</td><td><code>components.go:315-338</code></td></tr>
+      <tr><td>C4</td><td><strong><code>Progress.Label</code></strong> — the bar’s accessible name was missing from the data model, leaving <code>role="progressbar"</code> unlabelled</td><td><code>gallery_test.go:165</code></td></tr>
+      <tr><td>C5</td><td><strong>Gallery label wrappers</strong> — bare controls had no <code>&lt;label for&gt;</code>; every control cell is now <code>.a-field</code> + visible <code>.a-label</code> + <code>.a-label__req</code> + <code>.a-visually-hidden</code> “(required)”</td><td><code>gallery.html:54-58</code></td></tr>
+      <tr><td>C6</td><td><strong>Dev harness query params + <code>?axe=1</code></strong> — the manual proof needs a URL-addressable page, and the axe runner must be injected by the handler because Trusted Types blocks client-side injection</td><td><code>gallery_dev_test.go</code></td></tr>
+      <tr><td>C7</td><td><strong>Mobile-first responsive rewrite</strong> (§8 Q4): base <code>minmax(0,1fr)</code>, sidebar tracks inside <code>@media (min-width: 48rem)</code>, toggle inside <code>@media (max-width: 47.999rem)</code>, <code>matchMedia</code> + <code>Escape</code> in <code>initNavToggle</code></td><td><code>components.css</code>, <code>ui.js</code>, the three two-column shells</td></tr>
+      <tr><td>C8</td><td><strong><code>.a-progress { width: 100% }</code></strong> — it measured 0×8px (a grid item with no definite width)</td><td><code>components.css</code></td></tr>
+      <tr><td>C9</td><td><strong><code>.a-table-wrap { min-width: 0 }</code></strong> — its automatic minimum re-introduced horizontal scroll</td><td><code>components.css</code></td></tr>
+      <tr><td>C10</td><td><strong><code>.a-file__input</code> fully token-styled</strong> — it still rendered as a native, unstyled 21px control</td><td><code>components.css</code></td></tr>
+      <tr><td>C11</td><td><strong>Console third track <code>auto</code> + <code>justify-content: start</code></strong> — <code>minmax(10rem, 1fr)</code> held a 160px hollow column open for an empty help slot, squeezing content to 413px at 900; grid’s default <code>justify-content: normal</code> then stretched the <code>auto</code> track, so <code>start</code> was needed for it to actually collapse to 0</td><td><code>components.css</code></td></tr>
+      <tr><td>C12</td><td><strong><code>.a-shell__auth-col { min-width: 0 }</code></strong> — found by the 320px probe: as a flex item its automatic minimum was min-content (285px of the gallery’s <code>nowrap</code> table headers + 40px padding = 325px), dragging the column past a 320px viewport (WCAG 1.4.10)</td><td><code>components.css</code></td></tr>
+      <tr><td>C13</td><td><strong>Fixture 404s + <code>autocomplete</code></strong> — the gallery pointed at <code>/assets/avatar.png</code> and <code>/assets/qr.svg</code>, which 404’d in every screenshot; renamed to <code>.svg</code>, served <strong>only</strong> by the dev harness (fixture content, never shipped), and the username fixture gained <code>autocomplete="username"</code></td><td><code>gallery_test.go:108</code>, <code>:123</code>, <code>gallery_dev_test.go</code></td></tr>
+      <tr><td>C14</td><td><strong><code>b.Primary.L &lt; 0.623</code> → <code>b.Primary.IsDark()</code></strong> — the on-action key duplicated the <code>IsDark</code> threshold, so a future <code>oklch</code> tweak would have changed <code>RenderStyle</code> without changing the pair tests (implementation-critic F5)</td><td><code>style.go:57</code></td></tr>
+      <tr><td>C15</td><td><strong>The false “<code>-race</code> is enabled in CI” claim removed</strong> — neither <code>Makefile</code> nor <code>.github/workflows/*</code> passes <code>-race</code>; the §6 note now says so and §11 records the explicit <code>go test -race ./…</code> run (F2)</td><td><code>032b</code> §6 note, §11 table</td></tr>
+      <tr><td>C16</td><td><strong><code>032b</code> §5.1/§5.2 reconciled with the tree</strong> — asset names corrected (<code>static/htmx-4.0.0.min.js</code>, <code>static/hx-csp-4.0.0.js</code>), <code>accessibility_test.go</code> → <code>accessibility_dev_test.go</code> (3 places), <code>components.go</code>/<code>static_test.go</code>/<code>gallery_dev_test.go</code>/<code>oklch_test.go</code> added to the layout, and the nine exported <code>ui.Key*</code> constants added to §5.2 as the M5.1 settings-page key surface (F4, F6)</td><td><code>032b</code> §3/§5.1/§6</td></tr>
+      <tr><td>C17</td><td><strong><code>libs/ui</code> added to the component-model libs table</strong> — the architecture entry-point doc’s inventory predated this module (F3)</td><td><code>docs/architecture/component-model.md</code></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="note"><p><strong>Independent implementation critic</strong> (post-build, read-only, generator ≠ evaluator): verdict <strong>APPROVED WITH CHANGES</strong> with six findings — one major (<code>MILESTONES.md</code> owing the S1b note, F1) and five minor (F2 <code>032b</code> §6 false <code>-race</code> claim · F3 <code>component-model.md</code> missing <code>libs/ui</code> · F4 <code>032b</code> §5.1/§6 drift · F5 <code>style.go</code> threshold duplication · F6 <code>032b</code> §5.2 omitting the nine <code>Key*</code> constants). Every finding was grep-verified against the repo before it was applied; all six are applied above and in the same change (C14–C17, <code>component-model.md</code>, <code>MILESTONES.md</code>). Void check: the critic quoted only verifiable <code>file:line</code> evidence; no finding was dropped as void, and no finding changed the approved design, so none returned to the user as a counter-question.</p></div>
+</section>
+</main>
+</div>
+<div class="toolbar">
+  <button type="button" id="theme-btn" aria-label="Toggle colour theme">Theme</button>
+  <button type="button" onclick="window.print()" aria-label="Print this document">Print</button>
+</div>
+<footer>
+  <p>Source of truth: <code>docs/designs/M2-authentication/032b-ui-foundation.md</code> (this HTML is a derived view). Asmita design review · generated 2026-10-24, verify record + responsive pass 2026-10-25.</p>
+</footer>
+<script>
+(function(){
+  var btn=document.getElementById('theme-btn');
+  btn.addEventListener('click',function(){
+    var cur=document.documentElement.getAttribute('data-theme');
+    var sysDark=window.matchMedia('(prefers-color-scheme: dark)').matches;
+    var next=cur? (cur==='dark'?'light':'dark') : (sysDark?'light':'dark');
+    document.documentElement.setAttribute('data-theme',next);
+  });
+})();
+</script>
+</body>
+</html>

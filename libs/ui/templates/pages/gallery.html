@@ -1,0 +1,187 @@
+{{define "gallery"}}
+<header class="a-gallery__head">
+<h1>{{t .Title}}</h1>
+<p class="a-gallery__lead">Component fixture for <code>020b</code> §3. Rendered by tests only — never served as a product route.</p>
+</header>
+
+<section class="a-gallery__section" aria-labelledby="g-actions">
+<h2 id="g-actions">Navigation &amp; actions</h2>
+
+<div class="a-gallery__row">
+{{template "a-breadcrumb" .Data.Breadcrumb}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-button" .Data.Button}}
+{{template "a-button" .Data.ButtonSecondary}}
+{{template "a-button" .Data.ButtonDanger}}
+{{template "a-button" .Data.ButtonDisabled}}
+{{template "a-button" .Data.ButtonLoading}}
+{{template "a-link" .Data.Link}}
+{{template "a-link" .Data.LinkExternal}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-button-group" .Data.ButtonGroup}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-avatar" .Data.Avatar}}
+{{template "a-avatar" .Data.AvatarImg}}
+{{template "a-dropdown-trigger" .Data.Dropdown}}
+{{template "a-menu" .Data.Menu}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-tabs" .Data.Tabs}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-pagination" .Data.Pagination}}
+</div>
+</section>
+
+<section class="a-gallery__section" aria-labelledby="g-forms">
+<h2 id="g-forms">Forms</h2>
+
+{{if .Data.FormSummary.Errors}}<div class="a-gallery__row">{{template "a-form-summary" .Data.FormSummary}}</div>{{end}}
+
+<form class="a-gallery__form" action="#" method="post">
+<div class="a-gallery__grid">
+{{/* Each cell is the 020b §3.2 production composition: a-field supplies the
+     visible <label for>, the control partial supplies the control itself. */}}
+<div class="a-gallery__cell">{{template "a-field" .Data.Field}}</div>
+<div class="a-gallery__cell a-field"><label class="a-label" for="{{.Data.Input.ID}}">Email <span class="a-label__req" aria-hidden="true">*</span><span class="a-visually-hidden"> (required)</span></label>{{template "a-input" .Data.Input}}</div>
+<div class="a-gallery__cell a-field"><label class="a-label" for="{{.Data.InputError.ID}}">Email</label>{{template "a-input" .Data.InputError}}</div>
+<div class="a-gallery__cell a-field"><label class="a-label" for="{{.Data.InputDisabled.ID}}">Tenant</label>{{template "a-input" .Data.InputDisabled}}</div>
+<div class="a-gallery__cell a-field"><label class="a-label" for="{{.Data.InputReadOnly.ID}}">Identifier</label>{{template "a-input" .Data.InputReadOnly}}</div>
+<div class="a-gallery__cell a-field"><label class="a-label" for="{{.Data.InputDate.ID}}">Expires</label>{{template "a-input" .Data.InputDate}}</div>
+<div class="a-gallery__cell a-field"><label class="a-label" for="{{.Data.Password.ID}}">Password <span class="a-label__req" aria-hidden="true">*</span><span class="a-visually-hidden"> (required)</span></label>{{template "a-password" .Data.Password}}</div>
+<div class="a-gallery__cell a-field"><label class="a-label" for="{{.Data.OTP.ID}}">One-time code</label>{{template "a-otp" .Data.OTP}}</div>
+<div class="a-gallery__cell a-field"><label class="a-label" for="{{.Data.Select.ID}}">Role</label>{{template "a-select" .Data.Select}}</div>
+<div class="a-gallery__cell a-field"><label class="a-label" for="{{.Data.Textarea.ID}}">Notes</label>{{template "a-textarea" .Data.Textarea}}</div>
+<div class="a-gallery__cell a-field"><label class="a-label" for="{{.Data.FileUpload.ID}}">CSV file</label>{{template "a-file-upload" .Data.FileUpload}}</div>
+</div>
+
+<div class="a-gallery__row">
+{{template "a-checkbox" .Data.Checkbox}}
+{{template "a-checkbox" .Data.CheckboxIndeterminate}}
+{{template "a-switch" .Data.Switch}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-radio-group" .Data.RadioGroup}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-fieldset" .Data.Fieldset}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-button-group" .Data.FormActions}}
+</div>
+</form>
+</section>
+
+<section class="a-gallery__section" aria-labelledby="g-display">
+<h2 id="g-display">Content display</h2>
+
+<div class="a-gallery__row">
+{{template "a-table-toolbar" .Data.TableToolbar}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-table" .Data.Table}}
+</div>
+
+<div class="a-gallery__grid">
+<div class="a-gallery__cell">{{template "a-card" .Data.Card}}</div>
+<div class="a-gallery__cell">{{template "a-panel" .Data.Panel}}</div>
+</div>
+
+<div class="a-gallery__row">
+{{template "a-badge" .Data.Badge}}
+{{template "a-badge" .Data.BadgeSuccess}}
+{{template "a-badge" .Data.BadgeWarn}}
+{{template "a-tag" .Data.Tag}}
+{{template "a-tag" .Data.TagRemovable}}
+{{template "a-status-dot" .Data.StatusDot}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-code" .Data.Code}}
+{{template "a-secret" .Data.Secret}}
+{{template "a-spinner" .Data.Spinner}}
+{{template "a-progress" .Data.Progress}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-qr" .Data.QR}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-consent-scopes" .Data.ConsentScopes}}
+</div>
+
+<div class="a-gallery__row">
+<ul class="a-sessions">{{template "a-session-row" .Data.SessionRow}}</ul>
+</div>
+
+<div class="a-gallery__row">
+{{template "a-attribute-list" .Data.AttributeList}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-skeleton" .Data.Skeleton}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-empty-state" .Data.EmptyState}}
+</div>
+</section>
+
+<section class="a-gallery__section" aria-labelledby="g-feedback">
+<h2 id="g-feedback">Feedback &amp; overlays</h2>
+
+<div class="a-gallery__row">
+{{template "a-alert" .Data.Alert}}
+{{template "a-alert" .Data.AlertDanger}}
+</div>
+
+<div class="a-gallery__row">
+{{template "a-toast" .Data.Toast}}
+{{template "a-inline-error" .Data.InlineError}}
+</div>
+
+<div class="a-gallery__row">
+<span class="a-gallery__tooltip-target">
+<button type="button" class="a-button a-button--secondary" data-a-tooltip="{{.Data.TooltipID}}" aria-describedby="{{.Data.TooltipID}}-tip">Hover or focus me</button>
+{{template "a-tooltip" .Data.Tooltip}}
+</span>
+</div>
+
+<div class="a-gallery__row">
+<button type="button" class="a-button a-button--secondary" data-a-modal-open="gallery-modal">Open modal</button>
+<button type="button" class="a-button a-button--danger" data-a-confirm="gallery-confirm">Open confirm dialog</button>
+</div>
+
+<div class="a-gallery__row">
+{{template "a-help-slot" .Data.HelpSlot}}
+</div>
+
+{{template "a-modal" .Data.Modal}}
+{{template "a-confirm-dialog" .Data.ConfirmDialog}}
+</section>
+
+<section class="a-gallery__section" aria-labelledby="g-htmx">
+<h2 id="g-htmx">htmx swap (dev proof)</h2>
+<p class="a-gallery__lead">M2 proof: <code>hx-get</code> + <code>hx-nonce</code> round-trips a fragment.</p>
+<div class="a-gallery__row">
+<button type="button" class="a-button a-button--secondary" hx-get="/gallery/row" hx-nonce="{{.Nonce}}" hx-target="#gallery-swap" hx-swap="innerHTML">Load row</button>
+<table class="a-table">
+<thead><tr><th scope="col">Name</th><th scope="col">Detail</th><th scope="col">State</th></tr></thead>
+<tbody id="gallery-swap" aria-live="polite"></tbody>
+</table>
+</div>
+</section>
+{{end}}

@@ -27,6 +27,7 @@ Pure, side-effect-free logic. No module may be imported from a lib.
 | `libs/tenancy` | Tenant transaction wrapper + role pools | `docs/STRUCTURE.md` §1 |
 | `libs/tenantconfig` | Capability/policy registry + resolver + profiles (D017) | `docs/designs/00-global/017-tenant-configuration-and-compliance.md` |
 | `libs/cache` | Byte-oriented cache SPI + in-memory default (D018) | `docs/designs/00-global/018-tenant-config-cache-and-resolution.md` |
+| `libs/ui` | Render layer: `Page` + `Render`, 5 layout shells, 46 `a-*` partials, `RenderStyle` branding, per-response nonce + SecurityHeaders (S6 CSP + Trusted Types + `hx-csp`), hashed static assets | `docs/STRUCTURE.md` §1/§5, `docs/designs/M2-authentication/032b-ui-foundation.md` |
 
 ## Plugins (`plugins/`)
 

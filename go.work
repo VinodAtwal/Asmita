@@ -8,6 +8,7 @@ use (
 	./libs/spi
 	./libs/tenancy
 	./libs/tenantconfig
+	./libs/ui
 	./modules/audit
 	./modules/authn
 	./modules/directory

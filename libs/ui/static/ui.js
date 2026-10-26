@@ -1,0 +1,330 @@
+/* Asmita ui.js — unobtrusive progressive enhancement (032b §5.5).
+ *
+ * Loaded with `defer` from every shell; there is NO inline JS anywhere
+ * (CSP script-src 'self' + hx-csp). Every behaviour is progressive: the page
+ * works without JS except htmx swaps.
+ *
+ * TRUSTED-TYPES RULE (S6 CSP `require-trusted-types-for 'script'`, scanned by
+ * U24): never assign to `.innerHTML`, never `eval`, never `new Function`,
+ * never `document.write`, never pass a string to a timer. Text goes through
+ * `textContent`; elements are built with `createElement`.
+ */
+(function () {
+  'use strict';
+
+  /* Shared polite announcer for actions that produce no visual change. */
+  var announcer = null;
+  function announce(message) {
+    if (!announcer) {
+      announcer = document.createElement('div');
+      announcer.className = 'a-visually-hidden';
+      announcer.setAttribute('role', 'status');
+      announcer.setAttribute('aria-live', 'polite');
+      document.body.appendChild(announcer);
+    }
+    announcer.textContent = message;
+  }
+
+  function focusables(root) {
+    return Array.prototype.filter.call(
+      root.querySelectorAll(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      ),
+      function (el) {
+        return el.offsetParent !== null || el === document.activeElement;
+      }
+    );
+  }
+
+  /* 1. Menu keyboard — arrow keys, Home/End, Esc closes + restores focus,
+        click-outside closes. Contract: [data-a-menu] + [data-a-menu-trigger]. */
+  function initMenus() {
+    document.querySelectorAll('[data-a-menu-trigger]').forEach(function (trigger) {
+      var id = trigger.getAttribute('aria-controls');
+      var menu = id ? document.getElementById(id) : null;
+      if (!menu) return;
+
+      function open() {
+        menu.hidden = false;
+        trigger.setAttribute('aria-expanded', 'true');
+        var first = focusables(menu)[0];
+        if (first) first.focus();
+      }
+      function close(restore) {
+        if (menu.hidden) return;
+        menu.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+        if (restore) trigger.focus();
+      }
+
+      trigger.addEventListener('click', function () {
+        if (menu.hidden) open();
+        else close(true);
+      });
+
+      menu.addEventListener('keydown', function (event) {
+        var items = focusables(menu);
+        var index = items.indexOf(document.activeElement);
+        switch (event.key) {
+          case 'Escape':
+            event.preventDefault();
+            close(true);
+            break;
+          case 'ArrowDown':
+            event.preventDefault();
+            if (items.length) items[(index + 1) % items.length].focus();
+            break;
+          case 'ArrowUp':
+            event.preventDefault();
+            if (items.length) items[(index - 1 + items.length) % items.length].focus();
+            break;
+          case 'Home':
+            event.preventDefault();
+            if (items.length) items[0].focus();
+            break;
+          case 'End':
+            event.preventDefault();
+            if (items.length) items[items.length - 1].focus();
+            break;
+          case 'Tab':
+            close(false);
+            break;
+        }
+      });
+
+      document.addEventListener('click', function (event) {
+        if (menu.hidden) return;
+        if (!menu.contains(event.target) && !trigger.contains(event.target)) {
+          close(false);
+        }
+      });
+    });
+  }
+
+  /* 2. Tabs — roving tabindex, aria-selected, panel show/hide. */
+  function initTabs() {
+    document.querySelectorAll('[data-a-tabs]').forEach(function (root) {
+      var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+      if (!tabs.length) return;
+
+      function select(tab) {
+        tabs.forEach(function (other) {
+          var selected = other === tab;
+          other.setAttribute('aria-selected', selected ? 'true' : 'false');
+          other.tabIndex = selected ? 0 : -1;
+          var panel = document.getElementById(other.getAttribute('aria-controls'));
+          if (panel) panel.hidden = !selected;
+        });
+        tab.focus();
+      }
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          select(tab);
+        });
+        tab.addEventListener('keydown', function (event) {
+          var index = tabs.indexOf(tab);
+          var next = null;
+          if (event.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+          else if (event.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
+          else if (event.key === 'Home') next = tabs[0];
+          else if (event.key === 'End') next = tabs[tabs.length - 1];
+          if (next) {
+            event.preventDefault();
+            select(next);
+          }
+        });
+      });
+    });
+  }
+
+  /* 3 + 4. Confirm dialog and modal — native <dialog> gives the focus trap,
+        Esc and inert; we only open, and return focus to the invoker. */
+  function initDialogs() {
+    function wire(opener, dialog) {
+      if (!dialog || typeof dialog.showModal !== 'function') return;
+      opener.addEventListener('click', function () {
+        dialog.showModal();
+        var target = dialog.querySelector('[autofocus]') || focusables(dialog)[0];
+        if (target) target.focus();
+      });
+      dialog.addEventListener('close', function () {
+        opener.focus();
+      });
+    }
+
+    document.querySelectorAll('[data-a-modal-open]').forEach(function (opener) {
+      wire(opener, document.getElementById(opener.getAttribute('data-a-modal-open')));
+    });
+    document.querySelectorAll('[data-a-confirm]').forEach(function (opener) {
+      wire(opener, document.getElementById(opener.getAttribute('data-a-confirm')));
+    });
+  }
+
+  /* 5. Copy chip — clipboard + announce. */
+  function initCopy() {
+    document.querySelectorAll('[data-a-copy]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        var text = button.getAttribute('data-a-copy-text') || '';
+        if (!navigator.clipboard || !navigator.clipboard.writeText) return;
+        navigator.clipboard.writeText(text).then(
+          function () {
+            announce('Copied');
+            var label = button.textContent;
+            button.textContent = 'Copied';
+            window.setTimeout(function () {
+              button.textContent = label;
+            }, 1500);
+          },
+          function () {
+            announce('Copy failed');
+          }
+        );
+      });
+    });
+  }
+
+  /* 6. Password / secret reveal — toggles type or mask, announces state. */
+  function initReveal() {
+    document.querySelectorAll('[data-a-reveal]').forEach(function (button) {
+      var restingLabel = button.textContent;
+      button.addEventListener('click', function () {
+        var kind = button.getAttribute('data-a-reveal-kind');
+        var next = button.getAttribute('aria-pressed') !== 'true';
+        button.setAttribute('aria-pressed', next ? 'true' : 'false');
+
+        if (kind === 'secret') {
+          var scope = button.parentNode;
+          var value = scope ? scope.querySelector('[data-a-secret]') : null;
+          if (value) {
+            value.textContent = next
+              ? value.getAttribute('data-value')
+              : '••••••••';
+            value.setAttribute('data-masked', next ? 'false' : 'true');
+          }
+        } else {
+          var target = button.getAttribute('aria-controls');
+          var input = target ? document.getElementById(target) : null;
+          if (input) input.type = next ? 'text' : 'password';
+        }
+        button.textContent = next ? 'Hide' : restingLabel;
+        announce(next ? 'Shown' : 'Hidden');
+      });
+    });
+  }
+
+  /* 7. Checkbox indeterminate — a DOM-only state that HTML cannot express. */
+  function initIndeterminate() {
+    document.querySelectorAll('input[data-a-indeterminate]').forEach(function (input) {
+      input.indeterminate = true;
+    });
+  }
+
+  /* 8. Tooltip — shown on hover AND focus (1.4.13), Esc dismisses. */
+  function initTooltips() {
+    document.querySelectorAll('[data-a-tooltip]').forEach(function (target) {
+      var tip = document.getElementById(target.getAttribute('data-a-tooltip'));
+      if (!tip) return;
+      function show() {
+        tip.hidden = false;
+      }
+      function hide() {
+        tip.hidden = true;
+      }
+      target.addEventListener('mouseenter', show);
+      target.addEventListener('mouseleave', hide);
+      target.addEventListener('focus', show);
+      target.addEventListener('blur', hide);
+      target.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') hide();
+      });
+      tip.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+          hide();
+          target.focus();
+        }
+      });
+    });
+  }
+
+  /* 9. Focus after swap — 020 §0c data-focus contract: an htmx swap moves the
+        reading focus into the shell's main region so keyboard users are not
+        stranded at the stale position. */
+  function initSwapFocus() {
+    document.addEventListener('htmx:afterSwap', function (event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      var main = target.closest('.a-shell__main');
+      if (main) main.focus();
+    });
+  }
+
+  /* 10. Nav collapse — hamburger disclosure (020c §6 / 019 §5.3, below 48rem).
+        The toggle ships `hidden`, so a no-JS page keeps a plain stacked nav.
+        Above 48rem the sidebar is permanent: the nav must never carry `hidden`
+        there, because the attribute drops it from the a11y tree even when CSS
+        forces it visible. */
+  function initNavToggle() {
+    document.querySelectorAll('[data-a-nav-toggle]').forEach(function (button) {
+      var id = button.getAttribute('aria-controls');
+      var nav = id ? document.getElementById(id) : null;
+      if (!nav || !window.matchMedia) return;
+      var narrow = window.matchMedia('(max-width: 47.999rem)');
+
+      function sync() {
+        button.hidden = !narrow.matches;
+        if (!narrow.matches) {
+          nav.hidden = false;
+          button.setAttribute('aria-expanded', 'false');
+        } else if (button.getAttribute('aria-expanded') !== 'true') {
+          nav.hidden = true;
+        }
+      }
+
+      button.addEventListener('click', function () {
+        var isOpen = button.getAttribute('aria-expanded') === 'true';
+        button.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+        nav.hidden = isOpen;
+        if (!isOpen) {
+          var first = focusables(nav)[0];
+          if (first) first.focus();
+        } else {
+          button.focus();
+        }
+      });
+
+      nav.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return;
+        if (button.getAttribute('aria-expanded') !== 'true') return;
+        button.setAttribute('aria-expanded', 'false');
+        nav.hidden = true;
+        button.focus();
+      });
+
+      if (typeof narrow.addEventListener === 'function') {
+        narrow.addEventListener('change', sync);
+      } else if (typeof narrow.addListener === 'function') {
+        narrow.addListener(sync);
+      }
+      sync();
+    });
+  }
+
+  function boot() {
+    initMenus();
+    initTabs();
+    initDialogs();
+    initCopy();
+    initReveal();
+    initIndeterminate();
+    initTooltips();
+    initSwapFocus();
+    initNavToggle();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();

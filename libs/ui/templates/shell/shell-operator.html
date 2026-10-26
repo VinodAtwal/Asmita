@@ -1,0 +1,38 @@
+{{define "shell-operator"}}
+<!doctype html>
+<html lang="en" data-theme="{{or .Branding.Mode "system"}}">
+<head>
+{{template "head" .}}
+</head>
+<body class="a-shell a-shell--operator">
+{{template "a-skip-link"}}
+<header class="a-shell__header">
+<a class="a-brand" href="/platform/tenants"><img class="a-logo a-logo--light" src="{{asset "favicon.svg"}}" alt="" width="24" height="24"><span class="a-brand__name">Asmita Platform</span></a>
+<div class="a-shell__header-actions">
+<button type="button" class="a-button a-button--secondary a-shell__nav-toggle" data-a-nav-toggle aria-expanded="false" aria-controls="shell-operator-nav" hidden>Menu</button>
+<div class="a-shell__menu">
+<button type="button" class="a-dropdown-trigger" data-a-menu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="shell-operator-menu">Operator</button>
+<ul id="shell-operator-menu" class="a-menu" data-a-menu role="menu" hidden>
+<li role="none"><a role="menuitem" class="a-menu__item" href="/logout">Sign out</a></li>
+</ul>
+</div>
+</div>
+</header>
+<div class="a-shell__body">
+<nav id="shell-operator-nav" class="a-shell__nav" aria-label="Platform">
+<ul class="a-shell__nav-list">
+<li><a class="a-shell__nav-link" href="/platform/tenants"{{if eq $.Nav.Current "/platform/tenants"}} aria-current="page"{{end}}>Tenants</a></li>
+<li><a class="a-shell__nav-link" href="/platform/health"{{if eq $.Nav.Current "/platform/health"}} aria-current="page"{{end}}>Platform health</a></li>
+<li><a class="a-shell__nav-link" href="/platform/audit"{{if eq $.Nav.Current "/platform/audit"}} aria-current="page"{{end}}>Platform audit</a></li>
+</ul>
+</nav>
+<main id="main" class="a-shell__main" tabindex="-1">
+{{template "content" .}}
+</main>
+</div>
+<footer class="a-shell__footer">
+<p class="a-shell__legal">Asmita Platform</p>
+</footer>
+</body>
+</html>
+{{end}}
