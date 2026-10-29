@@ -498,6 +498,15 @@
 
   /* --- 020b §3.2 forms --------------------------------------------------- */
 
+  /* 032c A5 (020b §3.2) — the form's layout wrapper. A field/button/summary stack
+     gets its vertical rhythm here; .a-field and .a-input-wrap are flex columns and
+     space only their own children. Same shape as .a-gallery__form. */
+  .a-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--a-space-5);
+  }
+
   .a-field,
   .a-input-wrap {
     display: flex;
@@ -696,6 +705,17 @@
   }
 
   /* --- 020b §3.3 content display ---------------------------------------- */
+
+  /* 032c A6 (020b §3.3) — the quiet "signed in as … [Not you?]" line on A2/A5
+     (021a §A2/§A5). Wraps rather than overflowing at 320px (WCAG 1.4.10). */
+  .a-identity {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--a-space-2);
+    color: var(--a-text-secondary);
+    font-size: var(--a-text-sm);
+  }
 
   .a-card,
   .a-panel {

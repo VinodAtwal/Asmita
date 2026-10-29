@@ -10,6 +10,7 @@
         <h1>Error</h1>
         <p>{{.Error}}</p>
         <p>{{.Description}}</p>
+        {{if .SignInURL}}<p><a class="a-link" href="{{ .SignInURL }}">Back to sign in</a></p>{{end}}
     </main>
 </body>
 </html>

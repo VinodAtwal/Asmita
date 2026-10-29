@@ -14,6 +14,27 @@ Convention: `+--+` card edges, `[ ]` input, `[====]` primary button, `( )` secon
 `▼` the page `<h1>`, `⋯` repeated field. States are drawn as annotations, not separate canvases,
 unless the state *changes the layout materially*.
 
+> **S2 build note (`032c`, built 2026-10-29 — three deliberate omissions, user decisions
+> `032c` §8 Q3/Q4/Q5 = A).** The first shipped implementation of A1/A2/A5 (slice S2 of the
+> authn-flows rework) renders **less** than these wireframes, on purpose — each omission is
+> recorded in [`032c` §8](../M2-authentication/032c-signin.md) with its reason, and each returns
+> with the slice that owns its target:
+> 1. **(Q3) No SSO buttons, no passkey primer, no `Create an account`, no `Forgot password?`**
+>    on A1/A2 — every one of those targets (`/register`, `/recover`, the `/webauthn` login entry)
+>    is `032d`/`032e`, and rendering a link to a 501 is exactly the dead end these wireframes
+>    reject. The auth shell's own `Forgot your password?` link is what `032c` D14 makes non-broken
+>    in the meantime (a real HTML page with the recovery copy, not JSON).
+> 2. **(Q4) A1's identifier label ships as the fixed literal `"Email or username"`** — the
+>    tenant-configurable-text variant of `021a` §A1 needs an `authn.login.identifier_label`
+>    tenant-config key and an admin surface to set it; both are M5.1 obligations, so S2 ships the
+>    default rather than a key nothing can write.
+> 3. **(Q5) A2 has no `Stay signed in on this device` checkbox** — no first-party browser session
+>    cookie exists yet (the session row is created per-authorization), so the checkbox would
+>    persist nothing. It lands with the session-cookie bootstrap slice.
+>
+> Everything else in A1/A2/A5 — identifier-first, PRG, the `Not you?`/`[Switch]` re-entry link,
+> the `a-identity` line, the scope list, Allow/Deny — **is** built in S2.
+
 ---
 
 ## 0. Why we're building this

@@ -68,6 +68,10 @@ func buildBase() (*template.Template, error) {
 // template: per-request Clone + AddParseTree("content", page.Tree.Copy()) (D1
 // — structurally race-free; the /tmp/tmplprobe last-wins/race trap cannot
 // occur because base is only ever read).
+//
+// shell and page are DEFINE names (032c R1): ParseFS also registers each file
+// after its base name, and those hold no content of their own — accepting one
+// would silently render an empty page, so a ".html" handle is an error.
 func Render(w io.Writer, shell, page string, data Page) error {
 	if data.Nonce == "" {
 		return ErrNonceRequired
@@ -77,7 +81,7 @@ func Render(w io.Writer, shell, page string, data Page) error {
 		return err
 	}
 	src := base.Lookup(page)
-	if src == nil {
+	if src == nil || strings.HasSuffix(page, ".html") {
 		return fmt.Errorf("%w: %s", ErrUndefinedPage, page)
 	}
 	if _, err := t.AddParseTree("content", src.Tree.Copy()); err != nil {

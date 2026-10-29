@@ -3,14 +3,22 @@
 #
 # What this does:
 #   1. starts the pinned OIDF suite (docker compose, TLS on :8443);
-#   2. migrates + provisions + starts Asmita with the login stub, seeds the
-#      conformance tenant/clients (`asmita seed-oidc-conformance`);
+#   2. migrates + provisions + starts Asmita (the conformance tenant/clients
+#      are seeded by `asmita seed-oidc-conformance`);
 #   3. always runs a local OP smoke check (discovery + JWKS) and fails if the
 #      OP does not serve a well-formed configuration;
 #   4. when CONFORMANCE_API_TOKEN is set, drives the Config OP and Basic OP
 #      plans through the suite REST API and fails on any FAILED module;
 #      otherwise prints the exact manual steps (the token is minted in the
 #      suite UI) and exits 0.
+#
+# Login note (032c S2): `/login` is served by the real flows step machine
+# (A1 identifier -> A2 credential -> A5 consent) in every posture — the
+# `AUTHN_LOGIN_STUB` handler below is the nil-Flows fallback only and is not
+# reached here. Browser-module tests therefore need the seeded conformance
+# user's credentials (see 016 7.8), not the removed fixed-seed auto-login;
+# those modules are tolerated to skip per 016 9 test 16, and the always-on
+# smoke check (step 3) is login-free.
 #
 # Formal OIDF certification submission is M6.1. This target is local/dev-gated.
 set -eu
@@ -35,6 +43,9 @@ trap cleanup EXIT INT TERM
 export AUTHN_ISSUER_BASE=${AUTHN_ISSUER_BASE:-http://localhost.emobix.co.uk:$OP_PORT}
 export AUTHN_ISSUER_MODE=${AUTHN_ISSUER_MODE:-path}
 export AUTHN_INSECURE=${AUTHN_INSECURE:-1}
+# Legacy/dev fallback: with Flows mounted (the conformance env always mounts
+# it) this flag is inert — /login reaches the real step machine either way.
+# Kept so a nil-Flows build still has a login surface (032c D4 nil-Flows fallback).
 export AUTHN_LOGIN_STUB=${AUTHN_LOGIN_STUB:-1}
 export AUTHN_TOKEN_CRYPTO_KEY=${AUTHN_TOKEN_CRYPTO_KEY:-ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=}
 export AUTHN_SIGNING_KEY_MASTER=${AUTHN_SIGNING_KEY_MASTER:-AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=}
@@ -67,7 +78,7 @@ echo "==> seeding conformance tenant $SLUG"
 go run ./cmd/asmita seed-oidc-conformance -tenant "$SLUG" \
 	-redirect-uri "https://localhost.emobix.co.uk:8443/test/a/asmita/callback"
 
-echo "==> starting Asmita (login stub) on :$OP_PORT"
+echo "==> starting Asmita (real flows login) on :$OP_PORT"
 "$BIN" >.tmp/asmita-conformance.log 2>&1 &
 OP_PID=$!
 

@@ -1,4 +1,7 @@
-package saml
+// Package ratelimit holds the fixed-window limiter shared by the SAML ACS and the
+// sign-in identifier step (032c §5.2). It is deliberately dependency-free: the repo
+// has no rate-limit library and both callers need one counter, not a framework.
+package ratelimit
 
 import (
 	"sync"

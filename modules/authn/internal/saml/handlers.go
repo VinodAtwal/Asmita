@@ -22,6 +22,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/authn/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/httperr"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/ratelimit"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
@@ -71,7 +72,7 @@ type Deps struct {
 	Audit    auditcontract.AuditRecorder
 	Pool     *pgxpool.Pool
 	Log      *slog.Logger
-	Limiter  *RateLimiter
+	Limiter  *ratelimit.RateLimiter
 	Now      func() time.Time
 	Device   func(*http.Request) session.SessionInput
 	// TrustedCIDRs are the proxies whose X-Forwarded-For is trusted for the
@@ -95,7 +96,7 @@ func NewHandler(d Deps) http.Handler {
 		d.Now = func() time.Time { return time.Now().UTC() }
 	}
 	if d.Limiter == nil {
-		d.Limiter = NewRateLimiter(acsRateLimit, acsRateWindow)
+		d.Limiter = ratelimit.NewRateLimiter(acsRateLimit, acsRateWindow)
 	}
 	return &handler{deps: d}
 }

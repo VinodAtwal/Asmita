@@ -333,3 +333,113 @@ func TestAuthnSAMLMigrationReplay(t *testing.T) {
 		t.Fatalf("up #2 (leave the schema up): %v", err)
 	}
 }
+
+// TestAuthnSignInStepsMigrationReplay is 032c I9/I13: migration 000009 (the
+// sign-in step-machine columns) replays up → down → up on its own once the
+// chain is at 000008. It ALTERs authn.auth_requests / authn.clients — tables
+// 000001 creates — so it cannot run alone on a fresh DB; the schema-qualified
+// replay is what proves idempotency rule 8 (no runner bookkeeping relied on).
+func TestAuthnSignInStepsMigrationReplay(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set (start with: make dev)")
+	}
+
+	s := migrate.Schema{
+		Name: "authn",
+		FS:   os.DirFS("../../../../modules/authn/migrations"),
+		Dir:  ".",
+	}
+
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = migrate.Up(ctx, dsn, s) // best effort: leave the schema up
+		_ = conn.Close(ctx)
+	})
+
+	colExists := func(table, col string) bool {
+		t.Helper()
+		var n int
+		if err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM information_schema.columns WHERE table_schema='authn' AND table_name=$1 AND column_name=$2",
+			table, col).Scan(&n); err != nil {
+			t.Fatalf("query column %s.%s: %v", table, col, err)
+		}
+		return n == 1
+	}
+	constraintExists := func(name string) bool {
+		t.Helper()
+		var n int
+		if err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM pg_constraint WHERE conname = $1", name).Scan(&n); err != nil {
+			t.Fatalf("query constraint %s: %v", name, err)
+		}
+		return n == 1
+	}
+	version := func() int {
+		t.Helper()
+		var v int
+		if err := conn.QueryRow(ctx, `SELECT version FROM authn.schema_migrations`).Scan(&v); err != nil {
+			t.Fatalf("read schema version: %v", err)
+		}
+		return v
+	}
+	signInColumnsPresent := func() {
+		t.Helper()
+		for col, table := range map[string]string{
+			"step": "auth_requests", "identifier": "auth_requests", "method": "auth_requests",
+			"attempts": "auth_requests", "last_error_code": "auth_requests", "aal": "auth_requests",
+			"display_name": "clients",
+		} {
+			if !colExists(table, col) {
+				t.Errorf("authn.%s.%s absent", table, col)
+			}
+		}
+		for _, c := range []string{"auth_requests_step_check", "auth_requests_method_check", "auth_requests_aal_check"} {
+			if !constraintExists(c) {
+				t.Errorf("constraint %s absent", c)
+			}
+		}
+	}
+
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	signInColumnsPresent()
+	if version() < 9 {
+		t.Fatalf("schema version = %d, want >= 9 (000009 applied)", version())
+	}
+
+	// Walk down to 000008, then replay 000009 twice — a second up on top of a
+	// successful first up must be a no-op, not an error.
+	for version() > 8 {
+		if err := migrate.Down(ctx, dsn, s); err != nil {
+			t.Fatalf("down to 000008: %v", err)
+		}
+	}
+	for col, table := range map[string]string{
+		"step": "auth_requests", "identifier": "auth_requests", "method": "auth_requests",
+		"attempts": "auth_requests", "last_error_code": "auth_requests", "aal": "auth_requests",
+		"display_name": "clients",
+	} {
+		if colExists(table, col) {
+			t.Errorf("authn.%s.%s survived the 000009 down", table, col)
+		}
+	}
+	for _, c := range []string{"auth_requests_step_check", "auth_requests_method_check", "auth_requests_aal_check"} {
+		if constraintExists(c) {
+			t.Errorf("constraint %s survived the 000009 down", c)
+		}
+	}
+
+	for i := 1; i <= 2; i++ {
+		if err := migrate.Up(ctx, dsn, s); err != nil {
+			t.Fatalf("up #%d (000009 replay): %v", i, err)
+		}
+		signInColumnsPresent()
+	}
+}

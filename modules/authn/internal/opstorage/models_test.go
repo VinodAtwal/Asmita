@@ -1,6 +1,7 @@
 package opstorage
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -206,6 +207,25 @@ func TestNotFoundError(t *testing.T) {
 	type notFound interface{ IsNotFound() }
 	if _, ok := err.(notFound); !ok {
 		t.Error("notFoundError must implement IsNotFound()")
+	}
+}
+
+// U61 (032c C8): ErrAuthRequestNotFound is narrowed to auth-request misses, so
+// a future flows call cannot mistake a client/key/code/token miss for
+// "already completed" and silently treat it as a redirect.
+func TestNotFoundErrorSentinelIsNarrowed(t *testing.T) {
+	if !errors.Is(notFoundError{msg: "authn: auth request not found", authReq: true}, ErrAuthRequestNotFound) {
+		t.Error("an auth-request miss must match ErrAuthRequestNotFound")
+	}
+	for _, msg := range []string{
+		"authn: client x not found",
+		"authn: auth code not found",
+		"authn: signing key not found",
+		"authn: refresh token not found",
+	} {
+		if errors.Is(notFoundError{msg: msg}, ErrAuthRequestNotFound) {
+			t.Errorf("%q must NOT match ErrAuthRequestNotFound", msg)
+		}
 	}
 }
 

@@ -1,0 +1,9 @@
+{{define "consent"}}
+<p class="a-identity">{{.Data.IdentifierText}} {{template "a-link" .Data.ReenterLink}}</p>
+<p>This application will be able to:</p>
+{{template "a-consent-scopes" .Data.Scopes}}
+<form class="a-form" method="post" action="{{.Data.Action}}">
+  {{template "a-button" .Data.Allow}}
+  {{template "a-button" .Data.Deny}}
+</form>
+{{end}}

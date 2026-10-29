@@ -1,0 +1,12 @@
+{{define "login"}}
+<form class="a-form" method="post" action="{{.Data.Action}}">
+{{if eq .Data.Step "identifier"}}
+  {{template "a-field" .Data.IdentifierField}}
+{{else}}
+  <p class="a-identity">{{.Data.IdentifierText}} {{template "a-link" .Data.ReenterLink}}</p>
+  {{template "a-field" .Data.PasswordField}}
+{{end}}
+{{template "a-button" .Data.Submit}}
+{{if .Data.Summary.Errors}}{{template "a-form-summary" .Data.Summary}}{{end}}
+</form>
+{{end}}

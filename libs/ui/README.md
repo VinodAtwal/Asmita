@@ -31,7 +31,9 @@ headers — from a single `html/template` base with `go:embed`.
 - **Exposes**: `Page`, `NavState`, `Render`, `Branding`, `Mode`, `StyleOpts`, `RenderStyle`,
   `RegisterBranding`, `BrandingFrom`, `DefaultBranding`, the nine `Key*` constants,
   `AssetURL`, `StaticHandler`, `MountPath`, `SecurityHeaders`, `NewNonce`, `NonceFromContext`,
-  `MountPath`, the 46 component structs, and the sentinel errors
+  the 46 component structs, the page-data structs (`LoginPage`, `ConsentPage`, `Field`,
+  `Button`, `Link`, `FormSummary`, `FieldError`, `Scope`, `ConsentScopes`) and
+  `RenderPartial` (`032c` S2), and the sentinel errors
   (`ErrNonceRequired`, `ErrUndefinedPage`, `ErrDuplicateDefine`).
 - **Consumes**: `libs/tenantconfig` only (`go.work`), plus stdlib. **`libs/ui` must not import
   chi or any router library** (D4) — `StaticHandler` is router-agnostic (`path.Base`), proven on
@@ -72,6 +74,21 @@ tightened (`safeEval:false` would be an `020c` Q1 change, not an S1b one).
   hard-coded colour, only `var(--…)` (U9).
 - `ui.js` is Trusted-Types-safe: no `innerHTML`, no `eval`, no `new Function`, no
   `document.write`, no string timers (U24).
+- **`Render`'s third argument is the `{{define}}` name, not the file name** (`032c` D1/R1):
+  `Render(w, shell, "login", …)` resolves `base.Lookup("login")`, which finds
+  `{{define "login"}}` in `templates/pages/login.html`. A `.html` suffix returns
+  `ErrUndefinedPage` and the calling page 500s — never pass the file name.
+- **`RenderPartial(name, data)` composes one `a-*` partial into a `template.HTML` field**
+  (`032c` D23): pages build `Field.Body` (and only `Field.Body`) this way. It never panics on
+  an unknown name (error return), and it is the only sanctioned way to fill `Body` — hand-rolled
+  control markup in a page template is not allowed.
+- **The `a-form` and `a-identity` classes are real (`032c` amendments A5/A6)**: `a-form` is the
+  flex-column layout wrapper every auth form uses (`.a-field`/`.a-input-wrap` space only their
+  own children); `a-identity` is the quiet "signed in as … [Not you?]" line, which wraps at
+  320px rather than overflowing (WCAG 1.4.10). `U53` fails if a page template names a class no
+  rule defines.
+- **Error lives on the *control*, not on `a-field`** (`032c` §5.8): passing an error to both
+  `a-field` and its control body emits duplicate `id="{ID}-error"` element ids.
 
 ## Where things live
 
@@ -79,6 +96,8 @@ tightened (`safeEval:false` would be an `020c` Q1 change, not an S1b one).
 | --- | --- |
 | `Page`/`Render`/`checkDefines` | `template.go` |
 | 46 partial input structs | `components.go` |
+| page-data structs (`LoginPage`/`ConsentPage`/…) + `RenderPartial` (`032c`) | `pages.go`, `partial.go` |
+| auth page templates (login A1/A2, consent A5 — `032c` D1) | `templates/pages/{login,consent}.html` |
 | branding + 9 keys + validators | `branding.go` |
 | `RenderStyle` / D19 order | `style.go` |
 | CSP + nonce | `securityheaders.go` |

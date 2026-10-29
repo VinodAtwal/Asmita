@@ -17,6 +17,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/spi"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
+	"github.com/VinodAtwal/Asmita/libs/ui"
 	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
 	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 
@@ -95,6 +96,11 @@ type Deps struct {
 	// the generic path every external-identity consumer shares (SCIM and the
 	// legacy importers follow in M4).
 	Users directorycontract.UserResolver
+
+	// Credentials is the directory-owned password check the sign-in flow
+	// consumes (032a seam). Optional: nil ⇒ every credential POST fails
+	// closed with a terminal 500 (032c D32) — never "verified".
+	Credentials directorycontract.CredentialVerifier
 }
 
 // OPRoutes returns the tenant-scoped OP + login routes. It fails rather than
@@ -195,10 +201,11 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		Callback:     prov.CallbackURL,
 	})
 
-	flowsHandler = flows.Handler(flows.Deps{
-		Authorizer:        store,
+	// flowsHandler = ui.SecurityHeaders(...) (032c D11): the A1/A2/A5 pages
+	// carry CSP nonces, so the flows surface is wrapped — the nonce lands on
+	// the request context for ui.Page.Nonce.
+	flowsHandler = ui.SecurityHeaders(flows.Handler(flows.Deps{
 		Callback:          prov.CallbackURL,
-		Subject:           SeedSubject,
 		Log:               deps.Log,
 		Location:          location,
 		TrustedProxyCIDRs: cfg.TrustedProxyCIDRs,
@@ -206,7 +213,10 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		StepUp:            flows.DefaultStepUpChecker{},
 		Sessions:          flows.DenyAllSessions{},
 		SAML:              samlHandler,
-	})
+		Credentials:       deps.Credentials,
+		SignIn:            store,
+		Grants:            sessions,
+	}))
 
 	// Passkey factor (026c §7.6): wired only when the deployment can scope an RP
 	// ID per tenant (subdomain mode; Q3 deny-closed). Path mode derives an error
@@ -283,6 +293,9 @@ type SeedClient struct {
 	AppType      string
 	RedirectURIs []string
 	Scopes       []string
+	// DisplayName is the name the consent screen shows (021a §A5); empty ⇒
+	// generic copy.
+	DisplayName string
 }
 
 // SeedConfig describes the conformance fixture (§7.8).
@@ -320,11 +333,11 @@ func Seed(ctx context.Context, pool *pgxpool.Pool, cfg SeedConfig, master [32]by
 		}
 		if _, err := pool.Exec(ctx, `
 			INSERT INTO authn.clients
-				(tenant_id, region, client_id, secret_hash, app_type, redirect_uris, scopes)
-			VALUES ($1, $2, $3, $4, $5, $6, $7)
+				(tenant_id, region, client_id, secret_hash, app_type, redirect_uris, scopes, display_name)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 			ON CONFLICT (tenant_id, client_id) DO NOTHING`,
 			cfg.Tenant.ID, cfg.Tenant.Region, c.ClientID, secretHash, c.AppType,
-			c.RedirectURIs, scopes); err != nil {
+			c.RedirectURIs, scopes, c.DisplayName); err != nil {
 			return err
 		}
 	}

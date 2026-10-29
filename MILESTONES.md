@@ -240,6 +240,31 @@
 >   screenshots in `.playwright-mcp/design-walkthrough/`. Companion HTML synced across
 >   `032b`/`032`/`020a`/`020b`/`020c`/`028` (6 docs) and `make docs-links` green (471 links).
 >   Remaining: S2 (`032c`) → S3/S4 (`032d`/`032e`) — M2.4/M2.5 stay `[~]`.
+> - **S2 `[x]` 2026-10-29 (third slice closed)** — design `032c` (sign-in step machine) APPROVED
+>   (user 2026-10-28, Q1–Q7 all at their recommended options; Q7 = A fixed the exit-link loop the
+>   build probe found — live-aware `Back to sign in`, `terminalErrorNoExit` on load failures).
+>   Built: migration `000009_authn_signin_steps` (six step-machine columns + `clients.display_name`),
+>   `opstorage.SignInStore` seam, `internal/ratelimit` (10/5 min per tenant‖identifier), the
+>   `/login` **Flows-first mount gate** (D4), `libs/ui` `LoginPage`/`ConsentPage` + `RenderPartial`,
+>   `ui.SecurityHeaders` wrap on the flows handler, real `directory/contract.CredentialVerifier`
+>   verification, PRG everywhere, `020b` amendments **A5** (`.a-form`) + **A6** (`.a-identity`),
+>   origin defence (D6: no `Origin`/`Referer` ⇒ 403), prompt=none pre-store + read guard (D19/D28),
+>   consent memory via `session.GrantCovers` (nil ⇒ ask). **Independent `implementation-critic`
+>   REWORK (6 findings) → all in-scope ones applied** (`032c` §12): the consent `Expired ⇒ 404`
+>   guard (F1), `handleError` → no exit link (F2), the conformance-script comment refresh (F3 —
+>   the mount gate is behaviour-preserving for it; the stub was already unreachable at HEAD), the
+>   stale `saml/ratelimit.go` README row (F4), the `clearSeedSubject` cross-tenant delete documented
+>   (F5 — global user PK), `TestLoginFlowPlaceholder` not reproducible (F6), `template.go`'s
+>   `.html`-guard justification recorded (F7). Tests: **U1–U63 + 2 new** unit + **I1–I16**
+>   integration (`cmd/asmita/signin_integration_test.go`) + migration replay I9/I13, §11 verify
+>   record green on `make check` (exit 0) + `make test-integration` (exit 0, no FAIL) +
+>   `make docs-links`. §13 docs applied (authn/`libs/ui` READMEs, `020b` A5/A6, `016` §7.6/§7.6a/
+>   §7.9b, `STRUCTURE` §5 module edge, `021a` S2 build note, `spec.md` §7 + `025b` D-b10 deviation).
+>   Remaining: S3 (`032d`) → S4 (`032e`) — M2.4/M2.5 stay `[~]`.
+>   Carry-forwards unchanged: M1.2 pending-deletion + `restore_until`; D017 grace-length key +
+>   purge job; A13 step-up set (→ `032e`); `authn.login.identifier_label` key (M5.1); the `025b`
+>   D2/D3/D4 port onto `error.html` (M5.1); session-cookie bootstrap for the A2 "Stay signed in"
+>   checkbox. Keystore "one active key" invariant (`016` §13 #17) still pending before M2.8.
 >   **Blocked prerequisites carried forward** (`spec.md` §7, not dropped): M1.2 pending-deletion +
 >   `restore_until` (blocks B10); the D017 grace-length key + purge job; ~~`ui.branding.*` keys
 >   registered~~ and ~~the `020b`/`020c` amendments A1/A3/A4/F4~~ — **both landed in S1b** — plus

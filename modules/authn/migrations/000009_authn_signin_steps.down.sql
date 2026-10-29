@@ -1,0 +1,10 @@
+ALTER TABLE authn.auth_requests DROP CONSTRAINT IF EXISTS auth_requests_step_check;
+ALTER TABLE authn.auth_requests DROP CONSTRAINT IF EXISTS auth_requests_method_check;
+ALTER TABLE authn.auth_requests DROP CONSTRAINT IF EXISTS auth_requests_aal_check;
+ALTER TABLE authn.auth_requests DROP COLUMN IF EXISTS step;
+ALTER TABLE authn.auth_requests DROP COLUMN IF EXISTS identifier;
+ALTER TABLE authn.auth_requests DROP COLUMN IF EXISTS method;
+ALTER TABLE authn.auth_requests DROP COLUMN IF EXISTS attempts;
+ALTER TABLE authn.auth_requests DROP COLUMN IF EXISTS last_error_code;
+ALTER TABLE authn.auth_requests DROP COLUMN IF EXISTS aal;
+ALTER TABLE authn.clients          DROP COLUMN IF EXISTS display_name;

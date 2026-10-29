@@ -8,6 +8,7 @@ require (
 	github.com/VinodAtwal/Asmita/libs/spi v0.0.0-00010101000000-000000000000
 	github.com/VinodAtwal/Asmita/libs/tenancy v0.0.0-00010101000000-000000000000
 	github.com/VinodAtwal/Asmita/libs/tenantconfig v0.0.0-20261016063811-98049e9d51fe
+	github.com/VinodAtwal/Asmita/libs/ui v0.0.0-00010101000000-000000000000
 	github.com/VinodAtwal/Asmita/modules/audit v0.0.0-00010101000000-000000000000
 	github.com/VinodAtwal/Asmita/modules/directory v0.0.0-00010101000000-000000000000
 	github.com/VinodAtwal/Asmita/modules/gateway v0.0.0-00010101000000-000000000000
@@ -67,6 +68,8 @@ require (
 replace github.com/VinodAtwal/Asmita/libs/spi => ../../libs/spi
 
 replace github.com/VinodAtwal/Asmita/libs/tenantconfig => ../../libs/tenantconfig
+
+replace github.com/VinodAtwal/Asmita/libs/ui => ../../libs/ui
 
 replace github.com/VinodAtwal/Asmita/libs/cache => ../../libs/cache
 

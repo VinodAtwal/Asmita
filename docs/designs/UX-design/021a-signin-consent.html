@@ -94,6 +94,11 @@ section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em
 h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
 h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
 p{max-width:var(--measure);}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--border);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;max-width:var(--measure);}
+blockquote p:last-child{margin-bottom:0;}
+blockquote ol{margin:var(--s-2) 0;padding-inline-start:var(--s-5);}
+blockquote li{margin-bottom:var(--s-2);}
+blockquote li:last-child{margin-bottom:0;}
 .lead-p{color:var(--text-muted);max-width:var(--measure);}
 .grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
 .panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
@@ -198,6 +203,16 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 
     <p>All wireframes are drawn <strong>inside the auth shell</strong> (<code>020c</code> §2: header logo + product name, centered card, skip link, fixed help slot) and use <strong>tokens only — no custom CSS</strong> (constraint 3). The default tenant theme is shown; the branded theme is a token swap proved at <code>020a</code> §9.4.</p>
 <p>Convention: <code>+--+</code> card edges, <code>[ ]</code> input, <code>[====]</code> primary button, <code>( )</code> secondary/link button, <code>▼</code> the page <code>&lt;h1&gt;</code>, <code>⋯</code> repeated field. States are drawn as annotations, not separate canvases, unless the state <em>changes the layout materially</em>.</p>
+
+<blockquote>
+<p><strong>S2 build note (<code>032c</code>, built 2026-10-29 — three deliberate omissions, user decisions <code>032c</code> §8 Q3/Q4/Q5 = A).</strong> The first shipped implementation of A1/A2/A5 (slice S2 of the authn-flows rework) renders <strong>less</strong> than these wireframes, on purpose — each omission is recorded in <a href="../M2-authentication/032c-signin.html"><code>032c</code> §8</a> with its reason, and each returns with the slice that owns its target:</p>
+<ol>
+<li><strong>(Q3) No SSO buttons, no passkey primer, no <code>Create an account</code>, no <code>Forgot password?</code></strong> on A1/A2 — every one of those targets (<code>/register</code>, <code>/recover</code>, the <code>/webauthn</code> login entry) is <code>032d</code>/<code>032e</code>, and rendering a link to a 501 is exactly the dead end these wireframes reject. The auth shell's own <code>Forgot your password?</code> link is what <code>032c</code> D14 makes non-broken in the meantime (a real HTML page with the recovery copy, not JSON).</li>
+<li><strong>(Q4) A1's identifier label ships as the fixed literal <code>"Email or username"</code></strong> — the tenant-configurable-text variant of <code>021a</code> §A1 needs an <code>authn.login.identifier_label</code> tenant-config key and an admin surface to set it; both are M5.1 obligations, so S2 ships the default rather than a key nothing can write.</li>
+<li><strong>(Q5) A2 has no <code>Stay signed in on this device</code> checkbox</strong> — no first-party browser session cookie exists yet (the session row is created per-authorization), so the checkbox would persist nothing. It lands with the session-cookie bootstrap slice.</li>
+</ol>
+<p>Everything else in A1/A2/A5 — identifier-first, PRG, the <code>Not you?</code>/<code>[Switch]</code> re-entry link, the <code>a-identity</code> line, the scope list, Allow/Deny — <strong>is</strong> built in S2.</p>
+</blockquote>
 
     <section id="why-we-re-building-this">
       <h2><span class="num">01</span>Why we're building this</h2>

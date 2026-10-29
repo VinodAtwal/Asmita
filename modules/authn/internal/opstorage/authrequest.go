@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -47,7 +48,7 @@ func (s *Storage) authRequestByID(ctx context.Context, tx pgx.Tx, id string) (*a
 		SELECT `+authRequestColumns+` FROM authn.auth_requests
 		WHERE id = $1 AND expires_at > now()`, id))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, notFoundError{msg: "authn: auth request not found"}
+		return nil, notFoundError{msg: "authn: auth request not found", authReq: true}
 	}
 	if err != nil {
 		return nil, err
@@ -101,6 +102,12 @@ func (s *Storage) CreateAuthRequest(ctx context.Context, authReq *oidc.AuthReque
 	}
 	if err := validatePKCE(authReq, client); err != nil {
 		return nil, err
+	}
+	if slices.Contains(authReq.Prompt, "none") {
+		if len(authReq.Prompt) > 1 {
+			return nil, oidc.ErrInvalidRequest().WithDescription("prompt=none must not be combined with other values")
+		}
+		return nil, oidc.ErrLoginRequired().WithDescription("no interactive authentication is available without an existing session")
 	}
 
 	id, err := ids.New()
@@ -214,7 +221,7 @@ func (s *Storage) SaveAuthCode(ctx context.Context, authRequestID, code string) 
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return notFoundError{msg: "authn: auth request not found"}
+		return notFoundError{msg: "authn: auth request not found", authReq: true}
 	}
 	return tx.Commit(ctx)
 }
@@ -306,7 +313,7 @@ func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.T
 		SELECT client_id FROM authn.auth_requests
 		WHERE id = $1 AND expires_at > now() AND NOT done`, id).Scan(&clientID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return notFoundError{msg: "authn: auth request not found"}
+		return notFoundError{msg: "authn: auth request not found", authReq: true}
 	}
 	if err != nil {
 		return err
@@ -331,14 +338,15 @@ func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.T
 
 	tag, err := tx.Exec(ctx, `
 		UPDATE authn.auth_requests
-		SET subject = $2, amr = $3, acr = NULLIF($4, ''), auth_time = $5, done = true, session_id = $6
+		SET subject = $2, amr = $3, acr = NULLIF($4, ''), auth_time = $5, done = true, session_id = $6,
+		    step = 'done', identifier = NULL, method = NULL, last_error_code = NULL
 		WHERE id = $1 AND expires_at > now() AND NOT done`,
 		id, subject, amr, acr, authTime, sess.ID)
 	if err != nil {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return notFoundError{msg: "authn: auth request not found"}
+		return notFoundError{msg: "authn: auth request not found", authReq: true}
 	}
 	return tx.Commit(ctx)
 }

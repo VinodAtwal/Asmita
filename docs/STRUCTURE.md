@@ -229,6 +229,12 @@ module's `go.mod`+`go.sum` in the same change.
 > so the §8 Q2 manual accessibility run is reproducible and is excluded from `go:embed` by living
 > under `testdata/`.
 
+> **S2 (`032c`) adds no Go dependency either** — it records one new **in-repo** module edge:
+> `modules/authn` → `libs/ui` (the A1/A2/A5 pages render through `ui.Render` + `ui.RenderPartial`,
+> and the flows handler is wrapped in `ui.SecurityHeaders`). Both are ordinary `go.work` members
+> already in the boundary allow-list (`libs` may be imported by modules; `libs/ui` imports no
+> module and no router). The rate limiter is stdlib (`sync` + `time`), not a library.
+
 ## 6. Conventions
 
 - Go **1.26**, module path `github.com/VinodAtwal/Asmita/...`, `gofmt` + golangci-lint in CI.

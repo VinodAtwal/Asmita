@@ -304,6 +304,8 @@ elsewhere; none is re-opened here. A build task MUST confirm its prerequisites b
 | `020b` amendment **F4** — `alertdialog` role + named `a-confirm-dialog` composition | [`022` §9.2 F4](022-auth-self-service-wireframes.md) → [`020b`](020b-base-components.md) | ~~`M2.5` (B5/B7/B9/B10 confirmation ladder)~~ → **landed in S1b** ([`032b`](../M2-authentication/032b-ui-foundation.md)) |
 | **A13 step-up set** extension (step-up policy set consumed by `022`/`021`) | [`022` §9.2 F7](022-auth-self-service-wireframes.md) | `M2.5` (step-up moments) |
 | `020a`/`020c` amendment **020d** — ramp hue 264→257, radii 2/4/6→4/8/12, light page `n-3`, dark surface ladder, `--a-glass-*` material, ≥48rem sticky glass header | [`020d`](020d-apple-theme-and-material.md) §4–§5 → [`020a`](020a-design-tokens.md) · [`020c`](020c-layout-shells.md) | **landed 2026-10-26** (UX.1 amended in place; no new row) |
+| **`025b` D2/D3/D4 deviation** — the flows terminal-error page is a bare `error.html` (exit line, explicit 404/403/429/500), **not** the `025b` full-page `a-inline-error` in the auth shell; the live-aware exit link is the §8 Q7 amendment | [`032c` §2 D15](../M2-authentication/032c-signin.md) / [`025b`](025b-error-empty-loading-states.md) | `M5.1` (port the D2/D3/D4 family onto `error.html`) |
+| **`021a` A1/A2 S2 omissions** — no SSO/passkey/Create-account/Forgot-password links (Q3), fixed `"Email or username"` label (Q4), no "Stay signed in" checkbox (Q5) | [`032c` §8 Q3–Q5](../M2-authentication/032c-signin.md) / [`021a` S2 build note](021a-signin-consent.md) | `032d`/`032e` (links), M5.1 (`identifier_label` key), session-cookie slice (checkbox) |
 
 ---
 

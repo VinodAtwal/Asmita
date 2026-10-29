@@ -8,7 +8,9 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -18,16 +20,19 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/VinodAtwal/Asmita/cmd/asmita/internal/confres"
 	"github.com/VinodAtwal/Asmita/libs/cache"
+	"github.com/VinodAtwal/Asmita/libs/spi"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig/profiles"
 	"github.com/VinodAtwal/Asmita/modules/audit"
 	"github.com/VinodAtwal/Asmita/modules/authn"
 	"github.com/VinodAtwal/Asmita/modules/directory"
+	directorycontract "github.com/VinodAtwal/Asmita/modules/directory/contract"
 	"github.com/VinodAtwal/Asmita/modules/gateway"
 	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
@@ -65,8 +70,24 @@ type oidcEnv struct {
 	tenantPool *pgxpool.Pool
 	slug       string
 	tenantID   string
+	region     string
 	secret     string
+
+	// loginIdentifier / loginPassword are the directory fixture the real
+	// A1 → A2 → A5 sign-in runs against (032c I3): the seeded subject gets a
+	// login identifier and an argon2id credential so flows can verify a
+	// password instead of the removed fixed-seed shortcut.
+	loginIdentifier string
+	loginPassword   string
 }
+
+// The sign-in fixture the authorize helper drives (032c I3). The identifier is
+// all-lowercase ASCII, so PRECIS Freeform + LowerCase is a fixed point and the
+// stored normalized_value equals the raw value (normalize.go identifierProfile).
+const (
+	itLoginIdentifier = "it-signin@example.test"
+	itLoginPassword   = "correct-horse-battery-staple"
+)
 
 func newOIDCEnv(t *testing.T) *oidcEnv { return newOIDCEnvWith(t, true) }
 
@@ -80,6 +101,22 @@ func newOIDCEnvWith(t *testing.T, wireConfig bool) *oidcEnv {
 // algorithm. The SAML SP needs an RSA key (D031 D13), so the SAML wiring
 // proof seeds RS256 while the OIDC proofs keep the EdDSA default.
 func newOIDCEnvWithAlg(t *testing.T, wireConfig bool, alg string) *oidcEnv {
+	return newOIDCEnvOpts(t, oidcEnvOpts{wireConfig: wireConfig, alg: alg, loginStub: true})
+}
+
+// oidcEnvOpts are the knobs the OIDC env is built from. loginStub is the
+// 032c D4 mount-gate axis: the production posture (false) must reach Flows, so
+// I1 builds an env with it unset rather than only proving the stub path (I2).
+// logOut, when set, captures the slog lines the handler emits so I10 can assert
+// the PII boundary on real output rather than a discarded buffer.
+type oidcEnvOpts struct {
+	wireConfig bool
+	alg        string
+	loginStub  bool
+	logOut     io.Writer
+}
+
+func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 	t.Helper()
 	if os.Getenv("DATABASE_URL") == "" && os.Getenv("CI") == "" {
 		t.Skip("DATABASE_URL unset; skipping integration test")
@@ -116,16 +153,19 @@ func newOIDCEnvWithAlg(t *testing.T, wireConfig bool, alg string) *oidcEnv {
 	if err != nil {
 		t.Fatalf("provision tenant: %v", err)
 	}
-	if err := provisioner.EnsureSeedUser(ctx, tnt, authn.SeedSubject); err != nil {
-		t.Fatalf("seed subject: %v", err)
+	// 032c I3 fixture: a login identifier + password credential for the seeded
+	// subject, so the real flows surface verifies a password instead of the
+	// removed fixed-seed shortcut.
+	if err := ensureSignInFixture(ctx, sys, provisioner, tnt); err != nil {
+		t.Fatalf("seed sign-in fixture: %v", err)
 	}
 	secret := "web-secret-" + uuid.NewString()[:8]
 	if err := authn.Seed(ctx, sys, authn.SeedConfig{
 		Tenant:     tenancy.Tenant{ID: tnt.ID, Region: tnt.Region},
-		SigningAlg: alg,
+		SigningAlg: o.alg,
 		Clients: []authn.SeedClient{
-			{ClientID: webClientID, Secret: secret, AppType: "web", RedirectURIs: []string{authnRedirect}},
-			{ClientID: pkceClientID, AppType: "spa", RedirectURIs: []string{authnRedirect}},
+			{ClientID: webClientID, Secret: secret, AppType: "web", RedirectURIs: []string{authnRedirect}, DisplayName: "Asmita Test Web"},
+			{ClientID: pkceClientID, AppType: "spa", RedirectURIs: []string{authnRedirect}, DisplayName: "Asmita Test PKCE"},
 		},
 	}, testMaster); err != nil {
 		t.Fatalf("seed authn: %v", err)
@@ -136,7 +176,7 @@ func newOIDCEnvWithAlg(t *testing.T, wireConfig bool, alg string) *oidcEnv {
 		IssuerMode:       "path",
 		TokenCryptoKey:   testCryptoKey,
 		SigningKeyMaster: testMaster,
-		LoginStub:        true,
+		LoginStub:        o.loginStub,
 		AccessTokenTTL:   15 * time.Minute,
 		RefreshTokenTTL:  time.Hour,
 		JWKSCacheTTL:     0,
@@ -149,9 +189,12 @@ func newOIDCEnvWithAlg(t *testing.T, wireConfig bool, alg string) *oidcEnv {
 		TenantPool: tenantPool,
 		Tenants:    directory.NewResolver(lookupPool),
 		Audit:      audit.NewStore(owner),
-		Log:        testLog(),
+		Log:        logFor(o),
+		// 032c: the sign-in flow verifies a real password (I3) — without this
+		// seam every action=verify would fail closed with a 500.
+		Credentials: directory.NewCredentialVerifier(tenantPool),
 	}
-	if wireConfig {
+	if o.wireConfig {
 		reg := tenantconfig.NewRegistry()
 		if err := authn.RegisterConfig(reg, authn.SessionDefaults{
 			AccessTTL: cfg.AccessTokenTTL, RefreshTTL: cfg.RefreshTokenTTL,
@@ -197,7 +240,124 @@ func newOIDCEnvWithAlg(t *testing.T, wireConfig bool, alg string) *oidcEnv {
 		}
 	})
 
-	return &oidcEnv{srv: srv, owner: owner, sys: sys, tenantPool: tenantPool, slug: slug, tenantID: tnt.ID, secret: secret}
+	return &oidcEnv{
+		srv: srv, owner: owner, sys: sys, tenantPool: tenantPool, slug: slug, tenantID: tnt.ID,
+		region: tnt.Region, secret: secret,
+		loginIdentifier: itLoginIdentifier, loginPassword: itLoginPassword,
+	}
+}
+
+// logFor returns the env's logger: a capturing handler when the test asked for
+// one (I10 asserts the PII boundary on real output), the discard logger
+// otherwise.
+func logFor(o oidcEnvOpts) *slog.Logger {
+	if o.logOut == nil {
+		return testLog()
+	}
+	return slog.New(slog.NewTextHandler(o.logOut, nil))
+}
+
+// ensureSignInFixture makes the constant seed subject usable for this run's
+// tenant. SeedSubject's id is a PK across tenants, so three cases:
+//
+//   - absent            → create it here (EnsureSeedUser + credential fixture).
+//   - already ours      → upsert the credential fixture on top.
+//   - owned by a tenant that still exists → a second env in the SAME test
+//     (TestOIDCCrossTenantTokenRejected builds two). That env never drives the
+//     login flow, so it needs no fixture; leave the row alone.
+//   - owned by a tenant that is gone → a run that died before its cleanup.
+//     Reclaim it (children first: the FKs are NO ACTION).
+//
+// Test-only fixture — no production code is written for tests (032c §6.2 I3).
+func ensureSignInFixture(ctx context.Context, sys *pgxpool.Pool, provisioner *directory.Provisioner, tnt directorycontract.Tenant) error {
+	var owner string
+	err := sys.QueryRow(ctx,
+		`SELECT tenant_id FROM directory.users WHERE id = $1::uuid`, authn.SeedSubject).Scan(&owner)
+	switch {
+	case err == nil && owner == tnt.ID:
+		// ours already
+	case err == nil:
+		// A live tenant that already carries a sign-in fixture for the subject
+		// is a sibling env in the SAME test — leave it alone. Anything else
+		// (dead tenant, or a leftover whose fixture never landed) is a crashed
+		// run and gets reclaimed.
+		var sibling bool
+		if e := sys.QueryRow(ctx, `
+SELECT t.id IS NOT NULL AND EXISTS (
+    SELECT 1 FROM directory.identifiers i WHERE i.user_id = u.id AND i.tenant_id = u.tenant_id)
+  FROM directory.users u
+  LEFT JOIN directory.tenants t ON t.id::uuid = u.tenant_id::uuid
+ WHERE u.id = $1::uuid`, authn.SeedSubject).Scan(&sibling); e != nil {
+			return e
+		}
+		if sibling {
+			return nil
+		}
+		if e := clearSeedSubject(ctx, sys); e != nil {
+			return e
+		}
+	case errors.Is(err, pgx.ErrNoRows):
+		// absent
+	default:
+		return err
+	}
+	if err := provisioner.EnsureSeedUser(ctx, tnt, authn.SeedSubject); err != nil {
+		return err
+	}
+	return seedSignInCredential(ctx, sys, tnt, authn.SeedSubject, itLoginIdentifier, itLoginPassword)
+}
+
+// clearSeedSubject removes any leftover row for the constant seed subject so
+// EnsureSeedUser can insert it under this run's tenant. Children first (the
+// FKs are NO ACTION). Test-only fixture.
+//
+// The DELETE is deliberately NOT scoped by tenant_id: directory.users.id is a
+// global PRIMARY KEY (000002), so a leftover seed-subject row left behind by a
+// previous run sits under a *different* tenant and would collide on insert. It
+// is bounded to the single compile-time constant authn.SeedSubject UUID — never
+// request input — so it cannot touch any other user.
+func clearSeedSubject(ctx context.Context, sys *pgxpool.Pool) error {
+	for _, q := range []string{
+		`DELETE FROM directory.identifiers WHERE user_id = $1::uuid`,
+		`DELETE FROM directory.credentials WHERE user_id = $1::uuid`,
+		`DELETE FROM directory.memberships WHERE user_id = $1::uuid`,
+		`DELETE FROM directory.users       WHERE id = $1::uuid`,
+	} {
+		if _, err := sys.Exec(ctx, q, authn.SeedSubject); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// seedSignInCredential writes the directory rows the credential check reads
+// (directory.identifiers + directory.credentials). The system pool is
+// system_batch (BYPASSRLS) and holds ALL on both tables (000004 grants), so no
+// tenant GUC is needed. Test-only fixture — no production code is written for
+// tests (032c §6.2 I3).
+func seedSignInCredential(ctx context.Context, sys *pgxpool.Pool, t directorycontract.Tenant, subject, identifier, password string) error {
+	hasher, err := spi.DefaultHasher()
+	if err != nil {
+		return err
+	}
+	phc, err := hasher.HashPassword([]byte(password))
+	if err != nil {
+		return err
+	}
+	if _, err := sys.Exec(ctx, `
+INSERT INTO directory.identifiers
+	(id, tenant_id, region, user_id, type, value, normalized_value, verified)
+VALUES ($1, $2, $3, $4::uuid, 'email', $5, $5, true)
+ON CONFLICT (tenant_id, type, normalized_value) DO NOTHING`,
+		uuid.NewString(), t.ID, t.Region, subject, identifier); err != nil {
+		return err
+	}
+	_, err = sys.Exec(ctx, `
+INSERT INTO directory.credentials (id, tenant_id, region, user_id, kind, phc_hash)
+VALUES ($1, $2, $3, $4::uuid, 'password', $5)
+ON CONFLICT (tenant_id, user_id, kind) DO UPDATE SET phc_hash = $5, updated_at = now()`,
+		uuid.NewString(), t.ID, t.Region, subject, phc)
+	return err
 }
 
 func (e *oidcEnv) do(method, path string, hdr map[string]string, form url.Values) *httptest.ResponseRecorder {
@@ -271,8 +431,80 @@ func randomVerifier(t *testing.T) string {
 	return base64.RawURLEncoding.EncodeToString(buf)
 }
 
-// authorize drives the full code flow through the login stub and returns the
-// authorization code the browser receives at the client redirect_uri.
+// browser is the Origin a real browser sends on these same-origin POSTs: D6
+// rejects a POST carrying neither Origin nor Referer, so every sign-in POST in
+// these tests states it explicitly (U8 is the negative control, unit-side).
+func (e *oidcEnv) browser() map[string]string {
+	return map[string]string{"Origin": "https://id.test"}
+}
+
+// signIn drives the sign-in surface the way a browser does — A1 → A2 → A5 →
+// allow (032c I3) — and returns the location the final redirect landed on.
+// When a remembered grant already covers the request, A5 is skipped and the
+// consent GET answers with the finalize redirect instead (I4).
+func (e *oidcEnv) signIn(t *testing.T, loginURL *url.URL) string {
+	t.Helper()
+	target := loginURL.RequestURI()
+	reqID := loginURL.Query().Get("authRequestID")
+	if reqID == "" {
+		t.Fatalf("no authRequestID in %q", loginURL)
+	}
+
+	// A1 — I1: the login surface is Flows' identifier page, not an engine 404.
+	rec := e.do(http.MethodGet, target, nil, nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login GET status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `name="identifier"`) {
+		t.Fatalf("login GET did not render A1: %s", rec.Body.String())
+	}
+
+	// A1 → A2 (PRG: the 303 carries the authRequestID back in the query).
+	rec = e.do(http.MethodPost, target, e.browser(), url.Values{
+		"authRequestID": {reqID}, "action": {"continue"}, "identifier": {e.loginIdentifier},
+	})
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("continue status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	target = pathOf(t, rec.Header().Get("Location"))
+
+	rec = e.do(http.MethodGet, target, nil, nil)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `type="password"`) {
+		t.Fatalf("A2 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	// A2 → consent (or a remembered grant's direct finalize).
+	rec = e.do(http.MethodPost, target, e.browser(), url.Values{
+		"authRequestID": {reqID}, "action": {"verify"}, "password": {e.loginPassword},
+	})
+	if rec.Code != http.StatusSeeOther {
+		t.Fatalf("verify status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	target = pathOf(t, rec.Header().Get("Location"))
+
+	rec = e.do(http.MethodGet, target, nil, nil)
+	switch rec.Code {
+	case http.StatusSeeOther:
+		// Grant remembered: A5 never renders (I4).
+	case http.StatusOK:
+		if !strings.Contains(rec.Body.String(), "Allow") {
+			t.Fatalf("consent GET did not render A5: %s", rec.Body.String())
+		}
+		rec = e.do(http.MethodPost, target, e.browser(), url.Values{
+			"authRequestID": {reqID}, "action": {"allow"},
+		})
+		if rec.Code != http.StatusSeeOther {
+			t.Fatalf("allow status=%d body=%s", rec.Code, rec.Body.String())
+		}
+	default:
+		t.Fatalf("consent GET status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	return pathOf(t, rec.Header().Get("Location"))
+}
+
+// authorize drives the full code flow through the real sign-in surface (A1 →
+// A2 → A5 → allow) and returns the authorization code the browser receives at
+// the client redirect_uri.
 func (e *oidcEnv) authorize(t *testing.T, disc discovery, clientID, verifier string) string {
 	t.Helper()
 	q := url.Values{
@@ -296,16 +528,9 @@ func (e *oidcEnv) authorize(t *testing.T, disc discovery, clientID, verifier str
 	if !strings.Contains(loginURL.Path, "/t/"+e.slug+"/login") {
 		t.Fatalf("login redirect path = %q, want tenant-prefixed /login", loginURL.Path)
 	}
-	reqID := loginURL.Query().Get("authRequestID")
-	if reqID == "" {
-		t.Fatalf("no authRequestID in login redirect %q", loginURL)
-	}
 
-	rec = e.do(http.MethodPost, loginURL.RequestURI(), nil, url.Values{"authRequestID": {reqID}})
-	if rec.Code != http.StatusSeeOther && rec.Code != http.StatusFound {
-		t.Fatalf("login submit status=%d body=%s", rec.Code, rec.Body.String())
-	}
-	rec = e.do(http.MethodGet, pathOf(t, rec.Header().Get("Location")), nil, nil)
+	callback := e.signIn(t, loginURL)
+	rec = e.do(http.MethodGet, callback, nil, nil)
 	if rec.Code != http.StatusFound {
 		t.Fatalf("callback status=%d body=%s", rec.Code, rec.Body.String())
 	}

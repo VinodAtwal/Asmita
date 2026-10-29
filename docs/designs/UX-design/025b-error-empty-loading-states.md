@@ -444,7 +444,12 @@ the doc that drew it (no double specification); C2's no-data exception (≥1 use
 adopted · **D-b8** channel split vs `024` §5.3 pinned (§3 boundary note): inline action
 denial/throttle copy stays `024`'s, full-page/in-flow D-family copy stays this doc's — one copy per
 channel · **D-b9** C1's recent-activity widget renders the S1 **subset** (time · actor · action) per
-`024a` C1 — parent S1/F6 updated to say exactly that.
+`024a` C1 — parent S1/F6 updated to say exactly that · **D-b10 (build deviation, recorded
+2026-10-29)** the authn flows' terminal errors (404 unknown/expired request, 403 bad origin, 429
+throttle, 500 fault) ship in slice S2 as the bare `flows/templates/error.html` with an explicit
+status and a live-aware `Back to sign in` exit line — **not** the D2/D3/D4 full-page
+`a-inline-error`-in-shell treatment this doc specifies; `032c` §2 D15 records the deviation and
+`M5.1` owns porting D2/D3/D4 onto `error.html` (see [`spec.md` §7](spec.md)).
 
 ---
 

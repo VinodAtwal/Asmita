@@ -534,6 +534,14 @@ implementation lands at **M2.5**, when the directory profile contract is actuall
 - `GET/POST /t/{tenant}/login?authRequestID=…` renders a trivial form; on submit sets the subject to
   the seeded test subject, marks the auth request done via storage, and redirects back into the OP.
   Guarded by `AUTHN_LOGIN_STUB=1`; absent in production posture. **Replaced by M2.5.**
+- **Amended by `032c` (S2, built 2026-10-29):** `/login` now dispatches to the **Flows** handler
+  (`internal/flows`) whenever `d.Flows` is non-nil — the mount gate checks Flows **first**, and the
+  stub is reachable only as the nil-Flows fallback (a dev convenience; the conformance script's
+  `AUTHN_LOGIN_STUB=1` is inert because its env always mounts Flows, so `make oidc-conformance`
+  serves the real step machine — its browser modules need the seeded conformance user's
+  credentials per §7.8, and are tolerated to skip). The real surface is the
+  A1→A2→A5 step machine on `authn.auth_requests` (`032c` D4); the id (`?authRequestID=`) is its
+  required entry point.
 
 ### 7.6a Interaction ownership — OTP / MFA / consent plug in here (the flow axis)
 
@@ -576,6 +584,10 @@ the library's `AuthRequest` is read-only. Step-up inputs available to the handle
   custom `openid.Provider`. Therefore request-time policy checks (client active, redirect URI, allowed
   scopes/response types, tenant capability) happen **inside our `Storage.CreateAuthRequest`** before the
   row is written, returning an OAuth error to the library. No reliance on the dead seam.
+  **Built (`032c` D19):** the `prompt=none` rules live here — `prompt=["none"]` alone ⇒
+  `login_required`, combined with another value ⇒ `invalid_request`, no row written; and a
+  read guard in the flows handlers 303s any already-written `prompt=none` row to the callback
+  (the engine then answers `interaction_required` on the client side).
 
 M2.1 ships the stub only; **M2.3 (passkeys), M2.4 (TOTP + tenant MFA policy), M2.5 (full flows +
 attribute collection)** are each "another step/decision in this handler + `amr`/`acr` bookkeeping" —
@@ -641,7 +653,7 @@ attribute collection)** are each "another step/decision in this handler + `amr`/
 | `AUTHN_ISSUER_MODE` | no | `path` | `path` \| `subdomain` |
 | `AUTHN_TOKEN_CRYPTO_KEY` | yes | — | base64, **exactly 32 bytes** after decode; else fatal |
 | `AUTHN_SIGNING_KEY_MASTER` | yes | — | base64, 32 bytes; wraps private JWKs at rest |
-| `AUTHN_LOGIN_STUB` | no | `0` | `1` enables `/login` stub (dev/conformance only) |
+| `AUTHN_LOGIN_STUB` | no | `0` | `1` enables `/login` stub (dev/conformance only). **Amended `032c`:** the stub is the **nil-Flows fallback** only — with Flows mounted, `/login` always reaches the real step machine (`032c` D4) |
 | `AUTHN_JWKS_CACHE_TTL` | no | `300s` | Go duration |
 | `AUTHN_ACCESS_TOKEN_TTL` | no | `15m` | Go duration (feeds key-retire grace, D007 Q8) |
 | `AUTHN_REFRESH_TOKEN_TTL` | no | `720h` | Go duration |

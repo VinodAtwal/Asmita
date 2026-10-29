@@ -237,6 +237,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 
       <div class="note">
         <p><strong>Amendments landed</strong> (recorded by the wireframe docs, applied here in the <code>032b</code> S1b change, 2026-10-25): <strong>A1</strong> — <code>a-inline-error</code> gains a <code>429</code> variant (<a href="025-audit-and-states.md"><code>025</code> §8</a>); <strong>A4</strong> — <code>a-input</code> gains a <code>date</code> variant (<a href="025-audit-and-states.md"><code>025</code> §8</a>); <strong>F4</strong> — the named <code>a-confirm-dialog</code> composition with <code>role=alertdialog</code> (<a href="022-auth-self-service-wireframes.md"><code>022</code> §9.2 F4</a>). The components are implemented by <code>libs/ui</code> (<code>032b</code>).</p>
+        <p><strong>Amendments landed by <code>032c</code> (S2, 2026-10-29)</strong> — recorded by <a href="../M2-authentication/032c-signin.md"><code>032c</code> §1.5</a>, applied here in the same change: <strong>A5</strong> — <code>a-form</code>, the form's layout wrapper (§3.2); <strong>A6</strong> — <code>a-identity</code>, the quiet "signed in as … [Not you?]" line (§3.3). Both are implemented by <code>libs/ui</code> (<code>032c</code> D33); verbatim CSS in <code>032c</code> §13.</p>
       </div>
 
       <h3>4.1 Actions &amp; navigation</h3>
@@ -275,6 +276,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
             <tr><td class="comp">a-fieldset</td><td>—</td><td>—</td><td><code>fieldset</code>/<code>legend</code> for groups</td></tr>
             <tr><td class="comp">a-form-summary</td><td>—</td><td>hidden/shown</td><td>error summary at top, links to fields, <code>role=alert</code>, focus moved on submit error</td></tr>
             <tr><td class="comp">a-otp</td><td>6-digit</td><td>empty/filled/invalid</td><td>single input preferred (paste-friendly); if segmented, paste fills all (3.3.8)</td></tr>
+            <tr><td class="comp">a-form (amendment <strong>A5</strong>)</td><td>—</td><td>—</td><td>the form's layout wrapper (<code>display:flex; flex-direction:column; gap</code>); a field/button/summary stack spaces only its own children — <code>032c</code> D33, same shape as <code>.a-gallery__form</code></td></tr>
             <tr><td class="comp">a-file-upload</td><td>logo image</td><td>empty/selected/error/uploading</td><td><code>accept="image/*"</code>, size/type errors textual</td></tr>
           </tbody>
         </table>
@@ -300,6 +302,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
             <tr><td class="comp">a-secret</td><td>reveal-once</td><td>hidden/revealed/copied</td><td>reveal is explicit; never auto-logged; copy clears after N s</td></tr>
             <tr><td class="comp">a-qr</td><td>TOTP</td><td>—</td><td><code>&lt;img alt="QR code"&gt;</code> + manual key fallback (3.3.8)</td></tr>
             <tr><td class="comp">a-consent-scopes</td><td>read-only list</td><td>—</td><td>definition list of scopes; each has plain-language text</td></tr>
+            <tr><td class="comp">a-identity (amendment <strong>A6</strong>)</td><td>—</td><td>—</td><td>the quiet "signed in as … [Not you?]" / "Signed in as … [Switch]" line (A2/A5, <code>021a</code>); secondary text + inline link, <code>flex-wrap</code> so it reflows at 320px (WCAG 1.4.10) — <code>032c</code> D33</td></tr>
             <tr><td class="comp">a-session-row</td><td>—</td><td>—</td><td>shows device/time/IP; revoke button labelled per session</td></tr>
             <tr><td class="comp">a-attribute-list</td><td>profile</td><td>editable/readonly/redacted</td><td>redacted renders "[hidden]" not empty (<code>M3.4</code>)</td></tr>
           </tbody>

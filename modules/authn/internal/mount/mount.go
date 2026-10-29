@@ -66,6 +66,7 @@ func (d Deps) Handler() http.Handler {
 			return
 		}
 		ctx := issuer.WithTenant(r.Context(), tenancy.Tenant{ID: t.ID, Region: t.Region}, t.Slug)
+		ctx = issuer.WithPathPrefix(ctx, d.Issuer.PathPrefix(slug))
 		if d.ResolveEffective != nil {
 			if eff, ok := d.ResolveEffective(r.Context(), t.ID); ok {
 				ctx = tenantconfig.WithEffective(ctx, eff)
@@ -73,13 +74,20 @@ func (d Deps) Handler() http.Handler {
 		}
 		r = r.WithContext(ctx)
 
-		if d.Login != nil && r.URL.Path == d.Issuer.LoginPath(slug) {
+		// Auth-flow routes (login first): /login is ours whenever Flows is mounted.
+		// The Login stub is only reachable when Flows is nil (032c D4) — the old gate
+		// required d.Login != nil, which made /login a 404 in production posture.
+		// r is passed unstripped: the page builds its own public URLs from the prefix
+		// on the context, so either form works.
+		if r.URL.Path == d.Issuer.LoginPath(slug) {
 			if d.Flows != nil {
 				d.Flows.ServeHTTP(w, r)
 				return
 			}
-			d.Login.ServeHTTP(w, r)
-			return
+			if d.Login != nil {
+				d.Login.ServeHTTP(w, r)
+				return
+			}
 		}
 		// Flows routes (M2.5): register/consent/recover/reauth/logout/error/account
 		if d.Flows != nil && isFlowsPath(r.URL.Path, slug) {

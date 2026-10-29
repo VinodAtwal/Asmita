@@ -43,6 +43,9 @@ func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry,
 		// assertion's NameID through it, using the tenant's configured
 		// name-id attribute (M2.6 D11).
 		Users: directory.NewSubjectResolver(tenantPool),
+		// The directory-owned password check the sign-in flow consumes
+		// (032a seam, 032c §5.9): nil ⇒ every credential POST fails closed.
+		Credentials: directory.NewCredentialVerifier(tenantPool),
 	})
 	if err != nil {
 		lookupPool.Close()
@@ -96,9 +99,9 @@ func runSeedOIDCConformance(args []string) error {
 		Tenant:     tenancy.Tenant{ID: tenant.ID, Region: tenant.Region},
 		SigningAlg: *alg,
 		Clients: []authn.SeedClient{
-			{ClientID: "asmita-basic", Secret: *basicSecret, AppType: "web", RedirectURIs: redirectURIs},
-			{ClientID: "asmita-post", Secret: *postSecret, AppType: "web", RedirectURIs: redirectURIs},
-			{ClientID: "asmita-pkce", AppType: "spa", RedirectURIs: redirectURIs},
+			{ClientID: "asmita-basic", Secret: *basicSecret, AppType: "web", RedirectURIs: redirectURIs, DisplayName: "Asmita Basic"},
+			{ClientID: "asmita-post", Secret: *postSecret, AppType: "web", RedirectURIs: redirectURIs, DisplayName: "Asmita Post"},
+			{ClientID: "asmita-pkce", AppType: "spa", RedirectURIs: redirectURIs, DisplayName: "Asmita PKCE"},
 		},
 	}, cfg.SigningKeyMaster)
 }

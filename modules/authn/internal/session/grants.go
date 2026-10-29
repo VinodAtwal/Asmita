@@ -94,3 +94,43 @@ func (s *Store) RevokeGrant(ctx context.Context, tx pgx.Tx, subject, clientID st
 	}
 	return s.audit.RecordAudit(ctx, tx, entry)
 }
+
+// GrantCovers reports whether the tenant's unrevoked grant for (subject,
+// client) already grants every scope in want. No row, a revoked grant or any
+// read error returns false with nil/false respectively — consent is the safe
+// default (032c D8).
+func (s *Store) GrantCovers(ctx context.Context, subject, clientID string, want []string) (bool, error) {
+	t, ok := issuer.TenantFromContext(ctx)
+	if !ok {
+		return false, errors.New("session: tenant not in context")
+	}
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var scopes []string
+	err = tx.QueryRow(ctx, `
+SELECT scopes FROM authn.grants
+ WHERE tenant_id = $1 AND subject = $2 AND client_id = $3 AND revoked = false`,
+		t.ID, subject, clientID).Scan(&scopes)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, err
+	}
+	have := make(map[string]bool, len(scopes))
+	for _, sc := range scopes {
+		have[sc] = true
+	}
+	for _, sc := range want {
+		if !have[sc] {
+			return false, nil
+		}
+	}
+	return true, nil
+}

@@ -86,15 +86,20 @@ func (r *Resolver) Issuer(slug string) string {
 // Mode reports the configured issuer mode (path or subdomain).
 func (r *Resolver) Mode() string { return r.mode }
 
+// PathPrefix returns the request-path prefix that carries slug: "/t/{slug}" in
+// path mode, "" in subdomain mode (the host carries the tenant). LoginPath is
+// PathPrefix(slug) + "/login".
+func (r *Resolver) PathPrefix(slug string) string {
+	if r.mode == "subdomain" {
+		return ""
+	}
+	return "/t/" + slug
+}
+
 // LoginPath is the request path of slug's login surface as it arrives at the
 // mount handler: the tenant-prefixed path in path mode (the gateway routes
 // /t/{tenant}/*), the bare path in subdomain mode (the host carries the tenant).
-func (r *Resolver) LoginPath(slug string) string {
-	if r.mode == "subdomain" {
-		return "/login"
-	}
-	return "/t/" + slug + "/login"
-}
+func (r *Resolver) LoginPath(slug string) string { return r.PathPrefix(slug) + "/login" }
 
 // LoginURL is the absolute URL the OP redirects a browser to so the user can
 // complete authentication for slug's pending auth request (D016 §7.6). The
@@ -116,6 +121,22 @@ func (r *Resolver) IssuerFromRequest(req *http.Request) string {
 }
 
 type contextKey struct{}
+
+type prefixKey struct{}
+
+// WithPathPrefix records the browser-facing prefix for the request's tenant so
+// a page can post a form back and redirect to a sibling route under the same
+// prefix, whether or not mount stripped r.URL.Path (032c D3).
+func WithPathPrefix(ctx context.Context, p string) context.Context {
+	return context.WithValue(ctx, prefixKey{}, p)
+}
+
+// PathPrefixFromContext returns the prefix ("" when absent — subdomain mode or
+// a directly-invoked handler in a test).
+func PathPrefixFromContext(ctx context.Context) string {
+	p, _ := ctx.Value(prefixKey{}).(string)
+	return p
+}
 
 type tenantContext struct {
 	tenant tenancy.Tenant

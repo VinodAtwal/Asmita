@@ -69,6 +69,11 @@ Legend: **States** = default/hover/active/focus/disabled (+loading/invalid/selec
 > **F4** — the named `a-confirm-dialog` composition with `role=alertdialog`
 > ([`022` §9.2 F4](022-auth-self-service-wireframes.md)). The components are implemented by
 > `libs/ui` (`032b`).
+>
+> **Amendments landed by `032c` (S2, 2026-10-29)** — recorded by [`032c` §1.5](../M2-authentication/032c-signin.md),
+> applied here in the same change: **A5** — `a-form`, the form's layout wrapper (§3.2);
+> **A6** — `a-identity`, the quiet "signed in as … [Not you?]" line (§3.3). Both are implemented
+> by `libs/ui` (`032c` D33); verbatim CSS in `032c` §13.
 
 #### 3.1 Actions & navigation
 
@@ -101,6 +106,7 @@ Legend: **States** = default/hover/active/focus/disabled (+loading/invalid/selec
 | `a-fieldset` | — | — | `fieldset`/`legend` for groups |
 | `a-form-summary` | — | hidden/shown | error summary at top, links to fields, `role=alert`, focus moved on submit error |
 | `a-otp` | 6-digit | empty/filled/invalid | single input preferred (paste-friendly); if segmented, paste fills all (3.3.8) |
+| `a-form` (amendment **A5**) | — | — | the form's layout wrapper (`display:flex; flex-direction:column; gap`); a field/button/summary stack spaces only its own children — `032c` D33, same shape as `.a-gallery__form` |
 | `a-file-upload` | logo image | empty/selected/error/uploading | `accept="image/*"`, size/type errors textual |
 
 #### 3.3 Display & data
@@ -122,6 +128,7 @@ Legend: **States** = default/hover/active/focus/disabled (+loading/invalid/selec
 | `a-secret` | reveal-once | hidden/revealed/copied | reveal is explicit; never auto-logged; copy clears after N s |
 | `a-qr` | TOTP | — | `<img alt="QR code">` + manual key fallback (3.3.8) |
 | `a-consent-scopes` | read-only list | — | definition list of scopes; each has plain-language text |
+| `a-identity` (amendment **A6**) | — | — | the quiet "signed in as … [Not you?]" / "Signed in as … [Switch]" line (A2/A5, `021a`); secondary text + inline link, `flex-wrap` so it reflows at 320px (WCAG 1.4.10) — `032c` D33 |
 | `a-session-row` | — | — | shows device/time/IP; revoke button labelled per session |
 | `a-attribute-list` | profile | editable/readonly/redacted | redacted renders "[hidden]" not empty (M3.4) |
 

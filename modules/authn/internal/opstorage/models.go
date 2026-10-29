@@ -260,11 +260,23 @@ func loginURLFunc(login func(string, string) string, slug string) func(string) s
 	}
 }
 
-type notFoundError struct{ msg string }
+type notFoundError struct {
+	msg string
+	// authReq marks the four authn.auth_requests producers only (032c C8).
+	authReq bool
+}
 
 func (e notFoundError) Error() string { return e.msg }
 
 func (e notFoundError) IsNotFound() {}
+
+// Is lets flows match auth-request misses with errors.Is. Client/key/auth-code/
+// token misses keep their own identity — they must NOT be read as "the request
+// was already completed". The IsNotFound() marker interface and the value-typed
+// literals keep working — a pointer receiver would break both.
+func (e notFoundError) Is(target error) bool {
+	return target == ErrAuthRequestNotFound && e.authReq
+}
 
 func deref(s *string) string {
 	if s == nil {

@@ -5,10 +5,10 @@ import (
 	"html/template"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/httperr"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/ratelimit"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
 
@@ -19,8 +19,6 @@ const (
 	amrPassword = "pwd"
 	queryParam  = "authRequestID"
 )
-
-const stubAAL = 1
 
 type handler struct {
 	deps Deps
@@ -33,6 +31,9 @@ func Handler(deps Deps) http.Handler {
 	}
 	if deps.Sessions == nil {
 		deps.Sessions = DenyAllSessions{}
+	}
+	if deps.LoginLimiter == nil {
+		deps.LoginLimiter = ratelimit.NewRateLimiter(loginRateLimit, loginRateWindow)
 	}
 
 	// Load templates
@@ -83,63 +84,12 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (h *handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
-		h.loginForm(w, r)
+		h.loginGET(w, r)
 	case http.MethodPost:
-		h.loginSubmit(w, r)
+		h.loginPOST(w, r)
 	default:
 		httperr.Write(w, http.StatusMethodNotAllowed, "invalid_request", "method not allowed")
 	}
-}
-
-func (h *handler) loginForm(w http.ResponseWriter, r *http.Request) {
-	id := r.URL.Query().Get(queryParam)
-	if id == "" {
-		httperr.Write(w, http.StatusBadRequest, "invalid_request", "authRequestID is required")
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := h.tmpl.ExecuteTemplate(w, "login.html", map[string]interface{}{
-		"AuthRequestID": id,
-		"Tenant":        r.Context().Value("tenant"),
-	}); err != nil {
-		h.deps.Log.ErrorContext(r.Context(), "flows: login form render failed", "error", err)
-		httperr.Write(w, http.StatusInternalServerError, "server_error", "login form render failed")
-	}
-}
-
-func (h *handler) loginSubmit(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		httperr.Write(w, http.StatusBadRequest, "invalid_request", "malformed form")
-		return
-	}
-	id := r.Form.Get(queryParam)
-	if id == "" {
-		httperr.Write(w, http.StatusBadRequest, "invalid_request", "authRequestID is required")
-		return
-	}
-	tenant, ok := issuer.TenantFromContext(r.Context())
-	if !ok {
-		httperr.Write(w, http.StatusBadRequest, "invalid_request", "no tenant in context")
-		return
-	}
-	now := time.Now().UTC()
-	device := h.deviceInput(r)
-	if h.deps.Authorizer == nil {
-		httperr.Write(w, http.StatusInternalServerError, "server_error", "authorizer not configured")
-		return
-	}
-	// TODO: integrate with real credential validation
-	if err := h.deps.Authorizer.SetAuthRequestAuthorized(r.Context(), tenant, id, h.deps.Subject, []string{amrPassword}, "", stubAAL, now, device); err != nil {
-		h.deps.Log.ErrorContext(r.Context(), "flows: login could not authorize request",
-			"auth_request_id", id, "error", err)
-		httperr.Write(w, http.StatusBadRequest, "invalid_request", "unknown or expired auth request")
-		return
-	}
-	if h.deps.Callback != nil {
-		http.Redirect(w, r, h.deps.Callback(r.Context(), id), http.StatusFound)
-		return
-	}
-	http.Redirect(w, r, "/", http.StatusFound)
 }
 
 func (h *handler) handleRegister(w http.ResponseWriter, r *http.Request) {
@@ -189,12 +139,10 @@ func (h *handler) registerSubmit(w http.ResponseWriter, r *http.Request) {
 	httperr.Write(w, http.StatusNotImplemented, "not_implemented", "registration flow in progress")
 }
 
-func (h *handler) handleConsent(w http.ResponseWriter, r *http.Request) {
-	httperr.Write(w, http.StatusNotImplemented, "not_implemented", "consent flow in progress")
-}
-
 func (h *handler) handleRecover(w http.ResponseWriter, r *http.Request) {
-	httperr.Write(w, http.StatusNotImplemented, "not_implemented", "recovery flow in progress")
+	// D14: the recovery link is a real page with an exit, not a JSON dead end.
+	h.terminalError(w, r, http.StatusNotImplemented, "recovery_unavailable",
+		"Password recovery is not available yet — contact your administrator.")
 }
 
 func (h *handler) handleReauth(w http.ResponseWriter, r *http.Request) {
@@ -205,20 +153,30 @@ func (h *handler) handleLogout(w http.ResponseWriter, r *http.Request) {
 	httperr.Write(w, http.StatusNotImplemented, "not_implemented", "logout flow in progress")
 }
 
+// handleError answers with an explicit status (R9): an error document is never
+// a 200 OK — 401 for login_required, 400 for every other (or absent) error. It
+// renders through the same buffered helper as terminalError, but never with an
+// exit link (032c §5.7 + §8 Q7 #4): an engine-side error has no safe place to
+// return to, and any authRequestID in the query is untrusted here. code/desc
+// come from the query (the engine's redirect), never reflected into another
+// surface.
 func (h *handler) handleError(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := h.tmpl.ExecuteTemplate(w, "error.html", map[string]interface{}{
-		"Error":       r.URL.Query().Get("error"),
-		"Description": r.URL.Query().Get("error_description"),
-	}); err != nil {
-		http.Error(w, "error", http.StatusInternalServerError)
+	code := r.URL.Query().Get("error")
+	desc := r.URL.Query().Get("error_description")
+	status := http.StatusBadRequest
+	if code == "login_required" {
+		status = http.StatusUnauthorized
 	}
+	h.terminalErrorNoExit(w, r, status, code, desc)
 }
 
+// handleAccount (D22): an unauthenticated visitor is sent to the error page —
+// no next= survives anywhere in flows (open-redirect surface closed).
 func (h *handler) handleAccount(w http.ResponseWriter, r *http.Request) {
 	sess, err := h.deps.Sessions.Resolve(r)
 	if err != nil || sess == nil {
-		http.Redirect(w, r, "/login?next="+r.URL.Path, http.StatusFound)
+		prefix := issuer.PathPrefixFromContext(r.Context())
+		http.Redirect(w, r, prefix+"/error?error=login_required&error_description=Sign%20in%20first.", http.StatusFound)
 		return
 	}
 	httperr.Write(w, http.StatusNotImplemented, "not_implemented", "account center in progress")
