@@ -3,7 +3,6 @@ package mfa
 import (
 	"crypto/rand"
 	"encoding/base32"
-	"errors"
 	"fmt"
 	"net/url"
 	"time"
@@ -18,15 +17,6 @@ type Config struct {
 	Period uint
 	Digits otp.Digits
 	Skew   uint
-}
-
-func DefaultConfig() Config {
-	return Config{
-		Issuer: "Asmita",
-		Period: 30,
-		Digits: otp.DigitsSix,
-		Skew:   1,
-	}
 }
 
 // GenerateSecret generates a new TOTP secret
@@ -53,13 +43,12 @@ func GenerateSecretKey() (string, error) {
 	return base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(secret), nil
 }
 
-// Verify validates a TOTP code
+// Verify validates a TOTP code against the real ValidateCustom API, honouring
+// the caller's period/digits/skew (032d §5.3 — the old implementation ignored
+// cfg and hard-wired Validate's SHA1/30/6 defaults). Skew is pquerna's
+// ±window in periods. Algorithm is sealed to SHA1 (RFC 6238 baseline,
+// universal authenticator-app support — no algorithm policy key, R2.1).
 func Verify(code, secret string, cfg Config) bool {
-	return totp.Validate(code, secret)
-}
-
-// VerifyWithWindow validates with time skew
-func VerifyWithWindow(code, secret string, cfg Config) bool {
 	valid, err := totp.ValidateCustom(code, secret, time.Now().UTC(), totp.ValidateOpts{
 		Period:    cfg.Period,
 		Skew:      cfg.Skew,
@@ -77,5 +66,3 @@ func QRCodeURI(issuer, accountName, secret string) string {
 	return fmt.Sprintf("otpauth://totp/%s:%s?secret=%s&issuer=%s",
 		url.QueryEscape(issuer), url.QueryEscape(accountName), secret, url.QueryEscape(issuer))
 }
-
-var ErrInvalidCode = errors.New("invalid totp code")

@@ -282,9 +282,9 @@ func jwkJSON(key any, alg, kid string) ([]byte, error) {
 	return json.Marshal(jose.JSONWebKey{Key: key, Algorithm: alg, Use: "sig", KeyID: kid})
 }
 
-// DecryptPrivate unseals a private JWK blob (nonce||ciphertext, base64) with the
-// master key. A tampered or foreign blob is an error (fail closed).
-func DecryptPrivate(master MasterKey, sealedB64 string) ([]byte, error) {
+// Open unseals a base64 nonce||ciphertext blob with the master key (fail closed
+// on any tampering). This is the generic opener; DecryptPrivate delegates here.
+func Open(master MasterKey, sealedB64 string) ([]byte, error) {
 	raw, err := base64.StdEncoding.DecodeString(sealedB64)
 	if err != nil {
 		return nil, err
@@ -299,6 +299,16 @@ func DecryptPrivate(master MasterKey, sealedB64 string) ([]byte, error) {
 	}
 	return gcm.Open(nil, raw[:ns], raw[ns:], nil)
 }
+
+// DecryptPrivate unseals a private JWK blob with the master key. A tampered or
+// foreign blob is an error (fail closed).
+func DecryptPrivate(master MasterKey, sealedB64 string) ([]byte, error) {
+	return Open(master, sealedB64)
+}
+
+// Seal encrypts plain with the master key as a base64 nonce||ciphertext blob —
+// the exported wrapper around seal for non-JWK secrets (032d D7: TOTP secrets).
+func Seal(master MasterKey, plain []byte) (string, error) { return seal(master, plain) }
 
 func seal(master MasterKey, plain []byte) (string, error) {
 	gcm, err := newGCM(master)

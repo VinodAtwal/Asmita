@@ -284,6 +284,12 @@ two-stage pattern (`R` §5).
 `Form{otp, submit:"Verify"}` (A9b) · `Error` = clock-drift hint · `Alternate[]` = "Use a different
 method" (→ A1).
 
+> **S3 build note (`032d`, built 2026-11-03).** (A9a) The `[Copy]` beside the setup key is built
+> with the existing `data-a-copy`/`data-a-copy-text` hooks — no new JS (N5a, as the wireframe
+> already drew it). (A9b) `[Use a different method]` is built as the verify view's alternate link
+> → `/login?…&reenter=1`, the A1 re-entry (N5b, as the wireframe already drew it); A9b carries no
+> backup-code link — the codes don't exist until A10.
+
 **Design decisions (research §5).**
 
 - **Two screens, not one.** QR + secret on one; live-code verify on the other. Merging them makes
@@ -344,6 +350,16 @@ returns to the registration continuation (or to the destination), not to a hub.
 **Slots.** `Title` "Save your backup codes" · guidance primer (`a-panel`) · `Codes` grid (`a-code`)
 · `Actions[]` = "Copy codes", "Download .txt" · `Acknowledge` checkbox "I have saved these codes" ·
 `Form{submit:"Done"}` (disabled until acknowledged).
+
+> **S3 build note (`032d` D12/M4, built 2026-11-03).** First visit shows a **`Generate codes`
+> button** before the grid — the display-once set exists only in the generate POST's 200 response,
+> so the wireframe's grid state is reached by POST, never by a mutating GET (the no-mutating-GET
+> doctrine's cost; the wireframe's own "Empty = Generate CTA" state is the GET). A re-GET after
+> generation renders an issued placeholder (warning + `Regenerate` + the mandatory ack + `Done`).
+> The client-side disabled-until-ticked `Done` (C5) is an **enhancement only** — the server is the
+> authority: a missing `ack=on` re-renders with an error summary and never advances the step.
+> Codes display `dddd-dddd` per O6=A, and `Copy`/`Download` use the `data-a-copy`/`data-a-download`
+> hooks (the `.txt` filename is `asmita-recovery-codes.txt`).
 
 **Regeneration** of backup codes is a **Family-B (B7, `UX.3`) surface** — this doc covers
 first-generation during registration only. The security property carries over there: regenerating

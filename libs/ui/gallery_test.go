@@ -163,7 +163,7 @@ func galleryFixture() GalleryData {
 		Spinner:      Spinner{Size: "md"},
 		Skeleton:     Skeleton{Variant: "text"},
 		Progress:     Progress{Label: "Import progress", Value: 60, Max: 100},
-		QR:           QR{Alt: "QR code for authenticator enrolment", Src: "/assets/qr.svg", ManualKey: "JBSW Y3DP EHPK 3PXP"},
+		QR:           QR{Alt: "QR code for authenticator enrolment", Src: template.URL("/assets/qr.svg"), ManualKey: "JBSW Y3DP EHPK 3PXP"},
 		ConsentScopes: ConsentScopes{Scopes: []Scope{
 			{Name: "openid", Description: "Confirm your identity."},
 			{Name: "profile", Description: "Read your name and avatar."},

@@ -29,6 +29,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/keystore"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/loginstub"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/mfa"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/mount"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/provider"
@@ -49,7 +50,10 @@ func RegisterConfig(reg *tenantconfig.Registry, d SessionDefaults) error {
 	if err := token.RegisterConfig(reg, d); err != nil {
 		return err
 	}
-	return webauthn.RegisterConfig(reg)
+	if err := webauthn.RegisterConfig(reg); err != nil {
+		return err
+	}
+	return mfa.RegisterConfig(reg)
 }
 
 // SeedSubject is the subject the conformance seed creates in the directory and
@@ -204,6 +208,15 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 	// flowsHandler = ui.SecurityHeaders(...) (032c D11): the A1/A2/A5 pages
 	// carry CSP nonces, so the flows surface is wrapped — the nonce lands on
 	// the request context for ui.Page.Nonce.
+	//
+	// MFA (032d §5.11): the second-factor engine over the corrected store.
+	// Deny-closed: no hasher ⇒ no boot (never a silent weak fallback).
+	mfaStore := mfa.NewPostgresStore(deps.TenantPool, deps.Audit, deps.Log)
+	hasher, err := spi.DefaultHasher()
+	if err != nil {
+		return nil, err
+	}
+	mfaSvc := mfa.NewService(mfaStore, deps.TenantPool, keystore.MasterKey(cfg.SigningKeyMaster), hasher, deps.Audit, deps.Log)
 	flowsHandler = ui.SecurityHeaders(flows.Handler(flows.Deps{
 		Callback:          prov.CallbackURL,
 		Log:               deps.Log,
@@ -216,6 +229,7 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		Credentials:       deps.Credentials,
 		SignIn:            store,
 		Grants:            sessions,
+		MFA:               mfaSvc,
 	}))
 
 	// Passkey factor (026c §7.6): wired only when the deployment can scope an RP

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	"github.com/VinodAtwal/Asmita/libs/ui"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
@@ -44,6 +45,7 @@ type authCall struct {
 	id      string
 	subject string
 	amr     []string
+	acr     string
 	aal     int
 }
 
@@ -133,7 +135,7 @@ func (f *fakeSignIn) DenyAuthRequest(_ context.Context, _ tenancy.Tenant, id, re
 	return loc, nil
 }
 
-func (f *fakeSignIn) SetAuthRequestAuthorized(_ context.Context, _ tenancy.Tenant, id, subject string, amr []string, _ string, aal int, _ time.Time, _ session.SessionInput) error {
+func (f *fakeSignIn) SetAuthRequestAuthorized(_ context.Context, _ tenancy.Tenant, id, subject string, amr []string, acr string, aal int, _ time.Time, _ session.SessionInput) error {
 	if f.authErr != nil {
 		return f.authErr
 	}
@@ -141,7 +143,7 @@ func (f *fakeSignIn) SetAuthRequestAuthorized(_ context.Context, _ tenancy.Tenan
 	if !ok || st.Done {
 		return opstorage.ErrAuthRequestNotFound
 	}
-	f.auths = append(f.auths, authCall{id: id, subject: subject, amr: amr, aal: aal})
+	f.auths = append(f.auths, authCall{id: id, subject: subject, amr: amr, acr: acr, aal: aal})
 	st.Done = true
 	st.Subject = subject
 	return nil
@@ -203,6 +205,10 @@ type testEnv struct {
 	grants *fakeGrants
 	lim    *staticLimiter
 	logs   *bytes.Buffer
+	// eff is the Effective seeded on every request ctx (032d D14 harness);
+	// noEffective probes the absent-config deny-closed path (U30).
+	eff         tenantconfig.Effective
+	noEffective bool
 }
 
 const testTenantSlug = "acme"
@@ -238,6 +244,12 @@ func newTestEnv(t *testing.T, mutate func(Deps) Deps, states ...opstorage.SignIn
 	env.h = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := issuer.WithTenant(r.Context(), tenancy.Tenant{ID: "tenant-1", Region: "local"}, testTenantSlug)
 		ctx = issuer.WithPathPrefix(ctx, "/t/"+testTenantSlug)
+		// 032d D14: mount resolves the tenant Effective onto the ctx (deny-by-
+		// absence contract); the harness mirrors it unless a test opts out to
+		// probe the absent-config path (U30).
+		if !env.noEffective {
+			ctx = tenantconfig.WithEffective(ctx, env.eff)
+		}
 		// mount strips the tenant prefix from every route but /login (mount.go
 		// stripTenantPrefix); the harness does the same so the handler sees the
 		// path shape production gives it.

@@ -32,7 +32,9 @@ headers — from a single `html/template` base with `go:embed`.
   `RegisterBranding`, `BrandingFrom`, `DefaultBranding`, the nine `Key*` constants,
   `AssetURL`, `StaticHandler`, `MountPath`, `SecurityHeaders`, `NewNonce`, `NonceFromContext`,
   the 46 component structs, the page-data structs (`LoginPage`, `ConsentPage`, `Field`,
-  `Button`, `Link`, `FormSummary`, `FieldError`, `Scope`, `ConsentScopes`) and
+  `Button`, `Link`, `FormSummary`, `FieldError`, `Scope`, `ConsentScopes`, and since `032d` S3
+  `MFAChallengePage` (A4/A9b — incl. the hidden `AuthRequestID`/`Mode` inputs §5.12),
+  `EnrolTOTPPage` (A9a) and `BackupCodesPage` (A10 — codes/issued/ack gate)) and
   `RenderPartial` (`032c` S2), and the sentinel errors
   (`ErrNonceRequired`, `ErrUndefinedPage`, `ErrDuplicateDefine`).
 - **Consumes**: `libs/tenantconfig` only (`go.work`), plus stdlib. **`libs/ui` must not import
@@ -89,6 +91,10 @@ tightened (`safeEval:false` would be an `020c` Q1 change, not an S1b one).
   rule defines.
 - **Error lives on the *control*, not on `a-field`** (`032c` §5.8): passing an error to both
   `a-field` and its control body emits duplicate `id="{ID}-error"` element ids.
+- **`QR.Src` is `template.URL`, not `string`** (`032d` S3): html/template's attribute URL
+  filter rewrites a `data:` URI carried as a plain string to `#ZgotmplZ`, so `a-qr`'s `Src`
+  field carries `template.URL` — the one sanctioned exception to "no hand-rolled HTML" (the
+  value is a base64 PNG `go-qrcode` generates, never request input).
 
 ## Where things live
 
@@ -98,6 +104,7 @@ tightened (`safeEval:false` would be an `020c` Q1 change, not an S1b one).
 | 46 partial input structs | `components.go` |
 | page-data structs (`LoginPage`/`ConsentPage`/…) + `RenderPartial` (`032c`) | `pages.go`, `partial.go` |
 | auth page templates (login A1/A2, consent A5 — `032c` D1) | `templates/pages/{login,consent}.html` |
+| MFA page templates (A4/A9b challenge, A9a enrol, A10 backup codes — `032d` §5.12) | `templates/pages/{mfa-challenge,enrol-totp,backup-codes}.html` |
 | branding + 9 keys + validators | `branding.go` |
 | `RenderStyle` / D19 order | `style.go` |
 | CSP + nonce | `securityheaders.go` |

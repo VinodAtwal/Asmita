@@ -17,7 +17,14 @@ var templatesFS embed.FS
 
 const (
 	amrPassword = "pwd"
+	amrOtp      = "otp"
 	queryParam  = "authRequestID"
+
+	// acrPassword/acrMFA are the achieved-ACR constants published by
+	// finalize (032d D10): computed from the ROW's achieved AAL, never from
+	// the request's asked-for acr_values (016 §7.6a).
+	acrPassword = "urn:asmita:acr:pwd"
+	acrMFA      = "urn:asmita:acr:mfa"
 )
 
 type handler struct {
@@ -34,6 +41,9 @@ func Handler(deps Deps) http.Handler {
 	}
 	if deps.LoginLimiter == nil {
 		deps.LoginLimiter = ratelimit.NewRateLimiter(loginRateLimit, loginRateWindow)
+	}
+	if deps.MFALimiter == nil {
+		deps.MFALimiter = ratelimit.NewRateLimiter(mfaRateLimit, mfaRateWindow)
 	}
 
 	// Load templates
@@ -61,6 +71,14 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	switch {
+	// Suffix order is load-bearing (032d §5.11): /register/mfa also
+	// suffix-matches /mfa, so the two enrol routes come first.
+	case strings.HasSuffix(path, "/register/mfa") || path == "/register/mfa":
+		h.handleEnrolTOTP(w, r)
+	case strings.HasSuffix(path, "/register/backup-codes") || path == "/register/backup-codes":
+		h.handleEnrolCodes(w, r)
+	case strings.HasSuffix(path, "/mfa") || path == "/mfa":
+		h.handleMFA(w, r)
 	case strings.HasSuffix(path, "/login") || path == "/login":
 		h.handleLogin(w, r)
 	case strings.HasSuffix(path, "/register") || path == "/register":

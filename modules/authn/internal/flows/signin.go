@@ -9,8 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	"github.com/VinodAtwal/Asmita/libs/ui"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/mfa"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
 	directorycontract "github.com/VinodAtwal/Asmita/modules/directory/contract"
 )
@@ -19,6 +21,12 @@ const (
 	loginRateLimit  = 10
 	loginRateWindow = 5 * time.Minute
 	loginRetryAfter = "300"
+
+	// mfaRateLimit/mfaRateWindow bound second-factor attempts per subject
+	// (032d §5.9) — a separate limiter instance from the login one.
+	mfaRateLimit  = 10
+	mfaRateWindow = 5 * time.Minute
+	mfaRetryAfter = "300"
 
 	// identifierLabel is "Email or username" — Q4's fixed default; Q4=B
 	// (rejected 2026-10-28) would make it per-tenant later.
@@ -81,8 +89,12 @@ func (h *handler) loginGET(w http.ResponseWriter, r *http.Request) {
 		}
 		h.renderA2(w, r, st)
 	default:
-		// ditto: the row's step does not resolve to a page
-		h.terminalErrorNoExit(w, r, http.StatusNotFound, "invalid_request", invalidOrExpired)
+		// M3 (032d): a live row at any other step (mfa / enrol_*) resolves
+		// through the rewritten redirectToStep — the error page's own exit
+		// link points at /login?authRequestID, so a terminal 404 here would
+		// recreate the dead-end loop 032c §8 Q7 eliminated. Only a consumed
+		// or unknown row reaches the 404 above (Expired/Done guards).
+		h.redirectToStep(w, r, st)
 	}
 }
 
@@ -220,6 +232,42 @@ func (h *handler) verifyStep(w http.ResponseWriter, r *http.Request, st opstorag
 			Subject: subject, AMR: []string{amrPassword}, AAL: 1,
 			AuthTime: time.Now().UTC(), NextStep: "consent",
 		}
+		// M1 (032d critic round 2): ok=false (config resolution outage —
+		// confres returns (zero, false), mount leaves the ctx unset) must
+		// never decode as "MFA off": the confres contract is deny-by-absence,
+		// and FromEffective's zero-value default is the *insecure* direction.
+		eff, ok := tenantconfig.EffectiveFromContext(r.Context())
+		if !ok {
+			h.deps.Log.ErrorContext(r.Context(), "flows: effective config absent at password success")
+			h.terminalError(w, r, http.StatusInternalServerError, "server_error", tryAgain)
+			return
+		}
+		pol := mfa.FromEffective(eff)
+		if pol.Required {
+			if !pol.TOTPEnabled {
+				// D10 deny-closed: misconfigured tenant — no factor available.
+				h.deps.Log.ErrorContext(r.Context(), "flows: mfa required but totp disabled",
+					"tenant", tenant.ID)
+				h.terminalError(w, r, http.StatusInternalServerError, "server_error", tryAgain)
+				return
+			}
+			if h.deps.MFA == nil { // D13: policy requires ⇒ seam mandatory
+				h.deps.Log.ErrorContext(r.Context(), "flows: MFA seam nil under required policy")
+				h.terminalError(w, r, http.StatusInternalServerError, "server_error", tryAgain)
+				return
+			}
+			enrolled, err := h.deps.MFA.HasVerifiedSecret(r.Context(), tenant, subject)
+			if err != nil {
+				h.deps.Log.ErrorContext(r.Context(), "flows: enrolment lookup failed", "error", err)
+				h.terminalError(w, r, http.StatusInternalServerError, "server_error", tryAgain)
+				return
+			}
+			if enrolled {
+				proof.NextStep = "mfa"
+			} else {
+				proof.NextStep = "enrol_totp" // D2 interposition
+			}
+		}
 		if err := h.deps.SignIn.SetSignInProof(r.Context(), tenant, st.ID, proof); err != nil {
 			if errors.Is(err, opstorage.ErrAuthRequestNotFound) {
 				http.Redirect(w, r, h.deps.Callback(r.Context(), st.ID), http.StatusSeeOther)
@@ -229,7 +277,7 @@ func (h *handler) verifyStep(w http.ResponseWriter, r *http.Request, st opstorag
 			h.terminalError(w, r, http.StatusInternalServerError, "server_error", tryAgain)
 			return
 		}
-		http.Redirect(w, r, publicPath(r, "/consent", r.URL.RawQuery), http.StatusSeeOther)
+		http.Redirect(w, r, publicPath(r, stepRoute(proof.NextStep), r.URL.RawQuery), http.StatusSeeOther)
 	case errors.Is(err, directorycontract.ErrInvalidCredentials):
 		attempts := st.Attempts + 1
 		code := "invalid_credentials"
@@ -252,13 +300,27 @@ func (h *handler) verifyStep(w http.ResponseWriter, r *http.Request, st opstorag
 	}
 }
 
-// redirectToStep sends the browser to the row's current step (PRG, D5).
-func (h *handler) redirectToStep(w http.ResponseWriter, r *http.Request, st opstorage.SignInState) {
-	if st.Step == "consent" {
-		http.Redirect(w, r, publicPath(r, "/consent", r.URL.RawQuery), http.StatusSeeOther)
-		return
+// stepRoute maps a stored step onto its route — the single source of routing
+// truth for every redirect (032d §5.8).
+func stepRoute(step string) string {
+	switch step {
+	case "consent":
+		return "/consent"
+	case "mfa":
+		return "/mfa"
+	case "enrol_totp":
+		return "/register/mfa"
+	case "enrol_codes":
+		return "/register/backup-codes"
+	default: // identifier, credential, unknown ⇒ A1's /login
+		return "/login"
 	}
-	http.Redirect(w, r, publicPath(r, "/login", r.URL.RawQuery), http.StatusSeeOther)
+}
+
+// redirectToStep sends the browser to the row's current step (PRG, D5) via
+// stepRoute — every step has exactly one target.
+func (h *handler) redirectToStep(w http.ResponseWriter, r *http.Request, st opstorage.SignInState) {
+	http.Redirect(w, r, publicPath(r, stepRoute(st.Step), r.URL.RawQuery), http.StatusSeeOther)
 }
 
 // renderA1 builds the identifier step (021a §A1). Step is the DISPLAY step,

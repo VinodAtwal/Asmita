@@ -2,41 +2,46 @@ package mfa
 
 import (
 	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
+	"encoding/binary"
 	"fmt"
+	"strings"
+
+	"github.com/VinodAtwal/Asmita/libs/spi"
 )
 
-const (
-	BackupCodeCount  = 10
-	BackupCodeLength = 8
-)
-
-// GenerateBackupCodes generates backup codes
-func GenerateBackupCodes() ([]string, []string, error) {
-	plaintext := make([]string, BackupCodeCount)
-	hashed := make([]string, BackupCodeCount)
-
-	for i := 0; i < BackupCodeCount; i++ {
-		b := make([]byte, BackupCodeLength/2)
+// GenerateBackupCodes issues count codes as cleartext (display dddd-dddd) with
+// argon2 PHC hashes via h (032d D5/D6). The hash is over the eight digits; the
+// hyphen is display grouping only and NormalizeBackupCode strips it on input.
+// rand is crypto/rand; its error is never discarded — a failed read would
+// silently weaken the code space.
+func GenerateBackupCodes(count int, h spi.PasswordHasher) ([]string, []string, error) {
+	plaintext := make([]string, count)
+	hashes := make([]string, count)
+	for i := 0; i < count; i++ {
+		b := make([]byte, 4)
 		if _, err := rand.Read(b); err != nil {
-			return nil, nil, err
+			return nil, nil, fmt.Errorf("mfa: backup code entropy: %w", err)
 		}
-		code := fmt.Sprintf("%x", b)
-		plaintext[i] = code
-		h := sha256.Sum256([]byte(code))
-		hashed[i] = hex.EncodeToString(h[:])
+		n := binary.BigEndian.Uint32(b) % 100_000_000
+		code := fmt.Sprintf("%08d", n)
+		hash, err := h.HashPassword([]byte(code))
+		if err != nil {
+			return nil, nil, fmt.Errorf("mfa: backup code hash: %w", err)
+		}
+		plaintext[i] = code[:4] + "-" + code[4:]
+		hashes[i] = hash
 	}
-	return plaintext, hashed, nil
+	return plaintext, hashes, nil
 }
 
-// HashBackupCode hashes a backup code
-func HashBackupCode(code string) string {
-	h := sha256.Sum256([]byte(code))
-	return hex.EncodeToString(h[:])
-}
-
-// VerifyBackupCode verifies a backup code against hash
-func VerifyBackupCode(code, hash string) bool {
-	return HashBackupCode(code) == hash
+// NormalizeBackupCode strips display formatting ("-" and whitespace; ASCII
+// digits only are kept) so a pasted dddd-dddd matches its stored hash.
+func NormalizeBackupCode(code string) string {
+	var b strings.Builder
+	for _, r := range code {
+		if r >= '0' && r <= '9' {
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
 }

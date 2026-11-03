@@ -184,6 +184,30 @@
     });
   }
 
+  /* 5b. Download — Blob + object URL, Trusted-Types-safe (032d §5.12 M5):
+   * no innerHTML, no eval; a detached <a> carries the object URL and a
+   * programmatic click. Progressive: the href/download attributes remain the
+   * no-JS fallback when the server ever renders a real URL in them. */
+  function initDownload() {
+    document.querySelectorAll('[data-a-download]').forEach(function (link) {
+      link.addEventListener('click', function (event) {
+        var text = link.getAttribute('data-a-download-text') || '';
+        var filename = link.getAttribute('data-a-download-filename') || 'download.txt';
+        var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        event.preventDefault();
+        announce('Download started');
+      });
+    });
+  }
+
   /* 6. Password / secret reveal — toggles type or mask, announces state. */
   function initReveal() {
     document.querySelectorAll('[data-a-reveal]').forEach(function (button) {
@@ -315,6 +339,7 @@
     initTabs();
     initDialogs();
     initCopy();
+    initDownload();
     initReveal();
     initIndeterminate();
     initTooltips();

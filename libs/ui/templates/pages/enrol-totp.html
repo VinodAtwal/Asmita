@@ -1,0 +1,17 @@
+{{define "enrol-totp"}}
+<p>Scan this QR code with your authenticator app, or enter the setup key manually.</p>
+{{.Data.QR}}
+<div class="a-copy-row">
+  <code class="a-code">{{.Data.ManualKey}}</code>
+  <button type="button" class="a-button a-button--ghost a-button--sm" data-a-copy data-a-copy-text="{{.Data.ManualKey}}">Copy</button>
+</div>
+<ul class="a-steps">
+  <li>Open your authenticator app.</li>
+  <li>Scan the QR code, or add the setup key manually.</li>
+  <li>Enter the code the app shows you on the next screen.</li>
+</ul>
+<p><a class="a-button a-button--primary" href="{{.Data.ContinueURL}}">Continue</a></p>
+{{if .Data.HelpURL}}
+<p><a class="a-link" href="{{.Data.HelpURL}}">What is an authenticator app?</a></p>
+{{end}}
+{{end}}

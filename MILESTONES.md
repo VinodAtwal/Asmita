@@ -271,6 +271,29 @@
 >   the A13 step-up set extension (→ `032e`). The M5.1-only prerequisites (A2 no-data lists, the
 >   real `custom_css` sanitizer + emission-time re-validation, CI axe wiring, `a-drawer`) are
 >   recorded in `032b` §11.
+> - **S3 `[x]` 2026-11-03 (third slice closed)** — design `032d` (TOTP MFA + backup codes,
+>   APPROVED 2026-10-31: Q1=A · Q2=sibling session-bootstrap slice · Q3=A all 8 `mfa.*` keys ·
+>   Q4=A ACR from achieved AAL; D1–D14) **built + verified**. Built: corrected MFA schema
+>   (`000004` rewritten per research R4.1 + idempotent `000010` corrective drop-then-create),
+>   `internal/mfa` service/store/policy (deny-closed `FromEffective` over 8 registry keys, sealed
+>   TOTP secrets, argon2id-hashed `dddd-dddd` backup codes), A4 challenge (`/mfa` — TOTP + backup
+>   mode as hidden form state), A9a/A9b enrolment (`/register/mfa` — QR + manual key + verify),
+>   A10 backup codes (`/register/backup-codes` — display-once behind a mandatory ack), the shared
+>   10/5-min second-factor limiter (tenant‖subject across A4/A9b/A10), in-tx `authn.mfa.*` audits,
+>   `urn:asmita:acr:pwd`/`:mfa` from achieved AAL, the `libs/ui` MFA page trio + `a-qr` +
+>   `data-a-download` hook, and `skip2/go-qrcode` (STRUCTURE §5). **Independent
+>   `implementation-critic` REWORK (A1 BLOCKER + A2–A10, B1–B4) → all applied or dispositioned**
+>   (`032d` §12): A1 hidden `mode`/`authRequestID` inputs + `FormValue` + `withMode` (backup mode
+>   reachable end-to-end), A2 issued-state ack checkbox + summary, A3 acr capture, U28 dispatch
+>   rows, B1–B4 docs — plus two self-found fixes (D6 `dddd-dddd` display; backup input
+>   `maxlength=9`/`pattern=[0-9-]*` so 8-digit codes are typeable). Tests: **U1–U35** unit +
+>   **I1–I14** integration (form-driven I8, I11 payload-equality mapping) + migration replay;
+>   §11 verify record green on `make check` (exit 0) + `make test-integration` (exit 0, no FAIL) +
+>   `make docs-links` (exit 0, 482 links). §13 docs applied (authn/`libs/ui` READMEs, `021a` A4
+>   note, `021b` A9/A10 notes, `STRUCTURE` §5, HTML companion). **§8 Q2: the S3 milestone line is
+>   NOT edited** — B6/B7 stay in the M2.4 row, delivered by the sibling session-bootstrap design
+>   (`033-session-bootstrap.md`, next free number — added by the user's call). Remaining: S4
+>   (`032e` registration + self-service) — M2.4/M2.5 stay `[~]`.
 
 ## GitHub tracking
 

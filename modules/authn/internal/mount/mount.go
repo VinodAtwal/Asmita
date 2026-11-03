@@ -106,7 +106,7 @@ func (d Deps) Handler() http.Handler {
 }
 
 func isFlowsPath(path, slug string) bool {
-	flows := []string{"/register", "/consent", "/recover", "/reauth", "/logout", "/error", "/account", "/saml"}
+	flows := []string{"/register", "/consent", "/recover", "/reauth", "/logout", "/error", "/account", "/saml", "/mfa"}
 	for _, f := range flows {
 		if path == f || strings.HasPrefix(path, f+"/") {
 			return true

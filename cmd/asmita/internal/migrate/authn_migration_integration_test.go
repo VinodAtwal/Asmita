@@ -9,11 +9,13 @@ package migrate_test
 
 import (
 	"context"
+	"errors"
 	"os"
 	"testing"
 
 	"github.com/VinodAtwal/Asmita/cmd/asmita/internal/migrate"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 var opTables = []string{
@@ -441,5 +443,217 @@ func TestAuthnSignInStepsMigrationReplay(t *testing.T) {
 			t.Fatalf("up #%d (000009 replay): %v", i, err)
 		}
 		signInColumnsPresent()
+	}
+}
+
+// I1 (032d §6): authn replays up → down → up → up including 000010 — the
+// down past 000010 drops the MFA tables and relaxes the step CHECK, the
+// replay restores both, and a second up on head is a no-op, not an error.
+func TestAuthnMFAMigrationReplay(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set (start with: make dev)")
+	}
+
+	s := migrate.Schema{
+		Name: "authn",
+		FS:   os.DirFS("../../../../modules/authn/migrations"),
+		Dir:  ".",
+	}
+
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = migrate.Up(ctx, dsn, s) // best effort: leave the schema up
+		_ = conn.Close(ctx)
+	})
+
+	tableExists := func(name string) bool {
+		t.Helper()
+		var n int
+		if err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM information_schema.tables WHERE table_schema='authn' AND table_name=$1",
+			name).Scan(&n); err != nil {
+			t.Fatalf("query table %s: %v", name, err)
+		}
+		return n == 1
+	}
+	version := func() int {
+		t.Helper()
+		var v int
+		if err := conn.QueryRow(ctx, `SELECT version FROM authn.schema_migrations`).Scan(&v); err != nil {
+			t.Fatalf("read schema version: %v", err)
+		}
+		return v
+	}
+
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	if version() < 10 {
+		t.Fatalf("schema version = %d, want >= 10 (000010 applied)", version())
+	}
+	if !tableExists("totp_secrets") || !tableExists("backup_codes") {
+		t.Fatal("MFA tables missing after the up")
+	}
+
+	// Walk down to 000009 — the 000010 down must drop both MFA tables.
+	for version() > 9 {
+		if err := migrate.Down(ctx, dsn, s); err != nil {
+			t.Fatalf("down to 000009: %v", err)
+		}
+	}
+	if tableExists("totp_secrets") || tableExists("backup_codes") {
+		t.Fatal("the 000010 down left the MFA tables behind")
+	}
+
+	// Replay twice: first restores 000010, the second must be a clean no-op.
+	for i := 1; i <= 2; i++ {
+		if err := migrate.Up(ctx, dsn, s); err != nil {
+			t.Fatalf("up #%d (000010 replay): %v", i, err)
+		}
+		if !tableExists("totp_secrets") || !tableExists("backup_codes") {
+			t.Fatalf("up #%d: MFA tables missing", i)
+		}
+	}
+	if v := version(); v != 10 {
+		t.Fatalf("schema version = %d, want 10 after the replay", v)
+	}
+}
+
+// I2 (032d §6): the corrected MFA shape — text tenant_id + region on both
+// tables, ENABLE+FORCE RLS with the per-table _tenant policy, and full DML
+// grants for tenant_app / system_batch (the000004 rewrite, converged by
+// 000010 on older DBs).
+func TestAuthnMFACorrectedShape(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set (start with: make dev)")
+	}
+
+	s := migrate.Schema{
+		Name: "authn",
+		FS:   os.DirFS("../../../../modules/authn/migrations"),
+		Dir:  ".",
+	}
+
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = migrate.Up(ctx, dsn, s) // best effort: leave the schema up
+		_ = conn.Close(ctx)
+	})
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+
+	for _, table := range []string{"totp_secrets", "backup_codes"} {
+		for _, col := range []string{"tenant_id", "region"} {
+			var dt string
+			if err := conn.QueryRow(ctx,
+				`SELECT data_type FROM information_schema.columns
+				  WHERE table_schema='authn' AND table_name=$1 AND column_name=$2`,
+				table, col).Scan(&dt); err != nil {
+				t.Fatalf("%s.%s: %v", table, col, err)
+			}
+			if dt != "text" {
+				t.Errorf("authn.%s.%s data_type = %s, want text", table, col, dt)
+			}
+		}
+
+		var force bool
+		if err := conn.QueryRow(ctx, `
+			SELECT c.relforcerowsecurity FROM pg_class c
+			JOIN pg_namespace n ON n.oid = c.relnamespace
+			WHERE n.nspname = 'authn' AND c.relname = $1`, table).Scan(&force); err != nil {
+			t.Fatalf("relforcerowsecurity %s: %v", table, err)
+		}
+		if !force {
+			t.Errorf("authn.%s is not FORCE row-level security", table)
+		}
+
+		var policies int
+		if err := conn.QueryRow(ctx,
+			`SELECT count(*) FROM pg_policies WHERE schemaname='authn' AND tablename=$1 AND policyname=$2`,
+			table, table+"_tenant").Scan(&policies); err != nil {
+			t.Fatalf("pg_policies %s: %v", table, err)
+		}
+		if policies != 1 {
+			t.Errorf("policy %s_tenant count = %d, want 1", table, policies)
+		}
+
+		for _, role := range []string{"tenant_app", "system_batch"} {
+			for _, priv := range []string{"SELECT", "INSERT", "UPDATE", "DELETE"} {
+				var ok bool
+				if err := conn.QueryRow(ctx,
+					`SELECT has_table_privilege($1, $2, $3)`,
+					role, "authn."+table, priv).Scan(&ok); err != nil {
+					t.Fatalf("has_table_privilege(%s, %s, %s): %v", role, table, priv, err)
+				}
+				if !ok {
+					t.Errorf("role %s lacks %s on authn.%s", role, priv, table)
+				}
+			}
+		}
+	}
+}
+
+// I3 (032d §6): the converged 7-value step CHECK accepts the enrolment steps
+// and rejects an unknown one with a check violation.
+func TestAuthnMFAStepCheck(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set (start with: make dev)")
+	}
+
+	s := migrate.Schema{
+		Name: "authn",
+		FS:   os.DirFS("../../../../modules/authn/migrations"),
+		Dir:  ".",
+	}
+
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(func() {
+		_, _ = conn.Exec(ctx, `DELETE FROM authn.auth_requests WHERE id LIKE 'mfa-step-%'`)
+		_ = migrate.Up(ctx, dsn, s) // best effort: leave the schema up
+		_ = conn.Close(ctx)
+	})
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+
+	insertStep := func(step string) error {
+		_, err := conn.Exec(ctx, `INSERT INTO authn.auth_requests
+			(tenant_id, region, id, client_id, response_type, redirect_uri, scopes, state, nonce,
+			 code_challenge, code_challenge_method, prompt, amr, expires_at, step)
+			VALUES ('mfa-step-check','r1',$1,'it-wire','code','https://client.test/cb',
+			 ARRAY['openid']::text[],'st-step','n-step',$2,'S256','none',
+			 ARRAY['pwd']::text[], now() + interval '10 minutes', $3)`,
+			"mfa-step-"+step, "step-check-challenge", step)
+		return err
+	}
+
+	for _, step := range []string{"enrol_totp", "enrol_codes"} {
+		if err := insertStep(step); err != nil {
+			t.Errorf("step %q rejected: %v", step, err)
+		}
+	}
+	if err := insertStep("bogus"); err == nil {
+		t.Fatal("step 'bogus' accepted, want a check violation")
+	} else {
+		var pgErr *pgconn.PgError
+		if !errors.As(err, &pgErr) || pgErr.Code != "23514" {
+			t.Fatalf("step 'bogus' err = %v, want SQLSTATE 23514 (check_violation)", err)
+		}
 	}
 }

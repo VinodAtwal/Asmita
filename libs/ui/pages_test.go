@@ -3,6 +3,7 @@ package ui
 import (
 	"bytes"
 	"errors"
+	"html/template"
 	"os"
 	"regexp"
 	"strings"
@@ -205,4 +206,150 @@ func renderFor(t *testing.T, p Page, name string) string {
 		t.Fatalf("render %s: %v", name, err)
 	}
 	return buf.String()
+}
+
+// --- U33–U35 (032d §6): the three MFA pages render by define name ---
+
+// U33 — MFAChallengePage: the define resolves and the OTP label, hint, backup
+// link and alternate link all reach the output.
+func mfaChallengeFixture() Page {
+	otp, _ := RenderPartial("a-otp", OTP{ID: "code", Name: "code", Length: 6})
+	return Page{
+		Title: "Two-factor authentication", Branding: DefaultBranding(),
+		Nonce: "nonce-33333333333333",
+		Nav:   NavState{Base: "/t/acme", Current: "/mfa"},
+		Data: MFAChallengePage{
+			Action:        "/t/acme/mfa?authRequestID=req-1",
+			AuthRequestID: "req-1",
+			Mode:          "backup",
+			OTPField:      Field{ID: "code", Label: "Authentication code", Required: true, Body: otp},
+			Hint:          "Codes change every 30 seconds.",
+			BackupLink: Link{
+				Href: "/t/acme/mfa?authRequestID=req-1&mode=backup", Text: "Use a backup code"},
+			Alternate: Link{
+				Href: "/t/acme/login?authRequestID=req-1&reenter=1", Text: "Use a different method"},
+			Submit: Button{Label: "Verify", Variant: "primary", Type: "submit",
+				Name: "action", Value: "verify"},
+		},
+	}
+}
+
+func TestRenderMFAChallenge(t *testing.T) {
+	out := renderFor(t, mfaChallengeFixture(), "mfa-challenge")
+	for _, want := range []string{
+		"Authentication code",
+		"Codes change every 30 seconds.",
+		`href="/t/acme/mfa?authRequestID=req-1&amp;mode=backup"`,
+		"Use a backup code",
+		`href="/t/acme/login?authRequestID=req-1&amp;reenter=1"`,
+		"Use a different method",
+		// §5.12: the form carries both hidden inputs, so mode and the row id
+		// survive the POST whatever the action's query holds.
+		`<input type="hidden" name="authRequestID" value="req-1">`,
+		`<input type="hidden" name="mode" value="backup">`,
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("mfa-challenge output missing %q", want)
+		}
+	}
+}
+
+// U34 — EnrolTOTPPage: the define resolves and the manual-key copy button
+// carries the key in data-a-copy-text (the QR data: URI survives the URL
+// attribute filter — QR.Src is a template.URL, §5.12 build deviation b).
+func enrolTOTPFixture() Page {
+	manual := "JBSW Y3DP EHPK 3PXP D32E HPK3 PXP"
+	qr, _ := RenderPartial("a-qr", QR{
+		Src:       template.URL("data:image/png;base64,iVBORw0KGgo="),
+		Alt:       "Scan this QR code with your authenticator app",
+		ManualKey: manual,
+	})
+	return Page{
+		Title: "Set up two-factor authentication", Branding: DefaultBranding(),
+		Nonce: "nonce-44444444444444",
+		Nav:   NavState{Base: "/t/acme", Current: "/register/mfa"},
+		Data: EnrolTOTPPage{
+			QR:          qr,
+			ManualKey:   manual,
+			ContinueURL: "/t/acme/register/mfa?authRequestID=req-1&verify=1",
+			HelpURL:     "/t/acme/help/authenticator-app",
+		},
+	}
+}
+
+func TestRenderEnrolTOTP(t *testing.T) {
+	out := renderFor(t, enrolTOTPFixture(), "enrol-totp")
+	if !strings.Contains(out, `data-a-copy-text="JBSW Y3DP EHPK 3PXP D32E HPK3 PXP"`) {
+		t.Error("enrol-totp missing the manual-key copy button payload")
+	}
+	if !strings.Contains(out, `src="data:image/png;base64,iVBORw0KGgo="`) {
+		t.Error("enrol-totp QR src did not render verbatim (template.URL deviation)")
+	}
+}
+
+// U35 — BackupCodesPage: generate render carries the codes grid plus the
+// copy/download payloads; the placeholder render (Issued) carries neither.
+var backupCodes = []string{
+	"11111111", "22222222", "33333333", "44444444", "55555555",
+	"66666666", "77777777", "88888888", "99999999", "10101010",
+}
+
+func backupCodesFixture(issued bool) Page {
+	p := BackupCodesPage{
+		Action: "/t/acme/register/backup-codes?authRequestID=req-1",
+		Issued: issued,
+	}
+	if !issued {
+		p.Codes = backupCodes
+		p.CodesText = strings.Join(backupCodes, "\n")
+		p.Acknowledge = Checkbox{ID: "saved", Name: "saved", Label: "I have saved these codes"}
+		p.Submit = Button{Label: "Done", Variant: "primary", Type: "submit",
+			Name: "action", Value: "done"}
+	}
+	return Page{
+		Title: "Recovery codes", Branding: DefaultBranding(),
+		Nonce: "nonce-55555555555555",
+		Nav:   NavState{Base: "/t/acme", Current: "/register/backup-codes"},
+		Data:  p,
+	}
+}
+
+func TestRenderBackupCodesGenerate(t *testing.T) {
+	out := renderFor(t, backupCodesFixture(false), "backup-codes")
+	if !strings.Contains(out, "a-code-grid") {
+		t.Error("generate render missing the codes grid")
+	}
+	for _, code := range backupCodes {
+		if !strings.Contains(out, code) {
+			t.Errorf("generate render missing code %q", code)
+		}
+	}
+	want := strings.Join(backupCodes, "\n")
+	for _, attr := range []string{"data-a-copy-text", "data-a-download-text"} {
+		re := regexp.MustCompile(attr + `="([^"]*)"`)
+		m := re.FindStringSubmatch(out)
+		if m == nil {
+			t.Errorf("generate render missing %s", attr)
+			continue
+		}
+		if m[1] != want {
+			t.Errorf("%s payload = %q, want the joined codes", attr, m[1])
+		}
+	}
+}
+
+func TestRenderBackupCodesPlaceholder(t *testing.T) {
+	out := renderFor(t, backupCodesFixture(true), "backup-codes")
+	if !strings.Contains(out, "Codes already generated") {
+		t.Error("placeholder render missing its notice")
+	}
+	if strings.Contains(out, "a-code-grid") {
+		t.Error("placeholder render must not show the codes grid")
+	}
+	if strings.Contains(out, "data-a-copy-text") {
+		t.Error("placeholder render must not carry a copy payload")
+	}
+	if strings.Contains(out, "data-a-download-text") {
+		t.Error("placeholder render must not carry a download payload")
+	}
 }

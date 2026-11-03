@@ -12,6 +12,7 @@ require (
 	github.com/VinodAtwal/Asmita/modules/audit v0.0.0-00010101000000-000000000000
 	github.com/VinodAtwal/Asmita/modules/directory v0.0.0-00010101000000-000000000000
 	github.com/VinodAtwal/Asmita/modules/gateway v0.0.0-00010101000000-000000000000
+	github.com/beevik/etree v1.7.0
 	github.com/crewjam/saml v0.5.1
 	github.com/descope/virtualwebauthn v1.0.5
 	github.com/go-chi/chi/v5 v5.3.2
@@ -22,12 +23,13 @@ require (
 	github.com/medama-io/go-useragent v1.0.2
 	github.com/pquerna/otp v1.4.0
 	github.com/russellhaering/goxmldsig v1.6.1
+	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	github.com/zitadel/oidc/v3 v3.51.14
+	golang.org/x/crypto v0.57.0
 )
 
 require (
 	github.com/VinodAtwal/Asmita/libs/evbus v0.0.0-00010101000000-000000000000 // indirect
-	github.com/beevik/etree v1.7.0 // indirect
 	github.com/bmatcuk/doublestar/v4 v4.10.2 // indirect
 	github.com/boombuler/barcode v1.0.1-0.20190219062509-6c824513bacc // indirect
 	github.com/boyter/go-string v1.0.5 // indirect
@@ -58,7 +60,6 @@ require (
 	go.opentelemetry.io/otel/log v1.47.0 // indirect
 	go.opentelemetry.io/otel/metric v1.47.0 // indirect
 	go.opentelemetry.io/otel/trace v1.47.0 // indirect
-	golang.org/x/crypto v0.57.0 // indirect
 	golang.org/x/oauth2 v0.37.0 // indirect
 	golang.org/x/sync v0.23.0 // indirect
 	golang.org/x/sys v0.48.0 // indirect

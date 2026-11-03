@@ -285,6 +285,14 @@ is 6 separate inputs breaks paste and password managers — `R` §4). Backup-cod
 layout with a different label and `a-secret` styling. The "Skip" affordance is *removed from the
 DOM* when MFA is required — not disabled (C5).
 
+> **S3 build note (`032d`, built 2026-11-03).** (1) The `(optional mode only) Skip for now` link
+> has **no render condition** in the shipped build: the tenant policy enum is `off|required`
+> (`032d` §7 R4) — there is no optional mode to skip, so the wireframe's optional branch never
+> renders. If an `optional` value is ever added, the link returns with it (flagged for UX.3/M5.1).
+> (2) Backup entry is the same page with the label switched to `Backup code` on the `a-otp` input
+> (9 chars, `dddd-dddd`, `032d` D6/§5.12) — the wireframe's `a-secret` styling for the backup
+> input is not applied; §5.12 pins one `a-otp` partial for both modes.
+
 ---
 
 ## A5 — Consent

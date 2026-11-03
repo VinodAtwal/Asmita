@@ -54,6 +54,33 @@ type GrantReader interface {
 	GrantCovers(ctx context.Context, subject, clientID string, want []string) (bool, error)
 }
 
+// MFA is the second-factor surface (032d D13), satisfied by *mfa.Service.
+// Nil ⇒ deny-closed: the moment the tenant policy requires a factor the handler
+// renders a terminal 500 — the challenge is NEVER skipped (032c D32). Policy
+// "off" never consults this seam.
+type MFA interface {
+	// HasVerifiedSecret reports whether the subject holds a verified TOTP enrolment.
+	HasVerifiedSecret(ctx context.Context, t tenancy.Tenant, subject string) (bool, error)
+	// Verify checks one submitted factor. mode: "totp" (default) | "backup".
+	// nil only when the factor passed. All authn failures = mfa.ErrFactorRejected
+	// (uniform: wrong code, window miss, no secret, codes exhausted/used).
+	Verify(ctx context.Context, t tenancy.Tenant, subject, code, mode string) error
+	// BeginEnrolment returns the pending TOTP secret: otpauth:// URI + grouped
+	// base32 manual key. Creates the pending row when absent; reuses it on
+	// refresh (QR stable). A *verified* row in this state is an invariant
+	// violation ⇒ non-sentinel error (terminal, logged) — never fail-open.
+	BeginEnrolment(ctx context.Context, t tenancy.Tenant, subject, account string) (uri, manual string, err error)
+	// ConfirmEnrolment verifies one live code against the pending secret and
+	// marks it verified (in-tx + authn.mfa.enrolled audit).
+	ConfirmEnrolment(ctx context.Context, t tenancy.Tenant, subject, code string) error
+	// IssueBackupCodes replaces the subject's set and returns the plaintext once
+	// (display-once; only argon2 PHC hashes persist).
+	IssueBackupCodes(ctx context.Context, t tenancy.Tenant, subject string) ([]string, error)
+	// HasBackupCodes reports whether any unused code exists — the single caller
+	// is the backup-codes page's GET refresh detection (032d §5.9/D12).
+	HasBackupCodes(ctx context.Context, t tenancy.Tenant, subject string) (bool, error)
+}
+
 // Deps holds dependencies for the flows handler.
 type Deps struct {
 	Callback func(ctx context.Context, requestID string) string
@@ -84,6 +111,14 @@ type Deps struct {
 	// LoginLimiter bounds credential attempts per identifier (032c D9, Q2=A).
 	// Handler() initialises it when nil.
 	LoginLimiter limiter
+	// MFA is the second-factor engine (032d D13). Nil ⇒ deny-closed: policy
+	// "required" renders a terminal 500 — the challenge is never skipped.
+	// Policy "off" never consults the seam.
+	MFA MFA
+	// MFALimiter bounds second-factor attempts per subject (032d §5.9). It is
+	// a separate limiter instance from LoginLimiter (own key space + window).
+	// Handler() initialises it when nil.
+	MFALimiter limiter
 }
 
 // limiter is the narrow slice of internal/ratelimit.RateLimiter the login flow

@@ -1,0 +1,17 @@
+{{define "mfa-challenge"}}
+{{if .Data.Hint}}<p class="a-hint">{{.Data.Hint}}</p>
+{{end}}
+<form class="a-form" method="post" action="{{.Data.Action}}">
+  <input type="hidden" name="authRequestID" value="{{.Data.AuthRequestID}}">
+  <input type="hidden" name="mode" value="{{.Data.Mode}}">
+  {{template "a-field" .Data.OTPField}}
+  {{template "a-button" .Data.Submit}}
+  {{if .Data.Summary.Errors}}{{template "a-form-summary" .Data.Summary}}{{end}}
+</form>
+{{if .Data.BackupLink.Href}}
+<p>{{template "a-link" .Data.BackupLink}}</p>
+{{end}}
+{{if .Data.Alternate.Href}}
+<p>{{template "a-link" .Data.Alternate}}</p>
+{{end}}
+{{end}}

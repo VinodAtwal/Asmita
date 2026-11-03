@@ -209,12 +209,16 @@ type FormSummary struct {
 	Errors  []FieldError
 }
 
-// OTP (a-otp); Length is 6 or 8, autocomplete="one-time-code", paste-friendly.
+// OTP (a-otp); Length is 6 or 8 for a TOTP code, 9 for the hyphen-grouped
+// backup code (032d D6), autocomplete="one-time-code", paste-friendly.
+// Pattern defaults to "[0-9]*" when empty; the backup view passes "[0-9-]*"
+// so a pasted dddd-dddd display code validates.
 type OTP struct {
-	ID     string
-	Name   string
-	Length int
-	Value  string
+	ID      string
+	Name    string
+	Length  int
+	Value   string
+	Pattern string
 }
 
 // FileUpload (a-file-upload).
@@ -352,9 +356,12 @@ type Secret struct {
 }
 
 // QR (a-qr): alt text + an optional ManualKey fallback (1.1.1 / 1.4.5).
+// Src is template.URL: html/template's attribute URL filter rewrites a
+// `data:` URI carried as a plain string (or template.HTML) to `#ZgotmplZ`;
+// the value is always a base64 PNG we generate ourselves, never request input.
 type QR struct {
 	Alt       string
-	Src       string
+	Src       template.URL
 	ManualKey string
 }
 

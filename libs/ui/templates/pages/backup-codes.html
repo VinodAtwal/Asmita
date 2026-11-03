@@ -1,0 +1,36 @@
+{{define "backup-codes"}}
+{{if .Data.Issued}}
+<div class="a-alert a-alert--warning" role="alert">
+  <p>Codes already generated — you won't see them again. If you lost them, regenerate to get a fresh set.</p>
+</div>
+<form class="a-form" method="post" action="{{.Data.Action}}">
+  <button type="submit" class="a-button a-button--secondary" name="action" value="regenerate">Regenerate</button>
+  {{template "a-checkbox" .Data.Acknowledge}}
+  <button type="submit" class="a-button a-button--primary" name="action" value="done">Done</button>
+  {{if .Data.Summary.Errors}}{{template "a-form-summary" .Data.Summary}}{{end}}
+</form>
+{{else if .Data.Codes}}
+<div class="a-panel">
+  <p>Save these recovery codes somewhere safe. Each code works once.</p>
+  <ul class="a-code-grid">
+  {{range .Data.Codes}}<li><code class="a-code">{{.}}</code></li>
+  {{end}}
+  </ul>
+  <div class="a-copy-row">
+    <button type="button" class="a-button a-button--secondary a-button--sm" data-a-copy data-a-copy-text="{{.Data.CodesText}}">Copy</button>
+    <a class="a-button a-button--secondary a-button--sm" download="asmita-recovery-codes.txt"
+       data-a-download data-a-download-text="{{.Data.CodesText}}" data-a-download-filename="asmita-recovery-codes.txt">Download</a>
+  </div>
+</div>
+<form class="a-form" method="post" action="{{.Data.Action}}">
+  {{template "a-checkbox" .Data.Acknowledge}}
+  {{template "a-button" .Data.Submit}}
+  {{if .Data.Summary.Errors}}{{template "a-form-summary" .Data.Summary}}{{end}}
+</form>
+{{else}}
+<p>Recovery codes let you sign in if you lose access to your authenticator app.</p>
+<form class="a-form" method="post" action="{{.Data.Action}}">
+  <button type="submit" class="a-button a-button--primary" name="action" value="generate">Generate codes</button>
+</form>
+{{end}}
+{{end}}
