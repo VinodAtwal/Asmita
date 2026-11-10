@@ -6,7 +6,7 @@
 > **Status**: `APPROVED` — by the user in chat 2026-10-31 (§8 Q1–Q4 all answered at/near the
 > recommended options; Q2 = build-the-gap via sibling design, Q3 = 8 keys). Build authorised.
 > **Owner module:** `modules/authn` (page templates + data types in `libs/ui` per `020` §0c)
-> **Research cited:** [`2026-10-22-technical-authn-credential-mfa-seams.md`](../research/2026-10-22-technical-authn-credential-mfa-seams.md)
+> **Research cited:** [`2026-10-22-technical-authn-credential-mfa-seams.md`](../../research/2026-10-22-technical-authn-credential-mfa-seams.md)
 > **R2.1–R2.5** (policy keys, sealing, hashing, step machine, interposition) + **R4.1–R4.3**
 > (corrected DDL, down strategy, policy decode) · umbrella `032` §3 shared decisions **D-S1–D-S6** ·
 > `021a` **§A4** · `021b` **§A9a/§A9b/§A10** · `019` §5.1 (routes) · `016` **§7.6a** (acr honesty) ·
@@ -302,6 +302,10 @@ copy; the M4 amendment keeps the property while honoring `signin.go:63`).
   `handleAccount` surface) and then B6/B7 on top; the S3 milestone line is unchanged. 032d itself
   stays MFA-only; its `mfa.Service` is built so the sibling slice adds `Delete*` ops + remember
   enforcement without touching the challenge paths (§5.5).
+  **Delivered (2026-11-09 by `033`):** `033` added `DeleteTOTP` (B6 Remove), `GetTOTPStatus`,
+  `BackupCodesSaved`/`AckBackupCodes` (B7), the `RememberSeconds` decode + issue/skip enforcement,
+  and `flows.Deps.Insecure` — all additive to `internal/mfa`, no challenge path changed. B6/B7
+  therefore ship **inside** `033` §5.6/§5.8/§5.9, not in `032e`.
 - **D12 (O12=A, amended by critic M4):** A10 = generate on **explicit POST** (`action=generate`) +
   placeholder-on-refresh + explicit Regenerate — the GET is a pure read (`HasBackupCodes`), which
   preserves the package's no-mutating-GET doctrine (`signin.go:63`) and removes the dead-code
@@ -1186,6 +1190,13 @@ self-service family (B1–B10); this avoids the dead-surface defect the reopen a
 > `033-session-bootstrap.md`) owns the session cookie + resolver hand-off + account surface, then
 > B6/B7 on top. **D11/O11 amended accordingly; the S3 milestone line is NOT edited** — B6/B7 stay
 > in the S3 line, delivered via the sibling slice instead of deferred.
+>
+> **Delivered (2026-11-09, design `033` `APPROVED` 2026-11-05, built):** the sibling slice shipped
+> the session cookie at all four completion points, the cookie→session `Resolver`, the
+> `handleAccount` surface (`/account`, `/account/authenticator`, `/account/backup-codes`) and the
+> B6/B7 cards — so S4 (`032e`) extends a working account surface. `033` §8 Q9 scoped the fourth
+> cookie site (SAML IdP-initiated) into the build, and `033` D23 widened
+> `directory/contract.CredentialVerifier` with `VerifyPasswordForSubject` for `/reauth`.
 
 **Q3 — `mfa.remember_seconds` (O4/D4).** Register the 8th key now (R2.1 lists it) even though
 nothing can enforce remember-device yet — or defer the key until its enforcement slice?
@@ -1197,6 +1208,12 @@ device needs the session cookie that S4/M2.7 is bringing.
 > does not carry it and `FromEffective` does not decode it until the remember-device enforcement
 > slice (the sibling session-bootstrap design, D11), so no dead field/dead decode ships. **D4
 > amended; §1 I3, U4/U5 updated.**
+>
+> **Enforcement delivered (2026-11-09, `033` §5.10):** `mfa.FromEffective` now decodes
+> `mfa.remember_seconds` into `Policy.RememberSeconds`, A4's opt-in issues the HMAC remember cookie
+> (only when the checkbox is ticked **and** `remember_seconds > 0`), and the challenge interposition
+> skips ahead when the cookie verifies — enrolment (`enrol_totp`) is never skipped, and the
+> remembered login stays AAL1/`amr=["pwd"]`. `0` disables issue **and** accept.
 
 **Q4 — ACR vocabulary (O10/D10).** Publish `urn:asmita:acr:pwd` / `urn:asmita:acr:mfa` (computed
 from achieved AAL, flows path only) — or keep `acr=""` until M2.7's unification?
@@ -1471,4 +1488,5 @@ corrections (§11).
 | `docs/designs/UX-design/021a` | A4 note: skip-link branch has no render condition under `off|required` (R4) — annotation only, wireframe unchanged |
 | `libs/ui/static/ui.js` | the one new hook: `data-a-download-text`/`data-a-download-filename` (Blob download, ~12 lines; gallery + static-test coverage) — critic M5 |
 | `docs/designs/UX-design/021b` | three annotations (R4 pattern, wireframes unchanged): **A10** first visit shows a Generate button before the grid (M4, the no-mutating-GET doctrine cost); **A9a** Copy button beside the setup key (N5a — exists in the wireframe, now implemented); **A9b** "Use a different method" alternate link (N5b — exists in the wireframe, now implemented) |
+| **A10 `done` coherence (applied by `033`, 2026-11-09)** | `POST /register/backup-codes action=done` **and** the new B7 `action=done` both persist `AckBackupCodes` (`backup_codes.acknowledged_at`, migration `000011`) instead of only flipping presentation state — the "saved" status is now readable by B7 (`033` D17, §8 Q5-A). The ack still writes **no** audit row (presentation state). |
 | HTML companion | `032d-mfa.html` regenerated with this doc (ad-hoc, `html-artifact` skill) |

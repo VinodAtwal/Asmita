@@ -30,7 +30,10 @@ unless the state *changes the layout materially*.
 >    default rather than a key nothing can write.
 > 3. **(Q5) A2 has no `Stay signed in on this device` checkbox** — no first-party browser session
 >    cookie exists yet (the session row is created per-authorization), so the checkbox would
->    persist nothing. It lands with the session-cookie bootstrap slice.
+>    persist nothing. It lands with the session-cookie bootstrap slice. **Delivered: `033`
+>    (2026-11-09) ships the checkbox** — opt-in, never pre-checked, persisted server-side on
+>    `auth_requests.remember_session` (`000011`), honoured at `finalize` where the session cookie
+>    gains `Max-Age` (see the `021a` §A2 delivery note).
 >
 > Everything else in A1/A2/A5 — identifier-first, PRG, the `Not you?`/`[Switch]` re-entry link,
 > the `a-identity` line, the scope list, Allow/Deny — **is** built in S2.
@@ -182,6 +185,15 @@ and reads "Stay signed in on this device" with help text; the warning about shar
 the hint text per tenant policy. The checkbox is **opt-in, never pre-checked**. The retention window
 is tenant policy (`D017`). (Earlier post-auth prompt sketch superseded.)
 
+> **Delivered (`033`, built 2026-11-09).** The checkbox is rendered on A2 exactly as specified
+> ("Stay signed in on this device" / *"Don't use this on a shared device."*), never pre-checked,
+> and persists **server-side** on `authn.auth_requests.remember_session` (migration `000011`) — a
+> step-state column, not a cookie and not a hidden field carried across steps (`033` D9, umbrella
+> D-S3). It is read only at `finalize`, where an A2 `remember=1` turns the browser-session session
+> cookie into `Max-Age ≈ absolute TTL` (`033` D8). Idle/absolute expiry remain authoritative on the
+> server; the checkbox only decides the browser's cookie lifetime. The tenant-configurable
+> shared-device hint key stays M5.1 (`033` §8 Q4).
+
 **Accessibility.** `autocomplete="current-password"`; password manager and paste fully allowed
 (NIST §3.1.1/ASVS). Show-password toggle is a real `<button>`, not a JS-only eye. Error summary
 receives focus after the htmx swap (C4).
@@ -292,6 +304,15 @@ DOM* when MFA is required — not disabled (C5).
 > (2) Backup entry is the same page with the label switched to `Backup code` on the `a-otp` input
 > (9 chars, `dddd-dddd`, `032d` D6/§5.12) — the wireframe's `a-secret` styling for the backup
 > input is not applied; §5.12 pins one `a-otp` partial for both modes.
+>
+> **Session-bootstrap build note (`033`, built 2026-11-09) — the remember-device opt-in slot
+> (A4-D).** A4 gained one more optional control, added by the sibling slice: a **`Remember this
+> device`** checkbox above the primary button, rendered **only** when the tenant's
+> `mfa.remember_seconds > 0`, never pre-checked, with the help copy *"Skip this check on this
+> device for up to N hour(s)."* (`N` = `remember_seconds` in whole hours, singular for 3600). Ticking
+> it issues an HMAC remember cookie on successful verification; the challenge interposition then
+> skips ahead to consent on a later login. It is **never** offered on the enrolment path
+> (`032d` A9) — a subject without a verified secret must enrol, remembered or not.
 
 ---
 

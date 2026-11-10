@@ -222,7 +222,7 @@ func TestUpdateSignInOnDoneRowIsNotFound(t *testing.T) {
 		"alice@acme.test", "password", "invalid_credentials")
 
 	sess := session.SessionInput{Device: contract.DeviceInfo{Family: "Chrome", OS: "macOS", DeviceType: "desktop", Browser: "Chrome"}}
-	if err := e.st.SetAuthRequestAuthorized(e.ctx, e.tenant, id, "user-1",
+	if _, err := e.st.SetAuthRequestAuthorized(e.ctx, e.tenant, id, "user-1",
 		[]string{"pwd"}, "", 1, time.Now().UTC(), sess); err != nil {
 		t.Fatalf("SetAuthRequestAuthorized: %v", err)
 	}

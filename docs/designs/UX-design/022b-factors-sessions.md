@@ -125,13 +125,29 @@ when the removed key is the last factor · soft prompt to add a second key (Q4).
 
 **States (V2).** loading = wizard/status `a-skeleton`. empty = not configured → setup wizard CTA. error = verify-category hint per `021` A9; remove failure restores the card. No PII in notices.
 
+> **`033` build note (B6, built 2026-11-09).** Shipped as drawn, with these resolutions:
+> - **Status card** reads `on` / `off` plus ` · since 2 Jan 2006` (`authn.totp_secrets.verified_at`)
+>   — the enabled-since date, never the secret.
+> - **Step-up** gates **Remove only** (F7's fresh-step-up carrier): setup, replace and first
+>   generate run without it, exactly as `033` D16 records; Remove = `DefaultStepUpChecker`
+>   (5 min) → `a-confirm-dialog` → `POST /reauth` → `DeleteTOTP`, audited
+>   `authn.mfa.removed {"method":"totp"}`.
+> - **Lock-out guard** is deny-closed: policy `Required` + verified TOTP + **no active backup
+>   codes** ⇒ Remove is refused with a page alert and a link to B7 — replace stays available, so
+>   nobody is trapped. The refused copy is the fixed `"Generate backup codes first."`.
+> - **Progressive nav:** the sidebar lists only shipped routes (`033` D11) —
+>   Overview · Authenticator app · Backup codes — so Profile/Password/Identifiers/Passkeys/Sessions/
+>   Connected apps/Danger zone appear when `032e`/`M5.1` land, never as dead links.
+
 ---
 
 ## B7 — Backup codes (view / regenerate)
 
 `GET/POST /t/{tenant}/account/backup-codes` · owner `M2.4` · `019` §5.1 B7
 
-**Purpose.** View/regenerate the recovery backup-code set: **16 single-show codes** (Q3; GitHub-style, overrides the researched 10) with download/copy;
+**Purpose.** View/regenerate the recovery backup-code set: **single-show codes** — count from the
+tenant's `mfa.backup_codes.count` policy, registry default **10** (`033` §8 Q4-A supersedes the
+earlier "16"; GitHub-style `dddd-dddd` format) — with download/copy;
 **regeneration requires step-up** and **invalidates the old set**; offer to terminate other sessions
 (research §5; inherited from `021` A10). Codes are **single-show/display-once** (F11) — no persistent remaining count across views.
 
@@ -168,6 +184,21 @@ when the removed key is the last factor · soft prompt to add a second key (Q4).
 **Slots.** status (generated + saved ack) · `Generate` CTA (first-time, no step-up) / `Regenerate` CTA (step-up + `a-confirm-dialog`, invalidates the old set) · single-show display (`a-secret`/`a-code`, copy + download) · acknowledgement before dismiss · recovery-only warning · `LiveRegion`. **No persistent remaining-count across views (F11).**
 
 **States (V2).** loading = busy. empty = no codes generated → "Generate backup codes". error = non-hybrid; regenerate failure restores prior state. Backup codes display-once (revealed once on generation). No PII in notices.
+
+> **`033` build note (B7, built 2026-11-09).** Shipped as drawn, with these resolutions:
+> - **Code count = policy, not the wireframe's 16** (`033` §8 Q4-A, 2026-11-05). The rendered
+>   count is the tenant's `mfa.backup_codes.count` value — the registry default is **10** — so the
+>   server policy stays the single authority. The "16" above is superseded; a tenant that wants 16
+>   sets the key. Nothing else about the grid changes.
+> - **`saved` is persisted** (`033` §8 Q5-A): `POST … action=done` requires `ack=on` as
+>   server-side authority and writes `backup_codes.acknowledged_at` (migration `000011`), so the
+>   status line `"generated · saved: yes|no"` is honest across views. Regenerating replaces the
+>   set and resets the flag to NULL by construction (DELETE+INSERT). The ack writes **no** audit
+>   row — presentation state, not a security mutation.
+> - **Generate and Regenerate render the grid directly** (POST→200, display-once F11) — a PRG
+>   would lose the only showing. Generate has **no** step-up; Regenerate does (`backup_codes_regen`).
+> - **"Terminate other sessions" is not rendered** — that slot is B8 (`032e`); `033` ships no
+>   session list. The recovery-only warning and the `LiveRegion` are present.
 
 ---
 

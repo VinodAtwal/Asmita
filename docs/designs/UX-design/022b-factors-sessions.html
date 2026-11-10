@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>022b — Factors &amp; sessions wireframes (UX.3, B5–B9) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.3 sub-design 022b: wireframes for pages B5–B9 (passkeys, authenticator app, backup codes, sessions, connected apps). Design-only." />
+<title>022b — Factors &amp; sessions wireframes (UX.3, pages B5–B9) — Asmita design</title>
+<meta name="description" content="022b — Factors &amp; sessions wireframes (UX.3, pages B5–B9)" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -108,6 +108,7 @@ td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-spa
 .callout p{max-width:none;}
 .note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
 .page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
 .page h3{margin-top:0;}
 .meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
@@ -122,81 +123,71 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task UX.3 · pages B5–B9</span>
-    </div>
-    <h1 class="title">022b — Factors &amp; sessions wireframes</h1>
-    <p class="lede">Family B sub-design for the pages where a user manages their security posture — passkeys (B5), authenticator app (B6), backup codes (B7), sessions (B8) and connected apps (B9). Design-only.</p>
-    <div class="crumbs" aria-label="UX.3 design set">
-      <a href="022-auth-self-service-wireframes.html">022 Umbrella</a>
-      <a href="022a-overview-profile.html">022a Overview &amp; profile</a>
-      <a href="022b-factors-sessions.html" aria-current="page">022b Factors &amp; sessions</a>
-      <a href="022c-danger-zone.html">022c Danger zone</a>
-    </div>
-    <div class="metaline">
-      <span>Parent: <code>022</code></span>
-      <span>Pages: <code>B5</code>–<code>B9</code></span>
-      <span>Feeds: <code>M2.3</code>, <code>M2.4</code>, <code>M2.2</code>, <code>M2.1</code>, <code>D017</code>/<code>M3.2</code></span>
-      <span>Source: <code>docs/designs/UX-design/022b-factors-sessions.md</code></span>
-      <span>Research: <code>R</code> §5–§7</span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 022b <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>022b — Factors &amp; sessions wireframes (UX.3, pages B5–B9)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why">Why we're building this</a></li>
-      <li><a href="#b5">B5 — Passkeys</a></li>
-      <li><a href="#b6">B6 — Authenticator app</a></li>
-      <li><a href="#b7">B7 — Backup codes</a></li>
-      <li><a href="#b8">B8 — Sessions</a></li>
-      <li><a href="#b9">B9 — Connected apps</a></li>
-      <li><a href="#cross-checks">B5–B9 cross-checks</a></li>
-      <li><a href="#approval-record">Approval record</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why-we-re-building-this">0. Why we&#x27;re building this</a></li>
+    <li><a href="#b5-passkeys-list-add-remove">B5 — Passkeys (list / add / remove)</a></li>
+    <li><a href="#b6-authenticator-app-totp-setup-replace">B6 — Authenticator app (TOTP setup / replace)</a></li>
+    <li><a href="#b7-backup-codes-view-regenerate">B7 — Backup codes (view / regenerate)</a></li>
+    <li><a href="#b8-sessions-list-revoke-revoke-all">B8 — Sessions (list / revoke / revoke-all)</a></li>
+    <li><a href="#b9-connected-authorized-apps-oidc-grants">B9 — Connected / authorized apps (OIDC grants)</a></li>
+    <li><a href="#b5-b9-cross-checks">B5–B9 cross-checks</a></li>
+    <li><a href="#11-approval-record">11. Approval record</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <div class="note">
-<p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Wireframes drawn (B5–B9); grilled (r1–r10, §8 of parent).</p>
-<p><strong>Parent</strong>: <a href="022-auth-self-service-wireframes.html"><code>022-auth-self-service-wireframes.md</code></a> — read §3–§7 first.</p>
-</div>
-
-    <p>All wireframes are drawn <strong>inside the account shell</strong> (<code>020c</code> §3.3) and use <strong>tokens only</strong> for text/controls, with tenant branding scoped so it never restyles a security control (constraint 5).</p>
-
-    <section id="why">
-      <h2><span class="num">00</span>Why we're building this</h2>
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Wireframes drawn (B5–B9); grilled (r1–r10, §8 of parent). <strong>Parent</strong>: <a href="022-auth-self-service-wireframes.md"><code>022-auth-self-service-wireframes.md</code></a> — read §3–§7 first (the account-center model, render contract, state triad, step-up, confirmations and standards all live there). <strong>Pages</strong>: B5, B6, B7, B8, B9 · <strong>Feeds</strong>: <code>M2.3</code> (B5), <code>M2.4</code> (B6/B7), <code>M2.2</code> (B8), <code>M2.1</code>/<code>M2.2</code> (B9 grants), <code>D017</code>/<code>M3.2</code> (step-up policy). <strong>Research</strong>: <code>R</code> §5 (credential/method hub, backup codes), §6 (sessions), §7 (connected apps).</p></blockquote>
+<p>All wireframes are drawn <strong>inside the account shell</strong> (<code>020c</code> §3.3) and use <strong>tokens only</strong> for text/controls, with tenant branding scoped so it never restyles a security control (constraint 5).</p>
+<hr />
+<section id="0-why-we-re-building-this">
+<h2>0. Why we're building this</h2>
 <h3>Problem statement</h3>
 <p>The credential-method hub (B5 passkeys, B6 authenticator app, B7 backup codes), sessions (B8) and connected apps (B9) have no wireframe. These are the pages where a user <em>manages their security posture</em> after enrolment — adding/removing factors, terminating sessions, revoking grants — and they carry the sharpest edge cases: removing the last factor (lock-out), regenerating backup codes (invalidating the old set), revoking the current session (self sign-out). Without a design, the list-of-methods shape, the lock-out acknowledgement and the "signed out" row state are improvised.</p>
 <h3>Value</h3>
 <p>Fixing the method/session/grant management interaction once — a <strong>list-of-methods with per-row status and add/replace/remove</strong>, a <strong>sessions table with the current session marked + revoke-all-others</strong>, and a <strong>connected-apps list with grouped scope wording + Revoke access</strong> — lets <code>M2.2</code>/<code>M2.3</code>/<code>M2.4</code> (reusing the <code>021</code> A8/A9/A10 enrolment components) build against a reviewed contract and bakes in the lock-out guard and the "revoking current session signs you out" rule that are easy to get wrong.</p>
 <h3>Criticality &amp; priority</h3>
 <p><em>Product</em>, part of <code>UX.3</code>, <strong>now</strong> — the design gate for the account-center security surfaces feeding the <code>M2</code> proof gate. Blast radius if wrong: a user who removes their last factor locks themselves out, a regenerated backup set that leaves old codes valid is a <strong>security defect</strong>, and revoking the current session with no explanation strands the user. <strong>Task id + Depends → Done when:</strong> <code>UX.3</code> · <code>UX.0</code>, <code>UX.1</code> → <em>wireframes approved; feeds 2.5</em>. Design-only; parallel-safe with <code>UX.2</code>/<code>UX.4</code>/<code>UX.5</code>.</p>
-    </section>
-
-    <section id="b5">
-      <h2><span class="num">B5</span>Passkeys (list / add / remove)</h2>
-<div class="page">
-<p class="meta">GET/POST /t/{tenant}/account/passkeys · owner M2.3 · 019 §5.1 B5</p>
-<p><strong>Purpose.</strong> List-of-methods for passkeys: name + source label + created/last-used, "Create a passkey" (reusing the <code>021</code> A8 enrolment component), <strong>rename</strong> (v1, Q10) and remove per row, a <strong>lock-out guard</strong> when removing the last factor (research §5). <strong>Add and remove are behind step-up</strong> (adding an authenticator credential is a security-relevant mutation, §6.1); remove additionally requires confirmation (<code>a-confirm-dialog</code>, §6.1/§6.2). The <strong>passkey maximum</strong> is a per-tenant config key (<code>D017</code>), <strong>default 10, fail-closed when unset</strong> (Q4); reaching the cap disables <code>Create a passkey</code> with an explanation. <strong>No restricted-recovery state in v1</strong> — warn instead.</p>
+<hr />
+</section>
+<section id="b5-passkeys-list-add-remove">
+<h2>B5 — Passkeys (list / add / remove)</h2>
+<p><code>GET/POST /t/{tenant}/account/passkeys</code> · owner <code>M2.3</code> · <code>019</code> §5.1 B5</p>
+<p><strong>Purpose.</strong> List-of-methods for passkeys: name + source label + created/last-used, "Create a passkey" (reusing the <code>021</code> A8 enrolment component), <strong>rename</strong> (v1, Q10) and remove per row, a <strong>lock-out guard</strong> when removing the last factor (research §5). <strong>Add and remove are behind step-up</strong> (adding an authenticator credential is a security-relevant mutation, §6.1); remove additionally requires confirmation (<code>a-confirm-dialog</code>, §6.1/§6.2). The <strong>passkey maximum</strong> is a per-tenant config key (<code>D017</code>), <strong>default 10, fail-closed to the default when unset</strong> (Q4); reaching the cap disables <code>Create a passkey</code> with an explanation. <strong>No Microsoft-style restricted-recovery state in v1</strong> — warn instead.</p>
 <p><strong>Slots.</strong> <code>Title</code> "Passkeys" · <code>Factors</code> rows (a-card/a-table: label, source, created, last used) · "Create a passkey" CTA (<strong>step-up</strong> + fresh-step-up carrier before A8 enrolment; <strong>disabled at the configurable cap</strong> with an explanation) · per-row rename/remove · step-up trigger (fresh-step-up carrier, F7) · <code>a-confirm-dialog</code> for remove · lock-out guard when the removed key is the last factor · soft prompt to add a second key (Q4). Submit button disabled during submit (value-bearing inputs stay enabled/serialize, F19); <code>LiveRegion</code> announces progress.</p>
-<h4>Wireframe</h4>
+<p><strong>Wireframe</strong></p>
 <pre><code>+------------------------------------------------------------------------+
 | ◧ Acme IAM                                    alice ▾      Sign out     |
 +----------------------+-------------------------------------------------+
@@ -220,16 +211,14 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
    (Create → A13 step-up, then a-confirm modal is only for Remove: "Remove 'MacBook Pro'? Cancel is default focus")</code></pre>
 <p><strong>Slots.</strong> <code>Factors</code> rows (<code>a-table</code>: label, source, created, last used) · <code>Create a passkey</code> CTA (reuses <code>021</code> A8; <strong>step-up</strong> + fresh-step-up carrier before enrolment; <strong>disabled at the configurable cap</strong> with an explanation) · per-row <code>Rename</code> (no step-up, v1) / <code>Remove</code> (<code>a-confirm-dialog</code> + step-up + fresh-step-up carrier) · lock-out guard when removing the last factor · soft prompt to add a second key (Q4) · <code>LiveRegion</code>.</p>
 <p><strong>States (V2).</strong> loading = list <code>a-skeleton</code>. empty = <code>a-empty-state</code> "No passkeys yet" + "Create a passkey". error = non-hybrid/browser error handled per <code>021</code> A8 fallback; remove failure restores row.</p>
-</div>
-    </section>
-
-    <section id="b6">
-      <h2><span class="num">B6</span>Authenticator app (TOTP setup / replace)</h2>
-<div class="page">
-<p class="meta">GET/POST /t/{tenant}/account/authenticator · owner M2.4 · 019 §5.1 B6</p>
+<hr />
+</section>
+<section id="b6-authenticator-app-totp-setup-replace">
+<h2>B6 — Authenticator app (TOTP setup / replace)</h2>
+<p><code>GET/POST /t/{tenant}/account/authenticator</code> · owner <code>M2.4</code> · <code>019</code> §5.1 B6</p>
 <p><strong>Purpose.</strong> Status card for TOTP (enabled-since) + setup wizard (QR + manual key + verify, reusing the <code>021</code> A9 enrolment component); remove requires <strong>step-up</strong> + confirmation (research §5).</p>
 <p><strong>Slots.</strong> <code>Title</code> "Authenticator app" · status card (<code>a-panel</code>: on/off, enabled-since) · setup wizard (<code>a-qr</code> + manual key fallback + verify) · remove (behind step-up + confirmation, <code>a-confirm-dialog</code>) · step-up trigger (fresh-step-up carrier, F7) · re-enrol. <code>LiveRegion</code> for swaps.</p>
-<h4>Wireframe</h4>
+<p><strong>Wireframe</strong></p>
 <pre><code>+------------------------------------------------------------------------+
 | ◧ Acme IAM                                    alice ▾      Sign out     |
 +----------------------+-------------------------------------------------+
@@ -251,16 +240,21 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
    (Remove opens a-confirm-dialog; lock-out guard if last factor)</code></pre>
 <p><strong>Slots.</strong> status card (<code>a-panel</code>: on/off, enabled-since) · setup wizard (<code>a-qr</code> + manual key + verify, reuses <code>021</code> A9) · <code>Remove</code> (step-up + <code>a-confirm-dialog</code> + fresh-step-up carrier) · re-enrol · lock-out guard · after success, guide to B7 · <code>LiveRegion</code>.</p>
 <p><strong>States (V2).</strong> loading = wizard/status <code>a-skeleton</code>. empty = not configured → setup wizard CTA. error = verify-category hint per <code>021</code> A9; remove failure restores the card. No PII in notices.</p>
-</div>
-    </section>
-
-    <section id="b7">
-      <h2><span class="num">B7</span>Backup codes (view / regenerate)</h2>
-<div class="page">
-<p class="meta">GET/POST /t/{tenant}/account/backup-codes · owner M2.4 · 019 §5.1 B7</p>
-<p><strong>Purpose.</strong> View/regenerate the recovery backup-code set: <strong>16 single-show codes</strong> (Q3; GitHub-style, overrides the researched 10) with download/copy; <strong>regeneration requires step-up</strong> and <strong>invalidates the old set</strong>; offer to terminate other sessions (research §5; inherited from <code>021</code> A10). Codes are <strong>single-show/display-once</strong> (F11) — no persistent remaining count across views.</p>
+<blockquote><p><strong><code>033</code> build note (B6, built 2026-11-09).</strong> Shipped as drawn, with these resolutions:</p>
+<ul>
+<li><strong>Status card</strong> reads <code>on</code> / <code>off</code> plus <code> · since 2 Jan 2006</code> (<code>authn.totp_secrets.verified_at</code>) — the enabled-since date, never the secret.</li>
+<li><strong>Step-up</strong> gates <strong>Remove only</strong> (F7's fresh-step-up carrier): setup, replace and first generate run without it, exactly as <code>033</code> D16 records; Remove = <code>DefaultStepUpChecker</code> (5 min) → <code>a-confirm-dialog</code> → <code>POST /reauth</code> → <code>DeleteTOTP</code>, audited <code>authn.mfa.removed {"method":"totp"}</code>.</li>
+<li><strong>Lock-out guard</strong> is deny-closed: policy <code>Required</code> + verified TOTP + <strong>no active backup codes</strong> ⇒ Remove is refused with a page alert and a link to B7 — replace stays available, so nobody is trapped. The refused copy is the fixed <code>"Generate backup codes first."</code>.</li>
+<li><strong>Progressive nav:</strong> the sidebar lists only shipped routes (<code>033</code> D11) — Overview · Authenticator app · Backup codes — so Profile/Password/Identifiers/Passkeys/Sessions/ Connected apps/Danger zone appear when <code>032e</code>/<code>M5.1</code> land, never as dead links.</li>
+</ul></blockquote>
+<hr />
+</section>
+<section id="b7-backup-codes-view-regenerate">
+<h2>B7 — Backup codes (view / regenerate)</h2>
+<p><code>GET/POST /t/{tenant}/account/backup-codes</code> · owner <code>M2.4</code> · <code>019</code> §5.1 B7</p>
+<p><strong>Purpose.</strong> View/regenerate the recovery backup-code set: <strong>single-show codes</strong> — count from the tenant's <code>mfa.backup_codes.count</code> policy, registry default <strong>10</strong> (<code>033</code> §8 Q4-A supersedes the earlier "16"; GitHub-style <code>dddd-dddd</code> format) — with download/copy; <strong>regeneration requires step-up</strong> and <strong>invalidates the old set</strong>; offer to terminate other sessions (research §5; inherited from <code>021</code> A10). Codes are <strong>single-show/display-once</strong> (F11) — no persistent remaining count across views.</p>
 <p><strong>Slots.</strong> <code>Title</code> "Backup codes" · status (generated, not yet viewed/saved acknowledgement) · <code>Generate</code> CTA (first-time generation — <strong>no step-up</strong>, nothing to invalidate) / <code>Regenerate</code> CTA (behind step-up + confirmation, <code>a-confirm-dialog</code>, invalidates the old set) · step-up trigger (fresh-step-up carrier, F7) · single-show code display (<code>a-secret</code>/<code>a-code</code>, copy + download) · acknowledgement to confirm saved · warning that codes are recovery-only, never the sole factor. <code>LiveRegion</code> announces generation/regeneration.</p>
-<h4>Wireframe</h4>
+<p><strong>Wireframe</strong></p>
 <pre><code>+------------------------------------------------------------------------+
 | ◧ Acme IAM                                    alice ▾      Sign out     |
 +----------------------+-------------------------------------------------+
@@ -286,16 +280,21 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 +----------------------+-------------------------------------------------+</code></pre>
 <p><strong>Slots.</strong> status (generated + saved ack) · <code>Generate</code> CTA (first-time, no step-up) / <code>Regenerate</code> CTA (step-up + <code>a-confirm-dialog</code>, invalidates the old set) · single-show display (<code>a-secret</code>/<code>a-code</code>, copy + download) · acknowledgement before dismiss · recovery-only warning · <code>LiveRegion</code>. <strong>No persistent remaining-count across views (F11).</strong></p>
 <p><strong>States (V2).</strong> loading = busy. empty = no codes generated → "Generate backup codes". error = non-hybrid; regenerate failure restores prior state. Backup codes display-once (revealed once on generation). No PII in notices.</p>
-</div>
-    </section>
-
-    <section id="b8">
-      <h2><span class="num">B8</span>Sessions (list / revoke / revoke-all)</h2>
-<div class="page">
-<p class="meta">GET/POST /t/{tenant}/account/sessions · owner M2.2 · 019 §5.1 B8</p>
-<p><strong>Purpose.</strong> Table of active sessions with <strong>current session marked</strong>, per-row revoke, and a <strong>revoke-all-other-sessions</strong> bulk action. Revoking the current session signs the user out; a <strong>"signed out" row state</strong> is the graceful post-revoke treatment (research §6). Session display: <strong>device + approximate location + last-active by default</strong> (location is IP-derived, shown only to the authenticated user on their own sessions, <strong>on by default</strong>, tenant policy can disable — Q5, overrides F12); location is classified PII.</p>
+<blockquote><p><strong><code>033</code> build note (B7, built 2026-11-09).</strong> Shipped as drawn, with these resolutions:</p>
+<ul>
+<li><strong>Code count = policy, not the wireframe's 16</strong> (<code>033</code> §8 Q4-A, 2026-11-05). The rendered count is the tenant's <code>mfa.backup_codes.count</code> value — the registry default is <strong>10</strong> — so the server policy stays the single authority. The "16" above is superseded; a tenant that wants 16 sets the key. Nothing else about the grid changes.</li>
+<li><strong><code>saved</code> is persisted</strong> (<code>033</code> §8 Q5-A): <code>POST … action=done</code> requires <code>ack=on</code> as server-side authority and writes <code>backup_codes.acknowledged_at</code> (migration <code>000011</code>), so the status line <code>"generated · saved: yes|no"</code> is honest across views. Regenerating replaces the set and resets the flag to NULL by construction (DELETE+INSERT). The ack writes <strong>no</strong> audit row — presentation state, not a security mutation.</li>
+<li><strong>Generate and Regenerate render the grid directly</strong> (POST→200, display-once F11) — a PRG would lose the only showing. Generate has <strong>no</strong> step-up; Regenerate does (<code>backup_codes_regen</code>).</li>
+<li><strong>"Terminate other sessions" is not rendered</strong> — that slot is B8 (<code>032e</code>); <code>033</code> ships no session list. The recovery-only warning and the <code>LiveRegion</code> are present.</li>
+</ul></blockquote>
+<hr />
+</section>
+<section id="b8-sessions-list-revoke-revoke-all">
+<h2>B8 — Sessions (list / revoke / revoke-all)</h2>
+<p><code>GET/POST /t/{tenant}/account/sessions</code> · owner <code>M2.2</code> · <code>019</code> §5.1 B8</p>
+<p><strong>Purpose.</strong> Table of active sessions with <strong>current session marked</strong>, per-row revoke, and a <strong>revoke-all-other-sessions</strong> bulk action. Revoking the current session signs the user out; a <strong>"signed out" row state</strong> is the graceful post-revoke treatment (research §6). Session display: <strong>device + approximate location + last-active by default</strong> (location is IP-derived, shown only to the authenticated user on their own sessions, <strong>on by default</strong>, tenant policy can disable — Q5, overrides F12); location is classified PII (STRUCTURE rule 7).</p>
 <p><strong>Slots.</strong> <code>Title</code> "Sessions" · <code>Sessions</code> (<code>a-table</code> of <code>a-session-row</code>: device, approximate location, last active, current marker) · per-row Revoke (confirmation for revoke-all-others or explicit revoke; revoke current → sign-out confirmation) · "Revoke all other sessions" (hidden until another session exists; <strong>step-up in the v1 default set</strong>, §6.1) · current-session revoke → sign-out confirmation. <code>LiveRegion</code> for HTMX updates.</p>
-<h4>Wireframe</h4>
+<p><strong>Wireframe</strong></p>
 <pre><code>+------------------------------------------------------------------------+
 | ◧ Acme IAM                                    alice ▾      Sign out     |
 +----------------------+-------------------------------------------------+
@@ -316,16 +315,14 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
    (This-device row → sign-out confirmation "Sign out from this device?")</code></pre>
 <p><strong>Slots.</strong> <code>Sessions</code> (<code>a-table</code> of <code>a-session-row</code>: device, approximate location, last active, current marker) · per-row <code>Revoke</code> (<strong>single other session → confirmation only, no step-up in v1; current session → sign-out confirmation</strong>, NEW-3) · <code>Revoke all other sessions</code> (step-up + <code>a-confirm-dialog</code>; hidden until another session exists) · signed-out row state · <strong>device + approximate location + last-active by default; location on by default for the user's own sessions, tenant policy can disable (Q5, overrides F12)</strong> · <code>LiveRegion</code>.</p>
 <p><strong>States (V2).</strong> loading = table <code>a-skeleton</code>. empty = only current session → revoke per-row doubles as sign-out; bulk action hidden. error = revoke failure restores row + <code>a-alert</code>. No PII in notices.</p>
-</div>
-    </section>
-
-    <section id="b9">
-      <h2><span class="num">B9</span>Connected / authorized apps (OIDC grants)</h2>
-<div class="page">
-<p class="meta">GET/POST /t/{tenant}/account/apps · owner M2.1/M2.2 · 019 §5.1 B9</p>
-<p><strong>Purpose.</strong> List of authorised apps (name, <strong>grouped plain-language scopes</strong>, authorised date, last used) with <strong>Revoke access</strong> (RFC 7009 token revocation under the <code>016</code> grant, <code>R</code> §7). Group/explain scopes using <strong><code>a-consent-scopes</code></strong> (F9), state the consequence of revoking; last-used depends on the build dependency (Q6). Scope wording from the plain-language scope catalogue owned by <code>authn</code> (consistent with <code>021</code> Q8). Revoke access behind confirmation (<code>a-confirm-dialog</code>) + <strong>step-up in the v1 default set</strong> (§6.1).</p>
+<hr />
+</section>
+<section id="b9-connected-authorized-apps-oidc-grants">
+<h2>B9 — Connected / authorized apps (OIDC grants)</h2>
+<p><code>GET/POST /t/{tenant}/account/apps</code> · owner <code>M2.1</code>/<code>M2.2</code> · <code>019</code> §5.1 B9</p>
+<p><strong>Purpose.</strong> List of authorised apps (name, <strong>grouped plain-language scopes</strong>, authorised date, last used) with <strong>Revoke access</strong> (RFC 7009 token revocation under the <code>016</code> grant, <code>R</code> §7). Group/ explain scopes using <strong><code>a-consent-scopes</code></strong> (F9), state the consequence of revoking; last-used depends on the build dependency (Q6). Scope wording from the plain-language scope catalogue owned by <code>authn</code> (consistent with <code>021</code> Q8). Revoke access behind confirmation (<code>a-confirm-dialog</code>) + <strong>step-up in the v1 default set</strong> (§6.1).</p>
 <p><strong>Slots.</strong> <code>Title</code> "Connected apps" · <code>Grants</code> (<code>a-table</code>/<code>a-card</code>: app name, grouped scope summary via <code>a-consent-scopes</code>, authorised, last used) · per-row "Revoke access" (confirmation, <code>a-confirm-dialog</code>, §6.2) · scope wording from the plain-language catalogue (Q6). <code>LiveRegion</code> for HTMX updates.</p>
-<h4>Wireframe</h4>
+<p><strong>Wireframe</strong></p>
 <pre><code>+------------------------------------------------------------------------+
 | ◧ Acme IAM                                    alice ▾      Sign out     |
 +----------------------+-------------------------------------------------+
@@ -345,60 +342,34 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
    (Revoke → a-confirm-dialog; step-up in v1 default set; last-used when available, Q6)</code></pre>
 <p><strong>Slots.</strong> <code>Grants</code> (<code>a-table</code>: app name, grouped plain-language scopes via <strong><code>a-consent-scopes</code></strong> F9, authorised, last-used) · per-row <code>Revoke access</code> (<code>a-confirm-dialog</code> + step-up, §6.1/§6.2) · scope wording from <code>authn</code> plain-language catalogue (<code>021</code> Q8) · <code>LiveRegion</code>.</p>
 <p><strong>States (V2).</strong> loading = list <code>a-skeleton</code>. empty = <code>a-empty-state</code> "No apps have access to your account". error = revoke failure restores the row + <code>a-alert</code>. No PII in notices.</p>
-</div>
-    </section>
-
-    <section id="cross-checks">
-      <h2><span class="num">✓</span>B5–B9 cross-checks</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Check</th><th>B5</th><th>B6</th><th>B7</th><th>B8</th><th>B9</th></tr></thead>
-<tbody>
-<tr><td>V1 wireframe drawn (boxed, named slots)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V2a loading + error state drawn</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V2b empty state drawn <em>where reachable</em> (§5.2)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V3 only <code>020b</code> §3 components or §9.2 amendments (<code>a-confirm-dialog</code>)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V4 <code>§5.3</code> error taxonomy</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V5 A13 step-up trigger + return</td><td><strong>✓</strong> (add + remove)</td><td><strong>✓</strong> (remove)</td><td><strong>✓</strong> (regenerate)</td><td><strong>✓</strong> (revoke-all)</td><td><strong>✓</strong> (revoke)</td></tr>
-<tr><td>Lock-out / self-sign-out guard</td><td><strong>✓ (last key)</strong></td><td><strong>✓ (last factor)</strong></td><td>n/a</td><td><strong>✓ (current session)</strong></td><td>n/a</td></tr>
-<tr><td>V8 nav matches <code>019</code> §5.3; <code>aria-current</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V9 help slot fixed position</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>Reuses <code>021</code> A8/A9/A10 components (no re-draw)</td><td>✓</td><td>✓</td><td>✓</td><td>n/a</td><td>n/a</td></tr>
-<tr><td>V10 tokens only, no custom CSS on security controls</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-
-    <section id="approval-record">
-      <h2><span class="num">11</span>Approval record</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Round</th><th>Who</th><th>Verdict</th><th>Date</th></tr></thead>
-<tbody>
-<tr><td>Self-grill + independent <code>design-critic</code></td><td>agent</td><td>findings applied (parent <code>022</code> §8)</td><td>2026-10-17 → 2026-10-20</td></tr>
-<tr><td>User review (Status → <code>APPROVED</code>)</td><td><strong>user</strong></td><td><strong>APPROVED</strong> — decisions applied to md + HTML companions</td><td>2026-10-20</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-
-  </main>
+<hr />
+</section>
+<section id="b5-b9-cross-checks">
+<h2>B5–B9 cross-checks</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Check</th><th>B5</th><th>B6</th><th>B7</th><th>B8</th><th>B9</th></tr></thead><tbody><tr><td>V1 wireframe drawn (boxed, named slots)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V2a loading + error state drawn</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V2b empty state drawn <em>where reachable</em> (§5.2)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V3 only <code>020b</code> §3 components or §9.2 amendments (<code>a-confirm-dialog</code>)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V4 <code>§5.3</code> error taxonomy</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V5 A13 step-up trigger + return</td><td><strong>✓</strong> (add + remove)</td><td><strong>✓</strong> (remove)</td><td><strong>✓</strong> (regenerate)</td><td><strong>✓</strong> (revoke-all)</td><td><strong>✓</strong> (revoke)</td></tr><tr><td>Lock-out / self-sign-out guard</td><td><strong>✓ (last key)</strong></td><td><strong>✓ (last factor)</strong></td><td>n/a</td><td><strong>✓ (current session)</strong></td><td>n/a</td></tr><tr><td>V8 nav matches <code>019</code> §5.3; <code>aria-current</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V9 help slot fixed position</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>Reuses <code>021</code> A8/A9/A10 components (no re-draw)</td><td>✓</td><td>✓</td><td>✓</td><td>n/a</td><td>n/a</td></tr><tr><td>V10 tokens only, no custom CSS on security controls</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="11-approval-record">
+<h2>11. Approval record</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>Who</th><th>Verdict</th><th>Date</th></tr></thead><tbody><tr><td>Self-grill + independent <code>design-critic</code></td><td>agent</td><td>findings applied (parent <code>022</code> §8)</td><td>2026-10-17 → 2026-10-20</td></tr><tr><td>User review (Status → <code>APPROVED</code>)</td><td><strong>user</strong></td><td><strong>APPROVED</strong> — decisions applied to md + HTML companions</td><td>2026-10-20</td></tr></tbody></table></div>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita · UX.3 design review pack · generated 2026-10-17</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/022b-factors-sessions.md</code></span>
+    <span>Asmita · design 022b · generated 2026-11-09</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/022b-factors-sessions.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var t=document.getElementById('themeBtn');
-  if(!t)return;
-  function cur(){var a=document.documentElement.getAttribute('data-theme');if(a)return a;return window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
-  t.addEventListener('click',function(){document.documentElement.setAttribute('data-theme',cur()==='dark'?'light':'dark');});
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
 })();
 (function(){
   var links=[].slice.call(document.querySelectorAll('nav.toc a'));
@@ -419,3 +390,4 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </script>
 </body>
 </html>
+

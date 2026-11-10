@@ -16,6 +16,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/authn/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/httperr"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
 
 // amrWebAuthn is the AMR value recorded for a passkey login (RFC 8176 §2: hwk for
@@ -415,11 +416,15 @@ func (h *Handler) loginFinish(w http.ResponseWriter, r *http.Request) {
 	authTime := time.Now()
 	// Complete the session first: a login that cannot complete its auth request
 	// must not commit the credential mutation or the `authenticated` audit.
-	if err := h.deps.Authorizer.SetAuthRequestAuthorized(
+	sess, err := h.deps.Authorizer.SetAuthRequestAuthorized(
 		r.Context(), t, authRequestID, subject, amr, acr, aal, authTime, h.deviceInput(r),
-	); err != nil {
+	)
+	if err != nil {
 		httperr.Write(w, http.StatusBadRequest, "invalid_request", "auth request not usable")
 		return
+	}
+	if sess.ID != "" { // 033 D21 — browser-session cookie at the completion point
+		session.WriteCookie(w, r, session.SessionCookieName(r.Context(), !h.deps.Insecure), sess.ID, 0, !h.deps.Insecure)
 	}
 	if err := h.deps.Store.TouchCredential(r.Context(), t, sc.RPID, subject, cred, amr, aal, discoverable); err != nil {
 		h.fail(w, r, "authn: touch credential", err)

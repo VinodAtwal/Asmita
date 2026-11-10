@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>021c — Recovery &amp; lifecycle (UX.2) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.2 (sub-design c): the recovery and lifecycle wireframes (pages A11–A16) — recovery request/verify, step-up re-auth, logout, the auth error interstitial, and session-expired resume." />
+<title>021c — Recovery &amp; lifecycle wireframes (UX.2, pages A11–A16) — Asmita design</title>
+<meta name="description" content="021c — Recovery &amp; lifecycle wireframes (UX.2, pages A11–A16)" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -94,40 +94,24 @@ section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em
 h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
 h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
 p{max-width:var(--measure);}
-.lead-p{color:var(--text-muted);max-width:var(--measure);}
-.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
-.panel h3{margin-top:0;}
-.panel p{max-width:none;}
-.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-.kpi .n{font-size:var(--step-3);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
-.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
 code,pre,.mono{font-family:var(--font-mono);}
 code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
-pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
 pre code{background:none;padding:0;}
 .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
 table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
 table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
 table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
 table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
-table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
 td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
-.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
-.verdict h3{margin-top:0;}
-ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
-ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
-ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
-ol.q .rec b{color:var(--text);}
 .callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .callout p{max-width:none;}
 .note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
-.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
-.checklist li{padding-left:1.6rem;position:relative;}
-.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
 footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
@@ -135,79 +119,67 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
   .actions,nav.toc,.skip-link{display:none!important;}
   .layout{display:block;padding:0;}
-  main section{break-inside:avoid;}
+  main section,.page{break-inside:avoid;}
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task UX.2 · sub-design c</span>
-    </div>
-    <h1 class="title">021c — Recovery &amp; lifecycle wireframes</h1>
-    <p class="lede">Pages A11–A16 — recovery request and verify, step-up re-auth, logout, the two-mode auth error interstitial, and session-expired resume. Design-only.</p>
-    <div class="crumbs" aria-label="UX.2 design set">
-      <a href="021-auth-flow-wireframes.html">021 Umbrella</a>
-      <a href="021a-signin-consent.html">021a Sign-in &amp; consent</a>
-      <a href="021b-registration-enrolment.html">021b Registration &amp; enrolment</a>
-      <a href="021c-recovery-lifecycle.html" aria-current="page">021c Recovery &amp; lifecycle</a>
-    </div>
-    <div class="metaline">
-      <span>Part: <code>UX</code></span>
-      <span>Parent: <code>021</code></span>
-      <span>Pages: <code>A11</code>–<code>A16</code></span>
-      <span>Feeds: <code>M2.5</code>, <code>M2.2</code> (<code>A14</code>), <code>D017</code> (<code>A13</code>)</span>
-      <span>Source: <code>docs/designs/UX-design/021c-recovery-lifecycle.md</code></span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 021c <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>021c — Recovery &amp; lifecycle wireframes (UX.2, pages A11–A16)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why-we-re-building-this">Why we're building this</a></li>
-      <li><a href="#a11-recovery-request">A11 — Recovery request</a></li>
-      <li><a href="#a12-recovery-verify-reset">A12 — Recovery verify + reset</a></li>
-      <li><a href="#a13-step-up-re-auth">A13 — Step-up / re-auth</a></li>
-      <li><a href="#a14-logout">A14 — Logout</a></li>
-      <li><a href="#a15-auth-error">A15 — Auth error</a></li>
-      <li><a href="#a16-session-expired-continue">A16 — Session expired / continue</a></li>
-      <li><a href="#a11-a16-cross-checks">A11–A16 cross-checks</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why-we-re-building-this">0. Why we&#x27;re building this</a></li>
+    <li><a href="#a11-recovery-request">A11 — Recovery request</a></li>
+    <li><a href="#a12-recovery-verify-reset">A12 — Recovery verify + reset</a></li>
+    <li><a href="#a13-step-up-re-auth">A13 — Step-up / re-auth</a></li>
+    <li><a href="#a14-logout">A14 — Logout</a></li>
+    <li><a href="#a15-auth-error">A15 — Auth error</a></li>
+    <li><a href="#a16-session-expired-continue">A16 — Session expired / continue</a></li>
+    <li><a href="#a11-a16-cross-checks">A11–A16 cross-checks</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <div class="note">
-<p><strong>Status</strong>: <code>APPROVED</code> (2026-10-17 — UX.2).</p>
-<p><strong>Parent</strong>: <a href="021-auth-flow-wireframes.html"><code>021-auth-flow-wireframes.md</code></a> — read §3–§6 first.</p>
-<p><strong>Pages</strong>: A11, A12, A13, A14, A15, A16 · <strong>Feeds</strong>: <code>M2.5</code> (A11–A12, A15–A16), <code>M2.2</code> (A14), and the step-up policy in <code>D017</code> (A13).</p>
-<p><strong>Research</strong>: <code>R</code> §5 (recovery), §7 (accessible error/empty/loading, consent error codes).</p>
-</div>
-
-    
-
-    <section id="why-we-re-building-this">
-      <h2><span class="num">01</span>Why we're building this</h2>
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (2026-10-17 — UX.2). <strong>Parent</strong>: <a href="021-auth-flow-wireframes.md"><code>021-auth-flow-wireframes.md</code></a> — read §3–§6 first. <strong>Pages</strong>: A11, A12, A13, A14, A15, A16 · <strong>Feeds</strong>: <code>M2.5</code> (A11–A12, A15–A16), <code>M2.2</code> (A14), and the step-up policy in <code>D017</code> (A13). <strong>Research</strong>: <code>R</code> §5 (recovery), §7 (accessible error/empty/loading, consent error codes).</p></blockquote>
+<section id="0-why-we-re-building-this">
+<h2>0. Why we're building this</h2>
 <p><strong>Problem statement.</strong> Recovery, step-up, logout and the two failure interstitials (A11–A16) have no wireframe. These are the surfaces auditors and support tickets inspect first, and the ones where a wrong default is a security defect rather than a cosmetic one — enumeration on A11, open redirect on A16, no deny-closed step-up on A13.</p>
 <p><strong>Value.</strong> Fixes the recovery posture once — a non-enumerating request, combined prefill verify+reset with a post-recovery session question, a step-up modal that names the protected action, three escalating logout actions, a two-mode error interstitial, and a dedicated session-expired resume that preserves the pending action — so <code>M2.2</code>/<code>M2.4</code>/<code>M2.5</code> build against a reviewed contract instead of improvising on the surfaces that decide whether a compromised account can be recovered.</p>
 <p><strong>Criticality &amp; priority.</strong> Product, part of UX.2, now — the design gate for the <code>M2</code> authentication proof gate; blast radius if wrong is a recovery flow that leaks account existence or a step-up that silently degrades to no confirmation. Task UX.2 · Depends UX.0, UX.1 → wireframes for each page approved; feeds 2.3, 2.4, 2.5. Design-only; parallel-safe with UX.3/UX.4/UX.5.</p>
 <p>This sub-design covers the surfaces auditors and support tickets find first: account recovery, step-up re-auth, logout, and the two failure interstitials.</p>
-    </section>
-    <section id="a11-recovery-request">
-      <h2><span class="num">02</span>A11 — Recovery request</h2>
+<hr />
+</section>
+<section id="a11-recovery-request">
+<h2>A11 — Recovery request</h2>
 <p><code>GET/POST /t/{tenant}/recover</code> · owner <code>M2.5</code> · <code>019</code> §5.1 A11</p>
 <p><strong>Purpose.</strong> Non-enumerating "I forgot my password" request. Must never reveal whether an account exists (attack 1).</p>
 <pre><code>      +--------------------------------------------------+
@@ -240,9 +212,10 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>Rate limit + CAPTCHA after abuse; no lockout on abuse.</strong> Locking out a real user because an attacker spammed their identifier is a denial-of-service on the legitimate owner.</li>
 </ul>
 <p><strong>States (V2).</strong> Loading = <code>Send reset link</code> busy (≥ the duration floor). Empty = n/a. Error = throttle copy ("Too many attempts. Try again in a few minutes.") — coarse, no retry-count, always offers the recovery path.</p>
-    </section>
-    <section id="a12-recovery-verify-reset">
-      <h2><span class="num">03</span>A12 — Recovery verify + reset</h2>
+<hr />
+</section>
+<section id="a12-recovery-verify-reset">
+<h2>A12 — Recovery verify + reset</h2>
 <p><code>GET/POST /t/{tenant}/recover/confirm</code> · owner <code>M2.5</code> · <code>019</code> §5.1 A12</p>
 <p><strong>Purpose.</strong> Combined code + new-password screen (code prefilled from the URL), then a fresh sign-in — <strong>never an auto-login</strong> (research §5).</p>
 <pre><code>      +--------------------------------------------------+
@@ -288,9 +261,10 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong><code>M1.4</code> owns the length floor</strong>; the UI states the minimum and <strong>no composition rules</strong> (NIST).</li>
 </ul>
 <p><strong>States (V2).</strong> Loading = submit busy. Empty = n/a. Error = three honest states (valid/expired/used) without leaking which to a prober; wrong code → category hint then generic.</p>
-    </section>
-    <section id="a13-step-up-re-auth">
-      <h2><span class="num">04</span>A13 — Step-up / re-auth</h2>
+<hr />
+</section>
+<section id="a13-step-up-re-auth">
+<h2>A13 — Step-up / re-auth</h2>
 <p><code>GET/POST /t/{tenant}/reauth</code> · owner <code>M2.5</code> (+ <code>D017</code> policy) · <code>019</code> §5.1 A13</p>
 <p><strong>Purpose.</strong> Re-authenticate for a sensitive action, <strong>naming the action</strong>, as a <strong>focus-trapped modal</strong> over the interrupted page (research §5).</p>
 <pre><code>   ┌──────────────────────────────────────────────────┐
@@ -319,9 +293,16 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>First-factor vs full AAL2 is per-action policy in <code>D017</code>, not hard-coded</strong> in this page (Q12). v1 actions: password change, recovery-email change, MFA disable, (later) admin elevation.</li>
 </ul>
 <p><strong>States (V2).</strong> Loading = Confirm busy. Empty = n/a (the modal is only reachable with a session). Error = generic + Cancel always available; <strong>Esc/Cancel never silently completes the action</strong>.</p>
-    </section>
-    <section id="a14-logout">
-      <h2><span class="num">05</span>A14 — Logout</h2>
+<blockquote><p><strong><code>033</code> build note (A13-minimal, built 2026-11-09).</strong> The sibling session-bootstrap slice ships the <strong>base</strong> of this wireframe, at the recommended option A (<code>033</code> §8 Q1): <code>POST /t/{tenant}/reauth</code> with the <strong>freshness-based</strong> <code>DefaultStepUpChecker</code> (5-minute window, unknown action ⇒ required, an AAL2 session is <em>not</em> a shortcut) and the focus-trapped <code>a-modal</code> composition — <code>Title</code> = <code>"Confirm it's you " + &lt;action name&gt;</code> from a fixed table (never reflected input), <code>Form{password, submit:"Confirm"}</code>, <code>Cancel</code> returning to the interrupted page. The trigger is PRG (<code>303 → GET &lt;page&gt;?stepup=&lt;action&gt;</code>), success 303s to <code>&lt;resume&gt;?stepup=done</code>, and a credential failure PRGs back with one fixed generic alert.</p>
+<ul>
+<li><strong>Deviation — no identity line.</strong> The wireframe's <code>You're signed in as alice@acme.example.</code> row is <strong>not</strong> rendered in v1: the interrupted page already carries the session context, and the subject is an id, not a name, until B1's profile card exists. Recorded as <code>033</code> <strong>§7.2 L5</strong> and owned by <code>032e</code>.</li>
+<li><strong>Deviation — no alternate factor.</strong> <code>[ Use a passkey ]</code> is not offered: <code>033</code> §7.2 <strong>L3</strong> records that step-up accepts <strong>password only</strong> (a passkey-only subject cannot yet satisfy <code>/reauth</code>), and <code>D017</code>'s per-action factor policy is not wired. The "already-bound factor only" rule holds — <code>/reauth</code> never enrols anything.</li>
+<li><strong>Action naming ships for the two B6/B7 actions</strong> (<code>totp_disable</code>, <code>backup_codes_regen</code>); the remaining A13 moments (B3 password change, B4 recovery email, B5, B10) are <code>032e</code>'s to wire into the same endpoint — never a second re-auth.</li>
+</ul></blockquote>
+<hr />
+</section>
+<section id="a14-logout">
+<h2>A14 — Logout</h2>
 <p><code>GET/POST /t/{tenant}/logout</code> · owner <code>M2.2</code> + <code>M2.5</code> · <code>019</code> §5.1 A14</p>
 <p><strong>Purpose.</strong> Confirmation with <strong>three escalating actions</strong>, because "sign out" and "sign out everywhere" are different security operations with different costs (research §5).</p>
 <pre><code>      +--------------------------------------------------+
@@ -350,10 +331,13 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>RP-initiated logout</strong> (engine-driven, <code>id_token_hint</code>-less) renders this page as the confirmation step; a logout with a valid <code>id_token_hint</code> and a registered post-logout redirect may skip the interstitial (OIDC RP-Initiated Logout).</li>
 <li>Revocation <strong>itself</strong> is <code>M2.2</code> scope — this wireframe reserves the slot and the copy (Q13).</li>
 </ul>
+<blockquote><p><strong><code>033</code> build note (A14-lite, built 2026-11-09).</strong> The sibling slice ships the <strong>two-action lite</strong> version: <code>GET /t/{tenant}/logout</code> renders the confirm (<code>Sign out?</code> / <em>"This will sign you out on this device only."</em> / primary <code>Sign out</code> + <code>Cancel</code>) in the <strong>account shell</strong> when a session resolves, and directly in <code>shell-auth</code> (signed-out state, no account nav — its links would dead-end) when none does. <code>POST /logout</code> is origin-checked, resolves the session, ends it (<code>authn.session.ended</code>, <code>end_reason='logout'</code>), sweeps <strong>both</strong> cookie names and 303s <code>?state=signed_out</code> — idempotent and cookie-independent (CVE-2025-12390). A resolve <strong>fault</strong> is a 500 with <strong>no sweep</strong>: a fault must never look like a successful sign-out.</p>
+<p><strong>Not yet built (stays <code>M2.5</code>/<code>032e</code>):</strong> the session-count summary (<code>a-session-row</code>, needs the M2.2 session list), <code>[ Sign out of other sessions ]</code>, <code>[ Sign out everywhere ]</code> with its latency honesty, and the RP-initiated interstitial (<code>033</code> §7.2 <strong>L2</strong> — <code>/end_session</code> still does not clear the cookie; it is denied server-side and swept at the next <code>/logout</code>).</p></blockquote>
 <p><strong>States (V2).</strong> Loading = action busy + "Signing out…". Empty = n/a. Error = revocation failure → <code>a-alert</code>, offer retry + "your local session was cleared anyway" honesty.</p>
-    </section>
-    <section id="a15-auth-error">
-      <h2><span class="num">06</span>A15 — Auth error</h2>
+<hr />
+</section>
+<section id="a15-auth-error">
+<h2>A15 — Auth error</h2>
 <p><code>GET /t/{tenant}/error</code> · owner <code>M2.5</code> · <code>019</code> §5.1 A15</p>
 <p><strong>Purpose.</strong> The single error interstitial for the authorize flow, with <strong>two modes</strong> (research §7).</p>
 <h3>Attributable mode (client is known &amp; trusted)</h3>
@@ -392,9 +376,10 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>Unattributable is terminal.</strong> With no trusted <code>redirect_uri</code>, there is nowhere safe to send the user — so there is no "Return to…" button at all, only the help slot. This is the open-redirect control (attack 4).</li>
 </ul>
 <p><strong>States (V2).</strong> Loading = n/a (this is a terminal render). Empty = n/a. Error = the <em>page is</em> the error; two modes above.</p>
-    </section>
-    <section id="a16-session-expired-continue">
-      <h2><span class="num">07</span>A16 — Session expired / continue</h2>
+<hr />
+</section>
+<section id="a16-session-expired-continue">
+<h2>A16 — Session expired / continue</h2>
 <p><code>GET /t/{tenant}/login?next=…</code> · owner <code>M2.5</code> · <code>019</code> §5.1 A16</p>
 <p><strong>Purpose.</strong> A <strong>dedicated interstitial</strong> when a session dies mid-action, so the user can resume — never an abrupt bounce to a blank login (research §7).</p>
 <p><strong>Route shape (resolved — see <code>021</code> §7.1 F6).</strong> A16 is <strong>not a new route</strong>; it is the <strong>login route (A1) rendering a distinct template</strong> when the machine carries a stored pending action that died with the session. Same <code>authRequestID</code>, same shell, different template + primary action. There is no separate <code>/expired</code> URL to bookmark — which is also why the pending action is read from stored server state and never from a request param (attack 4).</p>
@@ -419,67 +404,50 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>Dedicated interstitial, not an abrupt bounce.</strong> The user keeps their pending action; the <code>authRequest</code>'s stored <code>state</code>/<code>nonce</code>/<code>code_challenge</code> are preserved across the re-auth so the original authorize completes intact.</li>
 <li><strong>The pending action is read from stored state</strong>, never from a <code>next=</code> request param echoed back — that is the open-redirect vector (attack 4). <code>next=</code> is validated to a same-host relative path or a registered <code>redirect_uri</code> (I4).</li>
 <li><strong><code>prompt=none</code> renders nothing</strong> (I5) — this page is the <em>interactive</em> case only; the silent case returns a bare <code>error=login_required</code> redirect.</li>
-<li><strong>Pre-expiry warning is post-<code>M2.2</code></strong> (Q14) — NIST <em>MAY</em>s a "20s to extend" warning, WCAG 2.2.1's 20-second rule binds the moment a visible timer exists, and the timer needs session-lifetime config (<code>M2.2</code>/<code>D017</code>) to drive it. The expired interstitial is the v1 must-have.</li>
+<li><strong>Pre-expiry warning is post-<code>M2.2</code></strong> (Q14) — NIST *MAY*s a "20s to extend" warning, WCAG 2.2.1's 20-second rule binds the moment a visible timer exists, and the timer needs session-lifetime config (<code>M2.2</code>/<code>D017</code>) to drive it. The expired interstitial is the v1 must-have.</li>
 </ul>
 <p><strong>States (V2).</strong> Loading = <code>Sign in and continue</code> busy → resumes A1→A2→destination. Empty = n/a (only reachable with a stored pending action; no stored action → plain A1). Error = invalid/absent stored state → A15 attributable mode.</p>
-    </section>
-    <section id="a11-a16-cross-checks">
-      <h2><span class="num">08</span>A11–A16 cross-checks</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Check</th><th>A11</th><th>A12</th><th>A13</th><th>A14</th><th>A15</th><th>A16</th></tr></thead>
-<tbody>
-<tr><td>V4 generic / neutral error taxonomy</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td><strong>✓ (amber)</strong></td><td>✓</td></tr>
-<tr><td>V5 no reflection of request content</td><td>✓</td><td><strong>✓ (Referrer-Policy)</strong></td><td>✓</td><td>✓</td><td><strong>✓ (stored client only)</strong></td><td><strong>✓ (stored <code>next=</code>)</strong></td></tr>
-<tr><td>V8 focus-trapped modal / two modes</td><td>—</td><td>—</td><td><strong>✓ modal</strong></td><td>—</td><td><strong>✓ two modes</strong></td><td>✓</td></tr>
-<tr><td>V6 correct <code>autocomplete</code></td><td>—</td><td><code>new-password</code></td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
-<tr><td>Anti-enumeration / open-redirect control</td><td><strong>✓</strong></td><td>✓</td><td>✓</td><td>✓</td><td><strong>✓</strong></td><td><strong>✓</strong></td></tr>
-<tr><td>Draws loading / empty / error</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-
-  </main>
+<hr />
+</section>
+<section id="a11-a16-cross-checks">
+<h2>A11–A16 cross-checks</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Check</th><th>A11</th><th>A12</th><th>A13</th><th>A14</th><th>A15</th><th>A16</th></tr></thead><tbody><tr><td>V4 generic / neutral error taxonomy</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td><strong>✓ (amber)</strong></td><td>✓</td></tr><tr><td>V5 no reflection of request content</td><td>✓</td><td><strong>✓ (Referrer-Policy)</strong></td><td>✓</td><td>✓</td><td><strong>✓ (stored client only)</strong></td><td><strong>✓ (stored <code>next=</code>)</strong></td></tr><tr><td>V8 focus-trapped modal / two modes</td><td>—</td><td>—</td><td><strong>✓ modal</strong></td><td>—</td><td><strong>✓ two modes</strong></td><td>✓</td></tr><tr><td>V6 correct <code>autocomplete</code></td><td>—</td><td><code>new-password</code></td><td>—</td><td>—</td><td>—</td><td>—</td></tr><tr><td>Anti-enumeration / open-redirect control</td><td><strong>✓</strong></td><td>✓</td><td>✓</td><td>✓</td><td><strong>✓</strong></td><td><strong>✓</strong></td></tr><tr><td>Draws loading / empty / error</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr></tbody></table></div>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita — 021c Recovery &amp; lifecycle · task UX.2 · generated 2026-10-17</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/021c-recovery-lifecycle.md</code></span>
+    <span>Asmita · design 021c · generated 2026-11-09</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/021c-recovery-lifecycle.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var root=document.documentElement;
-  var btn=document.getElementById('themeBtn');
-  var saved=null;
-  try{saved=localStorage.getItem('asmita-theme');}catch(e){}
-  if(saved){root.setAttribute('data-theme',saved);}
-  if(btn){btn.addEventListener('click',function(){
-    var cur=root.getAttribute('data-theme');
-    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
-    var next = cur==='dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme',next);
-    try{localStorage.setItem('asmita-theme',next);}catch(e){}
-  });}
-
-  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
-  var map={};
-  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s){map[id]=a;} });
-  if('IntersectionObserver' in window){
-    var obs=new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if(en.isIntersecting && map[en.target.id]){
-          links.forEach(function(a){a.classList.remove('active');});
-          map[en.target.id].classList.add('active');
-        }
-      });
-    },{rootMargin:'-20% 0px -70% 0px',threshold:0});
-    Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
-  }
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
 })();
 </script>
 </body>
 </html>
+

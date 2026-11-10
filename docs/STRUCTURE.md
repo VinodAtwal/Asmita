@@ -235,6 +235,15 @@ module's `go.mod`+`go.sum` in the same change.
 > and the flows handler is wrapped in `ui.SecurityHeaders`). Both are ordinary `go.work` members
 > already in the boundary allow-list (`libs` may be imported by modules; `libs/ui` imports no
 > module and no router). The rate limiter is stdlib (`sync` + `time`), not a library.
+>
+> **S3.5 (`033` session bootstrap) adds no Go dependency and no env var.** The session cookie,
+> its name/secure matrix and the remember-device envelope are stdlib (`net/http` cookies,
+> `crypto/hmac`, `crypto/sha256`, `crypto/subtle`, `encoding/base64`); the resolver and the
+> account surface add no library either. The only config it reads is the **pre-existing**
+> `AUTHN_INSECURE` (`cfg.Insecure`), which now also decides the cookie's `Secure` flag and hence
+> its name — `033` D1/D2. Its one in-repo edge is the same `modules/authn` → `libs/ui` edge S2
+> recorded, plus `modules/authn` → `modules/directory/contract` for the widened
+> `VerifyPasswordForSubject` seam (consumer-defined interface, already the pattern).
 
 ## 6. Conventions
 

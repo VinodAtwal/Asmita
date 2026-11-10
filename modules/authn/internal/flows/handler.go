@@ -45,6 +45,9 @@ func Handler(deps Deps) http.Handler {
 	if deps.MFALimiter == nil {
 		deps.MFALimiter = ratelimit.NewRateLimiter(mfaRateLimit, mfaRateWindow)
 	}
+	if deps.ReauthLimiter == nil {
+		deps.ReauthLimiter = ratelimit.NewRateLimiter(loginRateLimit, loginRateWindow)
+	}
 
 	// Load templates
 	tmpl := template.Must(template.New("").ParseFS(templatesFS, "templates/*.html"))
@@ -163,14 +166,6 @@ func (h *handler) handleRecover(w http.ResponseWriter, r *http.Request) {
 		"Password recovery is not available yet — contact your administrator.")
 }
 
-func (h *handler) handleReauth(w http.ResponseWriter, r *http.Request) {
-	httperr.Write(w, http.StatusNotImplemented, "not_implemented", "step-up reauth in progress")
-}
-
-func (h *handler) handleLogout(w http.ResponseWriter, r *http.Request) {
-	httperr.Write(w, http.StatusNotImplemented, "not_implemented", "logout flow in progress")
-}
-
 // handleError answers with an explicit status (R9): an error document is never
 // a 200 OK — 401 for login_required, 400 for every other (or absent) error. It
 // renders through the same buffered helper as terminalError, but never with an
@@ -188,17 +183,8 @@ func (h *handler) handleError(w http.ResponseWriter, r *http.Request) {
 	h.terminalErrorNoExit(w, r, status, code, desc)
 }
 
-// handleAccount (D22): an unauthenticated visitor is sent to the error page —
-// no next= survives anywhere in flows (open-redirect surface closed).
-func (h *handler) handleAccount(w http.ResponseWriter, r *http.Request) {
-	sess, err := h.deps.Sessions.Resolve(r)
-	if err != nil || sess == nil {
-		prefix := issuer.PathPrefixFromContext(r.Context())
-		http.Redirect(w, r, prefix+"/error?error=login_required&error_description=Sign%20in%20first.", http.StatusFound)
-		return
-	}
-	httperr.Write(w, http.StatusNotImplemented, "not_implemented", "account center in progress")
-}
+// handleAccount (D22) lives in account.go: the session gate, the /account
+// dispatch, the landing and the A14-lite logout tree.
 
 func (h *handler) deviceInput(r *http.Request) session.SessionInput {
 	return session.DeviceInputFrom(r, h.deps.TrustedProxyCIDRs, h.deps.Location)

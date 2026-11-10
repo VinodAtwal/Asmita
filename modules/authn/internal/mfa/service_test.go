@@ -40,9 +40,13 @@ func (f *fakeTx) Rollback(context.Context) error { return nil }
 type fakeAudit struct {
 	entries []auditcontract.Entry
 	txs     []pgx.Tx
+	failErr error // knob: RecordAudit failure (033 U11 — audit fault ⇒ deny)
 }
 
 func (f *fakeAudit) RecordAudit(_ context.Context, tx pgx.Tx, e auditcontract.Entry) error {
+	if f.failErr != nil {
+		return f.failErr
+	}
 	f.entries = append(f.entries, e)
 	f.txs = append(f.txs, tx)
 	return nil
@@ -59,8 +63,9 @@ func (f *fakeAudit) byAction(action string) []auditcontract.Entry {
 }
 
 type storedSecret struct {
-	sealed   string
-	verified bool
+	sealed     string
+	verified   bool
+	verifiedAt time.Time
 }
 
 // fakeStore mirrors the PostgresStore contract (store.go) in memory: SaveTOTP
@@ -70,19 +75,21 @@ type storedSecret struct {
 // I11/I13 — here the helper's Entry shape and the metadata-only payload are
 // under test).
 type fakeStore struct {
-	secrets    map[string]storedSecret
-	hashes     map[string][]string
-	usedHashes map[string]bool // user \x00 hash
-	audit      auditcontract.AuditRecorder
-	useErr     error // knob: force UseBackupCode to fail (the U11 double-spend)
+	secrets      map[string]storedSecret
+	hashes       map[string][]string
+	usedHashes   map[string]bool // user \x00 hash
+	acknowledged map[string]bool // user \x00 hash — B7 "saved" ack (033 D17)
+	audit        auditcontract.AuditRecorder
+	useErr       error // knob: force UseBackupCode to fail (the U11 double-spend)
 }
 
 func newFakeStore(audit auditcontract.AuditRecorder) *fakeStore {
 	return &fakeStore{
-		secrets:    map[string]storedSecret{},
-		hashes:     map[string][]string{},
-		usedHashes: map[string]bool{},
-		audit:      audit,
+		secrets:      map[string]storedSecret{},
+		hashes:       map[string][]string{},
+		usedHashes:   map[string]bool{},
+		acknowledged: map[string]bool{},
+		audit:        audit,
 	}
 }
 
@@ -108,6 +115,7 @@ func (f *fakeStore) MarkTOTPVerified(ctx context.Context, t tenancy.Tenant, user
 		return ErrNotFound
 	}
 	s.verified = true
+	s.verifiedAt = time.Now()
 	f.secrets[userID] = s
 	if f.audit == nil {
 		return nil
@@ -149,6 +157,59 @@ func (f *fakeStore) UseBackupCode(ctx context.Context, t tenancy.Tenant, userID,
 	}
 	return recordAuditPayload(ctx, f.audit, &fakeTx{}, t, userID, "authn.mfa.verified",
 		map[string]any{"method": "backup"})
+}
+
+// GetTOTPStatus mirrors the real read: absent or pending (unverified) reads as
+// off; a verified row carries its verified_at.
+func (f *fakeStore) GetTOTPStatus(_ context.Context, _ tenancy.Tenant, userID string) (TOTPStatus, error) {
+	s, ok := f.secrets[userID]
+	if !ok || !s.verified {
+		return TOTPStatus{}, nil
+	}
+	at := s.verifiedAt
+	return TOTPStatus{Enabled: true, VerifiedAt: &at}, nil
+}
+
+// DeleteTOTP mirrors the real write: absent row ⇒ nil and NO audit.
+func (f *fakeStore) DeleteTOTP(ctx context.Context, t tenancy.Tenant, userID string) error {
+	if _, ok := f.secrets[userID]; !ok {
+		return nil
+	}
+	delete(f.secrets, userID)
+	if f.audit == nil {
+		return nil
+	}
+	return recordAuditPayload(ctx, f.audit, &fakeTx{}, t, userID, "authn.mfa.removed",
+		map[string]any{"method": "totp"})
+}
+
+// BackupCodesSaved mirrors the real read: an active set exists and every
+// active row is acknowledged.
+func (f *fakeStore) BackupCodesSaved(_ context.Context, _ tenancy.Tenant, userID string) (bool, error) {
+	active := 0
+	for _, h := range f.hashes[userID] {
+		key := userID + "\x00" + h
+		if f.usedHashes[key] {
+			continue
+		}
+		active++
+		if !f.acknowledged[key] {
+			return false, nil
+		}
+	}
+	return active > 0, nil
+}
+
+// AckBackupCodes acknowledges the surviving (unused) rows — idempotent, no
+// audit (033 D17).
+func (f *fakeStore) AckBackupCodes(_ context.Context, _ tenancy.Tenant, userID string) error {
+	for _, h := range f.hashes[userID] {
+		key := userID + "\x00" + h
+		if !f.usedHashes[key] {
+			f.acknowledged[key] = true
+		}
+	}
+	return nil
 }
 
 func testMaster() keystore.MasterKey {
@@ -195,7 +256,11 @@ func (h *harness) seedSecret(t *testing.T, secret string, verified bool) {
 	if err != nil {
 		t.Fatalf("Seal: %v", err)
 	}
-	h.store.secrets[testSubject] = storedSecret{sealed: sealed, verified: verified}
+	ss := storedSecret{sealed: sealed, verified: verified}
+	if verified {
+		ss.verifiedAt = time.Now()
+	}
+	h.store.secrets[testSubject] = ss
 }
 
 func uriSecret(t *testing.T, uri string) string {

@@ -23,10 +23,19 @@ type Page struct {
 
 // NavState drives shell navigation; Base is the tenant prefix (e.g. "/t/acme"),
 // Current is the tenant-relative path (e.g. "/account/passkeys") matched for
-// aria-current.
+// aria-current. Items is the sidebar list (033 D11): only SHIPPED routes are
+// listed; nil/empty renders no sidebar links (gallery stays valid).
 type NavState struct {
 	Base    string
 	Current string
+	Items   []NavItem
+}
+
+// NavItem is one sidebar entry: Label is the visible text, Path is the
+// tenant-relative route (Base is prepended at render).
+type NavItem struct {
+	Label string
+	Path  string
 }
 
 var (

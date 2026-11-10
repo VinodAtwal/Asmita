@@ -23,14 +23,13 @@ import (
 // implementation (opstorage.Storage) is injected; the engine type never appears
 // here.
 type Authorizer interface {
-	SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) error
+	SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) (session.Session, error)
 }
 
 // SessionResolver supplies the *already-verified* self-service session context
-// for enrolment/removal (026c §8.1 #1). The production wiring is a deny-closed
-// stub until M2.5 installs the real cookie/bearer middleware; the handler reads
-// the subject and auth time ONLY from this result, never from request input
-// (STRUCTURE rule 4).
+// for enrolment/removal (026c §8.1 #1). Production wires SessionsFrom over the
+// shared cookie resolver (033 D5); the handler reads the subject and auth time
+// ONLY from this result, never from request input (STRUCTURE rule 4).
 type SessionResolver interface {
 	// Resolve returns the caller's verified session subject and the instant the
 	// session last authenticated (the recent-auth instant). ok=false means "no
@@ -38,12 +37,27 @@ type SessionResolver interface {
 	Resolve(ctx context.Context, r *http.Request) (subject string, authTime time.Time, ok bool)
 }
 
-// DenyAllSessions is the fail-closed SessionResolver wired in production until
-// M2.5 provides the real one: enrolment/removal always answer 401 reauth_required.
+// DenyAllSessions is the fail-closed SessionResolver used when none is wired
+// (the constructor default): enrolment/removal always answer 401 reauth_required.
 type DenyAllSessions struct{}
 
 func (DenyAllSessions) Resolve(context.Context, *http.Request) (string, time.Time, bool) {
 	return "", time.Time{}, false
+}
+
+// sessionsFrom adapts the shared session.Resolver to webauthn's narrow seam
+// (033 D5): subject + auth_time for the recent-auth window (026c §7.2).
+type sessionsFrom struct{ core *session.Resolver }
+
+// SessionsFrom wires the production cookie resolver into the webauthn surface.
+func SessionsFrom(core *session.Resolver) SessionResolver { return sessionsFrom{core: core} }
+
+func (a sessionsFrom) Resolve(ctx context.Context, r *http.Request) (string, time.Time, bool) {
+	sess, err := a.core.Resolve(r) // r.Context() carries the seeded tenant (mount)
+	if err != nil || sess == nil {
+		return "", time.Time{}, false
+	}
+	return sess.Subject, sess.AuthTime, true
 }
 
 // AuthRequestChecker is the narrow seam that binds a login ceremony to a live
@@ -83,6 +97,9 @@ type Deps struct {
 	// Location resolves the approximate login location (nil ⇒ none).
 	Location          contract.LocationResolver
 	TrustedProxyCIDRs []*net.IPNet
+
+	// Insecure is the AUTHN_INSECURE flag (033 D1/D21): cookie Secure = !Insecure.
+	Insecure bool
 }
 
 // Handler serves the WebAuthn factor endpoints. It is mounted by authn.OPRoutes

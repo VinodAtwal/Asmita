@@ -130,6 +130,8 @@ type Input struct {
 }
 
 // PasswordInput (a-password): reveal toggle handled by ui.js ([data-a-reveal]).
+// Autofocus seeds the autofocus attribute (033 D14 — the step-up modal focuses
+// its password field on open; no-JS focus needs the attribute).
 type PasswordInput struct {
 	ID           string
 	Name         string
@@ -137,6 +139,7 @@ type PasswordInput struct {
 	Autocomplete string
 	Required     bool
 	Invalid      bool
+	Autofocus    bool
 	Hint         string
 	Error        string
 }
@@ -165,11 +168,16 @@ type Select struct {
 }
 
 // Checkbox (a-checkbox); Indeterminate renders the DOM-indeterminate seed that
-// ui.js applies (input[data-a-indeterminate]).
+// ui.js applies (input[data-a-indeterminate]). Value seeds the value attribute
+// (033 A2/A4: the remember opt-ins post value "1"); Help renders the fixed
+// supporting copy under the control (a-check is a flex row — the hint sits
+// outside it).
 type Checkbox struct {
 	ID            string
 	Name          string
+	Value         string
 	Label         string
+	Help          string
 	Checked       bool
 	Indeterminate bool
 }
@@ -419,11 +427,14 @@ type Modal struct {
 	Title       string
 	Body        template.HTML
 	Destructive bool
+	Open        bool // server-rendered open state (033 D14 — the step-up dialog)
 }
 
 // ConfirmDialog (a-confirm-dialog): F4 (022 §6.2) — role="alertdialog",
 // aria-modal, labelled by a heading that names the consequence, initial focus
 // on Cancel, specific verb buttons, destructive variant for B5/B7/B9/B10.
+// Form is an optional form id (033 §5.11): when set, Confirm submits that real
+// action form natively (form="…" type="submit") instead of closing the dialog.
 type ConfirmDialog struct {
 	ID           string
 	Title        string
@@ -431,6 +442,7 @@ type ConfirmDialog struct {
 	ConfirmLabel string
 	CancelLabel  string
 	Danger       bool
+	Form         string
 }
 
 // Tooltip (a-tooltip): shown on focus AND hover (1.4.13), Esc dismisses.

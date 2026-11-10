@@ -1,0 +1,8 @@
+{{define "logout-confirm"}}
+<h1>Sign out?</h1>
+<p>This will sign you out on this device only.</p>
+<form class="a-form" method="post" action="{{.Nav.Base}}/logout">
+<button type="submit" class="a-button a-button--primary">Sign out</button>
+</form>
+<p><a class="a-link" href="{{.Nav.Base}}/account">Cancel</a></p>
+{{end}}

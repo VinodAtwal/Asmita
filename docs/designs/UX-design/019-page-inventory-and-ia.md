@@ -311,6 +311,15 @@ the `prompt=consent`/`prompt=none` handling, owned by `M2.5`. This restates the 
 | B9 | Connected / authorized apps (OIDC grants) | `GET/POST /t/{tenant}/account/apps` | yes | `M2.1`/`M2.2` | new |
 | B10 | Danger zone (deactivate / delete account) | `GET/POST /t/{tenant}/account/danger` | yes | `M1.2` lifecycle + `M2.5` | new |
 
+> **B1 build deviation (`033`, built 2026-11-09 — recorded as `033` §7.2 L5).** B1 ships as the
+> **plain link list** in v1: `GET /t/{tenant}/account` renders the shipped-route sidebar
+> (Overview · Authenticator app · Backup codes) plus the "Need help?" line — the **state summary**
+> half of "Account overview / security hub" (MFA on/off, active-session count, passkey count,
+> last-login) is **deferred to `032e`**, because those read-models (M2.2 sessions, M2.3 passkeys,
+> `M1.3` profile) are not behind one seam yet. Per-factor status is not lost: B6/B7 carry it on
+> their own cards (`033` §5.6/§5.8 — "on · since …", "generated · saved: yes|no"). The row's
+> **route, auth and owner are unchanged**; only the rendered depth differs.
+
 **Family C — Tenant admin console** (`M5.1`; data from `M1.x`/`M3.1`; consumer `UX.4`)
 
 | # | Page | Route | Auth | Owner | Status |

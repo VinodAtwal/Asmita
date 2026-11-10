@@ -1,0 +1,59 @@
+{{define "account-authenticator"}}
+<h1>Authenticator app</h1>
+{{if .Data.Notice}}
+<div class="a-alert a-alert--success" role="status">
+<p class="a-alert__body">{{.Data.Notice}}{{if .Data.NoticeLink.Href}} {{template "a-link" .Data.NoticeLink}}{{end}}</p>
+</div>
+{{end}}
+{{if .Data.Error}}
+<div class="a-alert a-alert--danger" role="alert">
+<p class="a-alert__body">{{.Data.Error}}{{if .Data.ErrorLink.Href}} {{template "a-link" .Data.ErrorLink}}{{end}}</p>
+</div>
+{{end}}
+{{if .Data.Setup}}
+{{$s := .Data.Setup}}
+<section class="a-panel">
+<h2 class="a-panel__heading">Set up authenticator app</h2>
+<div class="a-panel__body">
+<p>Scan this QR code with your authenticator app, or enter the setup key manually.</p>
+{{$s.QR}}
+<div class="a-copy-row">
+<code class="a-code">{{$s.Manual}}</code>
+<button type="button" class="a-button a-button--ghost a-button--sm" data-a-copy data-a-copy-text="{{$s.Manual}}">Copy</button>
+</div>
+<ul class="a-steps">
+<li>Open your authenticator app.</li>
+<li>Scan the QR code, or add the setup key manually.</li>
+<li>Enter the code the app shows you on the next screen.</li>
+</ul>
+<form class="a-form" method="post" action="{{$s.Action}}">
+<input type="hidden" name="action" value="verify">
+{{template "a-field" $s.CodeField}}
+<button type="submit" class="a-button a-button--primary">Verify</button>
+</form>
+</div>
+</section>
+{{else}}
+<section class="a-panel">
+<h2 class="a-panel__heading">Status</h2>
+<div class="a-panel__body">
+{{if .Data.Available}}
+<p>{{template "a-status-dot" .Data.Status}}{{if .Data.Since}} · since {{.Data.Since}}{{end}}</p>
+{{if .Data.Enabled}}
+<p><a class="a-button a-button--secondary" href="{{.Nav.Base}}/account/authenticator?setup=on">Replace</a></p>
+<form id="authenticator-remove" class="a-form" method="post" action="{{.Nav.Base}}/account/authenticator">
+<input type="hidden" name="action" value="remove">
+<button type="submit" class="a-button a-button--danger" data-a-confirm="authenticator-remove-confirm">Remove</button>
+</form>
+{{else}}
+<p><a class="a-button a-button--primary" href="{{.Nav.Base}}/account/authenticator?setup=on">Set up</a></p>
+{{end}}
+{{else}}
+<p>Not available for this tenant.</p>
+{{end}}
+</div>
+</section>
+{{if .Data.RemoveConfirm.ID}}{{template "a-confirm-dialog" .Data.RemoveConfirm}}{{end}}
+{{end}}
+{{if .Data.StepUp}}{{template "a-modal" .Data.StepUp}}{{end}}
+{{end}}

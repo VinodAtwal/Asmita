@@ -22,16 +22,7 @@
 <div class="a-shell__body">
 <nav id="shell-account-nav" class="a-shell__nav" aria-label="Account">
 <ul class="a-shell__nav-list">
-<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/account"{{if eq $.Nav.Current "/account"}} aria-current="page"{{end}}>Overview</a></li>
-<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/account/profile"{{if eq $.Nav.Current "/account/profile"}} aria-current="page"{{end}}>Profile</a></li>
-<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/account/password"{{if eq $.Nav.Current "/account/password"}} aria-current="page"{{end}}>Password</a></li>
-<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/account/identifiers"{{if eq $.Nav.Current "/account/identifiers"}} aria-current="page"{{end}}>Identifiers</a></li>
-<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/account/passkeys"{{if eq $.Nav.Current "/account/passkeys"}} aria-current="page"{{end}}>Passkeys</a></li>
-<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/account/authenticator"{{if eq $.Nav.Current "/account/authenticator"}} aria-current="page"{{end}}>Authenticator app</a></li>
-<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/account/backup-codes"{{if eq $.Nav.Current "/account/backup-codes"}} aria-current="page"{{end}}>Backup codes</a></li>
-<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/account/sessions"{{if eq $.Nav.Current "/account/sessions"}} aria-current="page"{{end}}>Sessions</a></li>
-<li><a class="a-shell__nav-link" href="{{.Nav.Base}}/account/apps"{{if eq $.Nav.Current "/account/apps"}} aria-current="page"{{end}}>Connected apps</a></li>
-<li><a class="a-shell__nav-link a-shell__nav-link--danger" href="{{.Nav.Base}}/account/danger"{{if eq $.Nav.Current "/account/danger"}} aria-current="page"{{end}}>Danger zone</a></li>
+{{range .Nav.Items}}<li><a class="a-shell__nav-link" href="{{$.Nav.Base}}{{.Path}}"{{if eq $.Nav.Current .Path}} aria-current="page"{{end}}>{{.Label}}</a></li>{{end}}
 </ul>
 </nav>
 <main id="main" class="a-shell__main" tabindex="-1">

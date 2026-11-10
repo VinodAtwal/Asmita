@@ -369,3 +369,27 @@ func recordAuditPayload(ctx context.Context, audit auditcontract.AuditRecorder, 
 		Payload:  raw,
 	})
 }
+
+// TOTPStatus reads the enrolment state (033 B6): no row ⇒ off; a store
+// error propagates (never "off ⇒ skip").
+func (s *Service) TOTPStatus(ctx context.Context, t tenancy.Tenant, subject string) (TOTPStatus, error) {
+	return s.store.GetTOTPStatus(ctx, t, subject)
+}
+
+// DeleteTOTP removes the enrolment with its in-tx authn.mfa.removed audit
+// (033 §5.10); absent row ⇒ nil, no audit.
+func (s *Service) DeleteTOTP(ctx context.Context, t tenancy.Tenant, subject string) error {
+	return s.store.DeleteTOTP(ctx, t, subject)
+}
+
+// BackupCodesSaved reports whether an active set exists and is fully
+// acknowledged (033 §5.9/B7).
+func (s *Service) BackupCodesSaved(ctx context.Context, t tenancy.Tenant, subject string) (bool, error) {
+	return s.store.BackupCodesSaved(ctx, t, subject)
+}
+
+// AckBackupCodes acknowledges the surviving active rows — idempotent
+// presentation state, no audit (033 D17).
+func (s *Service) AckBackupCodes(ctx context.Context, t tenancy.Tenant, subject string) error {
+	return s.store.AckBackupCodes(ctx, t, subject)
+}

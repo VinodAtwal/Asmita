@@ -2,6 +2,7 @@ package session
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strconv"
 	"time"
@@ -327,6 +328,114 @@ WHERE tenant_id=$1 AND id=$2`, t.ID, id).
 	sess.EndedAt = endedAt
 	sess.EndReason = endReason
 	return sess, nil
+}
+
+// GetFresh is Get plus the throttled idle slide (033 D7): when last_active_at
+// is older than touchEvery, last_active_at/idle_expires_at (capped at
+// expires_at) and version advance in the SAME tx. Read-only when the row was
+// touched recently. ErrNoRows ⇒ (Session{}, pgx.ErrNoRows) as Get.
+func (s *Store) GetFresh(ctx context.Context, id string, touchEvery time.Duration) (Session, error) {
+	t, ok := issuer.TenantFromContext(ctx)
+	if !ok {
+		return Session{}, errors.New("session: tenant not in context")
+	}
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return Session{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var sess Session
+	var endedAt *time.Time
+	var endReason *string
+	err = tx.QueryRow(ctx, `
+SELECT id, subject, active, version, issued_at, authenticated_at, last_active_at, idle_expires_at, expires_at,
+       ended_at, end_reason, aal, COALESCE(acr,''), amr, auth_method
+FROM authn.sessions
+WHERE tenant_id=$1 AND id=$2`, t.ID, id).
+		Scan(&sess.ID, &sess.Subject, &sess.Active, &sess.Version, &sess.CreatedAt, &sess.AuthTime, &sess.LastActiveAt,
+			&sess.IdleExpiresAt, &sess.ExpiresAt, &endedAt, &endReason, &sess.AAL, &sess.ACR, &sess.AMR, &sess.AuthMethod)
+	if err != nil {
+		return Session{}, err // pgx.ErrNoRows passes through as Get does
+	}
+	sess.EndedAt = endedAt
+	sess.EndReason = endReason
+	if touchEvery > 0 && time.Since(sess.LastActiveAt) >= touchEvery {
+		idle := s.idleTTL(ctx).Seconds()
+		if _, err := tx.Exec(ctx, `
+UPDATE authn.sessions
+SET last_active_at=$1::timestamptz,
+    idle_expires_at=CASE WHEN $2::float8 > 0
+                         THEN LEAST($1::timestamptz + make_interval(secs => $2::float8), expires_at)
+                         ELSE expires_at END,
+    version=version+1
+WHERE tenant_id=$3 AND id=$4`, s.now(), idle, t.ID, id); err != nil {
+			// touch fault ⇒ session still valid (D7)
+			_ = tx.Rollback(ctx)
+			return sess, nil
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Session{}, err
+	}
+	return sess, nil
+}
+
+// Reauthenticate sets authenticated_at=now() for the session and records
+// authn.session.step_up (payload {"action":action}) in ONE tx (033 D13).
+// No live row ⇒ error (never a silent no-op on a vanished session).
+func (s *Store) Reauthenticate(ctx context.Context, id, action string) error {
+	t, ok := issuer.TenantFromContext(ctx)
+	if !ok {
+		return errors.New("session: tenant not in context")
+	}
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var subject string
+	err = tx.QueryRow(ctx, `
+UPDATE authn.sessions SET authenticated_at=$1::timestamptz, version=version+1
+WHERE tenant_id=$2 AND id=$3 AND active=true AND ended_at IS NULL RETURNING subject`,
+		s.now(), t.ID, id).Scan(&subject)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errors.New("session: no live session to reauthenticate")
+	}
+	if err != nil {
+		return err
+	}
+	entry, err := s.newEntry(ctx, t, subject, "authn.session.step_up", id)
+	if err != nil {
+		return err
+	}
+	payload, err := json.Marshal(map[string]string{"action": action})
+	if err != nil {
+		return err
+	}
+	entry.Payload = payload
+	if err := s.audit.RecordAudit(ctx, tx, entry); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// EndSession ends the session (reason) with its authn.session.ended audit in
+// one tx — the flows-side twin of opstorage.endSessionTx (033 D19).
+// Absent/already ended ⇒ nil (idempotent, via End's ErrNoRows rule).
+func (s *Store) EndSession(ctx context.Context, id, reason string) error {
+	t, ok := issuer.TenantFromContext(ctx)
+	if !ok {
+		return errors.New("session: tenant not in context")
+	}
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := s.End(ctx, tx, id, reason); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }
 
 // Touch is one atomic UPDATE: last_active_at=now, idle_expires_at=now+idle_ttl

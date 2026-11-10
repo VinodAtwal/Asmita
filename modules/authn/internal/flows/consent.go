@@ -8,6 +8,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/ui"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
 
 // scopeCopy is the static per-scope copy (D13). The four standard scopes are
@@ -142,7 +143,7 @@ func (h *handler) finalize(w http.ResponseWriter, r *http.Request, st opstorage.
 	if st.AAL >= 2 {
 		acr = acrMFA
 	}
-	err := h.deps.SignIn.SetAuthRequestAuthorized(r.Context(), st.Tenant, st.ID, st.Subject,
+	sess, err := h.deps.SignIn.SetAuthRequestAuthorized(r.Context(), st.Tenant, st.ID, st.Subject,
 		st.AMR, acr, st.AAL, authTime, h.deviceInput(r))
 	if errors.Is(err, opstorage.ErrAuthRequestNotFound) {
 		// D29: another tab completed this first — not an error: follow it to
@@ -153,6 +154,15 @@ func (h *handler) finalize(w http.ResponseWriter, r *http.Request, st opstorage.
 		h.deps.Log.ErrorContext(r.Context(), "flows: finalize failed", "error", err)
 		h.terminalError(w, r, http.StatusInternalServerError, "server_error", tryAgain)
 		return
+	}
+	if sess.ID != "" { // D6/D8
+		maxAge := time.Duration(0)
+		if st.RememberSession {
+			if d := time.Until(sess.ExpiresAt); d > time.Second {
+				maxAge = d
+			}
+		}
+		session.WriteCookie(w, r, session.SessionCookieName(r.Context(), !h.deps.Insecure), sess.ID, maxAge, !h.deps.Insecure)
 	}
 	http.Redirect(w, r, h.deps.Callback(r.Context(), st.ID), http.StatusSeeOther)
 }

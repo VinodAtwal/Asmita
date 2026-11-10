@@ -79,7 +79,7 @@ func assertNoPII(t *testing.T, err error, identifier, subject string) {
 	if err == nil {
 		t.Fatal("expected an error")
 	}
-	if strings.Contains(err.Error(), identifier) {
+	if identifier != "" && strings.Contains(err.Error(), identifier) {
 		t.Errorf("error leaks identifier: %q", err.Error())
 	}
 	if subject != "" && strings.Contains(err.Error(), subject) {
@@ -290,6 +290,72 @@ func TestLoginVerify(t *testing.T) {
 			t.Fatalf("no-credential dummyRuns delta = %d, want 1 (timing oracle fix)", d)
 		}
 		assertNoPII(t, err, "nocred-"+tA[:8], u)
+	})
+
+	// I22 (033 §6.2/D23): the subject-based re-check used by /reauth. Five
+	// failure classes, ONE sentinel, and the equalize path exercised on every
+	// non-real-argon2 class — /reauth can never distinguish them.
+	t.Run("I22-subject-correct", func(t *testing.T) {
+		if err := v.VerifyPasswordForSubject(ctx, tA, u1, pw); err != nil {
+			t.Fatalf("VerifyPasswordForSubject(correct) = %v, want nil", err)
+		}
+	})
+
+	t.Run("I22-subject-wrong-password", func(t *testing.T) {
+		before := v.dummyRuns.Load()
+		err := v.VerifyPasswordForSubject(ctx, tA, u1, wrongPw)
+		if !errors.Is(err, contract.ErrInvalidCredentials) {
+			t.Fatalf("wrong password = %v, want ErrInvalidCredentials", err)
+		}
+		if d := v.dummyRuns.Load() - before; d != 0 {
+			t.Fatalf("wrong-password dummyRuns delta = %d, want 0 (real argon2 inside Verify)", d)
+		}
+		assertNoPII(t, err, "", u1)
+	})
+
+	t.Run("I22-subject-inactive", func(t *testing.T) {
+		u := seedActive(t, "reauthdis-"+tA[:8], "reauthdis-"+tA[:8]+"@example.com", "+15550104")
+		if _, err := sys.Exec(ctx, "UPDATE directory.users SET status='disabled' WHERE id=$1", u); err != nil {
+			t.Fatal(err)
+		}
+		before := v.dummyRuns.Load()
+		err := v.VerifyPasswordForSubject(ctx, tA, u, pw)
+		if !errors.Is(err, contract.ErrInvalidCredentials) {
+			t.Fatalf("inactive subject = %v, want ErrInvalidCredentials", err)
+		}
+		if d := v.dummyRuns.Load() - before; d != 1 {
+			t.Fatalf("inactive-subject dummyRuns delta = %d, want 1 (equalized)", d)
+		}
+		assertNoPII(t, err, "", u)
+	})
+
+	t.Run("I22-subject-no-credential", func(t *testing.T) {
+		u := seedUser(t, sys, tA, region)
+		before := v.dummyRuns.Load()
+		err := v.VerifyPasswordForSubject(ctx, tA, u, pw)
+		if !errors.Is(err, contract.ErrInvalidCredentials) {
+			t.Fatalf("no-credential subject = %v, want ErrInvalidCredentials", err)
+		}
+		if d := v.dummyRuns.Load() - before; d != 1 {
+			t.Fatalf("no-credential-subject dummyRuns delta = %d, want 1 (equalized)", d)
+		}
+		assertNoPII(t, err, "", u)
+	})
+
+	t.Run("I22-subject-unknown", func(t *testing.T) {
+		// A well-formed id with no row and a value that can never name one are
+		// the same class to the caller.
+		for _, subject := range []string{mustID(t), "not-a-uuid"} {
+			before := v.dummyRuns.Load()
+			err := v.VerifyPasswordForSubject(ctx, tA, subject, pw)
+			if !errors.Is(err, contract.ErrInvalidCredentials) {
+				t.Fatalf("unknown subject %q = %v, want ErrInvalidCredentials", subject, err)
+			}
+			if d := v.dummyRuns.Load() - before; d != 1 {
+				t.Fatalf("unknown subject %q dummyRuns delta = %d, want 1 (equalized)", subject, d)
+			}
+			assertNoPII(t, err, "", subject)
+		}
 	})
 
 	t.Run("I13-resolve-known", func(t *testing.T) {

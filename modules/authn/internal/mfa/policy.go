@@ -8,10 +8,10 @@ import (
 
 // Registry keys for the tenant MFA policy (032d §5.2). authn registers them
 // with the tenant-config registry (D017) and reads the resolved Effective
-// (D4-A unification). Eight keys — the 8th (KeyRememberSeconds) is a
-// registry-row + validator only in 032d (§8 Q3 user decision): Policy does not
-// carry it until the remember-device enforcement slice (D11) — no dead field,
-// no dead decode.
+// (D4-A unification). Eight keys — KeyRememberSeconds ships as a registry row
+// + validator in 032d (§8 Q3) and is decoded into Policy.RememberSeconds by
+// the remember-device slice (033 §5.10), closing the deliberate dead-config
+// gap.
 const (
 	KeyRequired        tenantconfig.Key = "mfa.required"           // "off" | "required"        — default "off"
 	KeyTOTPEnabled     tenantconfig.Key = "mfa.totp.enabled"       // bool                      — default true
@@ -42,13 +42,17 @@ type Policy struct {
 	PeriodSeconds   int
 	Window          int
 	BackupCodeCount int
+	// RememberSeconds is the remember-device window (033 §5.10): 0 disables
+	// the A4 opt-in entirely (no cookie is ever minted).
+	RememberSeconds int
 }
 
 // FromEffective resolves the posture from Effective (D4-A). Missing/unreadable
 // keys keep the shipped defaults.
 func FromEffective(eff tenantconfig.Effective) Policy {
 	p := Policy{TOTPEnabled: true, Digits: defaultDigits, PeriodSeconds: defaultPeriod,
-		Window: defaultWindow, BackupCodeCount: defaultBackupCodeCount}
+		Window: defaultWindow, BackupCodeCount: defaultBackupCodeCount,
+		RememberSeconds: defaultRememberSeconds}
 	if v, ok := eff.Policy(KeyRequired); ok {
 		if s, ok := v.(string); ok {
 			p.Required = s == "required"
@@ -84,6 +88,13 @@ func FromEffective(eff tenantconfig.Effective) Policy {
 			p.BackupCodeCount = n
 		}
 	}
+	if v, ok := eff.Policy(KeyRememberSeconds); ok {
+		// Out-of-range keeps the shipped default (U9); explicit 0 is valid
+		// and disables the opt-in.
+		if n, ok := v.(int); ok && n >= 0 && n <= 604800 {
+			p.RememberSeconds = n
+		}
+	}
 	return p
 }
 
@@ -112,7 +123,7 @@ func RegisterConfig(reg *tenantconfig.Registry) error {
 			Describe: "backup codes issued per enrolment; 0 disables the A10 step"},
 		{Key: KeyRememberSeconds, Default: defaultRememberSeconds, Decode: tenantconfig.DecodeInt,
 			Validate: validateRange(0, 604800),
-			Describe: "remember-device window in seconds (registry row only until the D11 slice enforces it)"},
+			Describe: "remember-device window in seconds; 0 disables the A4 opt-in (033 §5.10)"},
 	}
 	for _, p := range policies {
 		if err := reg.RegisterPolicy(p); err != nil {

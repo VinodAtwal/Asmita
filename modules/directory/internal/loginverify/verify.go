@@ -19,6 +19,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/directory/contract"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/credentials"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/identifiers"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -140,6 +141,63 @@ func (v *Verifier) VerifyPassword(ctx context.Context, tenantID, identifier, pas
 		return "", contract.ErrInvalidCredentials // real argon2 already ran inside Verify
 	}
 	return subject, nil
+}
+
+// VerifyPasswordForSubject implements contract.CredentialVerifier's subject-based
+// re-check (033 D23/O15-A): /reauth already knows the subject from the verified
+// session, so no identifier is resolved — the user is read by id with the same
+// ACTIVE gate, and every failure class still pays one argon2 (equalize) and
+// returns the single sentinel.
+func (v *Verifier) VerifyPasswordForSubject(ctx context.Context, tenantID, subject, password string) error {
+	if subject == "" || password == "" {
+		v.equalize(password)
+		return contract.ErrInvalidCredentials
+	}
+	if _, err := uuid.Parse(subject); err != nil {
+		v.equalize(password) // an id that can never name a row: unknown-subject class
+		return contract.ErrInvalidCredentials
+	}
+	active, err := v.activeByID(ctx, tenantID, subject)
+	if err != nil {
+		return err // infrastructure only — deny-closed 500 (never the sentinel)
+	}
+	if !active {
+		v.equalize(password)
+		return contract.ErrInvalidCredentials
+	}
+	ok, err := v.creds.Verify(ctx, tenantID, subject, []byte(password))
+	switch {
+	case errors.Is(err, credentials.ErrNoCredential):
+		v.equalize(password)
+		return contract.ErrInvalidCredentials
+	case err != nil:
+		return fmt.Errorf("loginverify: password verify: %w", err)
+	}
+	if !ok {
+		return contract.ErrInvalidCredentials // real argon2 already ran inside Verify
+	}
+	return nil
+}
+
+// activeByID reads directory.users.status for a known subject under RLS (the
+// same tenancy.Begin posture as resolveActive). No row ⇒ false (unknown subject).
+func (v *Verifier) activeByID(ctx context.Context, tenantID, subject string) (bool, error) {
+	tx, err := tenancy.Begin(ctx, v.pool, tenancy.Tenant{ID: tenantID})
+	if err != nil {
+		return false, fmt.Errorf("loginverify: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var status string
+	err = tx.QueryRow(ctx,
+		`SELECT status FROM directory.users WHERE tenant_id = $1 AND id = $2::uuid`,
+		tenantID, subject).Scan(&status)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return false, nil
+	case err != nil:
+		return false, fmt.Errorf("loginverify: status: %w", err)
+	}
+	return status == "active", nil
 }
 
 // ResolveSubject implements contract.IdentifierResolver (032a S-a2: both

@@ -2,12 +2,14 @@ package flows
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"time"
 
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/modules/authn/contract"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/mfa"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
@@ -37,6 +39,12 @@ type StepUpChecker interface {
 // Satisfied by directorycontract.CredentialVerifier.
 type CredentialVerifier interface {
 	VerifyPassword(ctx context.Context, tenantID, identifier, password string) (subject string, err error)
+	// VerifyPasswordForSubject re-checks the password of an ALREADY-KNOWN
+	// subject (033 D23 — the /reauth step-up: the subject comes from the
+	// verified session, so no identifier is resolved). Uniform
+	// ErrInvalidCredentials on every authentication failure (wrong password,
+	// inactive/unknown subject, no credential) — never fail-open.
+	VerifyPasswordForSubject(ctx context.Context, tenantID, subject, password string) error
 }
 
 // SignInStore owns the pending auth request (opstorage.Storage implements it).
@@ -46,7 +54,7 @@ type SignInStore interface {
 	UpdateSignIn(ctx context.Context, t tenancy.Tenant, id string, p opstorage.SignInStep) error
 	SetSignInProof(ctx context.Context, t tenancy.Tenant, id string, p opstorage.SignInProof) error
 	DenyAuthRequest(ctx context.Context, t tenancy.Tenant, id, reason string) (string, error)
-	SetAuthRequestAuthorized(ctx context.Context, t tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) error
+	SetAuthRequestAuthorized(ctx context.Context, t tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) (session.Session, error)
 }
 
 // GrantReader reports whether a remembered consent covers the request (D8).
@@ -79,6 +87,24 @@ type MFA interface {
 	// HasBackupCodes reports whether any unused code exists — the single caller
 	// is the backup-codes page's GET refresh detection (032d §5.9/D12).
 	HasBackupCodes(ctx context.Context, t tenancy.Tenant, subject string) (bool, error)
+	// TOTPStatus reports the enrolment state (033 B6).
+	TOTPStatus(ctx context.Context, t tenancy.Tenant, subject string) (mfa.TOTPStatus, error)
+	// DeleteTOTP removes the subject's TOTP row (verified or pending) in-tx with
+	// the authn.mfa.removed audit. Idempotent: absent row ⇒ nil.
+	DeleteTOTP(ctx context.Context, t tenancy.Tenant, subject string) error
+	// BackupCodesSaved reports whether an active set exists and every active
+	// row is acknowledged (033 B7).
+	BackupCodesSaved(ctx context.Context, t tenancy.Tenant, subject string) (bool, error)
+	// AckBackupCodes persists the B7 "saved" acknowledgement (idempotent,
+	// presentation state — no audit, 033 D17).
+	AckBackupCodes(ctx context.Context, t tenancy.Tenant, subject string) error
+	// RememberToken mints the remember-device envelope (033 D18).
+	// remember_seconds <= 0 ⇒ ("", 0, nil) — policy disabled, never issued.
+	RememberToken(ctx context.Context, t tenancy.Tenant, subject string) (value string, maxAge time.Duration, err error)
+	// RememberUsed checks the envelope for subject and, when valid, records
+	// authn.mfa.remember_device_used in-tx. Invalid/expired/mismatched/
+	// policy-off/audit-fault ⇒ false (deny-closed — no unaudited MFA skip).
+	RememberUsed(ctx context.Context, t tenancy.Tenant, subject, value string) bool
 }
 
 // Deps holds dependencies for the flows handler.
@@ -111,6 +137,12 @@ type Deps struct {
 	// LoginLimiter bounds credential attempts per identifier (032c D9, Q2=A).
 	// Handler() initialises it when nil.
 	LoginLimiter limiter
+	// ReauthLimiter bounds step-up attempts per subject (033 D13) — a separate
+	// limiter instance from LoginLimiter/MFALimiter (own key space: tenant‖subject).
+	// Handler() initialises it when nil.
+	ReauthLimiter limiter
+	// Insecure is the AUTHN_INSECURE flag (033 D1): cookie Secure = !Insecure.
+	Insecure bool
 	// MFA is the second-factor engine (032d D13). Nil ⇒ deny-closed: policy
 	// "required" renders a terminal 500 — the challenge is never skipped.
 	// Policy "off" never consults the seam.
@@ -127,14 +159,28 @@ type limiter interface {
 	Allow(key string) bool
 }
 
-// SessionResolver resolves sessions for account center (B1-B10).
+// SessionResolver resolves the browser session for the account surface
+// (033 D5). Reauthenticate/EndSession are the step-up and logout writes.
 type SessionResolver interface {
 	Resolve(r *http.Request) (*session.Session, error)
+	Reauthenticate(ctx context.Context, id, action string) error
+	EndSession(ctx context.Context, id, reason string) error
 }
 
-// DenyAllSessions denies all session lookups (used until M2.5 installs real middleware).
+// DenyAllSessions is the deny-closed default wired by Handler() when no
+// resolver is injected (033 D5/B1): Resolve answers (nil, nil) for every
+// "no session" class so an unwired harness reaches the D22 302 instead of a
+// 500 (I20); the write seams always error — never a silent no-op.
 type DenyAllSessions struct{}
 
 func (DenyAllSessions) Resolve(r *http.Request) (*session.Session, error) {
-	return nil, http.ErrNoCookie
+	return nil, nil
+}
+
+func (DenyAllSessions) Reauthenticate(context.Context, string, string) error {
+	return errors.New("flows: session resolver not wired")
+}
+
+func (DenyAllSessions) EndSession(context.Context, string, string) error {
+	return errors.New("flows: session resolver not wired")
 }

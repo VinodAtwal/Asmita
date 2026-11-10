@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>021a — Sign-in &amp; consent (UX.2) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.2 (sub-design a): the sign-in and consent wireframes (pages A1–A5) — identifier step, policy-driven credential render, passkey sign-in, MFA challenge, custom OIDC consent." />
+<title>021a — Sign-in &amp; consent wireframes (UX.2, pages A1–A5) — Asmita design</title>
+<meta name="description" content="021a — Sign-in &amp; consent wireframes (UX.2, pages A1–A5)" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -94,45 +94,24 @@ section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em
 h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
 h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
 p{max-width:var(--measure);}
-blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--border);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;max-width:var(--measure);}
-blockquote p:last-child{margin-bottom:0;}
-blockquote ol{margin:var(--s-2) 0;padding-inline-start:var(--s-5);}
-blockquote li{margin-bottom:var(--s-2);}
-blockquote li:last-child{margin-bottom:0;}
-.lead-p{color:var(--text-muted);max-width:var(--measure);}
-.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
-.panel h3{margin-top:0;}
-.panel p{max-width:none;}
-.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-.kpi .n{font-size:var(--step-3);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
-.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
 code,pre,.mono{font-family:var(--font-mono);}
 code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
-pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
 pre code{background:none;padding:0;}
 .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
 table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
 table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
 table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
 table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
-table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
 td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
-.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
-.verdict h3{margin-top:0;}
-ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
-ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
-ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
-ol.q .rec b{color:var(--text);}
 .callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .callout p{max-width:none;}
 .note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
-.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
-.checklist li{padding-left:1.6rem;position:relative;}
-.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
 footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
@@ -140,91 +119,78 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
   .actions,nav.toc,.skip-link{display:none!important;}
   .layout{display:block;padding:0;}
-  main section{break-inside:avoid;}
+  main section,.page{break-inside:avoid;}
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task UX.2 · sub-design a</span>
-    </div>
-    <h1 class="title">021a — Sign-in &amp; consent wireframes</h1>
-    <p class="lede">Pages A1–A5 — identifier step, the policy-driven credential render, passkey sign-in, the MFA challenge, and the fully custom OIDC consent screen. Design-only.</p>
-    <div class="crumbs" aria-label="UX.2 design set">
-      <a href="021-auth-flow-wireframes.html">021 Umbrella</a>
-      <a href="021a-signin-consent.html" aria-current="page">021a Sign-in &amp; consent</a>
-      <a href="021b-registration-enrolment.html">021b Registration &amp; enrolment</a>
-      <a href="021c-recovery-lifecycle.html">021c Recovery &amp; lifecycle</a>
-    </div>
-    <div class="metaline">
-      <span>Part: <code>UX</code></span>
-      <span>Parent: <code>021</code></span>
-      <span>Pages: <code>A1</code>–<code>A5</code></span>
-      <span>Feeds: <code>M2.5</code>, <code>M2.3</code> (<code>A3</code>), <code>M2.4</code> (<code>A4</code>)</span>
-      <span>Source: <code>docs/designs/UX-design/021a-signin-consent.md</code></span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 021a <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>021a — Sign-in &amp; consent wireframes (UX.2, pages A1–A5)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why-we-re-building-this">Why we're building this</a></li>
-      <li><a href="#a1-sign-in-identifier">A1 — Sign-in (identifier)</a></li>
-      <li><a href="#a2-credential-step-policy-driven-render">A2 — Credential step (policy-driven render)</a></li>
-      <li><a href="#a3-passkey-sign-in">A3 — Passkey sign-in</a></li>
-      <li><a href="#a4-mfa-challenge">A4 — MFA challenge</a></li>
-      <li><a href="#a5-consent">A5 — Consent</a></li>
-      <li><a href="#a1-a5-cross-checks">A1–A5 cross-checks</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why-we-re-building-this">0. Why we&#x27;re building this</a></li>
+    <li><a href="#a1-sign-in-identifier">A1 — Sign-in (identifier)</a></li>
+    <li><a href="#a2-credential-step-policy-driven-render">A2 — Credential step (policy-driven render)</a></li>
+    <li><a href="#a3-passkey-sign-in">A3 — Passkey sign-in</a></li>
+    <li><a href="#a4-mfa-challenge">A4 — MFA challenge</a></li>
+    <li><a href="#a5-consent">A5 — Consent</a></li>
+    <li><a href="#a1-a5-cross-checks">A1–A5 cross-checks</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <div class="note">
-<p><strong>Status</strong>: <code>APPROVED</code> (2026-10-17 — UX.2).</p>
-<p><strong>Parent</strong>: <a href="021-auth-flow-wireframes.html"><code>021-auth-flow-wireframes.md</code></a> — read §3–§6 first (the step machine, render contract, state triad, standards &amp; attacks all live there).</p>
-<p><strong>Pages</strong>: A1, A2, A3, A4, A5 · <strong>Feeds</strong>: <code>M2.5</code>, <code>M2.3</code> (A3), <code>M2.4</code> (A4).</p>
-<p><strong>Research</strong>: <code>R</code> §2 (login), §6 (consent), §7 (accessible states).</p>
-</div>
-
-    <p>All wireframes are drawn <strong>inside the auth shell</strong> (<code>020c</code> §2: header logo + product name, centered card, skip link, fixed help slot) and use <strong>tokens only — no custom CSS</strong> (constraint 3). The default tenant theme is shown; the branded theme is a token swap proved at <code>020a</code> §9.4.</p>
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (2026-10-17 — UX.2). <strong>Parent</strong>: <a href="021-auth-flow-wireframes.md"><code>021-auth-flow-wireframes.md</code></a> — read §3–§6 first (the step machine, render contract, state triad, standards &amp; attacks all live there). <strong>Pages</strong>: A1, A2, A3, A4, A5 · <strong>Feeds</strong>: <code>M2.5</code>, <code>M2.3</code> (A3), <code>M2.4</code> (A4). <strong>Research</strong>: <code>R</code> §2 (login), §6 (consent), §7 (accessible states).</p></blockquote>
+<p>All wireframes are drawn <strong>inside the auth shell</strong> (<code>020c</code> §2: header logo + product name, centered card, skip link, fixed help slot) and use <strong>tokens only — no custom CSS</strong> (constraint 3). The default tenant theme is shown; the branded theme is a token swap proved at <code>020a</code> §9.4.</p>
 <p>Convention: <code>+--+</code> card edges, <code>[ ]</code> input, <code>[====]</code> primary button, <code>( )</code> secondary/link button, <code>▼</code> the page <code>&lt;h1&gt;</code>, <code>⋯</code> repeated field. States are drawn as annotations, not separate canvases, unless the state <em>changes the layout materially</em>.</p>
-
-<blockquote>
-<p><strong>S2 build note (<code>032c</code>, built 2026-10-29 — three deliberate omissions, user decisions <code>032c</code> §8 Q3/Q4/Q5 = A).</strong> The first shipped implementation of A1/A2/A5 (slice S2 of the authn-flows rework) renders <strong>less</strong> than these wireframes, on purpose — each omission is recorded in <a href="../M2-authentication/032c-signin.html"><code>032c</code> §8</a> with its reason, and each returns with the slice that owns its target:</p>
+<blockquote><p><strong>S2 build note (<code>032c</code>, built 2026-10-29 — three deliberate omissions, user decisions <code>032c</code> §8 Q3/Q4/Q5 = A).</strong> The first shipped implementation of A1/A2/A5 (slice S2 of the authn-flows rework) renders <strong>less</strong> than these wireframes, on purpose — each omission is recorded in <a href="../M2-authentication/032c-signin.md"><code>032c</code> §8</a> with its reason, and each returns with the slice that owns its target:</p>
 <ol>
 <li><strong>(Q3) No SSO buttons, no passkey primer, no <code>Create an account</code>, no <code>Forgot password?</code></strong> on A1/A2 — every one of those targets (<code>/register</code>, <code>/recover</code>, the <code>/webauthn</code> login entry) is <code>032d</code>/<code>032e</code>, and rendering a link to a 501 is exactly the dead end these wireframes reject. The auth shell's own <code>Forgot your password?</code> link is what <code>032c</code> D14 makes non-broken in the meantime (a real HTML page with the recovery copy, not JSON).</li>
 <li><strong>(Q4) A1's identifier label ships as the fixed literal <code>"Email or username"</code></strong> — the tenant-configurable-text variant of <code>021a</code> §A1 needs an <code>authn.login.identifier_label</code> tenant-config key and an admin surface to set it; both are M5.1 obligations, so S2 ships the default rather than a key nothing can write.</li>
-<li><strong>(Q5) A2 has no <code>Stay signed in on this device</code> checkbox</strong> — no first-party browser session cookie exists yet (the session row is created per-authorization), so the checkbox would persist nothing. It lands with the session-cookie bootstrap slice.</li>
+<li><strong>(Q5) A2 has no <code>Stay signed in on this device</code> checkbox</strong> — no first-party browser session cookie exists yet (the session row is created per-authorization), so the checkbox would persist nothing. It lands with the session-cookie bootstrap slice. <strong>Delivered: <code>033</code> (2026-11-09) ships the checkbox</strong> — opt-in, never pre-checked, persisted server-side on <code>auth_requests.remember_session</code> (<code>000011</code>), honoured at <code>finalize</code> where the session cookie gains <code>Max-Age</code> (see the <code>021a</code> §A2 delivery note).</li>
 </ol>
-<p>Everything else in A1/A2/A5 — identifier-first, PRG, the <code>Not you?</code>/<code>[Switch]</code> re-entry link, the <code>a-identity</code> line, the scope list, Allow/Deny — <strong>is</strong> built in S2.</p>
-</blockquote>
-
-    <section id="why-we-re-building-this">
-      <h2><span class="num">01</span>Why we're building this</h2>
+<p>Everything else in A1/A2/A5 — identifier-first, PRG, the <code>Not you?</code>/<code>[Switch]</code> re-entry link, the <code>a-identity</code> line, the scope list, Allow/Deny — <strong>is</strong> built in S2.</p></blockquote>
+<hr />
+<section id="0-why-we-re-building-this">
+<h2>0. Why we're building this</h2>
 <h3>Problem statement</h3>
 <p>The sign-in surfaces (A1–A5) have no wireframe. These are the pages every user hits first and the pages a credential-harvesting attacker imitates: the identifier step, the password/passkey/OTP credential render, the passkey sign-in, the MFA challenge, and the custom OIDC consent screen. <code>M2.1</code>'s stub proves a request/response loop exists but carries no interaction model, no enumeration posture and no accessibility contract — so the highest-consequence surface in the product would be designed by accident.</p>
 <h3>Value</h3>
 <p>Fixes the sign-in interaction once — <strong>identifier-first with a policy-driven second step</strong> — so that passkeys (<code>M2.3</code>), TOTP (<code>M2.4</code>), federation (<code>M2.6</code>) and any future factor become <em>render decisions</em> rather than re-architectures, and bakes in the generic-error, tokens-only and WCAG 2.2 AA requirements that are expensive to retrofit. It is the input <code>M2.5</code>/<code>M2.3</code>/<code>M2.4</code> build against.</p>
 <h3>Criticality &amp; priority</h3>
 <p><em>Product</em>, part of <code>UX.2</code>, <strong>now</strong> — it is the design gate for the M2 authentication proof gate (<code>M2</code>'s "OIDC login round-trip with passkey + MFA by tenant policy"). Blast radius if absent/wrong: a weak sign-in design is a <strong>security and accessibility defect at the same time</strong> (enumeration leaks, harvestable overlays, WCAG failures on the forms auditors inspect first), and a late change to the sign-in architecture re-ripples through <code>M2.3</code>/<code>M2.4</code>/<code>M2.6</code>. <strong>Task id + Depends → Done when:</strong> <code>UX.2</code> · <code>UX.0</code>, <code>UX.1</code> → <em>wireframes for each page approved; feeds 2.3, 2.4, 2.5</em>. Design-only; parallel-safe with <code>UX.3</code>/<code>UX.4</code>/<code>UX.5</code>.</p>
-    </section>
-    <section id="a1-sign-in-identifier">
-      <h2><span class="num">02</span>A1 — Sign-in (identifier)</h2>
+<hr />
+</section>
+<section id="a1-sign-in-identifier">
+<h2>A1 — Sign-in (identifier)</h2>
 <p><code>GET/POST /t/{tenant}/login</code> · owner <code>M2.5</code> · <code>019</code> §5.1 A1</p>
 <p><strong>Purpose.</strong> The single entry to the whole auth family. Collects the identifier and lets the machine decide the second step — <strong>this is the identifier-first decision (Q2)</strong>, so there is deliberately <strong>no password field here</strong>.</p>
 <pre><code>      +--------------------------------------------------+
@@ -246,24 +212,19 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       |                                                  |
       |   Need help?  Contact your admin                 │  ← a-help-slot — FIXED position (C6)
       +--------------------------------------------------+</code></pre>
-<p><strong>Slots.</strong> <code>Title</code> "Sign in" · <code>Form{action:/login, identifier, autocomplete:"username webauthn", submit:"Continue"}</code> · <code>Alternate[]</code> = SSO buttons (tenant-configured, <strong>below</strong> the identifier, Q5) + "Create an account" · <code>Footer</code> help slot.</p>
+<p><strong>Slots.</strong> <code>Title</code> "Sign in" · <code>Form{action:/login, identifier, autocomplete:"username webauthn", submit:"Continue"}</code> · <code>Alternate[]</code> = SSO buttons (tenant-configured, <strong>below</strong> the identifier, Q5)</p>
+<ul>
+<li>"Create an account" · <code>Footer</code> help slot.</li>
+</ul>
 <p><strong>Machine behaviour.</strong> Submit POSTs the identifier, the machine records it, and <strong>always advances to A2 with a uniform response shape and timing</strong> (I1, §6.2 attack 1). It does not branch on "does this user exist" — that is the OWASP-conformant default (Q3). If the tenant is configured for federated home-realm-discovery by email domain, the Continue button may short-circuit to the IdP redirect — that redirect is <em>uniform for a domain</em>, never for a single account.</p>
 <p><strong>States (V2).</strong></p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>State</th><th>Drawing</th></tr></thead>
-<tbody>
-<tr><td>loading</td><td><code>Continue</code> → busy (<code>a-spinner</code> + label retained, <code>aria-disabled</code> on inputs); <code>role="status"</code> "Signing in…"</td></tr>
-<tr><td>empty</td><td>n/a — A1 always has the identifier field</td></tr>
-<tr><td>error</td><td><strong>never</strong> an "unknown user" error. A syntactically invalid email is a <em>field</em> inline error ("Enter a valid email address.") — that is format validation, not existence. A failed Continue is never rendered as an error; it is always a redirect to A2</td></tr>
-</tbody>
-</table>
-</div>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Drawing</th></tr></thead><tbody><tr><td>loading</td><td><code>Continue</code> → busy (<code>a-spinner</code> + label retained, <code>aria-disabled</code> on inputs); <code>role="status"</code> "Signing in…"</td></tr><tr><td>empty</td><td>n/a — A1 always has the identifier field</td></tr><tr><td>error</td><td><strong>never</strong> an "unknown user" error. A syntactically invalid email is a <em>field</em> inline error ("Enter a valid email address.") — that is format validation, not existence. A failed Continue is never rendered as an error; it is always a redirect to A2</td></tr></tbody></table></div>
 <p><strong>Accessibility.</strong> <code>autocomplete="username webauthn"</code> is load-bearing — it is how the browser offers the passkey via conditional UI (A3). The help slot is in the fixed position (C6). One <code>&lt;h1&gt;</code> (C3).</p>
 <p><strong>Notes.</strong> No "remember me" here (Q4 is post-auth). No CAPTCHA on the first attempt.</p>
-    </section>
-    <section id="a2-credential-step-policy-driven-render">
-      <h2><span class="num">03</span>A2 — Credential step (policy-driven render)</h2>
+<hr />
+</section>
+<section id="a2-credential-step-policy-driven-render">
+<h2>A2 — Credential step (policy-driven render)</h2>
 <p><code>GET/POST /t/{tenant}/login</code> (step 2) · owner <code>M2.5</code> · <code>019</code> §5.1 A2</p>
 <p><strong>Purpose.</strong> Renders the credential the <strong>tenant policy selects</strong> for this user after A1. The wireframe below is the <em>password</em> render; A3/A4 are the passkey and OTP renders of the same step (they share this shell, differ in <code>Form</code>).</p>
 <pre><code>      +--------------------------------------------------+
@@ -292,23 +253,16 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <p><strong>Slots.</strong> <code>Title</code> "Sign in" · <code>Form{password, autocomplete:"current-password", showPassword:true, submit:"Sign in"}</code> · <code>Alternate[]</code> = "Sign in with a passkey" (→ A3), "Forgot password?" (→ A11), "Not you?" (→ A1) · <code>Error</code> generic.</p>
 <p><strong>Render selection.</strong> After A1 the machine consults tenant policy + user state and renders one of: <strong>password</strong> (above), <strong>passkey</strong> (A3's primer), <strong>OTP</strong> (A4), or <strong>federated redirect</strong> (no page). This is the identifier-first payoff: a new factor is a new <code>Form</code> here, not a new route (Q2).</p>
 <p><strong>States (V2).</strong></p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>State</th><th>Drawing</th></tr></thead>
-<tbody>
-<tr><td>loading</td><td><code>Sign in</code> busy; <code>role="status"</code> "Signing in…"</td></tr>
-<tr><td>empty</td><td>n/a</td></tr>
-<tr><td>error</td><td><strong>one</strong> generic message for the whole form (§5.3). Never names which credential failed. Never distinguishes "no such user" from "wrong password" (Q3). Repeat failure → throttle copy + recovery link, no retry-count leak</td></tr>
-</tbody>
-</table>
-</div>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Drawing</th></tr></thead><tbody><tr><td>loading</td><td><code>Sign in</code> busy; <code>role="status"</code> "Signing in…"</td></tr><tr><td>empty</td><td>n/a</td></tr><tr><td>error</td><td><strong>one</strong> generic message for the whole form (§5.3). Never names which credential failed. Never distinguishes "no such user" from "wrong password" (Q3). Repeat failure → throttle copy + recovery link, no retry-count leak</td></tr></tbody></table></div>
 <p><strong>"Stay signed in" (Q4) — pre-auth checkbox on the credential screen.</strong> A checkbox on <strong>A2</strong> (recommended in this revision, per user decision Q4) — not a post-auth prompt. The control is opt-in, never default-on; retention window is tenant policy. (The earlier prompt sketch has been superseded.)</p>
 <p>The checkbox is placed beneath the credential field (or in the action area, with the primary button) and reads "Stay signed in on this device" with help text; the warning about shared devices appears in the hint text per tenant policy. The checkbox is <strong>opt-in, never pre-checked</strong>. The retention window is tenant policy (<code>D017</code>). (Earlier post-auth prompt sketch superseded.)</p>
+<blockquote><p><strong>Delivered (<code>033</code>, built 2026-11-09).</strong> The checkbox is rendered on A2 exactly as specified ("Stay signed in on this device" / <em>"Don't use this on a shared device."</em>), never pre-checked, and persists <strong>server-side</strong> on <code>authn.auth_requests.remember_session</code> (migration <code>000011</code>) — a step-state column, not a cookie and not a hidden field carried across steps (<code>033</code> D9, umbrella D-S3). It is read only at <code>finalize</code>, where an A2 <code>remember=1</code> turns the browser-session session cookie into <code>Max-Age ≈ absolute TTL</code> (<code>033</code> D8). Idle/absolute expiry remain authoritative on the server; the checkbox only decides the browser's cookie lifetime. The tenant-configurable shared-device hint key stays M5.1 (<code>033</code> §8 Q4).</p></blockquote>
 <p><strong>Accessibility.</strong> <code>autocomplete="current-password"</code>; password manager and paste fully allowed (NIST §3.1.1/ASVS). Show-password toggle is a real <code>&lt;button&gt;</code>, not a JS-only eye. Error summary receives focus after the htmx swap (C4).</p>
 <p><strong>NIST/ASVS constraints baked in.</strong> No composition rule hints ("must contain a symbol") — only the tenant's minimum length and, if applicable, blocklist rejection reason. No forced periodic rotation. ≥15-char (or 8-char + MFA) enforced by <code>M1.4</code>, not by the UI nagging.</p>
-    </section>
-    <section id="a3-passkey-sign-in">
-      <h2><span class="num">04</span>A3 — Passkey sign-in</h2>
+<hr />
+</section>
+<section id="a3-passkey-sign-in">
+<h2>A3 — Passkey sign-in</h2>
 <p><code>POST /t/{tenant}/login/passkey</code> · owner <code>M2.3</code> · <code>019</code> §5.1 A3</p>
 <p><strong>Purpose.</strong> The <strong>explicit</strong> "sign in with a passkey" path. (Conditional UI means the passkey is <em>also</em> offered via the A1 autofill — this page is for when the user clicks the button.)</p>
 <pre><code>      +--------------------------------------------------+
@@ -329,20 +283,12 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       +--------------------------------------------------+</code></pre>
 <p><strong>Slots.</strong> <code>Title</code> "Sign in with a passkey" · primer copy (<code>a-panel</code>) · <code>Form{primary:"Continue with a passkey"}</code> triggers WebAuthn · <code>Alternate[]</code> = "Use another sign-in method" (→ A2, never removed), "Don't have your device?" (→ A4).</p>
 <p><strong>States (V2).</strong></p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>State</th><th>Drawing</th></tr></thead>
-<tbody>
-<tr><td>loading</td><td><code>Continue</code> busy while the OS dialog is open; <code>role="status"</code> "Waiting for your passkey…"</td></tr>
-<tr><td>empty</td><td>n/a</td></tr>
-<tr><td>error</td><td><strong><code>NotAllowedError</code> is swallowed → fall back to A2 silently, never a dead-end</strong> and never a silent downgrade to a <em>weaker</em> factor without the user seeing A2. Cross-device: render the hybrid QR (<code>a-qr</code>) with "Scan with your phone" and a cancel</td></tr>
-</tbody>
-</table>
-</div>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Drawing</th></tr></thead><tbody><tr><td>loading</td><td><code>Continue</code> busy while the OS dialog is open; <code>role="status"</code> "Waiting for your passkey…"</td></tr><tr><td>empty</td><td>n/a</td></tr><tr><td>error</td><td><strong><code>NotAllowedError</code> is swallowed → fall back to A2 silently, never a dead-end</strong> and never a silent downgrade to a <em>weaker</em> factor without the user seeing A2. Cross-device: render the hybrid QR (<code>a-qr</code>) with "Scan with your phone" and a cancel</td></tr></tbody></table></div>
 <p><strong>Design decision (research §3).</strong> The browser/platform dialog is <em>not</em> ours to style — our job is the <strong>primer before</strong> (so the user knows why a prompt is appearing) and the <strong>escape after</strong> (so a failure is never a dead-end). "Use another sign-in method" is on screen at all times.</p>
-    </section>
-    <section id="a4-mfa-challenge">
-      <h2><span class="num">05</span>A4 — MFA challenge</h2>
+<hr />
+</section>
+<section id="a4-mfa-challenge">
+<h2>A4 — MFA challenge</h2>
 <p><code>GET/POST /t/{tenant}/mfa</code> · owner <code>M2.4</code> · <code>019</code> §5.1 A4</p>
 <p><strong>Purpose.</strong> The second factor challenge when policy requires (or offers) MFA after A2.</p>
 <pre><code>      +--------------------------------------------------+
@@ -370,20 +316,14 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       +--------------------------------------------------+</code></pre>
 <p><strong>Slots.</strong> <code>Title</code> "Enter your verification code" · <code>Form{otp, autocomplete:"one-time-code", inputmode:"numeric", submit:"Verify"}</code> · <code>Alternate[]</code> = "Use a backup code", "Skip for now" (<strong>only</strong> when policy is optional).</p>
 <p><strong>States (V2).</strong></p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>State</th><th>Drawing</th></tr></thead>
-<tbody>
-<tr><td>loading</td><td><code>Verify</code> busy; status "Verifying…"</td></tr>
-<tr><td>empty</td><td><strong>policy requires MFA + nothing enrolled → blocking redirect to A9 enrolment</strong>, never an empty form. Policy optional → the "Skip for now" affordance is the empty path</td></tr>
-<tr><td>error</td><td>1st failure: category hint ("codes change every 30s"). Subsequent: generic. Throttle: coarse + recovery link. <strong>No</strong> "invalid code" without a next step</td></tr>
-</tbody>
-</table>
-</div>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Drawing</th></tr></thead><tbody><tr><td>loading</td><td><code>Verify</code> busy; status "Verifying…"</td></tr><tr><td>empty</td><td><strong>policy requires MFA + nothing enrolled → blocking redirect to A9 enrolment</strong>, never an empty form. Policy optional → the "Skip for now" affordance is the empty path</td></tr><tr><td>error</td><td>1st failure: category hint ("codes change every 30s"). Subsequent: generic. Throttle: coarse + recovery link. <strong>No</strong> "invalid code" without a next step</td></tr></tbody></table></div>
 <p><strong>Design decisions.</strong> <strong>One real input</strong>, segmented visuals are CSS-only (a segmented control that is 6 separate inputs breaks paste and password managers — <code>R</code> §4). Backup-code entry reuses this layout with a different label and <code>a-secret</code> styling. The "Skip" affordance is <em>removed from the DOM</em> when MFA is required — not disabled (C5).</p>
-    </section>
-    <section id="a5-consent">
-      <h2><span class="num">06</span>A5 — Consent</h2>
+<blockquote><p><strong>S3 build note (<code>032d</code>, built 2026-11-03).</strong> (1) The <code>(optional mode only) Skip for now</code> link has <strong>no render condition</strong> in the shipped build: the tenant policy enum is <code>off|required</code> (<code>032d</code> §7 R4) — there is no optional mode to skip, so the wireframe's optional branch never renders. If an <code>optional</code> value is ever added, the link returns with it (flagged for UX.3/M5.1). (2) Backup entry is the same page with the label switched to <code>Backup code</code> on the <code>a-otp</code> input (9 chars, <code>dddd-dddd</code>, <code>032d</code> D6/§5.12) — the wireframe's <code>a-secret</code> styling for the backup input is not applied; §5.12 pins one <code>a-otp</code> partial for both modes.</p>
+<p><strong>Session-bootstrap build note (<code>033</code>, built 2026-11-09) — the remember-device opt-in slot (A4-D).</strong> A4 gained one more optional control, added by the sibling slice: a <strong><code>Remember this device</code></strong> checkbox above the primary button, rendered <strong>only</strong> when the tenant's <code>mfa.remember_seconds &gt; 0</code>, never pre-checked, with the help copy <em>"Skip this check on this device for up to N hour(s)."</em> (<code>N</code> = <code>remember_seconds</code> in whole hours, singular for 3600). Ticking it issues an HMAC remember cookie on successful verification; the challenge interposition then skips ahead to consent on a later login. It is <strong>never</strong> offered on the enrolment path (<code>032d</code> A9) — a subject without a verified secret must enrol, remembered or not.</p></blockquote>
+<hr />
+</section>
+<section id="a5-consent">
+<h2>A5 — Consent</h2>
 <p><code>GET/POST /t/{tenant}/consent</code> · owner <code>M2.5</code> · <code>019</code> §5.1 A5 · <strong>custom page, <code>016</code> §7.6a</strong></p>
 <p><strong>Purpose.</strong> The OIDC consent screen. The engine renders none (<code>016</code> §7.6a) — this is fully ours. It shows <strong>what the app is asking for, in plain language</strong>, and offers Allow/Deny.</p>
 <pre><code>      +--------------------------------------------------+
@@ -418,75 +358,49 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>Dual display strings</strong> (Microsoft pattern): a user-facing and an admin-facing phrasing per scope, because a tenant admin's consent prompt and a citizen's differ in register.</li>
 </ul>
 <p><strong>States (V2).</strong></p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>State</th><th>Drawing</th></tr></thead>
-<tbody>
-<tr><td>loading</td><td><code>Allow</code>/<code>Deny</code> busy; status "Redirecting…"</td></tr>
-<tr><td>empty</td><td><strong>no scopes requested → <code>invalid_request</code> → A15</strong>, never a consent page with zero rows</td></tr>
-<tr><td>error</td><td><code>access_denied</code> is <strong>neutral/amber</strong>, not red (§5.3) — declining is a valid choice, not a fault</td></tr>
-</tbody>
-</table>
-</div>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Drawing</th></tr></thead><tbody><tr><td>loading</td><td><code>Allow</code>/<code>Deny</code> busy; status "Redirecting…"</td></tr><tr><td>empty</td><td><strong>no scopes requested → <code>invalid_request</code> → A15</strong>, never a consent page with zero rows</td></tr><tr><td>error</td><td><code>access_denied</code> is <strong>neutral/amber</strong>, not red (§5.3) — declining is a valid choice, not a fault</td></tr></tbody></table></div>
 <p><strong>Silent path.</strong> <code>prompt=none</code> <strong>never reaches this page</strong> (I5) — it returns a bare redirect with <code>error=login_required</code> when consent/interaction is required but cannot be shown.</p>
-    </section>
-    <section id="a1-a5-cross-checks">
-      <h2><span class="num">07</span>A1–A5 cross-checks</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Check</th><th>A1</th><th>A2</th><th>A3</th><th>A4</th><th>A5</th></tr></thead>
-<tbody>
-<tr><td>V6 correct <code>autocomplete</code></td><td><code>username webauthn</code></td><td><code>current-password</code></td><td>—</td><td><code>one-time-code</code></td><td>—</td></tr>
-<tr><td>V4 generic-error taxonomy</td><td>✓ (never errors)</td><td>✓</td><td>✓ (silent fall-back)</td><td>✓</td><td>✓ (amber)</td></tr>
-<tr><td>V5 no reflection of request content</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td><strong>✓ (client name)</strong></td></tr>
-<tr><td>V7 help slot fixed position</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>Tokens only, no custom CSS</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>Draws loading / empty / error</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-
-  </main>
+<hr />
+</section>
+<section id="a1-a5-cross-checks">
+<h2>A1–A5 cross-checks</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Check</th><th>A1</th><th>A2</th><th>A3</th><th>A4</th><th>A5</th></tr></thead><tbody><tr><td>V6 correct <code>autocomplete</code></td><td><code>username webauthn</code></td><td><code>current-password</code></td><td>—</td><td><code>one-time-code</code></td><td>—</td></tr><tr><td>V4 generic-error taxonomy</td><td>✓ (never errors)</td><td>✓</td><td>✓ (silent fall-back)</td><td>✓</td><td>✓ (amber)</td></tr><tr><td>V5 no reflection of request content</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td><strong>✓ (client name)</strong></td></tr><tr><td>V7 help slot fixed position</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>Tokens only, no custom CSS</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>Draws loading / empty / error</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr></tbody></table></div>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita — 021a Sign-in &amp; consent · task UX.2 · generated 2026-10-17</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/021a-signin-consent.md</code></span>
+    <span>Asmita · design 021a · generated 2026-11-09</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/021a-signin-consent.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var root=document.documentElement;
-  var btn=document.getElementById('themeBtn');
-  var saved=null;
-  try{saved=localStorage.getItem('asmita-theme');}catch(e){}
-  if(saved){root.setAttribute('data-theme',saved);}
-  if(btn){btn.addEventListener('click',function(){
-    var cur=root.getAttribute('data-theme');
-    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
-    var next = cur==='dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme',next);
-    try{localStorage.setItem('asmita-theme',next);}catch(e){}
-  });}
-
-  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
-  var map={};
-  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s){map[id]=a;} });
-  if('IntersectionObserver' in window){
-    var obs=new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if(en.isIntersecting && map[en.target.id]){
-          links.forEach(function(a){a.classList.remove('active');});
-          map[en.target.id].classList.add('active');
-        }
-      });
-    },{rootMargin:'-20% 0px -70% 0px',threshold:0});
-    Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
-  }
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
 })();
 </script>
 </body>
 </html>
+

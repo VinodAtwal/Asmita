@@ -18,6 +18,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/mfa"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
 
 // mfaKey is the second-factor rate-limit key: tenant + subject (032d §5.9) —
@@ -122,6 +123,15 @@ func (h *handler) mfaPOST(w http.ResponseWriter, r *http.Request) {
 		proof := opstorage.SignInProof{
 			Subject: st.Subject, AMR: amr, AAL: 2,
 			AuthTime: authTime, NextStep: "consent",
+		}
+		if r.FormValue("remember") == "1" {
+			v, maxAge, err := h.deps.MFA.RememberToken(r.Context(), tenant, st.Subject)
+			if err != nil {
+				// logged; login continues without the cookie (never blocks sign-in)
+				h.deps.Log.ErrorContext(r.Context(), "flows: remember-device issue failed", "error", err)
+			} else if v != "" {
+				session.WriteCookie(w, r, session.RememberCookieNameFor(r.Context(), !h.deps.Insecure), v, maxAge, !h.deps.Insecure)
+			}
 		}
 		if err := h.deps.SignIn.SetSignInProof(r.Context(), tenant, st.ID, proof); err != nil {
 			if errors.Is(err, opstorage.ErrAuthRequestNotFound) {
@@ -343,6 +353,11 @@ func (h *handler) enrolCodesPOST(w http.ResponseWriter, r *http.Request) {
 			h.renderBackupCodes(w, r, st, nil, has, summary)
 			return
 		}
+		// 033 §5.9: ack during enrolment shows on B7 too (presentation state —
+		// a fault is logged, never blocks the login completion).
+		if err := h.deps.MFA.AckBackupCodes(r.Context(), tenant, st.Subject); err != nil {
+			h.deps.Log.ErrorContext(r.Context(), "flows: backup codes ack failed", "error", err)
+		}
 		h.patchStepRedirect(w, r, st, tenant, "consent", "/consent")
 	default:
 		h.terminalError(w, r, http.StatusBadRequest, "invalid_request", "Unknown action.")
@@ -401,6 +416,17 @@ func (h *handler) mfaLimiterAllow(w http.ResponseWriter, r *http.Request, tenant
 	return false
 }
 
+// mfaRemembered: cookie → value → MFA.RememberUsed (subject-bound,
+// policy-gated). No cookie / nil seam ⇒ false (deny-closed). AAL/amr/acr are
+// NOT touched — a remembered login is honestly AAL1 (033 D18, CVE-2026-97176).
+func (h *handler) mfaRemembered(r *http.Request, t tenancy.Tenant, subject string) bool {
+	v, ok := session.CookieValue(r, session.RememberCookieNameFor(r.Context(), !h.deps.Insecure))
+	if !ok || h.deps.MFA == nil {
+		return false
+	}
+	return h.deps.MFA.RememberUsed(r.Context(), t, subject, v)
+}
+
 // patchStepRedirect moves the row to next and 303s to its route in one step.
 func (h *handler) patchStepRedirect(w http.ResponseWriter, r *http.Request, st opstorage.SignInState, tenant tenancy.Tenant, next, route string) {
 	patch := opstorage.SignInStep{Step: &next}
@@ -438,6 +464,13 @@ func (h *handler) renderMFAChallenge(w http.ResponseWriter, r *http.Request, st 
 		h.terminalError(w, r, http.StatusInternalServerError, "server_error", tryAgain)
 		return
 	}
+	// A4 remember-device (033 §5.10): the opt-in rides the challenge only —
+	// A9b (enrol_totp) has no remember handling, so it never renders there.
+	rememberHours := (pol.RememberSeconds + 3599) / 3600
+	rememberUnit := "hours"
+	if rememberHours == 1 {
+		rememberUnit = "hour"
+	}
 	page := ui.MFAChallengePage{
 		// The action follows the row's step: A4 posts to /mfa (step mfa),
 		// A9b posts to /register/mfa (step enrol_totp) — a hardcoded /mfa
@@ -450,6 +483,16 @@ func (h *handler) renderMFAChallenge(w http.ResponseWriter, r *http.Request, st 
 		},
 		Hint:   "Codes change every " + strconv.Itoa(pol.PeriodSeconds) + " seconds.",
 		Submit: ui.Button{Label: "Verify", Variant: "primary", Type: "submit"},
+	}
+	if st.Step == "mfa" && rememberHours > 0 {
+		page.RememberOptIn = true
+		page.RememberHours = rememberHours
+		page.RememberBox = ui.Checkbox{
+			ID: "remember", Name: "remember", Value: "1",
+			Label: "Remember this device",
+			Help: "Skip this check on this device for up to " +
+				strconv.Itoa(rememberHours) + " " + rememberUnit + ".",
+		}
 	}
 	if backupLink && pol.BackupCodeCount > 0 {
 		page.BackupLink = ui.Link{

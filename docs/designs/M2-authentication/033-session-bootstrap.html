@@ -1,0 +1,1101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>033 — Session bootstrap: browser session cookie, account surface, B6/B7 — Asmita design</title>
+<meta name="description" content="033 — Session bootstrap: browser session cookie, account surface, B6/B7" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section,.page{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="doc">
+  <div class="wrap">
+    <p class="eyebrow">Asmita · design 033 <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>033 — Session bootstrap: browser session cookie, account surface, B6/B7</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why-we-re-building-this-preamble-required">0. Why we&#x27;re building this (preamble — required)</a></li>
+    <li><a href="#1-scope">1. Scope</a></li>
+    <li><a href="#2-options-considered-alternatives-with-trade-offs-required">2. Options considered (alternatives with trade-offs — required)</a></li>
+    <li><a href="#3-decisions-the-contract-implementation-must-match">3. Decisions (the contract — implementation must match)</a></li>
+    <li><a href="#4-data-model-migrations-verbatim-idempotent">4. Data model &amp; migrations (verbatim, idempotent)</a></li>
+    <li><a href="#5-implementation-walkthrough-exact-the-implementer-does-not-improvise">5. Implementation walkthrough (exact — the implementer does not improvise)</a></li>
+    <li><a href="#6-test-plan-enumerated-every-assertion-named">6. Test plan (enumerated — every assertion named)</a></li>
+    <li><a href="#7-consequences-risks-and-rollback">7. Consequences, risks and rollback</a></li>
+    <li><a href="#8-open-questions-for-the-user-one-at-a-time-each-with-a-recommended-answer">8. Open questions for the user (one at a time, each with a recommended answer)</a></li>
+    <li><a href="#9-self-grill-round-1-design-grill-answers-1-17-2b-failure-mode-probes">9. Self-grill (round 1 — design-grill answers 1–17 + §2b failure-mode probes)</a></li>
+    <li><a href="#10-independent-critic-round-2-design-critic">10. Independent critic (round 2 — design-critic)</a></li>
+    <li><a href="#11-verify-record-mandatory-before-close">11. Verify record (mandatory before close)</a></li>
+    <li><a href="#12-implementation-critic-post-build-implementation-critic">12. Implementation critic (post-build — implementation-critic)</a></li>
+    <li><a href="#13-same-change-docs">13. Same-change docs</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+<blockquote><p><strong>Part:</strong> 3 — AuthN engines (M2) · <strong>Tasks:</strong> M2.4 <code>[~]</code> + M2.5 <code>[~]</code> (sibling slice — no dedicated <code>MILESTONES.md</code> row yet, §8 Q8) · <strong>Slice:</strong> the <strong>sibling</strong> of umbrella <a href="032-authn-flows-rework.md"><code>032</code></a> promised by <code>032d</code> §8 Q2a (D11) — sequenced <strong>before <code>032e</code></strong> by user decision 2026-11-04. <strong>Status</strong>: <code>APPROVED</code> — <strong>2026-11-05 (user approval, in chat)</strong>. Both grill rounds complete (§9 self-grill: APPROVED, 27 findings applied; §10 independent <code>design-critic</code>: APPROVED WITH CHANGES → all 10 findings applied → standing APPROVED) and <strong>§8 Q1–Q9 all answered 2026-11-05</strong> (every answer = the recommended option, <strong>A</strong>). Build may start. <strong>Owner module:</strong> <code>modules/authn</code> (+ <code>libs/ui</code> shell/component amendments per <code>020</code> §0c) <strong>Research cited:</strong> <a href="../../research/2026-11-04-technical-session-cookie-account-surface.md"><code>2026-11-04-technical-session-cookie-account-surface.md</code></a> <strong>R1–R5</strong> (cookie mechanics, CSRF, account surfaces, remember-device, hardening) · umbrella <code>032</code> §3 <strong>D-S1–D-S6</strong> · <code>032c</code> <strong>D6/D9/D22/D28/D29/D32</strong> (origin defence, limiter, error gate, PRG) · <code>032d</code> <strong>D11/O11</strong> + §8 <strong>Q2/Q2a/Q3</strong> (the promises this slice keeps) · <code>021a</code> §A2/§A4 · <code>021c</code> §A13/§A14 · <code>022b</code> §B6/§B7 · <code>019</code> §5.1 (routes) · <code>026c</code> §7.2 (webauthn recent-auth window) <strong>HTML companion</strong>: <code>033-session-bootstrap.html</code> (same directory, same base name; the Markdown file is the source of truth) — produced ad-hoc with the <code>html-artifact</code> skill at review time.</p></blockquote>
+<hr />
+<section id="0-why-we-re-building-this-preamble-required">
+<h2>0. Why we're building this (preamble — required)</h2>
+<h3>0.1 Problem statement</h3>
+<p>Asmita has server-side sessions but <strong>nothing attaches them to a browser</strong>, so every surface that needs "the signed-in user" is dead in production. Eleven verified defects:</p>
+<ol>
+<li><strong>Zero cookies exist.</strong> <code>grep -rn "SetCookie" modules/ libs/</code> (non-test) returns nothing. The session row is created inside <code>SetAuthRequestAuthorized</code> (<code>modules/authn/internal/opstorage/authrequest.go:287</code> → <code>Sessions.Create</code>), the <code>sid</code> lands on <code>auth_requests.session_id</code>, and then <strong>only <code>error</code> is returned</strong> — flows never learns the id it would need to set a cookie.</li>
+<li><strong>Production wires <code>DenyAllSessions</code>.</strong> <code>modules/authn/authn.go:227</code> (flows) and <code>:250</code> (webauthn), plus constructor defaults <code>flows/handler.go:40</code> and <code>webauthn/handler.go:100</code> — every session lookup denies, in prod and in every unwired harness.</li>
+<li><strong><code>handleAccount</code> 501s.</strong> <code>flows/handler.go:193-201</code> resolves (against DenyAll) then answers <code>501 not_implemented</code> for <em>every</em> <code>/account*</code> path — no landing, no dispatch, no pages.</li>
+<li><strong>The four webauthn self-service endpoints 401 in prod.</strong> <code>flows.go:68,134,441,464</code> (registrationBegin/Finish, listCredentials, removeCredential) all route through <code>sessionCtx</code> → <code>Deps.Sessions.Resolve</code> → <code>DenyAll</code> → <code>401 session required</code>. B5's backend exists but cannot run until a real resolver is installed.</li>
+<li><strong>B6/B7 are unbuilt.</strong> <code>022b</code> §B6 (authenticator status/setup/replace/remove) and §B7 (backup codes view/regenerate) are approved wireframes owned by M2.4; <code>032d</code> D11/O11=C explicitly deferred them to <em>this</em> slice.</li>
+<li><strong><code>mfa.remember_seconds</code> is dead config.</strong> The registry row + validator shipped in <code>032d</code> (<code>mfa/policy.go:23,113</code>, default 28800) but <code>mfa.Policy</code> carries no field and <code>FromEffective</code> does not decode it — <code>032d</code> §8 Q3 made that deliberate; the decode + enforcement land here (D11).</li>
+<li><strong>A2's "Stay signed in on this device" checkbox was omitted</strong> in S2 with the recorded promise "lands with the session-cookie bootstrap slice" (<code>032c</code> §8 Q5, answer A). Without a cookie there was nothing for it to persist.</li>
+<li><strong>The step-up seam is pre-built and unconsumed.</strong> <code>flows.Deps.StepUp</code> + <code>DefaultStepUpChecker</code> (<code>stepup.go</code>) exist; nothing calls <code>Check</code>. Worse, the current semantics are <strong>unsound</strong>: a password-only (AAL1) session always returns <code>true</code>, and re-authenticating with a password keeps AAL1 — so a naive consumer would loop forever. B6 Remove / B7 Regenerate mandate step-up (<code>022b</code>), so this must be fixed before those pages ship.</li>
+<li><strong><code>session.WithCurrentSessionID</code> awaits its owner.</strong> <code>store.go:123</code> documents "set by the M2.5 session middleware" — B8's current-session marker (032e) depends on that wiring.</li>
+<li><strong>The account shell ships ten dead links.</strong> <code>libs/ui/templates/shell/shell-account.html</code> hardcodes the 10-item sidebar (Overview → ! Danger zone); only two of those routes will exist after this slice.</li>
+<li><strong>Three of the four session-completion points never reach <code>finalize</code>.</strong> Even with defect #1 fixed, the cookie would reach OIDC logins only: webauthn <code>loginFinish</code> (<code>modules/authn/internal/webauthn/flows.go:418</code> → JSON <code>Callback</code>), the SAML SP ACS (<code>modules/authn/internal/saml/handlers.go:373</code> → 302 <code>Callback</code> at <code>:393</code>) and SAML IdP-initiated (caller at <code>saml/handlers.go:362-371</code> → <code>completeIDPInitiated</code> <code>:398</code> creates the session, then the 303 at <code>:369</code>) all complete a session without calling <code>finalize</code> — passkey/SAML users would get a cookie-less browser (<code>/account</code>, B5/B6/B7 dead for them). SAML login is fully reachable today (M2.6). §5.5a fixes all four sites (<strong>D21</strong>; <strong>Q9</strong> confirms the scope call).</li>
+</ol>
+<h3>0.2 Value</h3>
+<ul>
+<li><strong>Feeds the M2.4 / M2.5 proof gates</strong>: B6/B7 are the last M2.4 wireframe pages, and the account surface is the M2.5 "account flows" half that the reopen audit found missing.</li>
+<li><strong>Turns <code>authn.sessions</code> into a product capability</strong>: revocation, reuse-eraser, idle/absolute expiry and the audit trail (all built in M2.2) only matter if a browser session exists to revoke.</li>
+<li><strong>Unblocks <code>032e</code> twice over</strong>: it inherits a working <code>SessionResolver</code> (both seams), the A13 step-up machinery (reused, never redrawn — <code>022</code> line 137) and the nav/render contract, instead of rebuilding them.</li>
+<li><strong>Research-backed posture</strong> (R1–R5): opaque sid + server-side lookup (revocation stays authoritative), <code>HttpOnly; Secure; SameSite=Lax</code>, <code>__Host-</code> in host mode / tenant path in path mode, Origin-check primary CSRF (no token plumbing), remember-device as a separate opt-in envelope, cookie-independent logout cleanup (CVE-2025-12390).</li>
+</ul>
+<h3>0.3 Criticality &amp; priority</h3>
+<ul>
+<li><strong>Class</strong>: product/domain capability (authN session lifecycle + account self-service), not infra.</li>
+<li><strong>Blast radius if absent/wrong</strong>: without the cookie, M2.5's account flows stay <code>[~]</code> and the Part 3 proof gate ("registration collects attributes … SAML-SP fixture passes" plus the account half) cannot be demonstrated end-to-end. If wrong: session fixation, cross-tenant cookie leakage, CSRF holes, or MFA skip — hence the deny-closed resolver, strict scoping and §6's negative tests.</li>
+<li><strong>Task rows served</strong>: <code>MILESTONES.md</code> <strong>M2.4</strong> <code>[~]</code> (B6/B7 + remember enforcement; <em>Depends</em> 2.1 → <em>Done when</em> "policy enforced; TOTP verify + backup codes") and <strong>M2.5</strong> <code>[~]</code> (account surface; <em>Depends</em> UX.6, 1.3, 2.2 → <em>Done when</em> "flows collect profile attributes per schema; validation rejections are server-side and safe"). No dedicated row exists for the sibling slice — <strong>Q8</strong> asks the user whether to add one.</li>
+<li><strong>Priority vs siblings</strong>: user decision <strong>2026-11-04</strong> — <code>033</code> is designed and built <strong>before <code>032e</code></strong>, so <code>032e</code> ships whole on top of a live session layer. Only the user may re-order again.</li>
+</ul>
+<hr />
+</section>
+<section id="1-scope">
+<h2>1. Scope</h2>
+<h3>1.1 In scope</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Item</th><th>Source</th></tr></thead><tbody><tr><td>S1</td><td>Session cookie helpers (issue/clear/read, mode-scoped name+path, flag matrix)</td><td>R1b/R1c/R1d</td></tr><tr><td>S2</td><td><code>session.Resolver</code> (cookie → <code>Store.GetFresh</code> → validation) + both seam adapters (flows direct, webauthn adapter)</td><td><code>032d</code> Q2a</td></tr><tr><td>S3</td><td><code>SetAuthRequestAuthorized</code> returns the created <code>session.Session</code>; the cookie is written at <strong>all four</strong> session-completion sites (<code>finalize</code>, webauthn <code>loginFinish</code>, SAML SP ACS, SAML IdP-initiated — §5.5/§5.5a)</td><td>R1a + defect #11</td></tr><tr><td>S4</td><td><code>authn.auth_requests.remember_session</code> column + A2 "Stay signed in" checkbox (opt-in persistence)</td><td><code>032c</code> Q5</td></tr><tr><td>S5</td><td>Account gate + sub-dispatch (<code>/account</code>, <code>/account/authenticator</code>, <code>/account/backup-codes</code>) with the D22 unauthenticated path unchanged</td><td>R3 + D22</td></tr><tr><td>S6</td><td><code>NavState.Items</code>-driven sidebar (progressive, only shipped routes) + shell-account amendment</td><td>R3 (Keycloak flags)</td></tr><tr><td>S7</td><td>Minimal <code>/account</code> landing page</td><td>§3 D10</td></tr><tr><td>S8</td><td>B6: status card, setup/replace wizard (reuses A9 service ops), remove (step-up + confirm + lock-out guard)</td><td><code>022b</code> §B6</td></tr><tr><td>S9</td><td>B7: status (generated / saved), first generate, regenerate (step-up), display-once codes, persisted ack</td><td><code>022b</code> §B7</td></tr><tr><td>S10</td><td><code>mfa</code> service/store: <code>TOTPStatus</code>, <code>DeleteTOTP</code>, <code>BackupCodesSaved</code>, <code>AckBackupCodes</code> + flows <code>MFA</code> seam widening</td><td><code>032d</code> D11</td></tr><tr><td>S11</td><td>Step-up: freshness-based <code>DefaultStepUpChecker</code> rewrite + <code>POST /reauth</code> (A13-minimal: password via the new <code>Credentials.VerifyPasswordForSubject</code> seam, D23/O15) + server-rendered <code>a-modal</code> over the interrupted page</td><td><code>022b</code> + <code>021c</code> A13</td></tr><tr><td>S12</td><td>Remember-device: <code>Policy.RememberSeconds</code> decode, HMAC envelope cookie (<code>v1.&lt;exp&gt;.&lt;mac&gt;</code>), A4 opt-in checkbox, interposition skip, audits</td><td><code>032d</code> Q3/D11 + R4</td></tr><tr><td>S13</td><td>A14-lite: <code>GET/POST /logout</code> (this-device only) ends the session, sweeps both cookie names, renders signed-out state</td><td>§3 D19</td></tr><tr><td>S14</td><td>Migration <code>000011</code> (two columns, idempotent)</td><td>§4</td></tr><tr><td>S15</td><td>Session-domain store ops: <code>GetFresh</code>, <code>Reauthenticate</code>, <code>EndSession</code> (own-tx, in-tx audit)</td><td>R1d + A13</td></tr></tbody></table></div>
+<h3>1.2 Out of scope (recorded, not dropped)</h3>
+<ul>
+<li><strong>SSO at <code>/authorize</code></strong> (skip login when a live session cookie exists) — behaviour change to the sign-in machine needing its own design/tests; <code>prompt=none</code> keeps answering <code>interaction_required</code> (D28 unchanged). <strong>O11</strong> records the option.</li>
+<li><strong><code>032e</code>'s pages</strong>: B1–B5, B8–B10, A11/A12/A15/A16, full A14 (three escalating actions), A13's full set (per-action D017 policy, passkey alternate) — they reuse what this slice builds.</li>
+<li><strong><code>WithCurrentSessionID</code> wiring</strong> — no <code>033</code> reader exists (rule 10); <code>032e</code>'s B8 sets it.</li>
+<li><strong>Per-device remember registry</strong> (list/forget UI, server rows, revocability) — R4's full shape; <strong>O8</strong> settles the slim v1.</li>
+<li><strong>Passkey step-up</strong> (<code>021c</code> A13's "Use a passkey") — no passwordless subject can exist from the current A1/A2 machine (every login verifies a password or passkey; step-up accepts the password bound in the directory). Recorded as the known limitation <strong>L3</strong>.</li>
+<li><strong><code>Sec-Fetch-Site</code> / <code>CrossOriginProtection</code> second layer</strong> (R2) — the Origin/Referer 403 (D6) is OWASP-valid on its own under its stated conditions; <strong>O12</strong> records the belt-and-braces option.</li>
+<li><strong>M5.1 text keys</strong> (shared-device hint wording, <code>authn.login.identifier_label</code>-style keys) — fixed default copy here, same deferral pattern as S2's label key.</li>
+<li><strong><code>Clear-Site-Data</code></strong>, cookie <strong>id+verifier split</strong> (R1a optional hardening), <strong>per-tenant remember TTL keys</strong> beyond <code>mfa.remember_seconds</code>.</li>
+</ul>
+<hr />
+</section>
+<section id="2-options-considered-alternatives-with-trade-offs-required">
+<h2>2. Options considered (alternatives with trade-offs — required)</h2>
+<h3>O1 — Cookie payload</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong>Opaque CSPRNG session id, server-side lookup</strong> (Kratos shape, <code>.refs/kratos/session/manager_http.go:225-289</code>)</td><td>One indexed row read; revocation/reuse-eraser stay authoritative; cookie &lt;200 B, no PII (OWASP "meaningless value").</td></tr><tr><td>B</td><td>Signed self-contained envelope (Zitadel <code>{id,…}</code> HMAC, <code>cookies.ts:29-50</code>)</td><td>Tamper-evidence only — upstream still validates server-side; carries payload PII risk (Zitadel's <code>loginName</code>); more key plumbing.</td></tr><tr><td>C</td><td>Encrypted transport (gorilla <code>CookieStore</code>)</td><td>Hides the sid from script but adds a block-key config; server lookup still required, so it buys transport secrecy over TLS only.</td></tr></tbody></table></div>
+<p><strong>Recommend A.</strong> Every mature OP we checked resolves server state per request anyway (R1a); self-contained-only is unrevocable and rejected.</p>
+<h3>O2 — Cookie flags, name and scope</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong>Path mode: name <code>asmita_session</code>, <code>Path=/t/{slug}</code>, host-only. Host mode: <code>__Host-asmita_session</code>, <code>Path=/</code>. Never <code>Domain</code>. <code>HttpOnly; Secure; SameSite=Lax</code></strong></td><td>Keycloak per-realm path precedent (<code>AuthenticationManager.java:921-925</code>); <code>__Host-</code> where the prefix is legal; Lax keeps RP→OP top-level redirects working (Strict silently kills SSO).</td></tr><tr><td>B</td><td><code>SameSite=Strict</code></td><td>Breaks inbound <code>/authorize</code> cross-site top-level navigations — SSO dead on arrival.</td></tr><tr><td>C</td><td>One name + <code>Domain</code> for subdomain sharing</td><td>Cookie tossing from sibling subdomains; OWASP explicitly forbids <code>Domain</code> for session ids.</td></tr><tr><td>D</td><td><code>Secure</code> always</td><td>Correct in prod, but rejects cookies on <code>http://</code> dev/integration harnesses; <code>cfg.Insecure</code> already exists as the dev posture flag (webauthn deriver).</td></tr></tbody></table></div>
+<p><code>Secure = !cfg.Insecure</code> (D1). Note R5: <code>__Host-</code> mandates <code>Path=/</code> ⇒ <strong>mutually exclusive with tenant-path scoping</strong> — stated, not discovered later.</p>
+<h3>O3 — Cookie persistence (the A2 checkbox)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong>Unchecked (default) ⇒ browser-session cookie (no <code>Max-Age</code>); checked ⇒ <code>Max-Age = time-to-expires_at</code></strong></td><td>Matches <code>021a</code> §A2 (opt-in, never pre-checked, "retention window is tenant policy" = the server <code>authn.session.absolute_ttl</code> already tenant-configurable). No new policy keys.</td></tr><tr><td>B</td><td>Always persistent</td><td>Checkbox becomes decorative; 90-day default cookies for users who never asked.</td></tr><tr><td>C</td><td>Two retention profiles (remembered idle/absolute keys)</td><td>New <code>authn.session.*</code> keys + admin surface — M5.1/D017 territory for a v1 nobody asked for.</td></tr></tbody></table></div>
+<p>Server expiry is always authoritative either way (R1d): cookie Max-Age is a browser hint; idle and absolute are enforced on <code>Store.GetFresh</code>.</p>
+<h3>O4 — Resolver placement</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong><code>session.Resolver</code> type; <code>Resolve(r)</code> returns <code>(*Session, error)</code> and satisfies <code>flows.SessionResolver</code> directly; webauthn gets a 6-line adapter</strong></td><td>Zero cost on <code>/login</code>/<code>/authorize</code>/engine paths (resolve only where a caller asks); consumer-defined interfaces preserved; one core.</td></tr><tr><td>B</td><td>Mount middleware resolving every request</td><td>Uniform + sets <code>WithCurrentSessionID</code>, but a DB read on <strong>every</strong> request including engine traffic; no <code>033</code> reader needs the ctx value (rule 10).</td></tr><tr><td>C</td><td>Per-consumer adapter types in <code>flows</code> and <code>webauthn</code></td><td>Duplicates validation logic in two packages — drift risk.</td></tr></tbody></table></div>
+<h3>O5 — Idle sliding (Touch)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong><code>Store.GetFresh</code> = read + conditional slide of <code>last_active_at</code>/<code>idle_expires_at</code> in one tx when the row is older than 60 s</strong></td><td>Browsing account pages slides idle (Kratos <code>RefreshCookie</code> pattern); ≤1 write/min/active session; atomic; faults logged, session still valid.</td></tr><tr><td>B</td><td>Touch on every resolve</td><td>Write amplification on page loads for no user-visible gain.</td></tr><tr><td>C</td><td>No touch (idle slides only on refresh rotation)</td><td>A user who only uses account pages (no RP refresh) hits idle expiry mid-session.</td></tr></tbody></table></div>
+<h3>O6 — Cookie set point &amp; seam change</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong><code>SetAuthRequestAuthorized</code> returns <code>(session.Session, error)</code>; the cookie is written at </strong>all four<strong> session-completion sites</strong> — <code>finalize</code> (<code>flows/consent.go:145</code>), webauthn <code>loginFinish</code> (<code>webauthn/flows.go:418</code>), SAML SP ACS (<code>saml/handlers.go:373</code>), SAML IdP-initiated (<code>saml/handlers.go:362-371</code> via <code>completeIDPInitiated</code>); <strong>never</strong> at <code>loginstub</code> (dev stub unreachable when Flows is mounted, <code>mount.go:82-91</code>)</td><td>The impl already builds <code>sess</code> — no extra read. Ripple is compiler-enumerated: <strong>4 production call sites, 4 consumer interfaces, 3 test fakes, 6 opstorage test call sites</strong> (R7 lists them) <strong>plus the package-private <code>completeIDPInitiated</code> return-type change</strong> (§5.4/§5.5a). <code>ErrAuthRequestNotFound</code> (D29 replay) ⇒ zero <code>Session</code> ⇒ no cookie (the first tab's response set it).</td></tr><tr><td>B</td><td>Return only <code>string</code> (the sid)</td><td>Forces a second read for <code>ExpiresAt</code> or a fixed Max-Age guess.</td></tr><tr><td>C</td><td>Read the row back in <code>finalize</code></td><td>Extra query + a new seam method for data the write already had.</td></tr><tr><td>D</td><td>Set the cookie only at <code>finalize</code> (smallest diff)</td><td>Passkey (<code>026c</code>) and SAML (M2.6) logins mint sessions no cookie ever reaches → <code>/account</code>, B5/B6/B7 dead for those users; SAML is reachable <strong>today</strong>. Rejected — this is defect #11; <strong>Q9</strong> confirms the scope call (fix in <code>033</code> vs defer with a recorded L-item).</td></tr></tbody></table></div>
+<h3>O7 — Unauthenticated <code>/account</code> path</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong>Keep D22: 302 to <code>/error?error=login_required…</code> (no <code>return_to</code>)</strong></td><td>Status quo, open-redirect surface stays closed; <code>/login</code> requires an <code>authRequestID</code>, so a Kratos-style <code>?return_to=</code> has nowhere to land (D-S3/D22 reasoning).</td></tr><tr><td>B</td><td>Kratos <code>303 /login?return_to=&lt;orig&gt;</code> (R3)</td><td>Best UX, but needs a standalone login start that does not exist — a different slice.</td></tr><tr><td>C</td><td>404</td><td>Hides a real condition; worse than an honest 401 error page.</td></tr></tbody></table></div>
+<p>Known limitation <strong>L1</strong> (recorded): a direct <code>/account</code> visit after expiry dead-ends on the error page; the fix is a standalone account re-login, later.</p>
+<h3>O8 — Remember-device mechanism</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong>HMAC envelope cookie <code>v1.&lt;exp&gt;.&lt;mac&gt;</code>; <code>mac = HMAC-SHA256(master, "remember\|&lt;tenant&gt;\|&lt;subject&gt;\|&lt;exp&gt;")</code>; subject verified by recomputation, never carried</strong></td><td>Exactly <code>032d</code> D11's promise ("Policy field + enforcement"); no table, no write-only store members (rule 10); cookie carries no subject/PII; policy <code>remember_seconds=0</code> disables issue <em>and</em> accept instantly.</td></tr><tr><td>B</td><td>Server-side registry (R4 full shape: rows bound to tenant+subject+methods, list/forget UI)</td><td>Revocable per device, but needs a table + UI that no wireframe owns yet — dead surface until M5.1.</td></tr><tr><td>C</td><td>Auto-issue on every successful MFA (no checkbox)</td><td>Not opt-in (R4/<code>021a</code> principle); surprises users on shared devices.</td></tr><tr><td>D</td><td>Defer enforcement again</td><td>Violates D11/Q3 — the key would stay dead config (rule 10).</td></tr></tbody></table></div>
+<p><strong>A</strong> ships the enforcement with a recorded deviation: v1 tokens are TTL-bounded, <strong>not</strong> per-device revocable (L4); upgrading to B is additive.</p>
+<h3>O9 — Step-up for B6/B7 (scope between children — <strong>Q1 for the user</strong>)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅ <em>(recommended)</em></td><td><strong>Build A13-minimal here: freshness-based <code>DefaultStepUpChecker</code> rewrite + <code>POST /reauth</code> (password) + the modal composition; <code>032e</code> wires the remaining moments (B3/B4/B5/B10)</strong></td><td>B6/B7 ship the mandated step-up (<code>022</code> lines 131–132; the passkey-variant mention is <code>022b</code> line 135); A13 is session-domain (bumps <code>authenticated_at</code>); <code>022</code> line 137 already mandates "reuse A13, never redrawn" — one build, both slices use it. Also fixes the AAL1 infinite-loop defect before any consumer exists.</td></tr><tr><td>B</td><td>Ship B6/B7 gated by the current <code>DefaultStepUpChecker</code> and build <code>/reauth</code> in <code>032e</code></td><td>AAL1 users get redirected to a 404 — dead end, deny-closed into a lockout. Unacceptable.</td></tr><tr><td>C</td><td>Ship B6/B7 <strong>ungated</strong>; <code>032e</code> adds step-up with A13</td><td>Violates <code>022</code> §7 ("sensitive actions require step-up") and ships TOTP-removal without re-auth; a documented security gap between slices.</td></tr><tr><td>D</td><td>Pull all of A13 (page + step-up <strong>set</strong> + D017 per-action policy)</td><td>The set/policy belong to <code>032e</code>/D017 — scope grab, more than B6/B7 need.</td></tr></tbody></table></div>
+<p>Sub-decisions (settled in §3 unless <strong>Q2</strong> says otherwise): freshness window = <strong>5-minute constant</strong> (option: 1 h Kratos-style, or a policy key now); step-up satisfies by <strong>recency only</strong> (AAL is not a shortcut — fixes the loop, and matches the CVE-2026-97176 "never let a carried-over level satisfy a stricter request" lesson); password-only factor for v1 (<strong>L3</strong>).</p>
+<h3>O10 — Account navigation</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong><code>NavState.Items []NavItem{Label,Path}</code>; shell ranges; flows supplies the shipped list</strong></td><td>Keycloak flag pattern (R3): unbuilt routes are <em>hidden</em>, never dead links; <code>032e</code> appends as it lands; one shell change instead of per-slice edits.</td></tr><tr><td>B</td><td>Keep the hardcoded 10 and delete items per slice</td><td>Shared shell edited twice; interim states wrong either way.</td></tr><tr><td>C</td><td>Render all 10 with <code>aria-disabled</code></td><td>Dead links by design — rejected by the reopen audit's standard.</td></tr></tbody></table></div>
+<h3>O11 — SSO at <code>/authorize</code> (skip login on a live session)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong>Out of scope for <code>033</code></strong></td><td>The cookie's v1 job is the account surface + webauthn self-service + future SSO; changing the A1/A2 machine's entry decision deserves its own design + tests (prompt/max_age/acr interactions).</td></tr><tr><td>B</td><td>Wire a session short-circuit into <code>loginGET</code> now</td><td>Touches every step-machine guard (D19/D20/D25/D28) in a slice that is already large; regression risk on the just-closed S2.</td></tr></tbody></table></div>
+<h3>O12 — CSRF second layer</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong>Origin/Referer strict 403 (D6) stays the sole primary; SameSite=Lax defence-in-depth</strong></td><td>OWASP permits origin verification standalone <strong>iff</strong> absent ⇒ reject (we do), <code>Origin: null</code> rejected, full-origin match, zero mutating GETs (doctrine + tests) — all already true. No token plumbing.</td></tr><tr><td>B</td><td>Add <code>Sec-Fetch-Site</code> rejection / <code>net/http.CrossOriginProtection</code> now</td><td>Cheap, but a second behaviour change to every POST path in an already-large slice; R2 records it as available hardening.</td></tr></tbody></table></div>
+<h3>O13 — B7 code count (wireframe 16 vs policy default 10) — <strong>Q4 for the user</strong></h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong>Policy-driven: render <code>mfa.backup_codes.count</code> rows (default 10); annotate <code>022b</code></strong></td><td>The count is tenant policy; hardcoding 16 forks the authority. <code>022b</code>'s own note says "16 … overrides the researched 10" — an approved-UX reconciliation, recorded as an annotation.</td></tr><tr><td>B</td><td>Bump the <code>032d</code> default to 16</td><td>Amends an approved slice's registry default for a cosmetic grid; needs a user call (<strong>Q4</strong> alternative).</td></tr><tr><td>C</td><td>Hardcode 16 in B7</td><td>Bypasses policy — rejected (server is the only authority).</td></tr></tbody></table></div>
+<h3>O14 — B7 "saved" acknowledgement persistence — <strong>Q5 for the user</strong></h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong>Persist <code>authn.backup_codes.acknowledged_at</code> (nullable); <code>SaveBackupCodes</code>'s DELETE+INSERT naturally resets it on regeneration</strong></td><td>Honest status card ("generated, not yet saved" → "saved: yes"); idempotent <code>UPDATE</code>; new rows ⇒ new set ⇒ un-acknowledged again, exactly the semantics the wireframe wants.</td></tr><tr><td>B</td><td>Drop the saved state; status shows only generated/not</td><td><code>022b</code> §B7's status slot loses half its content; annotate the deviation.</td></tr></tbody></table></div>
+<p><code>032d</code> D12's <em>request-scoped</em> ack (A10's Done) is unchanged in kind — <strong>A10's Done also calls the persisting op</strong> so the flag is coherent across both surfaces (§5.9).</p>
+<h3>O15 — How <code>/reauth</code> verifies the password (subject vs identifier) — <strong>D23</strong></h3>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Trade-offs</th></tr></thead><tbody><tr><td><strong>A</strong> ✅</td><td><strong>New <code>VerifyPasswordForSubject(ctx, tenantID, subject, password) error</code></strong> on <code>flows.CredentialVerifier</code> <strong>and</strong> <code>directory/contract.CredentialVerifier</code>, implemented in <code>loginverify</code> (ACTIVE gate by id, equalize on every failure class, uniform <code>ErrInvalidCredentials</code>)</td><td>The step-up context already <em>has</em> the subject (<code>sess.Subject</code>); verifying by subject needs no reverse lookup. Mirrors <code>VerifyPassword</code> exactly (same store, same status gate, same uniform sentinel), so P2's equalization carries over. Ripple: 1 interface ×2 + 1 impl + test fakes — all compiler-found.</td></tr><tr><td>B</td><td>Reverse resolver (<code>subject → login identifier</code>) + existing <code>VerifyPassword</code></td><td>Two directory methods instead of one, two lookups per re-auth (extra timing surface), and an ambiguous choice when a user has several identifiers (email <em>or</em> username — which one is "the" credential?). Strictly more code for a worse oracle posture.</td></tr><tr><td>C</td><td>Ask the identifier again in the step-up modal</td><td>Breaks <code>021c</code> A13's wireframe (password only, the context is already signed in) and re-surfaces PII on every sensitive action.</td></tr><tr><td>D</td><td>Passkey step-up instead of password</td><td>Already recorded as <strong>L3</strong> (no passwordless subject exists from the current A1/A2 machine; <code>032e</code> A13 owns the passkey alternate).</td></tr></tbody></table></div>
+<p><strong>Recommend A.</strong> The draft originally called <code>h.deps.Credentials.Verify(...)</code> — a method that does not exist; without this decision <code>/reauth</code> could never succeed (self-grill BLOCKER B2).</p>
+<hr />
+</section>
+<section id="3-decisions-the-contract-implementation-must-match">
+<h2>3. Decisions (the contract — implementation must match)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Decision</th></tr></thead><tbody><tr><td><strong>D1</strong></td><td>Cookie flags: <code>HttpOnly</code> always; <code>Secure = !cfg.Insecure</code> (new <code>flows.Deps.Insecure bool</code>, passed from <code>cfg.Insecure</code>); <code>SameSite=Lax</code>; <code>Domain</code> never set.</td></tr><tr><td><strong>D2</strong></td><td>Names/scope: path mode (<code>PathPrefixFromContext != ""</code>) ⇒ name <code>asmita_session</code>, <code>Path=&lt;prefix&gt;</code>; host mode ⇒ name <code>__Host-asmita_session</code> <strong>only when <code>Secure</code></strong> (browsers reject <code>__Host-</code> without it), else the plain name with <code>Path=/</code> — dev harnesses run <code>AUTHN_INSECURE=1</code> (webauthn dev RP), so the insecure host-mode cookie must not be silently dropped. <strong>Clear sweeps both names</strong> (CVE-2025-12390). Remember-device cookie: <code>asmita_mfa_remember</code> / <code>__Host-asmita_mfa_remember</code>, same rules.</td></tr><tr><td><strong>D3</strong></td><td>Payload = opaque sid only. Value charset validated on read (<code>[A-Za-z0-9-]</code>, length ≤ 128) before it reaches a query — strict session mode (never accept un-generated ids).</td></tr><tr><td><strong>D4</strong></td><td><code>session.Resolver.Resolve(r)</code> reads the cookie (primary name, then the alternate), calls <code>Store.GetFresh</code>, and returns <code>(nil, nil)</code> for absent/unknown/ended/expired/idle-expired — <strong>callers deny on <code>nil</code> or <code>err</code></strong> (fault ⇒ error ⇒ deny). No middleware.</td></tr><tr><td><strong>D5</strong></td><td><code>flows.SessionResolver</code> keeps its name and gains two methods — <code>Reauthenticate(ctx, id, action)</code> and <code>EndSession(ctx, id, reason)</code> (<strong>ctx-based</strong>, tenant read from ctx inside — the <code>session</code> package convention, <code>store.go:301</code> <code>Get</code>) — so the resolver is the single session seam flows talks to. <code>DenyAllSessions</code> implements them by returning an error (deny-closed, prod default until wired) and its <code>Resolve</code> returns <strong><code>(nil, nil)</code></strong> — an absent session is not a fault, so an unwired harness reaches the D22 302, never a 500 (I20). webauthn keeps its own narrow <code>Resolve(ctx,r)</code> interface + adapter.</td></tr><tr><td><strong>D6</strong></td><td><code>SetAuthRequestAuthorized</code> returns <code>(session.Session, error)</code>; zero <code>Session</code> on <code>ErrAuthRequestNotFound</code> (D29 replay ⇒ no cookie — the first tab set it).</td></tr><tr><td><strong>D7</strong></td><td><code>Store.GetFresh(ctx, id, touchEvery)</code>: read; if <code>last_active_at</code> older than <code>touchEvery</code> (resolver uses <strong>60 s</strong>), slide <code>last_active_at</code> + <code>idle_expires_at</code> (capped at <code>expires_at</code>) + <code>version</code> in the <strong>same tx</strong>. Touch fault ⇒ logged, session still returned valid.</td></tr><tr><td><strong>D8</strong></td><td>Persistence: unchecked (default) ⇒ no <code>Max-Age</code> (browser-session cookie); checked ⇒ <code>Max-Age = int(time.Until(sess.ExpiresAt))</code> (≥ 1 s). Server idle/absolute always authoritative.</td></tr><tr><td><strong>D9</strong></td><td>A2 checkbox is opt-in, never pre-checked, fixed v1 copy (shared-device hint key deferred M5.1). The flag is stored <strong>server-side</strong> on <code>authn.auth_requests.remember_session</code> (D-S3: additive column, never a cookie, never a hidden field across steps).</td></tr><tr><td><strong>D10</strong></td><td><code>/account</code> dispatch: gate (resolve once, pass <code>sess</code> down) → <code>""</code> landing · <code>/authenticator</code> B6 · <code>/backup-codes</code> B7 · else 404. Unauthenticated keeps the <strong>D22</strong> error redirect (L1 recorded). <code>handleAccount</code>'s 501 is replaced entirely.</td></tr><tr><td><strong>D11</strong></td><td>Nav: <code>NavState.Items</code> filled only with shipped routes — <code>033</code> ships <strong>Overview, Authenticator app, Backup codes</strong>; <code>032e</code> appends. Header dropdown (Overview + Sign out) stays static — both work after this slice.</td></tr><tr><td><strong>D12</strong></td><td>Step-up: <code>DefaultStepUpChecker.Check</code> = <code>nil session ⇒ true</code>; unknown action ⇒ true (deny-closed); else <code>time.Since(sess.AuthTime) &gt; stepUpFreshness</code> with <code>stepUpFreshness = 5 * time.Minute</code> (<strong>constant, no policy key</strong> — D017 per-action policy later; <strong>Q2</strong>). AAL is <strong>not</strong> a shortcut. <strong>At every gate an <code>err != nil</code> from <code>Check</code> ⇒ deny</strong>: log + 500 <code>tryAgain</code> (the caller never treats a fault as \"step-up not required\").</td></tr><tr><td><strong>D13</strong></td><td><code>POST /reauth</code> (A13-minimal): <code>sameOrigin(r)</code> (package func — the caller writes the 403, <code>signin.go:102-105</code>) → resolve session (fault ⇒ 500; nil ⇒ D22 error redirect, no exit) → validate <code>action</code> (must be a <code>stepUpTitles</code> key, else 404 — never reflected, never stored) and <code>resume</code> (<code>validResume</code>, else 404) → <code>ReauthLimiter</code> (10/5 min, key <code>tenant‖subject</code> — a dedicated <code>Deps.ReauthLimiter</code> instance with its own key space, so login's identifier budgets are untouched) → <code>deps.Credentials.VerifyPasswordForSubject</code> (D23/O15-A; uniform <code>ErrInvalidCredentials</code> ⇒ <code>renderStepUpError</code> PRG with fixed generic copy) → <code>session.Store.Reauthenticate</code> (sets <code>authenticated_at=now()</code>, in-tx audit <code>authn.session.step_up</code>, payload <code>{"action":…}</code>) → 303 to the validated <code>resume</code>. GET ⇒ 405.</td></tr><tr><td><strong>D14</strong></td><td>Step-up trigger (P1): action POST → <code>Check</code> true ⇒ <strong>303 to <code>GET &lt;page&gt;?stepup=&lt;action&gt;</code></strong> (PRG); the GET renders the <code>a-modal</code> <strong>open</strong> (native <code>open</code> attribute) naming the action from a <strong>fixed table</strong> (never reflected input); modal POSTs <code>/reauth</code> with hidden <code>resume</code> = the server-known tenant-relative path; success ⇒ 303 <code>&lt;resume&gt;?stepup=done</code> ⇒ page shows a "Confirmed — continue your action" notice; the user re-triggers the action (fresh <code>Check</code> passes). Credential failure ⇒ <code>renderStepUpError</code> PRGs back with <code>?stepup=&lt;action&gt;&amp;reauth_error=1</code>; that GET re-renders the modal open with <strong>one fixed generic alert</strong> ("That didn't work. Check your password and try again.") — no oracle. Invalid action/resume at <code>/reauth</code> ⇒ 404. No mutating GET anywhere.</td></tr><tr><td><strong>D15</strong></td><td><code>resume</code> validation: must start with <code>/account</code> (<code>/account</code> or <code>/account/…</code>), <code>url.Parse</code> ⇒ no scheme, no host, no <code>..</code> (path-clean equality), no <code>\</code>. Anything else ⇒ 404 (open-redirect closed).</td></tr><tr><td><strong>D16</strong></td><td>B6: setup/replace/first-generate have <strong>no</strong> step-up (wireframes gate only Remove/Regenerate); Remove = step-up gate → lock-out guard → <code>DeleteTOTP</code>. Lock-out guard: if policy <code>Required</code> &amp;&amp; TOTP verified &amp;&amp; <strong>no active backup codes</strong> ⇒ refuse with a page alert + link to B7 (deny-closed; Replace still available, so nobody is trapped — §7 R4).</td></tr><tr><td><strong>D17</strong></td><td>B7 mirrors <code>032d</code> O12-A exactly: GET is a pure read (status: generated? + saved?; empty → Generate CTA); <code>POST generate</code> (no step-up) and <code>POST regenerate</code> (step-up) render the codes grid <strong>directly</strong> (display-once F11 — a PRG would lose the only showing); <code>POST done</code> → <code>AckBackupCodes</code> → PRG. "Terminate other sessions" slot skipped (B8 = <code>032e</code>).</td></tr><tr><td><strong>D18</strong></td><td>Remember-device: issue only when A4's opt-in checkbox is ticked <strong>and</strong> <code>remember_seconds &gt; 0</code>; envelope <code>v1.&lt;unix-exp&gt;.&lt;b64url(mac)&gt;</code>, <code>mac = HMAC-SHA256(masterKey, "remember|"+tenant+"|"+subject+"|"+exp)</code> — subject recomputed at check, never carried (no PII in cookie). Skip applies <strong>only</strong> at the challenge interposition (<code>signin.go</code> <code>NextStep = "mfa"</code> branch) → <code>NextStep = "consent"</code>; <strong>never</strong> skips enrolment (<code>enrol_totp</code>) — a subject without a verified secret must enrol. Remembered login honestly stays <strong>AAL1 / <code>amr=["pwd"]</code> / acr <code>urn:asmita:acr:pwd</code></strong> (no carried-over level — CVE-2026-97176). Audits inside the service: <code>authn.mfa.remember_device_issued</code> (<code>{"seconds":N}</code>) and <code>authn.mfa.remember_device_used</code> (<code>{}</code>), metadata only. <code>remember_seconds = 0</code> disables issue <strong>and</strong> accept (existing cookies die instantly).</td></tr><tr><td><strong>D19</strong></td><td>A14-lite, explicit sequence: <code>GET /logout</code> renders the confirm (account shell; resolve fault ⇒ 500; no session ⇒ render signed-out state directly). <code>POST /logout</code>: <code>sameOrigin</code> → <code>Resolve</code> — <strong>fault ⇒ 500, no sweep</strong> (a fault must never look like success); nil ⇒ sweep both names + 303; session ⇒ <code>EndSession(ctx, id, "logout")</code> — fault ⇒ log + 500, no sweep; nil ⇒ sweep both names + 303 <code>?state=signed_out</code> (PRG, idempotent, cookie-independent — CVE-2025-12390). Signed-out state renders in <code>shell-auth</code> (no account nav — its links would dead-end). <code>/end_session</code> cookie clearing is <strong>not</strong> here — stale cookies are denied server-side; A14 full owns RP-initiated interstitial (<code>032e</code>, L2 recorded).</td></tr><tr><td><strong>D20</strong></td><td>Writes go through seams only (flows has no pool): <code>Deps.Sessions.Reauthenticate/EndSession</code> and <code>Deps.MFA.*</code> open their own txs (pattern: <code>Store.Get</code>, <code>mfa.Service</code> audit tx). All account/reauth/logout POSTs run <code>sameOrigin</code> (D6 of <code>032c</code>). Audit payloads metadata-only: <code>{"method":"totp"}</code>, <code>{"count":N}</code>, <code>{"action":…}</code> — never a code, hash, secret or password (M2.7 boundary).</td></tr><tr><td><strong>D21</strong></td><td>Cookie at <strong>every</strong> session-completion point (defect #11): <code>finalize</code>, webauthn <code>loginFinish</code>, SAML SP ACS and SAML IdP-initiated each write the cookie on the response that completes the session (§5.5/§5.5a); <code>webauthn.Deps</code> and <code>saml.Deps</code> gain <code>Insecure bool</code> (wired <code>cfg.Insecure</code>). Remember-persistence (D8) is honored <strong>only at finalize</strong> — A2 exists only on the OIDC credential step; the other sites write browser-session cookies. <code>loginstub</code> completion writes no cookie (dev stub, unreachable when Flows is mounted — <code>mount.go:82-91</code>). <em>(D22 is not used in this doc — it cites <code>032c</code> D22 throughout.)</em></td></tr><tr><td><strong>D23</strong></td><td>Reauth password verification (<strong>O15-A</strong>): <code>VerifyPasswordForSubject(ctx, tenantID, subject, password) error</code> joins <code>flows.CredentialVerifier</code> (<code>interfaces.go:38</code>) and <code>directory/contract.CredentialVerifier</code> (<code>credentials.go:21</code>); <code>loginverify</code> implements it with <code>VerifyPassword</code>'s exact posture (ACTIVE status gate by id, equalize on every failure class, uniform <code>ErrInvalidCredentials</code>); fakes updated. <code>/reauth</code> never resolves an identifier — the subject is already known from the session.</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="4-data-model-migrations-verbatim-idempotent">
+<h2>4. Data model &amp; migrations (verbatim, idempotent)</h2>
+<p>Two additive columns. Next free migration number is <strong><code>000011</code></strong> (032d shipped <code>000010</code>).</p>
+<h3>4.1 <code>modules/authn/migrations/000011_authn_session_bootstrap.up.sql</code></h3>
+<pre><code class="language-sql">-- 033 §4: session-cookie persistence flag on the pending auth request (D9 —
+-- server-side step state per umbrella D-S3, never a cookie/hidden field) and
+-- the persisted backup-code "saved" acknowledgement (D17/§5.9).
+
+ALTER TABLE authn.auth_requests
+  ADD COLUMN IF NOT EXISTS remember_session boolean NOT NULL DEFAULT false;
+
+ALTER TABLE authn.backup_codes
+  ADD COLUMN IF NOT EXISTS acknowledged_at timestamptz;</code></pre>
+<h3>4.2 <code>modules/authn/migrations/000011_authn_session_bootstrap.down.sql</code></h3>
+<pre><code class="language-sql">ALTER TABLE authn.backup_codes DROP COLUMN IF EXISTS acknowledged_at;
+ALTER TABLE authn.auth_requests DROP COLUMN IF EXISTS remember_session;</code></pre>
+<p>Notes:</p>
+<ul>
+<li>Both <code>IF NOT EXISTS</code> / <code>IF EXISTS</code> (STRUCTURE rule 8) — replay-safe up→down→up.</li>
+<li><code>acknowledged_at</code> is <strong>nullable</strong> (NULL = generated but not yet saved); it rides the existing <code>tenant_id</code>+<code>user_id</code> rows, so <code>SaveBackupCodes</code>'s DELETE+INSERT (postgres.go:110-121) resets it to NULL for a fresh set — no extra code, correct semantics (D17/O14).</li>
+<li>No RLS/grant changes (both tables already FORCE RLS with <code>tenant_app</code>/<code>system_batch</code> grants).</li>
+<li>No index needed: <code>backup_codes</code> reads already filter <code>(tenant_id, user_id)</code> via <code>ix_backup_codes_active</code>; the ack is read alongside.</li>
+</ul>
+<hr />
+</section>
+<section id="5-implementation-walkthrough-exact-the-implementer-does-not-improvise">
+<h2>5. Implementation walkthrough (exact — the implementer does not improvise)</h2>
+<h3>5.1 <code>modules/authn/internal/session/cookie.go</code> (new)</h3>
+<pre><code class="language-go">package session
+
+// Cookie names (033 D2). The __Host- prefix is used only in host mode where
+// Path=/ makes it legal AND the cookie is Secure — browsers reject __Host-
+// without Secure, and dev harnesses run AUTHN_INSECURE=1 (webauthn dev RP), so
+// host+insecure uses the plain name. The two names are different cookies, so
+// Clear sweeps both (CVE-2025-12390: logout must not assume which variant
+// exists).
+const (
+	CookieName                 = "asmita_session"
+	CookieNameHostPref         = "__Host-asmita_session"
+	RememberCookieName         = "asmita_mfa_remember"
+	RememberCookieNameHostPref = "__Host-asmita_mfa_remember"
+)
+
+// SessionCookieName returns the mode-appropriate session cookie name
+// (secure = !cfg.Insecure, D2): path prefix present (path mode) ⇒ plain name;
+// host mode + secure ⇒ __Host-; host mode + insecure ⇒ plain name.
+func SessionCookieName(ctx context.Context, secure bool) string
+
+// RememberCookieNameFor is the mode-appropriate remember-device cookie name
+// (same three-way rule as SessionCookieName).
+func RememberCookieNameFor(ctx context.Context, secure bool) string
+
+// siblingName returns the other name of the pair (plain ↔ __Host- prefixed).
+// Used by ClearCookie's sweep and by Resolver's primary-then-alternate read.
+func siblingName(name string) string
+
+// CookiePath returns the cookie Path: the issuer path prefix in path mode
+// ("/t/{slug}"), "/" in host mode.
+func CookiePath(ctx context.Context) string
+
+// WriteCookie sets name=value scoped to CookiePath(ctx), HttpOnly always,
+// Secure=secure, SameSite=Lax, no Domain. maxAge&gt;0 ⇒ Max-Age; maxAge==0 ⇒
+// browser-session cookie; maxAge&lt;0 ⇒ expiry (deletion).
+func WriteCookie(w http.ResponseWriter, r *http.Request, name, value string, maxAge time.Duration, secure bool)
+
+// ClearCookie expires name with identical Path/Host/flags (R1d — a mismatched
+// Path leaves a live cookie), then expires siblingName(name).
+func ClearCookie(w http.ResponseWriter, r *http.Request, name string, secure bool)
+
+// CookieValue reads name from r; ok=false when absent/empty.
+func CookieValue(r *http.Request, name string) (string, bool)
+
+// validSessionID is the strict-mode charset gate (D3) applied before any value
+// reaches a store query: [A-Za-z0-9-], 1..128 chars.
+func validSessionID(v string) bool</code></pre>
+<p><code>SameSite=Lax</code> rationale recorded in the file comment (research R1b: Strict breaks RP→OP top-level redirects; None is iframe-only; Chromium's ~2-min Lax-POST quirk ⇒ CSRF rests on the Origin check, not Lax).</p>
+<h3>5.2 <code>modules/authn/internal/session/resolver.go</code> (new)</h3>
+<pre><code class="language-go">package session
+
+// touchInterval is the GetFresh slide throttle (D7).
+const touchInterval = 60 * time.Second
+
+// Resolver resolves the browser session cookie against the store (033 D4).
+// It is the production implementation of flows.SessionResolver.
+type Resolver struct {
+	store  *Store
+	log    *slog.Logger
+	secure bool // cookie Secure flag (D2) — decides the primary name
+}
+
+// secure = !cfg.Insecure (wiring: session.NewResolver(sessions, log, !cfg.Insecure)).
+func NewResolver(store *Store, log *slog.Logger, secure bool) *Resolver
+
+// Resolve reads the session cookie (primary name per D2, then siblingName),
+// validates its charset, and returns the live session.
+//   - no/invalid cookie, unknown row, ended, expired or idle-expired ⇒ (nil, nil)
+//   - store fault ⇒ (nil, err)  — callers deny on either
+func (rs *Resolver) Resolve(r *http.Request) (*Session, error)
+
+// Reauthenticate bumps authenticated_at=now for id with the in-tx
+// authn.session.step_up audit (D13). No live session ⇒ error (deny).
+// Tenant comes from ctx (mount seeds it — same convention as Store.Get).
+func (rs *Resolver) Reauthenticate(ctx context.Context, id, action string) error
+
+// EndSession ends id with reason in one tx with its audit (D19). Absent/already
+// ended ⇒ nil (idempotent — logout must work without a cookie, CVE-2025-12390).
+func (rs *Resolver) EndSession(ctx context.Context, id, reason string) error</code></pre>
+<p>Validation order inside <code>Resolve</code>: <code>SessionCookieName(ctx, rs.secure)</code> → <code>CookieValue</code> → on miss, <code>siblingName</code> (the alternate of the pair) → <code>validSessionID</code> → <code>store.GetFresh</code> → predicate <code>Active &amp;&amp; EndedAt == nil &amp;&amp; now &lt; IdleExpiresAt &amp;&amp; now &lt; ExpiresAt</code>. The tenant comes from the ctx (mount seeds it — STRUCTURE rule 4); a cookie minted for tenant A used on tenant B's path simply finds no row (cross-tenant deny is inherent).</p>
+<h3>5.3 <code>modules/authn/internal/session/store.go</code> (modify)</h3>
+<pre><code class="language-go">// GetFresh is Get plus the throttled idle slide (033 D7): when last_active_at
+// is older than touchEvery, last_active_at/idle_expires_at (capped at
+// expires_at) and version advance in the SAME tx. Read-only when the row was
+// touched recently. ErrNoRows ⇒ (Session{}, pgx.ErrNoRows) as Get.
+func (s *Store) GetFresh(ctx context.Context, id string, touchEvery time.Duration) (Session, error)
+
+// Reauthenticate sets authenticated_at=now() for the session and records
+// authn.session.step_up (payload {"action":action}) in ONE tx (033 D13).
+// No live row ⇒ error (never a silent no-op on a vanished session).
+func (s *Store) Reauthenticate(ctx context.Context, id, action string) error
+
+// EndSession ends the session (reason) with its authn.session.ended audit in
+// one tx — the flows-side twin of opstorage.endSessionTx (033 D19).
+// Absent/already ended ⇒ nil (idempotent, via End's ErrNoRows rule).
+func (s *Store) EndSession(ctx context.Context, id, reason string) error</code></pre>
+<p>All three are <strong>ctx-based</strong> (<code>issuer.TenantFromContext</code> inside, exactly like <code>Get</code> at <code>store.go:301-305</code>) — the <code>session</code> package's uniform convention; the resolver callers already carry the mount-seeded ctx. (D5; the earlier draft's explicit-<code>t</code> parameter is dropped.)</p>
+<p><strong>Verbatim SQL</strong> (every statement opens its own <code>tenancy.Begin</code> tx — P1; <code>s.now()</code> for the clock):</p>
+<pre><code class="language-go">// GetFresh — Get's exact SELECT, then the throttled slide (unguarded CAS-less
+// UPDATE, trade-off O5A):
+func (s *Store) GetFresh(ctx context.Context, id string, touchEvery time.Duration) (Session, error) {
+	t, ok := issuer.TenantFromContext(ctx)
+	if !ok {
+		return Session{}, errors.New("session: tenant not in context")
+	}
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return Session{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var sess Session
+	var endedAt *time.Time
+	var endReason *string
+	err = tx.QueryRow(ctx, `
+SELECT id, subject, active, version, issued_at, authenticated_at, last_active_at, idle_expires_at, expires_at,
+       ended_at, end_reason, aal, COALESCE(acr,''), amr, auth_method
+FROM authn.sessions
+WHERE tenant_id=$1 AND id=$2`, t.ID, id).
+		Scan(&amp;sess.ID, &amp;sess.Subject, &amp;sess.Active, &amp;sess.Version, &amp;sess.CreatedAt, &amp;sess.AuthTime, &amp;sess.LastActiveAt,
+			&amp;sess.IdleExpiresAt, &amp;sess.ExpiresAt, &amp;endedAt, &amp;endReason, &amp;sess.AAL, &amp;sess.ACR, &amp;sess.AMR, &amp;sess.AuthMethod)
+	if err != nil {
+		return Session{}, err // pgx.ErrNoRows passes through as Get does
+	}
+	sess.EndedAt = endedAt
+	sess.EndReason = endReason
+	if touchEvery &gt; 0 &amp;&amp; time.Since(sess.LastActiveAt) &gt;= touchEvery {
+		idle := s.idleTTL(ctx).Seconds()
+		if _, err := tx.Exec(ctx, `
+UPDATE authn.sessions
+SET last_active_at=$1::timestamptz,
+    idle_expires_at=CASE WHEN $2::float8 &gt; 0
+                         THEN LEAST($1::timestamptz + make_interval(secs =&gt; $2::float8), expires_at)
+                         ELSE expires_at END,
+    version=version+1
+WHERE tenant_id=$3 AND id=$4`, s.now(), idle, t.ID, id); err != nil {
+			// touch fault ⇒ logged, session still valid (D7)
+			_ = tx.Rollback(ctx)
+			return sess, nil
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Session{}, err
+	}
+	return sess, nil
+}
+
+// Reauthenticate — RETURNING subject (End's pattern) so the audit can name the
+// actor; 0 rows ⇒ error; payload marshalled (action is client-supplied input —
+// never string-concatenated into JSON).
+func (s *Store) Reauthenticate(ctx context.Context, id, action string) error {
+	t, ok := issuer.TenantFromContext(ctx)
+	if !ok {
+		return errors.New("session: tenant not in context")
+	}
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	var subject string
+	err = tx.QueryRow(ctx, `
+UPDATE authn.sessions SET authenticated_at=$1::timestamptz, version=version+1
+WHERE tenant_id=$2 AND id=$3 AND active=true AND ended_at IS NULL RETURNING subject`,
+		s.now(), t.ID, id).Scan(&amp;subject)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errors.New("session: no live session to reauthenticate")
+	}
+	if err != nil {
+		return err
+	}
+	entry, err := s.newEntry(ctx, t, subject, "authn.session.step_up", id)
+	if err != nil {
+		return err
+	}
+	payload, err := json.Marshal(map[string]string{"action": action})
+	if err != nil {
+		return err
+	}
+	entry.Payload = payload
+	if err := s.audit.RecordAudit(ctx, tx, entry); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// EndSession — End already audits authn.session.ended in-tx and treats
+// ErrNoRows (absent/already ended) as nil, so this is Begin + End + Commit.
+func (s *Store) EndSession(ctx context.Context, id, reason string) error {
+	t, ok := issuer.TenantFromContext(ctx)
+	if !ok {
+		return errors.New("session: tenant not in context")
+	}
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := s.End(ctx, tx, id, reason); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}</code></pre>
+<ul>
+<li>The slide UPDATE is deliberately <strong>unguarded</strong> (two concurrent slides differ by ~0 s; CAS adds a retry path for no gain — recorded trade-off O5A); the 60 s throttle already bounds write rate.</li>
+<li>Audit entries use <code>store.go</code>'s existing <code>newEntry(ctx, t, subject, action, entity)</code> helper (<code>store.go:370</code> is the <code>End</code> precedent; <code>auditEnded</code> at <code>:435-439</code> is the payload precedent), metadata-only — <code>Reauthenticate</code>'s payload is <code>{"action":"…"}</code> via <code>json.Marshal</code>.</li>
+</ul>
+<h3>5.4 <code>modules/authn/internal/opstorage</code> (modify)</h3>
+<ol>
+<li><code>opstorage/authrequest.go:287</code> (<code>Storage.SetAuthRequestAuthorized</code>) returns <code>(session.Session, error)</code> — the <code>sess</code> the method already builds; <code>(session.Session{}, err)</code> on every error path. <strong>Full ripple (grep-verified, R7)</strong> — the compiler finds all of it:</li>
+<li>consumer interfaces (4): <code>flows/interfaces.go:49</code>, <code>webauthn/handler.go:26</code>, <code>saml/handlers.go:53</code>, <code>loginstub/handler.go:36</code>;</li>
+<li>production call sites (4): <code>flows/consent.go:145</code> (§5.5), <code>webauthn/flows.go:418</code> and <code>saml/handlers.go:373</code> (§5.5a — both now also write the cookie), <code>loginstub/handler.go:102</code> (error path only — no cookie, D21);</li>
+<li>test fakes (3): <code>flows/signin_test.go:138</code>, <code>webauthn/ceremony_integration_test.go:54</code>, <code>saml/saml_integration_test.go:259</code> (+ its delegating call at <code>:263</code>);</li>
+<li>test call sites adopting <code>if _, err :=</code> (6): <code>opstorage/session_linkage_integration_test.go:161,313,353</code>, <code>signin_integration_test.go:225</code>, <code>strategy_integration_test.go:86</code>, <code>rotate_integration_test.go:75</code> (<code>flows/consent_test.go:164</code> asserts the call count only — unaffected);</li>
+<li><strong>plus one package-private change the seam ripple cannot enumerate</strong>: <code>saml.completeIDPInitiated</code> gains a <code>session.Session</code> return so its caller can write the cookie (<code>handlers.go:362-371</code>; §5.5a row 4).</li>
+<li><code>SignInStep</code> (<code>signin.go:53</code>) gains <code>RememberSession *bool</code>; <code>SignInState</code> (<code>signin.go:28</code>) gains <code>RememberSession bool</code>; <code>SignInState</code>'s SELECT adds <code>remember_session</code>; <code>UpdateSignIn</code>'s dynamic SET includes it when non-nil.</li>
+<li>Test fakes implementing <code>flows.SignInStore</code> are updated for the new signature + field.</li>
+</ol>
+<h3>5.5 <code>modules/authn/internal/flows</code> — cookie at finalize, A2 checkbox</h3>
+<p><strong><code>consent.go</code> <code>finalize</code> (site 1 of 4 — the OIDC credential path; the other three are §5.5a):</strong></p>
+<pre><code class="language-go">sess, err := h.deps.SignIn.SetAuthRequestAuthorized(r.Context(), tenant, st.ID, st.Subject,
+	amr, acr, aal, authTime, h.deviceInput(r))
+if errors.Is(err, opstorage.ErrAuthRequestNotFound) {
+	err = nil // D29 replay: the first tab's response already set the cookie
+}
+if err != nil { /* existing error path */ }
+// ... existing commit / audit ...
+if sess.ID != "" { // D6/D8
+	maxAge := time.Duration(0)
+	if st.RememberSession {
+		if d := time.Until(sess.ExpiresAt); d &gt; time.Second {
+			maxAge = d
+		}
+	}
+	session.WriteCookie(w, r, session.SessionCookieName(r.Context(), !h.deps.Insecure), sess.ID, maxAge, !h.deps.Insecure)
+}
+http.Redirect(w, r, h.deps.Callback(r.Context(), id), http.StatusSeeOther)</code></pre>
+<p>(Cookie header set <strong>before</strong> <code>Redirect</code> writes the response — <code>WriteCookie</code> only appends a header. Name carries the D2 secure flag: <code>SessionCookieName(ctx, secure)</code> with <code>secure = !h.deps.Insecure</code>.)</p>
+<p><strong>A2 checkbox → server-side flag (<code>signin.go</code> <code>loginPOST</code>, credential-success branch — the patch is inserted directly above the existing <code>SetSignInProof</code> call, after <code>Credentials.VerifyPassword</code> returned the subject):</strong></p>
+<pre><code class="language-go">if r.FormValue("remember") == "1" { // D9 — opt-in only; unchecked writes nothing
+	v := true
+	if err := h.deps.SignIn.UpdateSignIn(r.Context(), tenant, st.ID,
+		opstorage.SignInStep{RememberSession: &amp;v}); err != nil {
+		h.deps.Log.ErrorContext(r.Context(), "flows: remember_session patch failed", "error", err)
+		// non-fatal: the preference degrades to a browser-session cookie (safe direction)
+	}
+}</code></pre>
+<p><strong><code>libs/ui</code> A2 data:</strong> <code>LoginPage</code> (<code>pages.go:7</code>) gains <code>RememberOptIn bool</code> (rendered only when <code>Step == "credential"</code>); <code>templates/pages/login.html</code> renders <code>{{template "a-checkbox" ...}}</code> with <code>Name: "remember"</code>, <code>Value: "1"</code>, unchecked, label <strong>"Stay signed in on this device"</strong>, fixed help copy + shared-device hint (v1 constant; tenant text key deferred M5.1 — same pattern as <code>authn.login.identifier_label</code>).</p>
+<h3>5.5a Cookie at the other three completion sites (D21 — defect #11)</h3>
+<p>Each site writes the cookie on the response that completes the session — <strong>after the session row exists and its tx has committed</strong>, before the response is written. Remember-persistence (D8) is honored only at finalize (A2 exists only on the OIDC credential step) ⇒ <code>maxAge = 0</code> (browser-session cookie) everywhere here.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Site</th><th>Where</th><th>Write</th></tr></thead><tbody><tr><td>2</td><td>webauthn <code>loginFinish</code></td><td><code>webauthn/flows.go:418</code> — after the widened <code>SetAuthRequestAuthorized</code> returns <code>sess</code> (its tx is committed by the seam), before the JSON <code>{"redirect": …}</code> response</td><td><code>if sess.ID != "" { session.WriteCookie(w, r, session.SessionCookieName(ctx, !h.deps.Insecure), sess.ID, 0, !h.deps.Insecure) }</code></td></tr><tr><td>3</td><td>SAML SP ACS</td><td><code>saml/handlers.go:373</code> — after the widened call (seam commits), before the 302 to <code>Callback</code> (<code>:393</code>)</td><td>same write with saml's <code>!h.deps.Insecure</code></td></tr><tr><td>4</td><td>SAML IdP-initiated</td><td><strong>caller</strong> at <code>saml/handlers.go:362-371</code>: <code>completeIDPInitiated</code> gains a <code>session.Session</code> return (<code>(session.Session, error)</code> — <code>sess</code> is local to the helper today, <code>:405</code>, and the helper has no <code>w</code>), the cookie is written in the caller <strong>after <code>err == nil</code></strong> (the helper commits at <code>:426</code> before returning) and <strong>before</strong> the 303 at <code>:369</code></td><td>same write</td></tr></tbody></table></div>
+<ul>
+<li><strong><code>completeIDPInitiated</code> is the one signature change the seam ripple does <em>not</em> enumerate</strong> — it is package-private, so the compiler finds its single caller but the doc must name it (it is named here and in §5.4). Never write the cookie inside the helper before <code>tx.Commit</code>.</li>
+<li><strong>Deps:</strong> <code>webauthn.Deps</code> and <code>saml.Deps</code> each gain <code>Insecure bool</code>; wired in <code>authn.go</code> with <code>Insecure: cfg.Insecure</code> at the saml construction (<code>:191-206</code>) and the webauthn construction (<code>:244-259</code>).</li>
+<li><strong><code>loginstub</code> (<code>loginstub/handler.go:102</code>) writes no cookie</strong> — the stub only mounts when Flows is not (<code>mount.go:82-91</code>), i.e. dev posture; recorded, not built (D21).</li>
+<li>Both saml and webauthn widen <code>SetAuthRequestAuthorized</code> per §5.4 — the cookie needs the <code>sess</code> the seam now returns; zero extra reads.</li>
+<li>Tests: <strong>I21</strong> (below) pins all four sites.</li>
+</ul>
+<h3>5.6 <code>modules/authn/internal/flows/account.go</code> (new) — gate, dispatch, landing, render</h3>
+<pre><code class="language-go">// handleAccount gates and dispatches the account centre (033 D10). It replaces
+// handler.go:193 (the 501) entirely. With DenyAllSessions.Resolve returning
+// (nil, nil) (D5), an unwired harness reaches the 302 below — never a 500 (I20).
+func (h *handler) handleAccount(w http.ResponseWriter, r *http.Request) {
+	sess, err := h.deps.Sessions.Resolve(r)
+	if err != nil { // store fault — deny, logged
+		h.deps.Log.ErrorContext(r.Context(), "flows: session resolve failed", "error", err)
+		h.terminalError(w, r, http.StatusInternalServerError, "server_error", tryAgain)
+		return
+	}
+	if sess == nil { // D22 unchanged (L1)
+		prefix := issuer.PathPrefixFromContext(r.Context())
+		http.Redirect(w, r, prefix+"/error?error=login_required&amp;error_description=Sign%20in%20first.", http.StatusFound)
+		return
+	}
+	rest := strings.TrimSuffix(strings.TrimPrefix(r.URL.Path, "/account"), "/")
+	switch rest {
+	case "":
+		h.accountHome(w, r, sess)
+	case "/authenticator":
+		h.handleAuthenticator(w, r, sess)   // B6 — method switch inside
+	case "/backup-codes":
+		h.handleBackupCodes(w, r, sess)     // B7 — method switch inside
+	default:
+		httperr.Write(w, http.StatusNotFound, "not_found", "Page not found.")
+	}
+}
+
+// accountPage renders into the account shell with the SHIPPED nav items (D11).
+// accountNavItems() is the single list of routes that exist today; 032e appends.
+func (h *handler) accountPage(w http.ResponseWriter, r *http.Request, name, title, current string, data any) error {
+	eff, _ := tenantconfig.EffectiveFromContext(r.Context())
+	brand, err := ui.BrandingFrom(eff)
+	if err != nil { return err }
+	prefix := issuer.PathPrefixFromContext(r.Context())
+	return ui.Render(w, "shell-account", name, ui.Page{
+		Title: title, Branding: brand, Nonce: ui.NonceFromContext(r.Context()), Data: data,
+		Nav: ui.NavState{Base: prefix, Current: current, Items: accountNavItems()},
+	})
+}
+
+func accountNavItems() []ui.NavItem {
+	return []ui.NavItem{
+		{Label: "Overview", Path: "/account"},
+		{Label: "Authenticator app", Path: "/account/authenticator"},
+		{Label: "Backup codes", Path: "/account/backup-codes"},
+	}
+}</code></pre>
+<p><strong>Landing</strong> (<code>accountHome</code>): <code>h1 "Your account"</code>, one <code>a-panel</code> per shipped non-overview page (Authenticator app, Backup codes) linking there, header identity line ("Signed in as …" — from <code>sess.Subject</code>? <strong>no</strong>: subject is a user id, not a display string; v1 shows no identity text beyond the header dropdown, L5 recorded), footer "Need help? Contact your administrator." No status queries (rule 10 — the real cards live on B6/B7).</p>
+<p><code>WithCurrentSessionID</code> is <strong>not</strong> set here — no <code>033</code> reader (rule 10); <code>032e</code> B8 adds it.</p>
+<h3>5.7 Step-up — <code>stepup.go</code> rewrite + <code>reauth.go</code> (new)</h3>
+<p><code>POST /reauth</code> is already dispatched (<code>handler.go:90</code> → <code>handleReauth</code>); <strong><code>reauth.go</code> replaces the existing 501 stub</strong> (<code>handler.go:166-168</code>) — the router is untouched.</p>
+<p><strong><code>stepup.go</code> (the AAL semantics are rewritten in place):</strong></p>
+<pre><code class="language-go">// stepUpFreshness is how recent the last authentication must be before a
+// sensitive action proceeds without re-auth (033 D12). Constant in v1 — the
+// D017 per-action policy lands later (Q2).
+const stepUpFreshness = 5 * time.Minute
+
+// The ten action constants above (ActionPasswordChange, ActionEmailPhoneChange,
+// ActionPasskeyAdd, ActionPasskeyRemove, ActionTOTPSetup, ActionTOTPDisable,
+// ActionBackupCodesRegen, ActionConnectedAppsRevoke, ActionAccountDeactivate,
+// ActionAccountDelete) stay as-is — no redeclaration. stepUpTitles gets a row
+// per action as its consumer ships (032e appends for A13's full set).
+
+// Check reports whether action requires re-authentication.
+// Deny-closed: nil session, zero AuthTime, or unknown action ⇒ true.
+// Recency of the LAST authentication is the only satisfier (AAL is not a
+// shortcut — CVE-2026-97176: a carried-over level must not satisfy a stricter
+// request; also fixes the AAL1 infinite-step-up loop, §0.1 #8).
+// BEHAVIOUR CHANGE vs stepup.go today: known actions drop the AAL&gt;=2 shortcut
+// for recency, and the default branch flips from false to true (deny-closed).
+// Nothing calls Check today (grep-proven, §0.1 #8), so no live behaviour moves.
+func (DefaultStepUpChecker) Check(ctx context.Context, t tenancy.Tenant, s *session.Session, action string) (bool, error) {
+	if s == nil || s.AuthTime.IsZero() { return true, nil }
+	switch action {
+	case ActionPasswordChange, ActionEmailPhoneChange, ActionPasskeyAdd,
+		ActionPasskeyRemove, ActionTOTPSetup, ActionTOTPDisable,
+		ActionBackupCodesRegen, ActionConnectedAppsRevoke,
+		ActionAccountDeactivate, ActionAccountDelete: // all ten existing constants
+		return time.Since(s.AuthTime) &gt; stepUpFreshness, nil
+	default:
+		return true, nil // unknown ⇒ require step-up
+	}
+}</code></pre>
+<p><strong><code>reauth.go</code> (new) — <code>POST /reauth</code> only (GET ⇒ 405):</strong></p>
+<pre><code class="language-go">func (h *handler) handleReauth(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost { h.terminalError(w, r, http.StatusMethodNotAllowed, "invalid_request", "Method not allowed."); return }
+	if !sameOrigin(r) { h.terminalError(w, r, http.StatusForbidden, "access_denied", "Request blocked."); return }
+	sess, err := h.deps.Sessions.Resolve(r)
+	if err != nil { /* store fault: log + terminalError 500 (tryAgain) */ return }
+	if sess == nil { // D22: error page, no exit
+		prefix := issuer.PathPrefixFromContext(r.Context())
+		http.Redirect(w, r, prefix+"/error?error=login_required&amp;error_description=Sign%20in%20first.", http.StatusFound)
+		return
+	}
+	// action/resume validated BEFORE anything spends budget or verifies (D13):
+	action, resume := r.FormValue("action"), r.FormValue("resume")
+	if stepUpTitles[action] == "" || !validResume(resume) {
+		httperr.Write(w, http.StatusNotFound, "not_found", "Page not found.")
+		return
+	}
+	tenant, _ := issuer.TenantFromContext(r.Context())
+	if !h.reauthLimiterAllow(w, r, tenant.ID, sess.Subject) { return } // 10/5 min, key tenant‖subject
+	// D23/O15-A: verify by the KNOWN subject — never resolve an identifier here.
+	err = h.deps.Credentials.VerifyPasswordForSubject(r.Context(), tenant.ID, sess.Subject, r.FormValue("password"))
+	if err != nil &amp;&amp; !errors.Is(err, directorycontract.ErrInvalidCredentials) {
+		// Directory outage (D27 posture, signin.go:295-300): NEVER folded into
+		// invalid_credentials — log + 500.
+		h.deps.Log.ErrorContext(r.Context(), "flows: reauth verification failed", "error", err)
+		h.terminalError(w, r, http.StatusInternalServerError, "server_error", tryAgain)
+		return
+	}
+	if err != nil {
+		// uniform failure (S1a): PRG back with reauth_error=1 — NEVER distinguish
+		// wrong-password / no-credential / inactive (D32 posture, P2).
+		h.renderStepUpError(w, r, action, resume)
+		return
+	}
+	if err := h.deps.Sessions.Reauthenticate(r.Context(), sess.ID, action); err != nil { /* 500 */ return }
+	http.Redirect(w, r, publicPath(r, resume, "stepup=done"), http.StatusSeeOther)
+}</code></pre>
+<p><code>resume</code> is validated by <code>validResume</code> (<strong>D15</strong>) before use:</p>
+<pre><code class="language-go">// validResume: tenant-relative account path only — no scheme, no host, no
+// backslash, no "..", must be "/account" or "/account/…".
+func validResume(p string) bool {
+	if p != "/account" &amp;&amp; !strings.HasPrefix(p, "/account/") { return false }
+	u, err := url.Parse(p)
+	if err != nil || u.Scheme != "" || u.Host != "" || strings.Contains(p, `\`) { return false }
+	return path.Clean(p) == p
+}</code></pre>
+<p><strong><code>renderStepUpError</code> (D14's failure path — PRG, never a rendered error on the POST):</strong></p>
+<pre><code class="language-go">// renderStepUpError redirects back to the interrupted page with the modal
+// re-openable and a fixed generic alert. Invalid action/resume ⇒ 404 (same
+// gate as the main path — an unvalidated target is never a redirect target).
+func (h *handler) renderStepUpError(w http.ResponseWriter, r *http.Request, action, resume string) {
+	if stepUpTitles[action] == "" || !validResume(resume) {
+		httperr.Write(w, http.StatusNotFound, "not_found", "Page not found.")
+		return
+	}
+	http.Redirect(w, r, publicPath(r, resume, "stepup="+url.QueryEscape(action)+"&amp;reauth_error=1"), http.StatusSeeOther)
+}</code></pre>
+<p><strong><code>ReauthLimiter</code> (D13):</strong> a new <strong><code>Deps.ReauthLimiter limiter</code></strong> seam (the same interface as <code>LoginLimiter</code>/<code>MFALimiter</code>), defaulted in <code>Handler()</code> beside them (<code>deps.ReauthLimiter = ratelimit.NewRateLimiter(loginRateLimit, loginRateWindow)</code> — same 10/5-min constants). Because it is a <strong>separate limiter instance</strong>, its key space is its own: key = <code>tenant‖subject</code>, no <code>|reauth|</code> marker needed (login's identifier budgets are untouched by construction). Helper mirrors <code>mfaLimiterAllow</code> (<code>mfa.go:394</code>):</p>
+<pre><code class="language-go">// reauthLimiterAllow: 429 + Retry-After when the subject spends more than
+// loginRateLimit POSTs in loginRateWindow — key tenant‖subject.
+func (h *handler) reauthLimiterAllow(w http.ResponseWriter, r *http.Request, tenantID, subject string) bool</code></pre>
+<p><strong>Modal rendering (D14):</strong> the B6/B7 GET reads <code>?stepup=</code> (and <code>?reauth_error=1</code>) and maps through a fixed table:</p>
+<pre><code class="language-go">var stepUpTitles = map[string]string{ // action ⇒ A13 header copy (021c Q12: names the action)
+	// 032e appends rows for the actions it wires (A13 full set).
+	ActionTOTPDisable:      "before removing your authenticator app",
+	ActionBackupCodesRegen: "before regenerating your backup codes",
+}</code></pre>
+<p>Unknown/absent key ⇒ no modal (never reflected). <code>reauth_error=1</code> <strong>with</strong> a known <code>stepup</code> key ⇒ the modal renders open <strong>plus</strong> one <code>a-alert</code>/<code>a-inline-error</code> with the fixed copy "That didn't work. Check your password and try again." (no field echo, no reason). Modal body = a real form: <code>POST /reauth</code> · hidden <code>action</code> · hidden <code>resume</code> = server-known <code>r.URL.Path</code> (tenant-relative — composed by us, then re-validated at <code>/reauth</code> anyway) · password field (<code>a-form</code> row, <code>autofocus</code>) · primary Confirm · Cancel (<code>method="dialog"</code> close). Rendered via <code>{{template "a-modal" ...}}</code> with <code>.Open: true</code> (§5.11 partial amendment). On <code>?stepup=done</code> the page shows an <code>a-alert</code> success "Confirmed. Continue your action." — the user re-clicks; the fresh <code>Check</code> passes.</p>
+<p><strong>Seam change for the password check (D23/O15-A) — three files plus fakes:</strong></p>
+<ul>
+<li><code>modules/authn/internal/flows/interfaces.go:38</code> — <code>CredentialVerifier</code> gains <code>VerifyPasswordForSubject(ctx context.Context, tenantID, subject, password string) error</code> (comment: satisfied by <code>directorycontract.CredentialVerifier</code>).</li>
+<li><code>modules/directory/contract/credentials.go:21</code> — same method on the directory contract (doc comment: uniform <code>ErrInvalidCredentials</code> for wrong-password <strong>and</strong> inactive/unknown subject; equalized like <code>VerifyPassword</code>).</li>
+<li><code>modules/directory/internal/loginverify/verify.go</code> — implementation: resolve the user by id (not identifier), ACTIVE status gate, <code>credentials.Store.Verify</code>, equalize on every failure class; <code>ErrNoCredential</code> maps to the same sentinel.</li>
+<li>Test fakes: <code>flows/signin_test.go</code> <code>fakeCreds</code> gains the method (any fake implementing the interface fails to compile otherwise — the compiler enumerates the rest).</li>
+</ul>
+<h3>5.8 <code>account_authenticator.go</code> (new) — B6</h3>
+<pre><code class="language-go">func (h *handler) handleAuthenticator(w http.ResponseWriter, r *http.Request, sess *session.Session) {
+	switch r.Method {
+	case http.MethodGet:  h.authenticatorGET(w, r, sess)
+	case http.MethodPost:
+		if !sameOrigin(r) { h.terminalError(w, r, http.StatusForbidden, "access_denied", "Request blocked."); return }
+		switch r.FormValue("action") {
+		case "verify":  // ConfirmEnrolment → PRG ?done=enrolled (guide to B7)
+		case "remove":  // step-up gate → guard → DeleteTOTP → PRG ?done=removed
+		default:        // 400
+		}
+	default: // 405
+	}
+}</code></pre>
+<ul>
+<li><strong>GET states</strong>: <code>?setup=on</code> → wizard (<code>a-qr</code> + manual key + verify form) — the GET calls <code>BeginEnrolment</code>, which is <strong>create-if-absent and refresh-stable</strong> (<code>ON CONFLICT DO NOTHING</code>, <code>mfa/postgres.go:58-73</code> — the exact shipped A9a pattern, <code>mfa.go:186-187</code>: a cold GET may create the pending row, repeated GETs never rotate the QR; a separate <code>POST start</code> action was drafted and <strong>dropped during the grill as redundant</strong>); <code>?done=enrolled|removed</code>, <code>?error=last_factor</code>, <code>?stepup=…</code> as above; else status card.</li>
+<li><strong>Status card</strong>: <code>a-panel</code> — "Authenticator app · ● on/off · since &lt;verified_at&gt;" from <code>mfa.TOTPStatus</code>; <code>pol.TOTPEnabled == false</code> ⇒ "not available for this tenant" state, no CTA.</li>
+<li><strong>Remove gate order (D16)</strong>: <code>StepUp.Check(ActionTOTPDisable)</code> — <code>err != nil</code> ⇒ log + 500 (deny, D12); true ⇒ 303 <code>?stepup=totp_disable</code>; else lock-out guard (<code>pol.Required &amp;&amp; status.Enabled &amp;&amp; !hasBackupCodes</code> ⇒ PRG <code>?error=last_factor</code> → alert "Generate backup codes first." + link to B7 — Replace remains available so this is not a trap); else <code>DeleteTOTP</code> → PRG <code>?done=removed</code> + <code>a-alert</code> with a "Set up again" CTA. Any seam fault on this page (status/guard reads too) ⇒ log + 500, the house pattern (<code>mfa.go:336-338</code>).</li>
+<li><strong>Seam widening</strong> (<code>flows/interfaces.go</code> <code>MFA</code>):</li>
+</ul>
+<pre><code class="language-go">// TOTPStatus reports the enrolment state (033 B6).
+TOTPStatus(ctx context.Context, t tenancy.Tenant, subject string) (mfa.TOTPStatus, error)
+// DeleteTOTP removes the subject's TOTP row (verified or pending) in-tx with
+// the authn.mfa.removed audit. Idempotent: absent row ⇒ nil.
+DeleteTOTP(ctx context.Context, t tenancy.Tenant, subject string) error
+// RememberToken mints the remember-device envelope (033 D18). remember_seconds
+// &lt;= 0 ⇒ ("", 0, nil) — policy disabled, never issued.
+RememberToken(ctx context.Context, t tenancy.Tenant, subject string) (value string, maxAge time.Duration, err error)
+// RememberUsed checks the envelope for subject and, when valid, records
+// authn.mfa.remember_device_used in-tx. Invalid/expired/mismatched/policy-off ⇒ false.
+RememberUsed(ctx context.Context, t tenancy.Tenant, subject, value string) bool</code></pre>
+<p>(Existing six methods unchanged — <code>BackupCodesSaved</code> below joins too.)</p>
+<h3>5.9 <code>account_backupcodes.go</code> (new) — B7</h3>
+<p>Mirrors the shipped A10 template's three-branch shape (<code>libs/ui/templates/pages/backup-codes.html</code>) — <strong>the same <code>backup-codes</code> page define is reused</strong> (it is data-driven; only <code>Data.Action</code> and the shell differ), plus a status line.</p>
+<pre><code class="language-go">func (h *handler) handleBackupCodes(w http.ResponseWriter, r *http.Request, sess *session.Session) {
+	switch r.Method {
+	case http.MethodGet: // pure read (D17 / 032d O12-A)
+		// HasBackupCodes → generated? ; BackupCodesSaved → saved?
+		// none → empty state + Generate CTA (no step-up)
+		// generated → status ("generated · saved: yes/no") + Regenerate + Done(ack)
+	case http.MethodPost:
+		if !sameOrigin(r) { h.terminalError(w, r, http.StatusForbidden, "access_denied", "Request blocked."); return }
+		switch r.FormValue("action") {
+		case "generate":  // IssueBackupCodes → render codes grid DIRECTLY (display-once F11)
+		case "regenerate":// StepUp.Check(ActionBackupCodesRegen): err ⇒ log + 500 (deny, D12);
+		                // true → 303 ?stepup=… ; false → IssueBackupCodes → grid
+		case "done":      // requires r.PostFormValue("ack") == "on" (A10 done-gate parity,
+		                  // mfa.go:333) → AckBackupCodes → PRG (status flips to saved: yes);
+		                  // no ack ⇒ re-render the page with the "Tick the box…" field error
+		default:          // 400
+		}
+	}
+}</code></pre>
+<ul>
+<li><strong>Count</strong> = <code>mfa.backup_codes.count</code> policy (default 10) — the grid renders <code>count</code> rows (<strong>O13/Q4</strong>; <code>022b</code> annotation in §13).</li>
+<li><strong>"Terminate other sessions"</strong> slot: skipped — B8 owns it (<code>032e</code>).</li>
+<li><strong>A10 coherence</strong>: the login-flow A10 <code>done</code> handler (<code>flows/mfa.go</code> <code>enrolCodesPOST</code>) also calls <code>AckBackupCodes</code> (one line) so an acknowledgement during enrolment shows on B7 (§5.9 note, <code>032d</code> §13 record).</li>
+<li><strong>Seam additions</strong>: <code>BackupCodesSaved(ctx, t, subject) (bool, error)</code> and <code>AckBackupCodes(ctx, t, subject) error</code> on <code>flows.MFA</code> + <code>mfa.Service</code> (store op: <code>UPDATE authn.backup_codes SET acknowledged_at=now() WHERE tenant_id=$1 AND user_id=$2 AND used_at IS NULL AND acknowledged_at IS NULL</code> — idempotent, no audit, presentation state only, §3 rationale).</li>
+</ul>
+<h3>5.10 <code>mfa</code> package — policy field, status/delete, remember envelope</h3>
+<p>Files touched: <code>policy.go</code> (field + decode), <code>store.go</code> (<strong>the <code>Store</code> interface gains the four new methods</strong> — its header comment already carries the <code>tenancy.Begin</code> + in-tx-audit contract the new statements inherit, P1), <code>postgres.go</code> (the statements below), <code>service.go</code> (service methods</p>
+<ul>
+<li><code>Policy</code> plumbing), <code>remember.go</code> (new). Test fakes: <strong><code>service_test.go</code> <code>fakeStore</code> (:72)</strong></li>
+</ul>
+<p>gains the new methods — the compiler enumerates every implementer.</p>
+<p><strong><code>policy.go</code>:</strong> <code>Policy</code> gains <code>RememberSeconds int</code>; <code>FromEffective</code> decodes <code>KeyRememberSeconds</code> via the existing <code>DecodeInt</code> registry entry (default <code>defaultRememberSeconds = 28800</code>, range 0..604800 — the row/validator already shipped in <code>032d</code>; this closes the deliberate dead-config gap per §8 Q3).</p>
+<p><strong><code>postgres.go</code> / <code>service.go</code> (verbatim statements — every one inside <code>tenancy.Begin</code>, audit via the existing <code>recordPayload</code> helper):</strong></p>
+<pre><code class="language-go">type TOTPStatus struct { Enabled bool; VerifiedAt *time.Time }
+
+// GetTOTPStatus reads verified_at; no row ⇒ (TOTPStatus{}, nil) — off (the
+// pending-but-unverified row also reads as off; ?setup=on reuses it via
+// BeginEnrolment's ON CONFLICT DO NOTHING).
+func (s *PostgresStore) GetTOTPStatus(ctx context.Context, t tenancy.Tenant, userID string) (TOTPStatus, error) {
+	// tx := tenancy.Begin(ctx, s.pool, t)  … commit …
+	// var verifiedAt *time.Time
+	// err = tx.QueryRow(ctx, `
+	// SELECT verified_at FROM authn.totp_secrets
+	// WHERE tenant_id = $1 AND user_id = $2`, t.ID, userID).Scan(&amp;verifiedAt)
+	// errors.Is(err, pgx.ErrNoRows) ⇒ (TOTPStatus{}, nil)
+	// ⇒ TOTPStatus{Enabled: verifiedAt != nil, VerifiedAt: verifiedAt}, nil
+}
+
+// DeleteTOTP removes the row with the authn.mfa.removed audit in ONE tx;
+// absent row ⇒ nil and NO audit (End's "audit only a real transition" rule).
+func (s *PostgresStore) DeleteTOTP(ctx context.Context, t tenancy.Tenant, userID string) error {
+	// tx := tenancy.Begin …
+	// tag, err := tx.Exec(ctx, `
+	// DELETE FROM authn.totp_secrets WHERE tenant_id = $1 AND user_id = $2`, t.ID, userID)
+	// tag.RowsAffected() == 0 ⇒ return nil   (idempotent, no audit)
+	// s.recordPayload(ctx, tx, t, userID, "authn.mfa.removed", map[string]any{"method": "totp"})
+	// tx.Commit(ctx)
+}
+
+// BackupCodesSaved: the ACTIVE set exists and every active row is acked.
+// (Generated-but-unacked ⇒ false; empty ⇒ false — B7 pairs it with
+// HasBackupCodes for the "generated?" half.)
+func (s *PostgresStore) BackupCodesSaved(ctx context.Context, t tenancy.Tenant, userID string) (bool, error) {
+	// tx := tenancy.Begin …
+	// err = tx.QueryRow(ctx, `
+	// SELECT count(*) &gt; 0 AND count(*) = count(acknowledged_at)
+	// FROM authn.backup_codes
+	// WHERE tenant_id = $1 AND user_id = $2 AND used_at IS NULL`, t.ID, userID).Scan(&amp;saved)
+	// ⇒ saved, nil   (read-only — commit; no audit)
+}
+
+// AckBackupCodes acks the surviving active rows (idempotent, no audit —
+// presentation state, §3 rationale). SQL already stated in §5.9.
+func (s *PostgresStore) AckBackupCodes(ctx context.Context, t tenancy.Tenant, userID string) error {
+	// tx := tenancy.Begin …
+	// tx.Exec(ctx, `
+	// UPDATE authn.backup_codes SET acknowledged_at = now()
+	// WHERE tenant_id = $1 AND user_id = $2 AND used_at IS NULL AND acknowledged_at IS NULL`,
+	// t.ID, userID)   — 0 rows is fine (already acked / none active)
+	// tx.Commit(ctx)
+}</code></pre>
+<p>Service methods (<code>TOTPStatus</code>, <code>DeleteTOTP</code>, <code>BackupCodesSaved</code>, <code>AckBackupCodes</code>) delegate to the store with the same signatures flows' <code>MFA</code> seam declares (§5.8/§5.9) — one tx each, no pooling.</p>
+<p><strong><code>remember.go</code> (new):</strong></p>
+<pre><code class="language-go">// RememberToken mints "v1.&lt;exp&gt;.&lt;b64url(mac)&gt;" (033 D18).
+// mac = HMAC-SHA256(s.master, "remember|"+tenantID+"|"+subject+"|"+exp) — the
+// Service's EXISTING `master keystore.MasterKey` (service.go:43, wired from
+// cfg.SigningKeyMaster at authn.go:219): no new env, no new key.
+// remember_seconds &lt;= 0 ⇒ ("", 0, nil). Also records
+// authn.mfa.remember_device_issued {"seconds":N} in an audit-only tx
+// (the existing pool pattern from Service.Verify).
+func (s *Service) RememberToken(ctx context.Context, t tenancy.Tenant, subject string) (string, time.Duration, error)
+
+// RememberUsed parses, checks exp against now, recomputes the mac FOR THIS
+// SUBJECT (constant-time via hmac.Equal) and policy remember_seconds &gt; 0.
+// Valid ⇒ records authn.mfa.remember_device_used {} and returns true. If that
+// audit write FAILS ⇒ returns false (deny-closed: an MFA skip never goes
+// unrecorded — the user is simply challenged again). Anything else ⇒ false.
+// Never logs the value.
+func (s *Service) RememberUsed(ctx context.Context, t tenancy.Tenant, subject, value string) bool</code></pre>
+<p><strong>A4 checkbox (<code>021a</code> amendment):</strong> <code>MFAChallengePage</code> (<code>libs/ui/pages.go</code>) gains <code>RememberOptIn bool</code> + <code>RememberHours int</code> (from <code>RememberSeconds/3600</code>, rounded up; rendered only when <code>&gt; 0</code>); <code>templates/pages/mfa-challenge.html</code> renders a-checkbox "Remember this device" / help "Skip this check on this device for up to N hours." <code>mfaPOST</code> (A4 success branch, after <code>Verify</code> returns nil):</p>
+<pre><code class="language-go">if r.FormValue("remember") == "1" {
+	v, maxAge, err := h.deps.MFA.RememberToken(r.Context(), tenant, st.Subject)
+	if err != nil {
+		// logged; login continues without the cookie (never blocks sign-in)
+		h.deps.Log.ErrorContext(r.Context(), "flows: remember-device issue failed", "error", err)
+	} else if v != "" {
+		session.WriteCookie(w, r, session.RememberCookieNameFor(r.Context(), !h.deps.Insecure), v, maxAge, !h.deps.Insecure)
+	}
+}</code></pre>
+<p><strong>Interposition skip (<code>signin.go</code> ~line 266 — challenge paths otherwise untouched, D11):</strong></p>
+<pre><code class="language-go">if enrolled {
+	if h.mfaRemembered(r, tenant, subject) {
+		proof.NextStep = "consent" // remembered device: skip ONLY the challenge (D18)
+	} else {
+		proof.NextStep = "mfa"
+	}
+} else {
+	proof.NextStep = "enrol_totp" // D2 interposition — remember NEVER skips enrolment
+}</code></pre>
+<pre><code class="language-go">// mfaRemembered: cookie → value → MFA.RememberUsed (subject-bound, policy-gated).
+// No cookie / nil seam ⇒ false (deny-closed). AAL/amr/acr are NOT touched — a
+// remembered login is honestly AAL1 (§0.1/D18, CVE-2026-97176).
+func (h *handler) mfaRemembered(r *http.Request, t tenancy.Tenant, subject string) bool {
+	v, ok := session.CookieValue(r, session.RememberCookieNameFor(r.Context(), !h.deps.Insecure))
+	if !ok || h.deps.MFA == nil { return false }
+	return h.deps.MFA.RememberUsed(r.Context(), t, subject, v)
+}</code></pre>
+<h3>5.11 <code>libs/ui</code> amendments</h3>
+<ol>
+<li><strong><code>template.go</code>:</strong> <code>NavState</code> gains <code>Items []NavItem</code>; new <code>type NavItem struct { Label, Path string }</code>.</li>
+<li><strong><code>templates/shell/shell-account.html</code>:</strong> the ten hardcoded <code>&lt;li&gt;</code>s become <code>{{range .Nav.Items}}&lt;li&gt;&lt;a href="{{$.Nav.Base}}{{.Path}}"{{if eq $.Nav.Current .Path}} aria-current="page"{{end}}&gt;{{.Label}}&lt;/a&gt;&lt;/li&gt;{{end}}</code> (header dropdown unchanged). Gallery: passes no <code>Items</code> ⇒ empty sidebar — verify gallery renders.</li>
+<li><strong><code>templates/components/feedback.html</code>:</strong></li>
+<li><code>a-modal</code>: <code>{{if .Open}} open{{end}}</code> on the <code>&lt;dialog&gt;</code> (server-rendered open state, D14) — additive field, gallery unaffected.</li>
+<li><code>a-confirm-dialog</code>: optional <code>.Form</code> (form id) — when set, the confirm button renders <code>form="{{.Form}}" type="submit"</code> (submits the real action form natively) instead of <code>method="dialog"</code> close-only.</li>
+<li><strong><code>static/ui.js</code> <code>initDialogs()</code>:</strong> openers with <code>data-a-confirm</code> <strong>and</strong> <code>type="submit"</code> get <code>preventDefault()</code> before <code>showModal()</code> (otherwise the form submits <em>and</em> the dialog opens). No-JS: the submit button posts directly — confirm dialogs are <strong>enhancement-only</strong>; the server (step-up, validation) is authoritative (the <code>032d</code> client-side-is-enhancement doctrine).</li>
+<li><strong>Page types (<code>pages.go</code>):</strong> <code>LoginPage.RememberOptIn</code>, <code>MFAChallengePage.RememberOptIn</code> + <code>RememberHours</code>; new <code>AccountHomePage</code>, <code>AuthenticatorPage</code> (<code>Enabled bool, Since string, Setup *SetupWizard{URI, Manual, Action string}, StepUp *StepUpModal{Action, Title, Resume, Field}</code>, <code>Notice</code>, <code>Error string</code>), and the B7 status fields on the reused <code>BackupCodesPage</code> (<code>Generated, Saved bool, StatusLine string</code>). Plain data — <code>libs/ui</code> never imports <code>modules/authn</code>.</li>
+<li><strong>Templates (<code>templates/pages/</code>):</strong> <code>account-home.html</code> (new), <code>account-authenticator.html</code> (new — status card, wizard section reusing <code>a-qr</code>, remove form with <code>a-confirm-dialog</code> <code>.Form</code>-wired opener, step-up <code>a-modal</code> slot, alerts), <code>login.html</code> + <code>mfa-challenge.html</code> checkbox lines, <code>backup-codes.html</code> status line + step-up slot.</li>
+<li><strong>Base components (<code>components.go</code> / <code>templates/components/</code>)</strong> — recorded as <code>020b</code> amendment <strong>A7</strong> (4)–(5): <code>PasswordInput.Autofocus</code> (the step-up modal's password row must be focused on open, and no-JS needs the real <code>autofocus</code> attribute); <code>Checkbox.Value</code> (the A2/A4 remember opt-ins post <code>value="1"</code> — a checkbox with no <code>value</code> cannot post one) and <code>Checkbox.Help</code> (the fixed supporting copy), which renders inside a new <strong><code>.a-check-wrap</code></strong> column wrapper in <code>forms.html</code> with a matching rule in <code>components.css</code> (control over help, help indented under the label).</li>
+</ol>
+<h3>5.12 <code>modules/authn/internal/webauthn</code> — resolver adapter</h3>
+<pre><code class="language-go">// sessionsFrom adapts the shared session.Resolver to webauthn's narrow seam
+// (033 D5): subject + auth_time for the recent-auth window (026c §7.2).
+type sessionsFrom struct{ core *session.Resolver }
+
+func SessionsFrom(core *session.Resolver) SessionResolver { return sessionsFrom{core: core} }
+
+func (a sessionsFrom) Resolve(ctx context.Context, r *http.Request) (string, time.Time, bool) {
+	sess, err := a.core.Resolve(r) // r.Context() carries the seeded tenant (mount)
+	if err != nil || sess == nil { return "", time.Time{}, false }
+	return sess.Subject, sess.AuthTime, true
+}</code></pre>
+<p>The existing <code>sessionCtx</code> guard (<code>ok == false</code> ⇒ 401) is unchanged — it now succeeds with a valid cookie, so registrationBegin/Finish + list/removeCredential go live in subdomain mode.</p>
+<h3>5.13 <code>modules/authn/authn.go</code> — wiring (prod posture change)</h3>
+<pre><code class="language-go">sessResolver := session.NewResolver(sessions, deps.Log, !cfg.Insecure) // `sessions` = *session.Store (already in scope)
+flowsHandler = ui.SecurityHeaders(flows.Handler(flows.Deps{
+	// ...
+	Sessions:  sessResolver,     // was flows.DenyAllSessions{}   (authn.go:227)
+	Insecure:  cfg.Insecure,     // new — cookie Secure flag (D1)
+	StepUp:    flows.DefaultStepUpChecker{},
+	// ...
+}))
+// webauthn (only when deriver.Enabled(), authn.go:250):
+Sessions: webauthn.SessionsFrom(sessResolver),           // was webauthn.DenyAllSessions{}</code></pre>
+<p>Plus (D21): <code>saml.Deps</code> (<code>authn.go:191-206</code>) and <code>webauthn.Deps</code> (<code>authn.go:244-259</code>) each gain <code>Insecure: cfg.Insecure</code>.</p>
+<p>Constructor defaults (<code>flows/handler.go:40</code>, <code>webauthn/handler.go:100</code>) stay <code>DenyAllSessions{}</code> — unwired harnesses remain deny-closed (D32 posture preserved).</p>
+<p><code>handleLogout</code> (<code>handler.go:170</code>) — the 501 is replaced by A14-lite (D19's explicit sequence):</p>
+<pre><code class="language-go">// GET: Resolve — fault ⇒ terminalError 500; session ⇒ render confirm (account
+// shell, a-form POST /logout, names the action per A14); nil ⇒ render
+// signed-out state directly (shell-auth).
+// POST: sameOrigin → Resolve:
+//   fault ⇒ log + 500 (NO sweep — a fault must never look like success);
+//   nil   ⇒ sweep both session names → 303 ?state=signed_out (idempotent);
+//   sess  ⇒ Sessions.EndSession(r.Context(), sess.ID, "logout"):
+//            fault ⇒ log + 500 (NO sweep); nil ⇒ sweep → 303 ?state=signed_out.
+// Sweep = ClearCookie(SessionCookieName(ctx, secure)) which expires the
+// sibling too (CVE-2025-12390 — works with the cookie absent/partial).</code></pre>
+<h3>5.14 Audit taxonomy added by this slice</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Action</th><th>When</th><th>Source</th><th>Payload (metadata only)</th></tr></thead><tbody><tr><td><code>authn.session.step_up</code></td><td><code>/reauth</code> success</td><td><code>authn.session</code></td><td><code>{"action":"…"}</code></td></tr><tr><td><code>authn.session.ended</code></td><td><code>/logout</code> (via <code>EndSession</code> → <code>Store.End</code>)</td><td><code>authn.session</code></td><td>none — the store's existing <code>newEntry</code> shape (<code>store.go:370</code>); <code>end_reason='logout'</code> lives on the session row itself</td></tr><tr><td><code>authn.mfa.removed</code></td><td>B6 Remove</td><td><code>authn.mfa</code></td><td><code>{"method":"totp"}</code></td></tr><tr><td><code>authn.mfa.remember_device_issued</code></td><td>A4 opt-in success</td><td><code>authn.mfa</code></td><td><code>{"seconds":28800}</code></td></tr><tr><td><code>authn.mfa.remember_device_used</code></td><td>interposition skip</td><td><code>authn.mfa</code></td><td><code>{}</code></td></tr></tbody></table></div>
+<p><code>authn.mfa.backup_codes_issued</code> already covers generate <strong>and</strong> regenerate (<code>SaveBackupCodes</code>). Ack writes no audit (presentation state — §3 rationale).</p>
+<h3>5.15 <code>handler</code> struct additions (<code>handler.go</code>)</h3>
+<p><code>Deps.ReauthLimiter limiter</code> (new seam — defaulted in <code>Handler()</code> beside <code>LoginLimiter</code>/<code>MFALimiter</code>; helper <code>reauthLimiterAllow</code>, §5.7); <code>Deps.Insecure bool</code>; the <code>flows.SessionResolver</code> interface widened (D5); <code>Deps.MFA</code> widened (§5.8/§5.9). No other handler fields.</p>
+<hr />
+</section>
+<section id="6-test-plan-enumerated-every-assertion-named">
+<h2>6. Test plan (enumerated — every assertion named)</h2>
+<h3>6.1 Unit (non-test files: <code>session</code>, <code>flows</code>, <code>mfa</code>, <code>libs/ui</code>)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Assertion</th></tr></thead><tbody><tr><td>U1</td><td><code>SessionCookieName</code> three-way matrix (D2): path mode (prefix present) ⇒ <code>asmita_session</code> (secure or not); host mode + secure ⇒ <code>__Host-asmita_session</code>; host mode + insecure ⇒ <code>asmita_session</code>. Same matrix for <code>RememberCookieNameFor</code>.</td></tr><tr><td>U2</td><td><code>CookiePath</code>: <code>/t/acme</code> ⇒ <code>/t/acme</code>; <code>""</code> ⇒ <code>/</code>.</td></tr><tr><td>U3</td><td><code>WriteCookie</code> attrs: <code>HttpOnly=true</code>, <code>SameSite=Lax</code>, <code>Domain=""</code>, <code>Path</code> per D2, <code>Secure</code> per the passed flag, <code>MaxAge</code> 0 / &gt;0 / &lt;0 all set as specified.</td></tr><tr><td>U4</td><td><code>ClearCookie</code> emits expiry (<code>MaxAge&lt;0</code>) for the named cookie <strong>and</strong> its sibling variant, same Path.</td></tr><tr><td>U5</td><td><code>validSessionID</code>: accepts uuid-shaped <code>[A-Za-z0-9-]</code> ≤128; rejects empty, <code>../</code>, <code>%2e</code>, spaces, &gt;128, unicode.</td></tr><tr><td>U6</td><td><code>validResume</code>: accepts <code>/account</code>, <code>/account/authenticator</code>; rejects <code>//evil</code>, <code>/account/../../x</code>, <code>https://evil</code>, <code>/\evil</code>, <code>/accounts</code>, <code>""</code>, <code>/account?x=..</code> with a non-clean path.</td></tr><tr><td>U7</td><td><code>DefaultStepUpChecker</code>: nil session ⇒ true; zero <code>AuthTime</code> ⇒ true; unknown action ⇒ true; fresh <code>AuthTime</code> (≤5 min) ⇒ false; stale (&gt;5 min) ⇒ true; <strong>AAL2 + stale ⇒ true</strong> (AAL not a shortcut — the loop fix).</td></tr><tr><td>U8</td><td><code>stepUpTitles</code> covers exactly the two known actions; unknown key lookup ⇒ no modal data.</td></tr><tr><td>U9</td><td><code>FromEffective</code> decodes <code>mfa.remember_seconds</code> (default 28800, explicit 0, explicit 604800, out-of-range falls back) — <code>Policy.RememberSeconds</code> populated.</td></tr><tr><td>U10</td><td><code>RememberToken</code>: <code>remember_seconds=0</code> ⇒ <code>("",0,nil)</code>; else value matches <code>^v1\.[0-9]+\.[A-Za-z0-9_-]+$</code>, <code>maxAge == remember_seconds</code>, <code>exp ≈ now+seconds</code>.</td></tr><tr><td>U11</td><td><code>RememberUsed</code>: valid envelope ⇒ true; tampered mac ⇒ false; wrong subject (recompute mismatch) ⇒ false; expired ⇒ false; policy flipped to 0 ⇒ false (existing cookie instantly dead); malformed ⇒ false; <strong>audit recorder fault ⇒ false</strong> (F10 — fail-closed: no unaudited MFA skip; injectable as a failing <code>AuditRecorder</code> fake through <code>NewService</code>).</td></tr><tr><td>U12</td><td><code>mfaRemembered</code>: no cookie ⇒ false; nil <code>MFA</code> seam ⇒ false.</td></tr><tr><td>U13</td><td><code>accountNavItems</code> contains exactly Overview/Authenticator/Backup codes and every <code>Path</code> has a matching dispatch case (guard against a nav link without a route — the dead-link test).</td></tr><tr><td>U14</td><td><code>NavState.Items</code> renders in <code>shell-account</code> with <code>aria-current</code> on the matching item; empty <code>Items</code> ⇒ no <code>&lt;li&gt;</code>s (gallery still renders).</td></tr><tr><td>U15</td><td><code>a-modal</code> with <code>Open</code> ⇒ <code>open</code> attribute present; without ⇒ absent (gallery unchanged).</td></tr><tr><td>U16</td><td><code>a-confirm-dialog</code> <code>.Form</code> set ⇒ confirm button carries <code>form=</code> + <code>type=submit</code>; unset ⇒ <code>method="dialog"</code> (existing behaviour byte-identical).</td></tr><tr><td>U17</td><td><code>LoginPage.RememberOptIn</code> false ⇒ no checkbox in A2 render; true ⇒ checkbox present, unchecked. Same for <code>MFAChallengePage</code> + <code>RememberHours</code> label text.</td></tr><tr><td>U18</td><td>Lock-out guard predicate: <code>Required &amp;&amp; Enabled &amp;&amp; !hasBackupCodes</code> ⇒ deny; policy off ⇒ allow; codes exist ⇒ allow; TOTP off ⇒ allow.</td></tr><tr><td>U19</td><td><code>renderStepUpError</code>: unknown action ⇒ 404 (no redirect); invalid resume ⇒ 404; valid pair ⇒ 303 with <code>Location = publicPath(resume, "stepup=&lt;action&gt;&amp;reauth_error=1")</code> — the raw <code>action</code>/<code>resume</code> never appear un-validated in a <code>Location</code>. Also: <code>handleReauth</code> rejects a non-<code>stepUpTitles</code> action with 404 <strong>before</strong> the limiter spends budget (D13 ordering).</td></tr></tbody></table></div>
+<h3>6.2 Integration (<code>cmd/asmita</code> + module <code>_integration_test.go</code>, DATABASE_URL trio)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Assertion</th></tr></thead><tbody><tr><td>I1</td><td><strong>Migration replay</strong>: <code>000011</code> up → down → up clean; both columns exist after up; down removes them (extend <code>authn_migration_integration_test.go</code>).</td></tr><tr><td>I2</td><td><strong>Cookie at finalize</strong>: full authorize→login→consent round-trip through a cookie jar; the jar holds <code>asmita_session</code> with <code>HttpOnly</code>+<code>SameSite=Lax</code> and <strong>no</strong> <code>Max-Age</code> when the A2 box is unchecked; with the box checked (<code>remember=1</code> on A2 POST) the cookie carries <code>Max-Age ≈ absolute TTL</code> and <code>auth_requests.remember_session = true</code> after finalize.</td></tr><tr><td>I3</td><td><strong>Resolver positive</strong>: with I2's cookie, <code>GET /t/{slug}/account</code> renders the landing (200, shell-account) — not the error redirect, not 501.</td></tr><tr><td>I4</td><td><strong>Resolver negative matrix</strong>: no cookie ⇒ 302 to D22 error; cookie of an ended session (<code>EndSession</code> first) ⇒ 302; expired/idle-expired row (backdate <code>idle_expires_at</code>) ⇒ 302; garbage value ⇒ 302 and <strong>no</strong> store error in logs; tenant A's cookie on tenant B's path ⇒ 302 (no row).</td></tr><tr><td>I5</td><td><strong>Store fault ⇒ deny</strong>: resolver with a closed pool ⇒ 500 terminal, never a rendered account page.</td></tr><tr><td>I6</td><td><strong>GetFresh slide</strong>: resolve twice &gt;60 s apart (clock injection or <code>touchEvery=0</code> in test) ⇒ <code>last_active_at</code>/<code>idle_expires_at</code> advanced, <code>version</code> bumped; second resolve within the window ⇒ no write.</td></tr><tr><td>I7</td><td><strong>Webauthn self-service unblocked</strong>: with a valid session cookie, <code>POST /t/{slug}/webauthn/register/begin</code> … (or the list endpoint) returns 2xx where DenyAll returned 401; without a cookie ⇒ 401 (unchanged). <em>(Subdomain-mode wiring as the deriver allows in the harness.)</em></td></tr><tr><td>I8</td><td><strong>B6 round-trip</strong>: <code>GET /account/authenticator</code> (off) → click Set up → <code>GET ?setup=on</code> (BeginEnrolment create-if-absent) shows QR+manual → <code>POST verify</code> (live TOTP code) → 303 <code>?done=enrolled</code> → status card "on · since …".</td></tr><tr><td>I9</td><td><strong>B6 remove + step-up</strong>: fresh <code>AuthTime</code> ⇒ <code>POST remove</code> deletes + PRG <code>?done=removed</code> + <code>authn.mfa.removed</code> audit row; stale <code>AuthTime</code> (backdate <code>authenticated_at</code>) ⇒ <code>POST remove</code> 303 <code>?stepup=totp_disable</code> → GET renders modal open (named copy) → <code>POST /reauth</code> wrong password ⇒ modal again with generic error (no oracle) → correct password ⇒ 303 <code>?stepup=done</code> → re-<code>POST remove</code> succeeds; <code>authn.session.step_up</code> audit row exists.</td></tr><tr><td>I10</td><td><strong>Reauth hardening</strong>: <code>POST /reauth</code> with cross-origin <code>Origin</code> ⇒ 403 (D6); GET ⇒ 405; 11th attempt in 5 min ⇒ limiter response; <code>resume=https://evil</code> ⇒ 404; action not in <code>stepUpTitles</code> ⇒ 404 (before any limiter/verify work); no session ⇒ 302 D22 error.</td></tr><tr><td>I11</td><td><strong>Lock-out guard</strong>: policy required + TOTP verified + zero active codes ⇒ <code>POST remove</code> → PRG <code>?error=last_factor</code>, row still present, alert + B7 link rendered; after <code>POST generate</code> codes on B7 ⇒ remove succeeds.</td></tr><tr><td>I12</td><td><strong>B7 generate/display-once/ack</strong>: empty → <code>POST generate</code> renders <code>count</code> (policy) codes in the response; <code>GET</code> afterwards ⇒ placeholder (never codes — F11); <code>POST done</code> → <code>GET</code> status "saved: yes"; <code>acknowledged_at</code> set on all active rows; <code>POST regenerate</code> (stale) ⇒ step-up path; (fresh) ⇒ new set, <code>acknowledged_at</code> NULL again (reset-by-replace), <code>authn.mfa.backup_codes_issued</code> audit with <code>{"count":N}</code>.</td></tr><tr><td>I13</td><td><strong>A10 coherence</strong>: login-flow A10 <code>POST done</code> ⇒ B7 later shows <code>saved: yes</code>.</td></tr><tr><td>I14</td><td><strong>Remember-device skip</strong>: A4 with <code>remember=1</code> + valid code ⇒ <code>asmita_mfa_remember</code> cookie set, <code>authn.mfa.remember_device_issued</code> audit; next login (same subject) with that cookie ⇒ step goes <code>consent</code>, <strong>no</strong> <code>mfa</code> page, <code>authn.mfa.remember_device_used</code> audit, session <code>aal=1</code>/<code>amr=["pwd"]</code>/<code>acr=urn:asmita:acr:pwd</code> on the created row (honesty); different subject on same browser ⇒ challenge still shown; <code>remember_seconds=0</code> tenant ⇒ no cookie issued <strong>and</strong> existing cookie does not skip; cookie present but subject unenrolled ⇒ <code>enrol_totp</code> (never skipped).</td></tr><tr><td>I15</td><td><strong>Logout</strong>: <code>GET /logout</code> with a session ⇒ confirm render; without ⇒ signed-out render directly; <code>POST /logout</code> (sameOrigin) ⇒ session row <code>active=false, end_reason='logout'</code>, <code>authn.session.ended</code> audit, <strong>both</strong> cookie names expired in the response, 303 <code>?state=signed_out</code> renders signed-out state in shell-auth; repeat POST without cookie ⇒ same 303 (idempotent, cookie-independent).</td></tr><tr><td>I16</td><td><strong>Nav correctness</strong>: every <code>href</code> in the rendered shell-account response resolves (follow each → 200, not 404/501) — the dead-link regression test for D11.</td></tr><tr><td>I17</td><td><strong>CSRF sweep</strong>: every new POST route (<code>/account/*</code>, <code>/reauth</code>, <code>/logout</code>) rejects missing/foreign <code>Origin</code> with 403 and accepts same-origin (matrix like <code>032c</code> I-series).</td></tr><tr><td>I18</td><td><strong>No mutating GET</strong>: <code>?stepup=done</code>, <code>?done=*</code>, <code>?state=signed_out</code> render only — assert no state change (row hashes unchanged) on those GETs; <code>?setup=on</code> <strong>repeat</strong> GET after enrolment began ⇒ pending row/QR unchanged (A9a create-if-absent — the first GET may create, every later one is a no-op).</td></tr><tr><td>I19</td><td><strong>Audit PII boundary</strong>: every new audit row payload parses as JSON and contains none of: code values, hashes, password, cookie values, <code>subject</code> inside payloads other than the row's own <code>entity/actor</code> columns (grep-style assertion like <code>032d</code> I11).</td></tr><tr><td>I20</td><td><strong>Deny-closed defaults</strong>: harness with <code>DenyAllSessions</code> (unwired) ⇒ <code>/account</code> 302 (via <code>Resolve</code>'s <code>(nil, nil)</code>, D5 — <strong>not</strong> a 500), webauthn self-service 401 — the constructor defaults still deny (D32).</td></tr><tr><td>I21</td><td><strong>Cookie at all four completion sites (D21/defect #11)</strong>: (a) OIDC finalize — covered by I2; (b) SAML SP ACS completion response carries <code>Set-Cookie: …asmita_session…</code> (saml integration fixture); (c) SAML IdP-initiated completion carries it too (the <code>completeIDPInitiated</code> return path, §5.5a row 4); (d) webauthn <code>loginFinish</code> response carries it (ceremony integration, as the harness allows — unit-httptest fallback asserting the header). All three non-finalize cookies are <strong>browser-session</strong> (no <code>Max-Age</code> — remember exists only on A2), and <code>loginstub</code> completion still sets none.</td></tr><tr><td>I22</td><td><strong><code>loginverify.VerifyPasswordForSubject</code> against the real store (D23 — moved from the unit table: the concrete stores are not unit-fakeable, <code>loginverify/verify.go:30-33</code>)</strong>: correct password ⇒ nil; wrong password ⇒ <code>ErrInvalidCredentials</code>; <strong>inactive subject ⇒ same sentinel</strong>; no-credential subject ⇒ same sentinel; unknown-subject/id ⇒ same sentinel — one identical sentinel across all five classes (the equalize path is <em>exercised</em> on every failure class; no wall-clock assertion — timing parity is already proven non-flakily by <code>032a</code> I5/I11). Same harness as <code>032a</code> I5/I11.</td></tr></tbody></table></div>
+<p>Verify commands (recorded in §11 at close):</p>
+<pre><code>PATH="$PATH:$(go env GOPATH)/bin" make check
+make test-integration        # DATABASE_URL / DATABASE_URL_DIRECT / SYSTEM_DATABASE_URL set
+make docs-links              # 482 → 482+ links (§13 additions)</code></pre>
+<hr />
+</section>
+<section id="7-consequences-risks-and-rollback">
+<h2>7. Consequences, risks and rollback</h2>
+<h3>7.1 Risks</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Risk</th><th>Mitigation</th></tr></thead><tbody><tr><td>R1</td><td>Session fixation via cookie on a pre-auth request</td><td>The cookie is written <strong>only at the four session-completion points</strong> (§5.5/§5.5a — <code>finalize</code>, webauthn <code>loginFinish</code>, SAML SP, SAML IdP-initiated), always with a <strong>fresh server-minted</strong> id (new row / <code>ErrAuthRequestNotFound</code> ⇒ no cookie); never on a pre-auth or client-supplied id (strict mode, D3).</td></tr><tr><td>R2</td><td>Cross-tenant cookie bleed on shared hosts</td><td>Path scoping (<code>/t/{slug}</code>) in path mode; <code>__Host-</code> in host mode when Secure (D2); inherent no-row deny across tenants (I4).</td></tr><tr><td>R3</td><td>CSRF now that a ambient credential exists</td><td>Origin/Referer 403 unchanged and exercised on every new POST (I17); no mutating GET (I18); SameSite=Lax defence-in-depth only (O12).</td></tr><tr><td>R4</td><td>Lock-out: last-factor removal refused</td><td>Guard fires only when policy <strong>requires</strong> MFA and no codes remain; Replace (no step-up) and B7 first-generate (no step-up) both stay reachable, and policy-off tenants can always remove (I11).</td></tr><tr><td>R5</td><td>Step-up UX friction (5-min window)</td><td>Constant documented; A13 modal is one password away; D017 policy can widen it later (Q2).</td></tr><tr><td>R6</td><td>Remember-device becomes an MFA bypass on a shared browser</td><td>Opt-in checkbox only; subject-bound MAC; TTL <code>remember_seconds</code> (default 8 h, tenant-settable to 0 = instant kill); skips the <strong>second factor only</strong>, never enrolment/password; audited on issue and use.</td></tr><tr><td>R7</td><td><code>SetAuthRequestAuthorized</code> signature ripple</td><td>Full inventory in §5.4: <strong>4</strong> production call sites, <strong>4</strong> consumer interfaces, <strong>3</strong> test fakes, <strong>6</strong> opstorage test call sites (<code>if err :=</code> → <code>if _, err :=</code>); the compiler finds them all. The "one call site" claim in the first draft was wrong (self-grill M1) — the ripple spans <code>flows</code>, <code>webauthn</code>, <code>saml</code> and <code>loginstub</code>.</td></tr><tr><td>R8</td><td>Shell nav change breaks gallery/other shells</td><td><code>Items</code> additive (empty ⇒ no sidebar); U14 + gallery render check.</td></tr><tr><td>R9</td><td>A10 behaviour change (persisted ack)</td><td>One-line addition, additive column, I13 proves coherence; recorded in <code>032d</code> §13.</td></tr></tbody></table></div>
+<h3>7.2 Known limitations (carried, not hidden)</h3>
+<ul>
+<li><strong>L1</strong>: direct <code>/account</code> visit after session expiry dead-ends on the D22 error page (no standalone re-login yet) — future slice.</li>
+<li><strong>L2</strong>: <code>/end_session</code> does not clear the cookie; the stale cookie is denied server-side and swept at the next <code>/logout</code> — <code>032e</code> A14 full owns RP-initiated interstitial/clearing.</li>
+<li><strong>L3</strong>: step-up accepts <strong>password only</strong>; a passkey-only subject (possible once passwordless login matures) cannot satisfy <code>/reauth</code> for B6/B7 — recorded; passkey alternate follows.</li>
+<li><strong>L4</strong>: remember-device tokens are not per-device revocable (no registry) — TTL + policy-0 are the v1 levers; upgrading to R4's full shape is additive (O8-B).</li>
+<li><strong>L5</strong>: landing page shows no identity display text (subject is an id, not a name) — the profile card belongs to B1 (<code>032e</code>).</li>
+<li><strong>L6</strong>: SSO-at-authorize not wired — the cookie does not yet skip login at <code>/authorize</code> (O11).</li>
+</ul>
+<h3>7.3 Rollback</h3>
+<ul>
+<li>Migration <code>000011</code> down drops both columns (nullable/default — no data loss; the ack flag's meaning returns to "unknown", status line degrades to generated-only).</li>
+<li>Code: revert the slice commit; <code>DenyAllSessions</code> wiring restores the prior deny posture in one line (<code>authn.go:227/:250</code>); no schema dependencies outside <code>000011</code>.</li>
+<li>No outbox/event contract is added or changed; no <code>libs/</code> runtime dependency is added (HMAC and cookie handling are stdlib).</li>
+</ul>
+<hr />
+</section>
+<section id="8-open-questions-for-the-user-one-at-a-time-each-with-a-recommended-answer">
+<h2>8. Open questions for the user (one at a time, each with a recommended answer)</h2>
+<blockquote><p>Per AGENTS.md these are asked <strong>in chat, one at a time</strong>, each with a recommended answer; answers are recorded here (and the doc amended if an answer changes the design).</p></blockquote>
+<p><strong>Q1 — Step-up scope: build A13-minimal in <code>033</code> (O9)?</strong> The umbrella lists A11–A16 under <code>032e</code>, but <code>022b</code> mandates step-up for B6 Remove and B7 Regenerate, which are <em>this</em> slice's pages — so either this slice builds the re-auth capability or those two actions ship ungated. <strong>Recommended: A — build A13-minimal here</strong> (<code>POST /reauth</code> + freshness checker + modal; <code>032e</code> wires B3/B4/B5/B10 and the D017 per-action policy). Alternatives: C (ship ungated, gate later — a recorded security gap between slices), B (gate against <code>/reauth</code> that 404s — dead end, rejected), D (pull the whole A13 set — scope grab). <strong>Answered: A — 2026-11-05 (user).</strong></p>
+<p><strong>Q2 — Step-up freshness window (D12)?</strong> <strong>Recommended: 5-minute constant</strong> (no policy key; D017 can key it later). Alternatives: 1-hour (Kratos <code>privileged_session_max_age</code> style — looser), a new <code>authn.session.step_up_seconds</code> policy key now (registry + validator + admin surface now — M5.1 territory). <strong>Answered: A — 2026-11-05 (user).</strong></p>
+<p><strong>Q3 — Remember-device shape (O8)?</strong> <strong>Recommended: A — HMAC envelope + A4 opt-in checkbox</strong> (exactly <code>032d</code> D11's "field + enforcement", no table, subject recomputed not carried). Alternatives: B (server registry with list/forget — needs UI no wireframe owns; dead until M5.1), C (auto-issue — not opt-in, rejected), D (defer again — dead config, rejected). <strong>Answered: A — 2026-11-05 (user).</strong></p>
+<p><strong>Q4 — B7 code count (O13)?</strong> <strong>Recommended: A — render the policy count (default 10) and annotate <code>022b</code>'s "16"</strong> (server policy stays the single authority). Alternative: B — bump the <code>032d</code> registry default to 16 (amends an approved slice's default; grid matches the wireframe as drawn). <strong>Answered: A — 2026-11-05 (user).</strong></p>
+<p><strong>Q5 — B7 "saved" state (O14)?</strong> <strong>Recommended: A — persist <code>acknowledged_at</code></strong> (migration column; reset-by-replace gives exactly the right semantics; status card honest). Alternative: B — drop "saved" from the status and annotate <code>022b</code>. <strong>Answered: A — 2026-11-05 (user).</strong></p>
+<p><strong>Q6 — A2 "Stay signed in" semantics (O3)?</strong> <strong>Recommended: A — cookie persistence only</strong> (unchecked ⇒ browser-session cookie; checked ⇒ persistent to the server's absolute expiry; retention window = the existing tenant policy <code>authn.session.absolute_ttl</code>). Alternative: C — dedicated remembered-retention keys (new policy surface, M5.1/D017). <strong>Answered: A — 2026-11-05 (user).</strong></p>
+<p><strong>Q7 — Minimal logout in <code>033</code> (D19)?</strong> The account shell's "Sign out" link must not be dead, and a session cookie without a clear path is incomplete. <strong>Recommended: A — A14-lite here</strong> (this-device only; full three-action A14 stays <code>032e</code>). Alternative: C — defer (dead link until <code>032e</code>, rejected by the no-dead-links standard), B — full A14 now (scope grab). <strong>Answered: A — 2026-11-05 (user).</strong></p>
+<p><strong>Q8 — <code>MILESTONES.md</code> row for this slice?</strong> <code>032d</code> §8 Q2a said a sibling design could get its own row "at that point" — that point is now. <strong>Recommended: A — add no new row</strong>; this slice closes against the existing M2.4/M2.5 rows' <em>Done when</em> (B6/B7 → M2.4; account surface → M2.5), keeping the reopen note's promise that the M2.4 row absorbs B6/B7. Alternative: B — add a <code>2.4b</code>/<code>2.5b</code> row (clearer tracking, more bookkeeping). <strong>Answered: A — 2026-11-05 (user).</strong></p>
+<p><strong>Q9 — Cookie at <em>every</em> completion site, or finalize only (O6-D / defect #11)?</strong> The self-grill found that three of the four session-completion points never call <code>finalize</code>: webauthn <code>loginFinish</code> (<code>webauthn/flows.go:418</code>), SAML SP ACS (<code>saml/handlers.go:373</code>) and SAML IdP-initiated (caller <code>saml/handlers.go:362-371</code> → <code>completeIDPInitiated</code> <code>:398</code>, redirect <code>:369</code>). A cookie written only at <code>finalize</code> would leave passkey/SAML logins cookie-less — <code>/account</code>, B5/B6/B7 dead for those users (SAML login is fully reachable <strong>today</strong>, M2.6; passkey is latent until its UI lands). <strong>Recommended: A — write the cookie at all four sites in <code>033</code></strong> (D21/§5.5a: ~20 lines across <code>saml</code>+<code>webauthn</code> — incl. <code>completeIDPInitiated</code>'s return type — plus two <code>Insecure</code> Deps fields and I21; it completes this slice's own promise "browser session cookie"). Alternative: B — finalize-only now, record a carry-forward L-item for <code>032e</code> (ships a known cookie-less path for a shipped login method; the account-surface demo must then avoid SAML/passkey users). <strong>Answered: A — 2026-11-05 (user).</strong></p>
+<hr />
+</section>
+<section id="9-self-grill-round-1-design-grill-answers-1-17-2b-failure-mode-probes">
+<h2>9. Self-grill (round 1 — <code>design-grill</code> answers 1–17 + §2b failure-mode probes)</h2>
+<h3>9.1 Priority, scope and restatement</h3>
+<p><strong>Priority &amp; scope</strong>: product/domain capability (authN session lifecycle + account self-service) → <strong>now</strong> — required by the M2.4/M2.5 <em>Done when</em> (B6/B7 + account surface) and by this slice's own promise (<code>032d</code> Q2a/D11). Not infra; no later milestone owns it. <strong>Goal / non-goal</strong>: goal = attach <code>authn.sessions</code> to a browser (cookie + resolver) and ship the account surface + B6/B7 + step-up core + remember enforcement. Non-goal = SSO-at-authorize (O11), full A13/A14 sets, <code>032e</code>'s pages, per-device remember registry (O8-B). <strong>Contract impact</strong>: events: none · openapi: none · db: two additive columns on existing RLS tables (<code>000011</code>) · seams: <code>flows.SessionResolver</code> +2 methods, <code>CredentialVerifier</code> +1 method (both modules), <code>flows.MFA</code> +6 methods, <code>Deps</code> fields. <strong>Extends through</strong>: consumer-defined interfaces with shipped defaults — <code>session.Resolver</code> (production default, wired in <code>authn.go</code>), <code>DenyAllSessions</code> (deny-closed default until wired), <code>DefaultStepUpChecker</code> (sole <code>StepUpChecker</code>), <code>loginverify</code> (sole <code>CredentialVerifier</code> impl); cookie format/name policy explicitly <strong>sealed</strong> (one platform, one browser contract — no plausible second implementer; the mode/secure matrix is fixed policy, not a registry). <strong>Alternatives considered</strong>: O1–O15 (§2), each with a recommendation.</p>
+<h3>9.2 Grill answers 1–17</h3>
+<ol>
+<li><strong>Simplest version</strong> — cookie helpers + resolver + account gate/landing + B6/B7 + <code>POST /reauth</code></li>
+<li>A4/A2 checkboxes + A14-lite. Deleted during the grill: the drafted <code>POST start</code> B6 action (redundant with the shipped A9a create-if-absent GET, §5.8); <code>|reauth|</code> limiter key marker (a separate limiter instance owns its key space, §5.7).</li>
+<li><strong>Alternatives</strong> — every decision carries ≥2 options with cost (O1–O15; O6 gained option D and O15 was added when the reauth-verification seam was found impossible as drafted).</li>
+<li><strong>Breaks at 10x</strong> — one indexed row read per resolve (GetFresh), throttled to ≤1 write/min per active session (60 s); in-process limiters (10/5 min) are per-instance by design; no N+1, no fan-out. At 10x tenants nothing changes (tenant-scoped queries, RLS).</li>
+<li><strong>Events/OpenAPI</strong> — none added or changed; no version bump.</li>
+<li><strong>Immutability</strong> — audit rows stay append-only (in-tx <code>RecordAudit</code>, never updated); the new <code>authenticated_at</code> bump is a column write on a mutable session row (not audit) — intended.</li>
+<li><strong>tenant_id + region</strong> — no new tables; both new columns ride existing <code>FORCE RLS</code> tables (<code>authn.auth_requests</code>, <code>authn.backup_codes</code>); every new statement filters <code>tenant_id</code> inside <code>tenancy.Begin</code>.</li>
+<li><strong>PEP/PDP</strong> — the resolver is the PEP for the account surface: <code>nil</code>/fault ⇒ deny (302/500); step-up <code>Check</code> deny-closed (<code>nil</code> session, zero <code>AuthTime</code>, unknown action ⇒ true). No PDP timeout path exists (no remote PDP) — nothing to fail open.</li>
+<li><strong>Secrets/PII</strong> — no new env/secrets: the remember HMAC reuses <code>Service.master</code> (<code>keystore.MasterKey(cfg.SigningKeyMaster)</code>, <code>authn.go:219</code>). Cookie = opaque sid (no PII); remember envelope carries no subject (recomputed); audit payloads metadata-only (§5.14, I19).</li>
+<li><strong>Other module's DB</strong> — none: <code>flows</code> talks only through seams (D20); the directory seam change (D23) is an interface method, not a table read.</li>
+<li><strong>One tx</strong> — every write (Reauthenticate, EndSession, DeleteTOTP, AckBackupCodes, the A2 flag patch) is single-tx with its audit in the same tx where an audit exists; no outbox rows are added (no events in this slice).</li>
+<li><strong>Layout</strong> — no new <code>go.mod</code>, no new dependency (stdlib <code>hmac</code>, <code>net/http</code> cookies, <code>encoding/json</code>); <code>go.work</code> untouched.</li>
+<li><strong>SPI/seams</strong> — see §9.1 "extends through"; defaults shipped and proved: <code>DenyAllSessions</code> (I20 proves the deny default), <code>Resolver</code> (I3/I4), <code>DefaultStepUpChecker</code> (U7).</li>
+<li><strong>Dependencies</strong> — stdlib-first holds; nothing needs a library (research R1–R5 cite upstream implementations, not deps).</li>
+<li><strong>Minimal diff</strong> — additions are the enumerated members only; during the grill two pieces of draft code were <em>removed</em> (§9.2 #1) rather than shipped "just in case".</li>
+<li><strong>Verify/rollback</strong> — <code>make check</code> + <code>make test-integration</code> + <code>make docs-links</code> (§6); rollback = revert commit + one-line <code>DenyAllSessions</code> rewire + <code>000011</code> down (§7.3).</li>
+<li><strong>Milestone</strong> — <code>MILESTONES.md</code> <strong>M2.4</strong> <code>[~]</code> (B6/B7, <em>Done when</em> "policy enforced; TOTP verify</li>
+<li>backup codes") and <strong>M2.5</strong> <code>[~]</code> (account surface, <em>Done when</em> "flows collect profile attributes per schema…"); no dedicated row — <strong>Q8</strong>.</li>
+<li><strong>Extensiveness</strong> — the doc carries verbatim DDL (§4), verbatim SQL for every new statement (§5.3, §5.10, §5.9), exact signatures (§5.1–§5.15), the full seam ripple (§5.4), file-level walkthroughs, an enumerated test plan (U1–U19, I1–I22) and rollback. Remaining guess-list was emptied by this round's findings (§9.4): the reauth verification method, the completion-site cookie writes, the limiter shape, <code>renderStepUpError</code>, the logout fault sequence, the store SQL, the name/secure matrix.</li>
+</ol>
+<h3>9.3 Failure-mode probes P1–P6</h3>
+<ul>
+<li><strong>P1 — Tenancy/RLS execution trace: PASS.</strong> Every statement in §5.3/§5.9/§5.10 opens its own <code>tenancy.Begin</code> (verbatim in the doc; the <code>mfa.Store</code> interface header already mandates it); <code>GetFresh</code>/<code>Reauthenticate</code>/<code>EndSession</code> read <code>issuer.TenantFromContext</code> first and fail closed without it; the two DDL statements run through the migrate runner on tables that already carry <code>FORCE RLS</code> + grants (§4 notes). No bare-pool query anywhere in the design.</li>
+<li><strong>P2 — Branch-equivalence (oracle audit): PASS.</strong> Credential check: one uniform sentinel (<code>ErrInvalidCredentials</code>) across wrong-password / inactive / no-credential / unknown-subject, equalized — I22; <code>/reauth</code> never distinguishes. <code>Resolve</code>: <code>(nil, nil)</code> for every "no session" class, <code>(nil, err)</code> only for faults (fault ⇒ 500 — an infra class, not a guessable data class, I5). <code>DeleteTOTP</code>: absent ⇒ nil <strong>without</strong> audit — unobservable to the caller, whose status card already shows "off" (I9). <code>BackupCodesSaved</code> empty ⇒ false, consistent with the visible status. <code>Reauthenticate</code> 0-rows ⇒ error (500) — a vanished-row race, not user-distinguishable input. <code>renderStepUpError</code> copy is fixed text; <code>stepUpTitles</code> unknown key ⇒ 404, never a message difference (U19).</li>
+<li><strong>P3 — Error taxonomy: PASS.</strong> Uniform sentinel (<code>ErrInvalidCredentials</code>) → the one generic PRG copy (D14 <code>reauth_error=1</code>); a non-sentinel from the same call (directory outage) → log + 500, <strong>never</strong> folded into "wrong password" — the shipped D27 shape (<code>signin.go:281,295-300</code>), finding M9. Typed sentinels → 403 (origin), 404 (invalid action/resume/unknown route), 405 (GET <code>/reauth</code>, unknown method), 429 (limiters); wrapped non-sentinel → 500 <code>tryAgain</code> (store faults); every infra path resolves to deny/500, never to "verified"/"allowed". No error string carries PII, code, hash or cookie value (fixed copy pinned in D14/§5.7; I19 greps payloads).</li>
+<li><strong>P4 — Call-site &amp; test-feasibility completeness: PASS.</strong> Every new member has ≥1 caller in the doc: <code>VerifyPasswordForSubject</code> (§5.7), <code>Reauthenticate</code>/<code>EndSession</code> (§5.7/§5.13), <code>GetFresh</code> (Resolver), <code>TOTPStatus</code>/<code>DeleteTOTP</code> (B6), <code>BackupCodesSaved</code>/<code>AckBackupCodes</code> (B7 + A10), <code>RememberToken</code>/<code>RememberUsed</code> (A4 + interposition), <code>NavState.Items</code>/<code>Modal.Open</code>/ <code>ConfirmDialog.Form</code> (§5.11), <code>siblingName</code> (Clear + Resolve), <code>Deps.Insecure</code> (all four cookie writes), <code>Deps.ReauthLimiter</code> (§5.7). No dead member; every test assertion names members that exist in the doc's own signatures (the U/I tables were re-checked against §5 while applying findings). The <code>mfa.Store</code> interface + <code>fakeStore</code> growth is now enumerated (§5.10) so the assertions compile (was finding M8).</li>
+<li><strong>P5 — Read/write validation symmetry: PASS.</strong> <code>validSessionID</code> gates every read path (D3) and matches server-side generation (uuidv7 charset) — no legacy rows exist outside that charset; <code>validResume</code> runs on both the <code>/reauth</code> use and <code>renderStepUpError</code> (same gate, U19); the remember envelope is deny-closed on read (parse/exp/MAC/policy, U11); the new A2 column reads with <code>DEFAULT false</code> — no read-side behaviour change for existing rows.</li>
+<li><strong>P6 — Reconciliation sweep: PASS (after this pass).</strong> Every artefact the first draft carried from an earlier revision was updated in this change: defect count ten → eleven (#11), S3, S13 (<code>D13</code>→<code>D19</code>), §4 cross-refs (<code>D14</code>→<code>D17</code>), O6 "one call site" → full ripple (R7), D2/D5/D13/ D14/D19, the <code>RememberCookieName</code> → <code>RememberCookieNameFor</code> name, "<code>Deps.SessionResolver</code>" → <code>flows.SessionResolver</code>, the <code>stepup.go</code> comment/constant block (constants verified against <code>stepup.go:11-22</code> rather than re-declared), §5.14's <code>ended</code> payload claim corrected to the store's actual <code>newEntry</code> shape (<code>store.go:370</code> sets no payload), and the stale comments the implementer would otherwise follow are listed for same-change update in §13.</li>
+</ul>
+<h3>9.4 Findings (27 — 3 BLOCKER, 9 MAJOR, 15 MINOR/NIT; all applied before presenting)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Sev</th><th>Finding</th><th>Evidence</th><th>Disposition</th></tr></thead><tbody><tr><td>B1</td><td>BLOCKER</td><td><code>DenyAllSessions.Resolve</code> returns <code>(nil, http.ErrNoCookie)</code> but the drafted <code>handleAccount</code> maps any <code>err != nil</code> to 500 — an unwired harness would 500 instead of the D22 302, contradicting D10/D22 and I20's own expectation</td><td><code>flows/interfaces.go:138</code>; doc §5.6 + I20</td><td><strong>Applied</strong> — <code>Resolve</code> now returns <code>(nil, nil)</code> with a rewritten comment; D5 states it; §5.6/I20 record it</td></tr><tr><td>B2</td><td>BLOCKER</td><td><code>/reauth</code> verification impossible as drafted: <code>h.deps.Credentials.Verify(...)</code> does not exist; <code>VerifyPassword</code> resolves <em>identifiers</em> (email/phone/username), so passing <code>sess.Subject</code> would always fail → step-up permanently broken → B6/B7 deny-closed lockout</td><td><code>flows/interfaces.go:38-40</code>; <code>loginverify/verify.go:112</code> <code>candidateTypes</code></td><td><strong>Applied</strong> — new <strong>O15</strong> (option A) + <strong>D23</strong>: <code>VerifyPasswordForSubject</code> on both interfaces + <code>loginverify</code> impl + fakes; §5.7 pseudocode corrected; §6 <strong>I22</strong> added (integration — concrete stores, <code>verify.go:30-33</code>)</td></tr><tr><td>B3</td><td>BLOCKER</td><td>Cookie set point incomplete: webauthn <code>loginFinish</code>, SAML SP ACS and SAML IdP-initiated complete sessions without <code>finalize</code> → those logins get no cookie → account surface/B6/B7 dead for passkey/SAML users (SAML reachable today)</td><td><code>webauthn/flows.go:418</code>; <code>saml/handlers.go:373</code> + caller <code>:362-371</code>/<code>completeIDPInitiated :398</code>; grep <code>SetCookie</code> = none</td><td><strong>Applied</strong> — defect #11, <strong>D21</strong>, new §5.5a (all four sites + <code>completeIDPInitiated</code> return + two <code>Insecure</code> Deps), O6-D option, R1 rewritten, I21 added; scope surfaced as <strong>§8 Q9</strong> (user's call)</td></tr><tr><td>M1</td><td>MAJOR</td><td>O6/R7 claimed "one call site" — actual ripple: 4 prod sites, 4 interfaces, 3 fakes, 6 opstorage test call sites across four packages</td><td>grep <code>SetAuthRequestAuthorized</code> (30 code matches + 3 README prose lines; inventoried)</td><td><strong>Applied</strong> — full inventory in §5.4 + R7</td></tr><tr><td>M2</td><td>MAJOR</td><td>Drafted <code>const</code> block redeclares <code>ActionTOTPDisable</code>/<code>ActionBackupCodesRegen</code> (compile error); unknown-action behaviour change vs today unrecorded</td><td><code>stepup.go:11-22</code> (10 constants), <code>:46</code> (<code>default ⇒ false</code>)</td><td><strong>Applied</strong> — all ten constants kept, switch covers all ten, behaviour-change comment in the snippet, <code>stepUpTitles</code> annotated "032e appends"</td></tr><tr><td>M3</td><td>MAJOR</td><td><code>h.sameOrigin(w, r)</code> — wrong signature (package func takes only <code>r</code>; the caller writes the 403) — would not compile</td><td><code>signin.go:412</code>; caller pattern <code>signin.go:102-105</code></td><td><strong>Applied</strong> — §5.7/§5.8/§5.9 use the exact house pattern</td></tr><tr><td>M4</td><td>MAJOR</td><td>§5.3 contradicted itself (explicit <code>t tenancy.Tenant</code> in signatures vs "pick ctx-based"); <code>session</code>'s convention is ctx-based</td><td><code>store.go:301-305</code> (<code>Get</code> reads <code>issuer.TenantFromContext</code>)</td><td><strong>Applied</strong> — ctx-based everywhere (D5, §5.2, §5.3, §5.7, §5.13); rationale recorded</td></tr><tr><td>M5</td><td>MAJOR</td><td>Limiter specified as a handler field + confused <code>‖reauth‖</code> key marker on a shared instance (would share login's key space or not exist)</td><td><code>mfa.go:394</code> <code>mfaLimiterAllow</code> pattern; <code>handler.go</code> <code>Handler()</code> defaults</td><td><strong>Applied</strong> — <code>Deps.ReauthLimiter</code> seam defaulted in <code>Handler()</code>, <code>reauthLimiterAllow</code> helper, key <code>tenant‖subject</code> on a separate instance (D13, §5.7, §5.15)</td></tr><tr><td>M6</td><td>MAJOR</td><td><code>renderStepUpError</code> referenced but never specified — the implementer would invent the failure path (open-redirect risk)</td><td>doc (old) §5.7</td><td><strong>Applied</strong> — defined as PRG with the same action/resume gate (404), <code>reauth_error=1</code> GET state, fixed copy; D14 extended; U19 added</td></tr><tr><td>M7</td><td>MAJOR</td><td>Logout POST sequence unspecified (what happens on resolve/EndSession fault? does the sweep run?) — the CVE-2025-12390 sweep and "fault must not look like success" pull opposite ways without a rule</td><td>doc (old) D19/§5.13</td><td><strong>Applied</strong> — explicit fault/nil/sess decision tree in D19 + §5.13; GET states specified; I15 extended</td></tr><tr><td>M8</td><td>MAJOR</td><td>New mfa store methods not added to the <code>mfa.Store</code> interface or the test <code>fakeStore</code> — assertions in §6 could not compile</td><td><code>mfa/store.go</code> (interface header); <code>service_test.go:72</code></td><td><strong>Applied</strong> — §5.10 enumerates <code>store.go</code> + <code>fakeStore</code> as touched files</td></tr><tr><td>M9</td><td>MAJOR</td><td><code>/reauth</code> folded <strong>every</strong> <code>VerifyPasswordForSubject</code> error into the generic wrong-password path — a directory outage would read as "wrong password", violating the shipped D27 doctrine ("never folded into invalid_credentials")</td><td><code>signin.go:281,295-300</code> (the <code>errors.Is(ErrInvalidCredentials)</code> / <code>default ⇒ 500</code> shape)</td><td><strong>Applied</strong> — §5.7 mirrors D27 exactly: sentinel ⇒ <code>renderStepUpError</code>, anything else ⇒ log + 500</td></tr><tr><td>m1</td><td>MINOR</td><td><code>reauth.go</code> "new" ignored the existing <code>handleReauth</code> stub and route dispatch</td><td><code>handler.go:90</code> (route), <code>:166-168</code> (501 stub)</td><td>Applied — §5.7 states it replaces the stub, router untouched</td></tr><tr><td>m2</td><td>MINOR</td><td>Stale cross-refs: §4 "(D14/§5.9)"→D17, "(D14/O14)"→D17/O14; §1.1 S13 "§3 D13"→D19</td><td>decision table (D17 = B7, D19 = logout)</td><td>Applied</td></tr><tr><td>m3</td><td>MINOR</td><td>Stale comments the implementer would follow: <code>mfa/policy.go:9-14</code> header + <code>RegisterConfig</code> Describe; <code>flows/interfaces.go</code> DenyAll comment; <code>webauthn/handler.go:41</code>; <code>authn.go:249</code></td><td>repo</td><td>Applied — listed in §13 for same-change update</td></tr><tr><td>m4</td><td>MINOR</td><td><code>__Host-</code> name with <code>Secure=false</code> is rejected by browsers → host-mode + <code>AUTHN_INSECURE=1</code> (webauthn dev) cookie silently dropped</td><td>D2/O2 draft; cookie spec <code>__Host-</code> requires Secure</td><td>Applied — D2 three-way matrix, §5.1 signatures take <code>secure</code>, U1 matrix</td></tr><tr><td>m5</td><td>MINOR</td><td>§5.8 "GET only reads/reuses — creation happens on POST start" false: <code>BeginEnrolment</code> is create-if-absent (<code>SaveTOTP</code> <code>ON CONFLICT DO NOTHING</code>)</td><td><code>mfa.go:186-187</code>; <code>postgres.go:58-73</code></td><td>Applied — <code>POST start</code> dropped, GET semantics stated, I8/I18 rescoped</td></tr><tr><td>m6</td><td>MINOR</td><td>New store statements were prose, not verbatim SQL (grill §0 requires exact statements)</td><td>doc (old) §5.3/§5.10</td><td>Applied — verbatim SQL added for GetFresh/Reauthenticate/EndSession/GetTOTPStatus/DeleteTOTP/BackupCodesSaved/AckBackupCodes</td></tr><tr><td>m7</td><td>MINOR</td><td>D18's <code>masterKey</code> source unnamed (would prompt a new env var)</td><td><code>mfa/service.go:43</code> <code>master</code>; <code>authn.go:219</code></td><td>Applied — §5.10 names <code>s.master</code>, no new env</td></tr><tr><td>m8</td><td>MINOR</td><td>B7 <code>POST done</code> lacked A10's <code>ack</code> gate</td><td><code>mfa.go:333</code> (<code>PostFormValue("ack") != "on"</code> ⇒ re-render with field error)</td><td>Applied — §5.9 mirrors A10 exactly (re-render, not 400)</td></tr><tr><td>m9</td><td>MINOR</td><td>A2 remember patch had no insertion point in <code>loginPOST</code></td><td>doc (old) §5.5</td><td>Applied — "directly above <code>SetSignInProof</code>, post-verify"</td></tr><tr><td>m10</td><td>MINOR</td><td>§5.10 snippet called <code>session.RememberCookieName</code> — the defined name is <code>RememberCookieNameFor</code></td><td>§5.1 signature</td><td>Applied</td></tr><tr><td>m11</td><td>MINOR</td><td>§5.15 "<code>Deps.SessionResolver</code>" — the interface is <code>flows.SessionResolver</code> (D5)</td><td>doc D5</td><td>Applied</td></tr><tr><td>n1</td><td>NIT</td><td>§5.14 claimed <code>authn.session.ended</code> payload <code>{"reason":"logout"}</code> — <code>Store.End</code> sets no payload</td><td><code>store.go:370-374</code></td><td>Applied — payload column corrected</td></tr><tr><td>n2</td><td>NIT</td><td>I9's "modal again with generic error" did not name the mechanism</td><td>D14 extension</td><td>Applied — PRG <code>reauth_error=1</code> state</td></tr><tr><td>n3</td><td>NIT</td><td>O15 needed an explicit "the draft called a non-existent method" rationale</td><td>B2</td><td>Applied — closing line of O15</td></tr><tr><td>n4</td><td>NIT</td><td>§5.5a needed the <code>loginstub</code> exclusion stated (D21)</td><td><code>mount.go:82-91</code></td><td>Applied</td></tr></tbody></table></div>
+<h3>9.5 Targeted re-grill over the changed parts + verdict</h3>
+<p>The changed parts (B1 resolution, O15/D23 seam, §5.5a completion sites, ctx-based signatures, limiter shape, <code>renderStepUpError</code>, logout tree, store SQL, name matrix) were re-walked against the repo while applying: the ten <code>stepup.go</code> constants and the <code>default ⇒ false</code> current behaviour were read from source (not assumed) — the first draft of the §5.7 switch had listed <strong>invented constant names</strong>, caught only by reading <code>stepup.go:11-22</code> (exactly the class of defect "evidence beats consistency" exists for); A10's ack gate was read from <code>mfa.go:333</code> (re-render, not 400 — the drafted fix said 400); <code>sameOrigin</code>'s caller pattern from <code>signin.go:102-105</code>; <code>Service.master</code> from <code>service.go:43</code>/<code>authn.go:219</code>; <code>Store.Get/Touch/End/newEntry</code> shapes from <code>store.go:301-441</code> for the verbatim SQL; the <code>SetAuthRequestAuthorized</code> ripple re-grepped (30 code matches + 3 README prose lines). The follow-up surfaced no new BLOCKER/MAJOR — only the NITs above, applied immediately.</p>
+<p><strong>Verdict: APPROVED</strong> (self-grill round 1 — 27 findings, all applied, zero open BLOCKER/MAJOR). Round 2 = independent <code>design-critic</code> → §10.</p>
+</section>
+<section id="10-independent-critic-round-2-design-critic">
+<h2>10. Independent critic (round 2 — <code>design-critic</code>)</h2>
+<p>Ran as an independent, read-only agent after round 1 (generator ≠ evaluator): cold read of the doc, every factual claim re-verified against the repo with <code>file:line</code>, quote-backed findings only, severity ladder BLOCKER/MAJOR/MINOR/NIT, verdict ladder APPROVED / APPROVED WITH CHANGES / REWORK.</p>
+<p><strong>Verdict returned: APPROVED WITH CHANGES</strong> — 10 findings (<strong>2 MAJOR, 5 MINOR, 3 NIT; zero BLOCKER</strong>), probes <strong>P1 PASS · P2 PASS · P5 PASS · P6 FAIL · P3 FAIL · P4 FAIL</strong>, extensiveness present on all §0 items (research, preamble, alternatives, verbatim DDL/SQL, tests, rollback, same-change docs) with the §0b seams properly defaulted.</p>
+<h3>10.1 Findings and dispositions (all applied)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Sev</th><th>Finding</th><th>Evidence</th><th>Disposition</th></tr></thead><tbody><tr><td>F1</td><td>MAJOR</td><td>§5.5a mechanism for site 4 was wrong: the IdP-initiated branch <strong>never calls the seam</strong> — <code>completeIDPInitiated</code> returns only <code>error</code>, <code>sess</code> is local to the helper and the redirect runs in the caller where <code>sess</code> is out of scope; the doc's blanket "after the seam returns <code>sess</code>" + a <code>Sessions.Create</code> citation the code contradicts</td><td><code>saml/handlers.go:398</code> (helper, <code>sess</code> local <code>:405</code>, commit <code>:426</code>), caller <code>:362-371</code>, 303 <code>:369</code> — <strong>verified by re-reading the file before applying</strong></td><td><strong>Applied</strong> — <code>completeIDPInitiated</code> gains <code>(session.Session, error)</code>; cookie written in the caller post-commit, pre-redirect; §5.5a row 4 rewritten; named in §5.4 as the one change the ripple cannot enumerate; §0.1 #11, O6, §9 B3, Q9 citations corrected; Q9 estimate updated</td></tr><tr><td>F2</td><td>MAJOR</td><td><code>mfaRemembered</code> snippet called <code>RememberCookieNameFor(r.Context())</code> — arity mismatch vs §5.1 (won't compile)</td><td>doc §5.1 signature</td><td><strong>Applied</strong> — <code>!h.deps.Insecure</code> passed</td></tr><tr><td>F3</td><td>MINOR</td><td>B6 remove + B7 regenerate gates omitted <code>StepUp.Check</code>'s <code>err</code> branch (an implementer would write <code>if needs</code> alone)</td><td>doc §5.8/§5.9</td><td><strong>Applied</strong> — <code>err != nil</code> ⇒ log + 500 (deny) at both gates + a fault rule for the page's seam reads; <strong>D12</strong> states the rule globally</td></tr><tr><td>F4</td><td>MINOR</td><td>U19 (<code>loginverify</code>) is not unit-feasible — the package builds concrete stores</td><td><code>loginverify/verify.go:30-33</code></td><td><strong>Applied</strong> — moved to §6.2 as <strong>I22</strong> (uniform-sentinel across five classes, no wall-clock assertion); U20 → U19; all cross-refs (§9.2 #17 counts, P2, P5, B2/M6 dispositions) updated</td></tr><tr><td>F5</td><td>MINOR</td><td>§13 missing the two UX wireframe deviations this slice introduces</td><td><code>021c</code> A13 wireframe, <code>019</code> B1</td><td><strong>Applied</strong> — <code>021c</code> row extended (identity-line deviation, L5); new <code>019</code> row (state-summary deferral, L5)</td></tr><tr><td>F6</td><td>MINOR</td><td>§9.1 contract impact said <code>flows.MFA</code> +4 — actually <strong>+6</strong> (<code>TOTPStatus</code>, <code>DeleteTOTP</code>, <code>RememberToken</code>, <code>RememberUsed</code> + <code>BackupCodesSaved</code>, <code>AckBackupCodes</code>)</td><td>doc §5.8 (4) + §5.9 (2)</td><td><strong>Applied</strong></td></tr><tr><td>F7</td><td>MINOR</td><td>O9 cited <code>022b</code> lines 131/132 — those are <code>022</code>'s lines; <code>022b:135</code> is the separate passkey-variant mention</td><td><code>022:131-132</code>, <code>022b:135</code></td><td><strong>Applied</strong> (Q1's prose was line-free ✓)</td></tr><tr><td>F8</td><td>NIT</td><td>A4 snippet's comment claimed "logged" with no log statement</td><td>doc §5.10</td><td><strong>Applied</strong> — real <code>Log.ErrorContext</code> line in the snippet</td></tr><tr><td>F9</td><td>NIT</td><td>"33 matches" conflated the <code>*.go</code> grep (30) with README prose (3)</td><td>both greps</td><td><strong>Applied</strong> — both mentions now "30 code matches + 3 README prose lines"</td></tr><tr><td>F10</td><td>NIT</td><td><code>RememberUsed</code>'s audit-failure outcome unspecified — an implementer might grant the skip with no audit row</td><td>doc §5.10</td><td><strong>Applied</strong> — audit-write failure ⇒ <strong>false</strong> (no unaudited MFA skip); stated in the signature comment + added to U11 (injectable failing <code>AuditRecorder</code>)</td></tr></tbody></table></div>
+<h3>10.2 Re-grill over the changed parts</h3>
+<p>The F-fixes were re-walked: the IdP-initiated mechanism was <strong>read from source</strong> before applying (helpers/caller/commit/redirect verified, F1); the stale <code>398-409</code> citation was hunted through the doc (one survivor in Q9 — fixed, with the estimate corrected); test-number references re-grepped (clean: <code>U1–U19, I1–I22</code>); <code>flows.MFA</code> additions recounted from §5.8+§5.9 (4+2=6). <strong>No new BLOCKER/MAJOR surfaced.</strong></p>
+<p><strong>Standing verdict: APPROVED</strong> (round 2 returned APPROVED WITH CHANGES; all 10 changes applied; the follow-up re-grill surfaced nothing new — the ladder's "verdict stands once that follow-up surfaces nothing new" condition is met).</p>
+<p>Both grill rounds are complete with zero open findings → presented to the user with §8 Q1–Q9.</p>
+</section>
+<section id="11-verify-record-mandatory-before-close">
+<h2>11. Verify record (mandatory before close)</h2>
+<p><strong>Run 2026-11-10</strong> (after the §12 corrections), local env migrated through <code>000011</code> + <code>asmita provision-logins</code>, <code>DATABASE_URL</code> / <code>TENANT_DATABASE_URL</code> / <code>SYSTEM_DATABASE_URL</code> trio set:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Command</th><th>Exit</th><th>Result</th></tr></thead><tbody><tr><td><code>PATH="$PATH:$(go env GOPATH)/bin" make check</code></td><td><strong>0</strong></td><td>build + vet + lint + boundary + unit: 37 packages <code>ok</code>, 0 <code>FAIL</code></td></tr><tr><td><code>make test-integration</code></td><td><strong>0</strong></td><td>43 packages <code>ok</code>, 0 <code>FAIL</code></td></tr><tr><td><code>make docs-links</code></td><td><strong>0</strong></td><td>483 links checked (class L: 193, class C: 290)</td></tr></tbody></table></div>
+<p><strong>§6 plan coverage</strong> — every enumerated row maps to a named test:</p>
+<ul>
+<li><strong>U1–U19</strong> — <code>session/cookie_test.go</code> (U1–U5), <code>flows/account_stepup_test.go</code> (U6–U8, U12–U13, U18–U19 + the §12 <code>TestStepUpModalStructuredData</code>), <code>mfa/policy_test.go</code> (U9), <code>mfa/remember_test.go</code> (U10–U11), <code>libs/ui/stepup_remember_test.go</code> (U14–U17), <code>libs/ui/template_test.go</code> (<code>TestAccountShellNav</code> = U14).</li>
+<li><strong>I1–I22</strong> — <code>cmd/asmita/internal/migrate</code> (<code>TestAuthnSessionBootstrapMigrationReplay</code>), <code>cmd/asmita/session_bootstrap_integration_test.go</code> (I2–I6, I10, I15–I17), <code>cmd/asmita/account_mfa_integration_test.go</code> (I8–I9, I11–I14, I18, I18b, I19), <code>modules/authn/internal/webauthn/session_cookie_integration_test.go</code> (I7, I20b, I21d), <code>modules/authn/internal/saml/saml_integration_test.go</code> (I21b, I21c), <code>modules/authn/internal/session/store_integration_test.go</code> (I5 session seam, I6), <code>modules/authn/internal/flows/account_stepup_test.go</code> (I20a), <code>modules/directory/internal/loginverify/verify_integration_test.go</code> (I22), migration replay (<code>000011</code> up→down→up).</li>
+</ul>
+<p>Rollback: <code>000011</code> down drops both columns (§4.2); no data migration, no backfill.</p>
+</section>
+<section id="12-implementation-critic-post-build-implementation-critic">
+<h2>12. Implementation critic (post-build — <code>implementation-critic</code>)</h2>
+<p><strong>Method.</strong> The <code>implementation-critic</code> subagent aborted twice on provider usage limits (2026-11-10); with the user's explicit choice ("run critic in-session") the review was performed <strong>in-session against the diff</strong>, on the same two axes — (A) best practices (structure/boundaries, Go quality, idempotent SQL, tx/audit/outbox, minimal code) and (B) integration/merge (contract and event compatibility, no duplication of <code>libs/</code>/module logic, cross-module impact, same-change docs, regressions). <code>file:line</code> evidence is quoted below. <strong>Caveat recorded honestly: the generator ran its own review — weaker separation than an independent agent</strong>, and the user reviewed the verdict.</p>
+<p><strong>Verdict: APPROVED WITH CHANGES</strong> — 6 findings applied, 2 dispositioned; tree re-verified after the corrections (§11, all three gates exit 0).</p>
+<h3>Findings</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Sev</th><th>Finding (evidence)</th><th>Disposition</th></tr></thead><tbody><tr><td>F1</td><td>MAJOR</td><td><strong>The design's own samples carry the <code>Secure</code> inversion.</strong> §5.5 (<code>:644</code>), §5.5a rows 2–3 (<code>:682-683</code>) and §5.10 (<code>:1110</code>) pass <code>h.deps.Insecure</code> as the <code>secure</code> argument to <code>WriteCookie</code>, while the prose directly beneath §5.5 says <code>secure = !h.deps.Insecure</code>. The build follows the prose — <code>consent.go:165</code>, <code>flows/mfa.go:133</code>, <code>webauthn/flows.go:427</code>, <code>saml/handlers.go:372,388</code> all pass <code>!h.deps.Insecure</code> (D1/D2: <code>Secure = !Insecure</code>)</td><td><strong>Fixed (doc)</strong> — all four samples corrected to <code>!h.deps.Insecure</code>; prose was authoritative, build unchanged</td></tr><tr><td>F2</td><td>should-fix</td><td><strong>D7's "logged" is unimplementable as written.</strong> <code>Store.GetFresh</code> swallows the touch fault with only a code comment (<code>store.go</code>, <code>if _, err := tx.Exec(...); err != nil { _ = tx.Rollback(ctx); return sess, nil }</code>), because <code>session.New(pool, audit, cfg, now)</code> carries no logger — and D7 states "Touch fault ⇒ <strong>logged</strong>, session still returned valid"</td><td><strong>Dispositioned</strong> — the behavioural half of D7 (session stays valid) holds; adding a logger would ripple to <strong>10</strong> <code>session.New</code> call sites for one signal. Recorded as a known limitation — revisit if ops needs the idle-slide fault</td></tr><tr><td>F3</td><td>should-fix</td><td><strong><code>.a-check-wrap</code> had no CSS rule anywhere.</strong> <code>forms.html:46</code> wraps every <code>a-checkbox</code> in <code>&lt;div class="a-check-wrap"&gt;</code>, but <code>grep a-check-wrap libs/ui/static/*.css</code> matched nothing — every pre-existing checkbox's DOM changed for zero visual effect, and the new <code>Help</code> line ran unindented under the control</td><td><strong>Fixed</strong> — column rule + <code>padding-inline-start</code> on the help added to <code>components.css</code> (help now sits under the label, not under the checkbox)</td></tr><tr><td>F4</td><td>docs</td><td><strong>Two base-component field additions were unrecorded.</strong> <code>PasswordInput.Autofocus</code> and <code>Checkbox.Value</code>/<code>Help</code> (+ <code>.a-check-wrap</code>) are forced by D9 (<code>value="1"</code>) and D14 (modal autofocus + fixed copy) but appear in neither <code>033</code> §5.11 nor the <code>020b</code> §3.2 inventory; §13 listed only the modal/confirm/ui.js three. (The <code>020b</code> A7 block also cross-referenced <code>033</code> §5.12 — the webauthn adapter — instead of §5.11)</td><td><strong>Applied</strong> — <code>020b</code> A7 extended with (4)/(5), both §3.2 rows annotated, <code>033</code> §5.11 item 7 added, cross-reference corrected; both HTML companions regenerated</td></tr><tr><td>F5</td><td>should-fix</td><td><strong>Five declared-but-unread struct fields</strong> (STRUCTURE rule 6): <code>BackupCodesPage.Generated</code>/<code>Saved</code> were written nowhere and read nowhere; <code>StepUpModal.Action</code>/<code>Resume</code>/<code>Field</code> are documented as "structured data for tests" but no test read them</td><td><strong>Fixed</strong> — <code>renderAccountBackupCodes</code> now sets <code>Generated</code>/<code>Saved</code> (their render projection <code>StatusLine</code> is asserted in I12/I13); new <code>TestStepUpModalStructuredData</code> reads <code>Action</code>/<code>Resume</code>/<code>Field</code>/<code>Open</code>/<code>ID</code>/<code>Title</code>/<code>Body</code></td></tr><tr><td>F6</td><td>should-fix</td><td><strong><code>stepUpModal</code>'s guard didn't match its own contract.</strong> It returned <code>(nil, nil)</code> only on <code>st.Action == ""</code>, so an unknown action would still embed the raw key in the hidden <code>action</code> input — while the doc comment claimed "Unknown action ⇒ (nil, nil)". <code>readStepUp</code> gates in production, so no live exposure</td><td><strong>Fixed</strong> — the guard now also rejects keys absent from <code>stepUpTitles</code>; asserted (unknown ⇒ <code>(nil, nil)</code>) in the new test</td></tr><tr><td>F7</td><td>note</td><td><strong>webauthn <code>loginFinish</code> writes <code>Set-Cookie</code> before <code>TouchCredential</code></strong> (<code>webauthn/flows.go:427</code>), so a later <code>h.fail</code> ships the cookie alongside an error response</td><td><strong>Kept — design-literal.</strong> §5.5a mandates that placement (the session tx is already committed by the seam and the assertion already succeeded), so the cookie always points at a real live session; no privilege gain</td></tr><tr><td>F8</td><td>note</td><td><strong>D8's "(≥ 1 s)" vs <code>consent.go</code>'s <code>d &gt; time.Second</code>:</strong> a session with &lt;1 s remaining gets a browser-session cookie instead of <code>Max-Age=1</code></td><td><strong>Kept.</strong> <code>Max-Age=0</code> means "no attribute" — <em>more</em> persistent client-side, not less; server idle/absolute expiry remain authoritative, which is what D8's second sentence requires</td></tr></tbody></table></div>
+<h3>Build-vs-doc mechanics recorded (design-implied, not separately enumerated)</h3>
+<p>Nothing below changes a decision; each is the mechanical consequence of an approved option.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Group</th><th>Record</th></tr></thead><tbody><tr><td><strong>Cookie <code>Secure</code></strong></td><td>Build first followed §5.5's sample (<code>h.deps.Insecure</code>) — the <strong>inversion defect</strong> — then corrected to <code>!h.deps.Insecure</code> at 4 files / 5 sites (<code>consent.go:165</code>, <code>flows/mfa.go:133</code>, <code>webauthn/flows.go:427</code>, <code>saml/handlers.go:372,388</code>) per D1/D2 and §5.5's own prose; F1 now fixes the samples themselves</td></tr><tr><td><strong>Views / copy</strong></td><td>Logout = new <code>logout-confirm.html</code> + <code>signed-out.html</code>, Cancel is <code>method="dialog"</code>; h1 lives in content per <code>020c</code> §3.3, so B7 reuses <code>backup-codes.html</code> via <code>BackupCodesPage.Heading</code> and the landing h1 is in <code>account-home.html</code>; step-up title = <code>"Confirm it's you " + stepUpTitles[action]</code>; the modal's failure alert rides in <code>Body</code> (no separate slot); B6 invalid-code and <code>last_factor</code> copy are fixed literals</td></tr><tr><td><strong>Page data</strong></td><td><code>SetupWizard{URI, Manual, QR, Action, CodeField}</code> (QR + CodeField beyond §5.11's three — the shipped A9a pattern); <code>NavItem{Label, Path}</code>; <code>reauthKey = tenantID + "\|" + subject</code>; <code>storedSecret.verifiedAt</code>; <code>StatusDot</code>/<code>Since</code> on B6</td></tr><tr><td><strong>Remember device</strong></td><td>A4 checkbox gated <code>st.Step == "mfa" &amp;&amp; RememberHours &gt; 0</code>; <code>RememberHours = (RememberSeconds + 3599) / 3600</code> with a singular/plural <code>rememberUnit</code> ("…up to 1 hour." / "…up to 8 hours."); A2 copy "Stay signed in on this device" / "Don't use this on a shared device."; the remember cookie is <strong>not</strong> swept at logout — D19 sweeps the session pair only (CVE-2025-12390 is about the session cookie)</td></tr><tr><td><strong>Seams / defaults</strong></td><td><code>fakeSignIn.SetAuthRequestAuthorized</code> returns <code>(session.Session, error)</code> (+12 h <code>ExpiresAt</code> in the fake); B6/B7 POSTs get <strong>no</strong> rate limiter (doc-literal); the replace wizard reuses the existing secret; B6's otpauth account label = subject (issuer comes from <code>mfa.totp.issuer</code> policy); B7 fresh-issue render reports <code>saved=false</code>; <code>enrolCodesPOST</code>'s <code>AckBackupCodes</code> failure is log-only/non-fatal (it must never block consent); <code>readStepUp</code> checks <code>stepup=done</code> first; <code>GetFresh</code> returns the <strong>pre-touch</strong> snapshot</td></tr><tr><td><strong>Test mechanics</strong></td><td><code>loginverify</code> uses <code>github.com/google/uuid</code> (already a direct dep of <code>modules/directory</code> + <code>STRUCTURE.md</code> §5 — <strong>no new dependency</strong>); I6 asserted at the <code>GetFresh</code> seam, not through the resolver; I5 split (session seam + flows 500); I14's policy-off leg runs in a second env and "different subject" = an unenrolled subject (env A) + a second-tenant subject (env B); I20a lives at the flows unit harness; I7 reuses one <code>newWAEnv</code>; I21d asserts <code>__Host-asmita_session</code> with no <code>Max-Age</code>; I21b/I21c use a name-agnostic <code>assertSessionCookie</code>; I22 rides <code>assertNoPII</code>'s empty-identifier guard; <code>TestAuthnMFAMigrationReplay</code> asserts <code>version() &gt;= 10</code> (later migrations may follow); I16's dead-link sweep excludes the <code>#main</code> skip link; <strong>every cmd POST leg needs an <code>Origin</code> header or it 403s</strong>; literal template copy is not HTML-escaped (apostrophes render as <code>&amp;#39;</code> only in interpolated values); the unknown-action probe uses a non-constant string so the map read can't be flagged</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="13-same-change-docs">
+<h2>13. Same-change docs</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Doc</th><th>Change</th></tr></thead><tbody><tr><td><code>032-authn-flows-rework.md</code></td><td>Slice map (§2): add the <code>033</code> row (sibling slice, order note: before <code>032e</code> per user 2026-11-04).</td></tr><tr><td><code>032d-mfa.md</code></td><td>§8 Q2a/Q3 + D11: record that this sibling design delivered <code>Delete*</code> ops, <code>RememberSeconds</code> decode + enforcement; §13: A10 <code>done</code> now persists <code>AckBackupCodes</code> (one-line coherence change).</td></tr><tr><td><code>032c-signin.md</code></td><td>§8 Q5: record the A2 checkbox landed here (promise kept); §13 note.</td></tr><tr><td><code>020c-layout-shells.md</code></td><td>Amendment (next free letter): <code>shell-account</code> sidebar is <code>NavState.Items</code>-driven, shipped-routes-only.</td></tr><tr><td><code>020b-base-components.md</code></td><td>Amendment <strong>A7</strong>: <code>a-modal</code> <code>Open</code> field; <code>a-confirm-dialog</code> <code>.Form</code> field; <code>ui.js</code> submit-opener <code>preventDefault</code> (no-JS = direct submit, enhancement-only); <strong>A7 (4)–(5)</strong>: <code>a-password</code> <code>Autofocus</code>, <code>a-checkbox</code> <code>Value</code> + <code>Help</code> and the <code>.a-check-wrap</code> wrapper (+ its <code>components.css</code> rule); §3.2 rows annotated; <code>033</code> §5.12 → §5.11 cross-reference corrected.</td></tr><tr><td><code>021a-signin-consent.md</code></td><td>A2: checkbox now present (promise note); A4: remember-device opt-in checkbox slot added.</td></tr><tr><td><code>021c-recovery-lifecycle.md</code></td><td>A13: note the minimal <code>POST /reauth</code> shipped in <code>033</code> (password-only, L3); <strong>deviation</strong>: the wireframe's identity line ("You're signed in as &lt;name/email&gt;") is <strong>not</strong> rendered in the v1 modal (the interrupted page already shows the session context; the A13 base is the modal shell) — annotated as L5 for <code>032e</code>; A14: note A14-lite shipped, full three-action stays M2.5.</td></tr><tr><td><code>019-page-inventory-and-ia.md</code></td><td><strong>B1 deviation</strong>: the "Account overview / security hub (state summary)" renders as the <strong>plain link list</strong> in v1 — the <em>state summary</em> (MFA on/off, active sessions, passkeys counts) is deferred, status lives on B6/B7 cards (<code>033</code> §5.6/§5.8); annotated as L5 pending <code>032e</code>.</td></tr><tr><td><code>022b-factors-sessions.md</code></td><td>B6/B7 annotations: count = policy (Q4-A), status "saved" persisted (Q5-A), progressive nav, B8 "terminate other sessions" slot skipped until <code>032e</code>.</td></tr><tr><td><code>MILESTONES.md</code></td><td>Status note (and row only if Q8 = B): sibling slice designed/built; M2.4/M2.5 remain <code>[~]</code>.</td></tr><tr><td><code>modules/authn/README.md</code></td><td>Session cookie + resolver + account surface + step-up + remember-device contract/event/audit additions; <code>SetAuthRequestAuthorized</code> now returns the session (four completion sites set the cookie).</td></tr><tr><td><code>modules/directory/README.md</code></td><td><code>contract.CredentialVerifier</code> gains <code>VerifyPasswordForSubject</code> (D23 — the step-up subject-based re-check) + <code>loginverify</code> note.</td></tr><tr><td>Stale comments (same change — P6/m3)</td><td><code>mfa/policy.go:9-14</code> header + <code>RegisterConfig</code> <code>Describe</code> (dead-config wording now closed by D11); <code>flows/interfaces.go</code> <code>DenyAllSessions</code> comment (resolve-to-nil semantics, B1); <code>webauthn/handler.go:41</code> + <code>authn.go:249</code> (both say the resolver is DenyAll until wired — now the constructor default only).</td></tr><tr><td><code>docs/STRUCTURE.md</code></td><td>§5: no new dependency (stdlib HMAC/cookies only) — confirm-no-change line; env: none new (<code>cfg.Insecure</code> pre-exists).</td></tr><tr><td>Research</td><td><code>docs/research/2026-11-04-technical-session-cookie-account-surface.md</code> (created, this slice's evidence base).</td></tr><tr><td>HTML companion</td><td><code>033-session-bootstrap.html</code> (ad-hoc <code>html-artifact</code>, at review).</td></tr></tbody></table></div>
+</section>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita · design 033 · generated 2026-11-10</span>
+    <span>Markdown source of truth: <code>docs/designs/M2-authentication/033-session-bootstrap.html</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
+})();
+</script>
+</body>
+</html>
+

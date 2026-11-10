@@ -38,6 +38,21 @@ type fakeMFA struct {
 	confirmCalls int
 	beginCalls   int
 	hasCalls     int
+	// 033 §5.8–§5.10 seam knobs.
+	totpStatus    mfa.TOTPStatus
+	statusErr     error
+	deleteErr     error
+	deleteCalls   int
+	saved         bool
+	savedErr      error
+	ackErr        error
+	ackCalls      int
+	rememberValue string
+	rememberAge   time.Duration
+	rememberErr   error
+	rememberCalls int
+	rememberUsed  bool
+	usedCalls     int
 }
 
 func (f *fakeMFA) HasVerifiedSecret(_ context.Context, _ tenancy.Tenant, _ string) (bool, error) {
@@ -78,6 +93,37 @@ func (f *fakeMFA) IssueBackupCodes(_ context.Context, _ tenancy.Tenant, _ string
 
 func (f *fakeMFA) HasBackupCodes(_ context.Context, _ tenancy.Tenant, _ string) (bool, error) {
 	return f.hasCodes, f.lookupErrG
+}
+
+func (f *fakeMFA) TOTPStatus(_ context.Context, _ tenancy.Tenant, _ string) (mfa.TOTPStatus, error) {
+	return f.totpStatus, f.statusErr
+}
+
+func (f *fakeMFA) DeleteTOTP(_ context.Context, _ tenancy.Tenant, _ string) error {
+	f.deleteCalls++
+	return f.deleteErr
+}
+
+func (f *fakeMFA) BackupCodesSaved(_ context.Context, _ tenancy.Tenant, _ string) (bool, error) {
+	return f.saved, f.savedErr
+}
+
+func (f *fakeMFA) AckBackupCodes(_ context.Context, _ tenancy.Tenant, _ string) error {
+	f.ackCalls++
+	return f.ackErr
+}
+
+func (f *fakeMFA) RememberToken(_ context.Context, _ tenancy.Tenant, _ string) (string, time.Duration, error) {
+	f.rememberCalls++
+	if f.rememberErr != nil {
+		return "", 0, f.rememberErr
+	}
+	return f.rememberValue, f.rememberAge, nil
+}
+
+func (f *fakeMFA) RememberUsed(_ context.Context, _ tenancy.Tenant, _, _ string) bool {
+	f.usedCalls++
+	return f.rememberUsed
 }
 
 // mfaEnv extends testEnv with an MFA fake.
@@ -723,4 +769,32 @@ func TestQRDataURI(t *testing.T) {
 	if len(png) < 4 || png[0] != 0x89 || png[1] != 0x50 || png[2] != 0x4E || png[3] != 0x47 {
 		t.Fatalf("PNG magic bytes missing: % x", png[:4])
 	}
+}
+
+// U17 (033 D18) — the A4 remember opt-in renders only when the window is
+// open; the help copy names the window, singular at 1 hour and plural above.
+func TestRenderMFAChallengeRememberOptIn(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		seconds int
+		want    []string
+	}{
+		{"window open 2h", 7200, []string{"Remember this device", "up to 2 hours."}},
+		{"singular 1h", 3600, []string{"up to 1 hour."}},
+	} {
+		env := newTestEnvWithMFA(t, &fakeMFA{enrolled: true, hasCodes: true},
+			mfaPolicy(map[tenantconfig.Key]any{mfa.KeyRememberSeconds: tc.seconds}),
+			seedMFAState("req-1", "mfa"))
+		rec := env.do(t, http.MethodGet, "/t/acme/mfa?authRequestID=req-1", nil, nil)
+		requireStatus(t, rec, http.StatusOK)
+		requireBody(t, rec, tc.want...)
+	}
+
+	// Window closed ⇒ no opt-in at all (never a dead checkbox).
+	env := newTestEnvWithMFA(t, &fakeMFA{enrolled: true, hasCodes: true},
+		mfaPolicy(map[tenantconfig.Key]any{mfa.KeyRememberSeconds: 0}),
+		seedMFAState("req-1", "mfa"))
+	rec := env.do(t, http.MethodGet, "/t/acme/mfa?authRequestID=req-1", nil, nil)
+	requireStatus(t, rec, http.StatusOK)
+	requireNoBody(t, rec, "Remember this device")
 }

@@ -12,7 +12,7 @@
 {{end}}
 
 {{define "a-modal"}}
-<dialog class="a-modal{{if .Destructive}} a-modal--destructive{{end}}" id="{{.ID}}" aria-labelledby="{{.ID}}-title">
+<dialog class="a-modal{{if .Destructive}} a-modal--destructive{{end}}" id="{{.ID}}" aria-labelledby="{{.ID}}-title"{{if .Open}} open{{end}}>
 <div class="a-modal__inner">
 <h2 class="a-modal__title" id="{{.ID}}-title">{{.Title}}</h2>
 <div class="a-modal__body">{{.Body}}</div>
@@ -28,7 +28,7 @@
 <p class="a-confirm-dialog__body" id="{{.ID}}-body">{{.Body}}</p>
 <div class="a-confirm-dialog__actions">
 <form method="dialog"><button class="a-button a-button--secondary" value="cancel" autofocus>{{or .CancelLabel "Cancel"}}</button></form>
-<form method="dialog"><button class="a-button {{if .Danger}}a-button--danger{{else}}a-button--primary{{end}}" value="confirm">{{or .ConfirmLabel "Confirm"}}</button></form>
+{{if .Form}}<button class="a-button {{if .Danger}}a-button--danger{{else}}a-button--primary{{end}}" form="{{.Form}}" type="submit">{{or .ConfirmLabel "Confirm"}}</button>{{else}}<form method="dialog"><button class="a-button {{if .Danger}}a-button--danger{{else}}a-button--primary{{end}}" value="confirm">{{or .ConfirmLabel "Confirm"}}</button></form>{{end}}
 </div>
 </div>
 </dialog>

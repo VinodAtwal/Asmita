@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/VinodAtwal/Asmita/cmd/asmita/internal/migrate"
@@ -519,8 +520,8 @@ func TestAuthnMFAMigrationReplay(t *testing.T) {
 			t.Fatalf("up #%d: MFA tables missing", i)
 		}
 	}
-	if v := version(); v != 10 {
-		t.Fatalf("schema version = %d, want 10 after the replay", v)
+	if v := version(); v < 10 {
+		t.Fatalf("schema version = %d, want >= 10 after the replay (later migrations may follow)", v)
 	}
 }
 
@@ -655,5 +656,120 @@ func TestAuthnMFAStepCheck(t *testing.T) {
 		if !errors.As(err, &pgErr) || pgErr.Code != "23514" {
 			t.Fatalf("step 'bogus' err = %v, want SQLSTATE 23514 (check_violation)", err)
 		}
+	}
+}
+
+// I1 (033 §6.2): migration 000011 (session bootstrap) replays up → down → up —
+// both columns exist after up with their specified shape, the single down
+// removes exactly them (tables survive), and the replay restores them.
+func TestAuthnSessionBootstrapMigrationReplay(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set (start with: make dev)")
+	}
+
+	s := migrate.Schema{
+		Name: "authn",
+		FS:   os.DirFS("../../../../modules/authn/migrations"),
+		Dir:  ".",
+	}
+
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = migrate.Up(ctx, dsn, s) // best effort: leave the schema up
+		_ = conn.Close(ctx)
+	})
+
+	colExists := func(table, col string) bool {
+		t.Helper()
+		var n int
+		if err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM information_schema.columns WHERE table_schema='authn' AND table_name=$1 AND column_name=$2",
+			table, col).Scan(&n); err != nil {
+			t.Fatalf("query column %s.%s: %v", table, col, err)
+		}
+		return n == 1
+	}
+	tableExists := func(name string) bool {
+		t.Helper()
+		var n int
+		if err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM information_schema.tables WHERE table_schema='authn' AND table_name=$1",
+			name).Scan(&n); err != nil {
+			t.Fatalf("query table %s: %v", name, err)
+		}
+		return n == 1
+	}
+	version := func() int {
+		t.Helper()
+		var v int
+		if err := conn.QueryRow(ctx, "SELECT version FROM authn.schema_migrations").Scan(&v); err != nil {
+			t.Fatalf("read schema version: %v", err)
+		}
+		return v
+	}
+	colShape := func(table, col string) (nullable, dflt, dtype string) {
+		t.Helper()
+		if err := conn.QueryRow(ctx,
+			`SELECT is_nullable, coalesce(column_default,''), data_type
+			 FROM information_schema.columns
+			 WHERE table_schema='authn' AND table_name=$1 AND column_name=$2`,
+			table, col).Scan(&nullable, &dflt, &dtype); err != nil {
+			t.Fatalf("shape %s.%s: %v", table, col, err)
+		}
+		return nullable, dflt, dtype
+	}
+
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	if version() < 11 {
+		t.Fatalf("schema version = %d, want >= 11 (000011)", version())
+	}
+
+	// Both 000011 columns exist with the specified shape (§4 DDL).
+	if !colExists("auth_requests", "remember_session") {
+		t.Fatal("authn.auth_requests.remember_session missing after up")
+	}
+	if n, d, typ := colShape("auth_requests", "remember_session"); n != "NO" || typ != "boolean" || !strings.Contains(d, "false") {
+		t.Errorf("remember_session shape = (%q, %q, %q), want NOT NULL boolean DEFAULT false", n, d, typ)
+	}
+	if !colExists("backup_codes", "acknowledged_at") {
+		t.Fatal("authn.backup_codes.acknowledged_at missing after up")
+	}
+	if n, _, typ := colShape("backup_codes", "acknowledged_at"); n != "YES" || typ != "timestamp with time zone" {
+		t.Errorf("acknowledged_at shape = (%q, %q), want nullable timestamptz", n, typ)
+	}
+
+	// The single down removes exactly the two columns; the tables survive.
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down 000011: %v", err)
+	}
+	if version() != 10 {
+		t.Fatalf("version after down = %d, want 10", version())
+	}
+	if colExists("auth_requests", "remember_session") {
+		t.Fatal("remember_session survived the 000011 down")
+	}
+	if colExists("backup_codes", "acknowledged_at") {
+		t.Fatal("acknowledged_at survived the 000011 down")
+	}
+	if !tableExists("auth_requests") || !tableExists("backup_codes") {
+		t.Fatal("the 000011 down dropped a table (it only alters columns)")
+	}
+
+	// Up replays clean and restores both columns.
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up (replay): %v", err)
+	}
+	if !colExists("auth_requests", "remember_session") || !colExists("backup_codes", "acknowledged_at") {
+		t.Fatal("000011 columns not restored by the replay up")
+	}
+	if n, d, typ := colShape("auth_requests", "remember_session"); n != "NO" || typ != "boolean" || !strings.Contains(d, "false") {
+		t.Errorf("remember_session after replay = (%q, %q, %q), want NOT NULL boolean DEFAULT false", n, d, typ)
 	}
 }

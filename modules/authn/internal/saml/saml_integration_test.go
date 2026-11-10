@@ -256,7 +256,7 @@ type recordingAuthorizer struct {
 	calls []authCall
 }
 
-func (a *recordingAuthorizer) SetAuthRequestAuthorized(ctx context.Context, t tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) error {
+func (a *recordingAuthorizer) SetAuthRequestAuthorized(ctx context.Context, t tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) (session.Session, error) {
 	cp := make([]string, len(amr))
 	copy(cp, amr)
 	a.calls = append(a.calls, authCall{authRequestID: id, subject: subject, amr: cp, acr: acr, aal: aal, authTime: authTime})
@@ -626,6 +626,42 @@ func TestI4_ACSSuccessSPInitiated(t *testing.T) {
 	if acr != "urn:asmita:aal1" {
 		t.Fatalf("session acr %q", acr)
 	}
+	// 033 I21b/D21: the ACS is a completion site, so the response mints the
+	// browser-session cookie (no Max-Age — remember exists only on A2).
+	assertSessionCookie(t, rec2)
+}
+
+// assertSessionCookie checks the 033 D2/D21 cookie shape on a completion
+// response. The name is mode-dependent (path prefix ⇒ plain, host mode ⇒
+// __Host-), so it matches either; the env runs secure (Insecure unset).
+func assertSessionCookie(t *testing.T, rec *httptest.ResponseRecorder) {
+	t.Helper()
+	raw := strings.Join(rec.Header().Values("Set-Cookie"), "\n")
+	var found *http.Cookie
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == session.CookieName || c.Name == session.CookieNameHostPref {
+			found = c
+			break
+		}
+	}
+	if found == nil {
+		t.Fatalf("no session cookie in %q", raw)
+	}
+	if found.Value == "" {
+		t.Fatalf("empty session cookie value in %q", raw)
+	}
+	if !found.Secure {
+		t.Fatalf("cookie not Secure (Insecure unset ⇒ !Insecure): %q", raw)
+	}
+	if !found.HttpOnly {
+		t.Fatalf("cookie not HttpOnly: %q", raw)
+	}
+	if found.SameSite != http.SameSiteLaxMode {
+		t.Fatalf("cookie SameSite %v, want Lax: %q", found.SameSite, raw)
+	}
+	if found.MaxAge != 0 || strings.Contains(raw, "Max-Age") {
+		t.Fatalf("completion cookie must be a browser-session cookie: %q", raw)
+	}
 }
 
 func TestI5_BadSignature(t *testing.T) {
@@ -761,6 +797,8 @@ func TestI9_IdPInitiatedEnabled(t *testing.T) {
 	if e.countAudit(t, ctx, saml.ActionLoginSucceeded) == 0 {
 		t.Fatalf("missing success audit")
 	}
+	// 033 I21c/D21: the IdP-initiated ACS mints the same browser-session cookie.
+	assertSessionCookie(t, rec)
 }
 
 // TestI8_SessionTxAtomicity proves the IdP-initiated transaction is atomic:

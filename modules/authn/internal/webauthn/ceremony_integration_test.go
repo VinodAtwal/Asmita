@@ -51,9 +51,12 @@ type recordingAuthorizer struct {
 	err           error
 }
 
-func (a *recordingAuthorizer) SetAuthRequestAuthorized(_ context.Context, _ tenancy.Tenant, id, subject string, amr []string, acr string, aal int, _ time.Time, _ session.SessionInput) error {
+func (a *recordingAuthorizer) SetAuthRequestAuthorized(_ context.Context, _ tenancy.Tenant, id, subject string, amr []string, acr string, aal int, _ time.Time, _ session.SessionInput) (session.Session, error) {
 	a.called, a.authRequestID, a.subject, a.amr, a.acr, a.aal = true, id, subject, amr, acr, aal
-	return a.err
+	if a.err != nil {
+		return session.Session{}, a.err
+	}
+	return session.Session{ID: "sess-" + id, Subject: subject}, nil
 }
 
 // fixedRequests is an AuthRequestChecker over a fixed set of live ids (026c §8.1

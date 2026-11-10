@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>032 — AuthN flows &amp; MFA rework (M2.4 + M2.5) — Asmita design review</title>
-<meta name="description" content="Umbrella index for the reopened M2.4/M2.5 work: five sub-designs (S1a identity seams, S1b libs/ui, S2 sign-in, S3 MFA, S4 registration/self-service) with shared decisions D-S1..D-S6." />
+<title>032 — AuthN flows &amp; MFA rework (M2.4 + M2.5, reopened) — umbrella index — Asmita design</title>
+<meta name="description" content="032 — AuthN flows &amp; MFA rework (M2.4 + M2.5, reopened) — umbrella index" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -23,11 +23,12 @@
   --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
   --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
   --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
-  --leading:1.62; --measure:72ch;
-  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem;
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
   --radius:12px; --radius-sm:7px;
   --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
   --ring:2px solid var(--accent);
+  --dur:160ms;
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -55,127 +56,195 @@ body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--tex
 :where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
 :where(p,li){text-wrap:pretty;}
 a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
 :focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
 .skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
 .skip-link:focus{left:0;}
-.wrap{max-width:1080px;margin:0 auto;padding:var(--s-5) var(--s-4) var(--s-8);}
-header.doc{border-bottom:1px solid var(--border);padding-bottom:var(--s-5);margin-bottom:var(--s-6);}
-.eyebrow{font:600 var(--step--1)/1 var(--font-sans);letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin:0 0 var(--s-3);}
-h1{font-size:var(--step-3);margin:0 0 var(--s-3);}
-.sub{color:var(--text-muted);max-width:var(--measure);margin:0;}
-.badges{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-4);}
-.badge{font:600 var(--step--1)/1 var(--font-sans);padding:.4em .75em;border-radius:99px;border:1px solid var(--border);background:var(--surface);}
-.badge.draft{color:var(--warn);border-color:color-mix(in oklab,var(--warn) 45%,transparent);background:color-mix(in oklab,var(--warn) 10%,var(--surface));}
-.badge.task{color:var(--accent);border-color:color-mix(in oklab,var(--accent) 40%,transparent);background:var(--accent-soft);}
-section{margin-bottom:var(--s-7);}
-h2{font-size:var(--step-2);margin:0 0 var(--s-4);padding-bottom:var(--s-2);border-bottom:1px solid var(--border);}
-h3{font-size:var(--step-1);margin:var(--s-5) 0 var(--s-3);}
-p,ul,ol{max-width:var(--measure);}
-ul,ol{padding-left:1.3em;}
-li{margin-bottom:var(--s-2);}
-code{font:.9em var(--font-mono);background:var(--surface-2);padding:.12em .38em;border-radius:5px;}
-.grid{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(280px,1fr));}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);box-shadow:var(--shadow);}
-.card h3{margin-top:0;}
-.card .meta{font:var(--step--1) var(--font-sans);color:var(--text-muted);}
-table{width:100%;border-collapse:collapse;font:var(--step--1)/1.5 var(--font-sans);margin:var(--s-3) 0;}
-th,td{text-align:left;vertical-align:top;padding:.55em .7em;border-bottom:1px solid var(--border);}
-th{font-weight:650;background:var(--surface-2);}
-tbody tr:hover{background:var(--surface);}
-.decision{border-left:3px solid var(--accent);background:var(--surface);padding:var(--s-3) var(--s-4);border-radius:0 var(--radius-sm) var(--radius-sm) 0;margin-bottom:var(--s-3);max-width:var(--measure);}
-.decision strong{color:var(--accent);}
-.callout{border:1px solid color-mix(in oklab,var(--warn) 40%,var(--border));background:color-mix(in oklab,var(--warn) 7%,var(--surface));border-radius:var(--radius-sm);padding:var(--s-3) var(--s-4);max-width:var(--measure);}
-.toolbar{position:fixed;right:var(--s-4);bottom:var(--s-4);display:flex;gap:var(--s-2);z-index:40;}
-.toolbar button{font:600 var(--step--1)/1 var(--font-sans);color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:.55em 1em;cursor:pointer;box-shadow:var(--shadow);}
-.toolbar button:hover{border-color:var(--accent);}
-footer{border-top:1px solid var(--border);padding-top:var(--s-4);color:var(--text-muted);font:var(--step--1) var(--font-sans);}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;}}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
 @media print{
-  .toolbar,.skip-link{display:none;}
-  body{background:#fff;}
-  section{break-inside:avoid-page;}
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section,.page{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<div class="wrap">
+
 <header class="doc">
-  <p class="eyebrow">Asmita · design 032 · umbrella index</p>
-  <h1>AuthN flows &amp; MFA rework (M2.4 + M2.5, reopened)</h1>
-  <p class="sub">Index over the five sub-designs that rebuild the reopened authentication work: identity seams, UI foundation, the sign-in step machine, MFA, and registration/self-service. Source of truth: <code>032-authn-flows-rework.md</code>.</p>
-  <div class="badges">
-    <span class="badge ok">Status: APPROVED 2026-10-22 (user)</span>
-    <span class="badge task">Tasks: M2.4 [~] · M2.5 [~]</span>
-    <span class="badge">Owner: modules/authn (+ directory, libs/ui)</span>
+  <div class="wrap">
+    <p class="eyebrow">Asmita · design 032 <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>032 — AuthN flows &amp; MFA rework (M2.4 + M2.5, reopened) — umbrella index</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why-we-re-building-this-preamble-required">0. Why we&#x27;re building this (preamble — required)</a></li>
+    <li><a href="#1-why-a-split-sub-designs">1. Why a split (sub-designs)</a></li>
+    <li><a href="#2-slice-map-each-child-one-independently-shippable-slice">2. Slice map (each child = one independently shippable slice)</a></li>
+    <li><a href="#3-shared-decisions-normative-across-all-children-not-re-litigated">3. Shared decisions (normative across all children — not re-litigated)</a></li>
+    <li><a href="#4-scope-guard-rails">4. Scope guard rails</a></li>
+    <li><a href="#5-counter-questions-umbrella-level">5. Counter-questions (umbrella-level)</a></li>
+    <li><a href="#6-status">6. Status</a></li>
+  </ol>
+</nav>
+
 <main id="main">
-<section>
-  <h2>0 · Why (preamble)</h2>
-  <p><strong>Problem.</strong> M2.4 and M2.5 were ticked done but their <em>Done when</em> is unmet: <code>internal/mfa</code> is a dead package (stub policy, no <code>mfa.*</code> key), <code>internal/flows</code> has zero tests and most handlers return <code>501</code>, <code>loginSubmit</code> authorizes a <strong>fixed seed subject</strong>, <code>/login</code> is unreachable in production posture, and migration <code>000004_mfa</code> violates STRUCTURE rules 4/8/11 so its own queries cannot run. The seams the flows need (password verification, identifier resolution, attribute schema, user creation) do not exist across the module boundary.</p>
-  <p><strong>Value.</strong> Real sign-in against directory-owned credentials, MFA by tenant policy, registration that collects attributes per the tenant schema with server-side validation as the only authority — Part 3's user story and proof gate.</p>
-  <p><strong>Criticality &amp; priority.</strong> The OP currently accepts logins that authenticate an impostor, and M2.7 would audit events derived from stubs. This is the blocking spine for M2.7 → M2.8 → Part 4.</p>
+<blockquote><p><strong>Part:</strong> 3 — AuthN engines (M2) <strong>Tasks:</strong> M2.4 <code>[~]</code>, M2.5 <code>[~]</code> (reopened 2026-10-22) <strong>Status:</strong> <code>APPROVED</code> (2026-10-22 — user approval in chat; umbrella index only — each child is still approved separately) <strong>Owner module:</strong> <code>modules/authn</code> (+ <code>modules/directory</code> for <code>032a</code>, <code>libs/ui</code> for <code>032b</code>) <strong>Research:</strong> <code>docs/research/2026-10-22-technical-authn-credential-mfa-seams.md</code> (axes 1–4, R1–R4) <strong>Supersedes / reconciles:</strong> <code>029</code> (registration/login/account flows) and <code>030</code> (TOTP MFA) — both are stale relative to the reopen; their still-valid content is referenced by the children, and each child states which <code>029</code>/<code>030</code> decisions it carries forward or amends. Neither <code>029</code> nor <code>030</code> may be built from as-is. <strong>HTML companion:</strong> <code>032-authn-flows-rework.html</code></p></blockquote>
+<section id="0-why-we-re-building-this-preamble-required">
+<h2>0. Why we're building this (preamble — required)</h2>
+<p><strong>Problem statement.</strong> M2.4 (TOTP MFA) and M2.5 (registration / login / account flows) were ticked <code>[x]</code> but the rows' own <em>Done when</em> is unmet and the Part 3 proof gate is undemonstrable: <code>modules/authn/internal/mfa</code> is a dead package (no importer; <code>FromEffective</code> hardcodes <code>Required: false</code>; no <code>mfa.*</code> tenant-config key exists); <code>internal/flows</code> has zero test files and <code>register</code>/<code>consent</code>/<code>recover</code>/<code>reauth</code>/<code>logout</code>/<code>account</code> return <code>501 not_implemented</code>; <code>loginSubmit</code> authorizes a <strong>fixed seed subject</strong> (<code>modules/authn/internal/flows/handler.go:131</code> TODO); the <code>/login</code> route is unreachable in production posture (the mount dispatches it to Flows only when the login <em>stub</em> is mounted); migration <code>000004_mfa</code> violates STRUCTURE rules 4/8/11 (no <code>IF NOT EXISTS</code>, <code>uuid</code> tenant_id, no RLS, no region, no grants) so its own store queries cannot even run. On top of that, the seams the flows need do not exist: authn cannot verify a password or resolve an identifier across the module boundary (the directory's credential/identifier/attribute stores are <code>internal/</code>), <code>flows.AttrSchema</code> has no implementation, and <code>authn.Deps.Claims</code> is never wired by <code>cmd/asmita</code>.</p>
+<p><strong>Value.</strong> This rework makes the authentication part real: a user can sign in with a password or passkey against directory-owned credentials, MFA is enforced by tenant policy, registration collects attributes per the tenant's schema with server-side validation as the only authority, and every authN event is audited in-tx — which is exactly Part 3's user story and its proof gate ("OIDC login round-trip with passkey + MFA by tenant policy; registration collects attributes per schema").</p>
+<p><strong>Criticality &amp; priority.</strong> Blast radius if left as-is: the OP accepts logins that authenticate a seed impostor, and M2.7 (session &amp; authentication audit events) would audit events derived from stubs — a correctness and security defect at the core of an IAM platform. Priority: this is the blocking spine for M2.7 → M2.8 → Part 4 (M3 needs real authenticated principals). Task ids: <strong>M2.5</strong> (<em>Depends</em> UX.6, 1.3, 2.2 → <em>Done when</em> "flows collect profile attributes per schema; validation rejections are server-side and safe") and <strong>M2.4</strong> (<em>Depends</em> 2.1 → <em>Done when</em> "policy enforced; TOTP verify + backup codes"). User decision (2026-10-22): finish M2.4 + M2.5 first, then M2.7 → M2.8; the directory owns credentials + identifiers (two new <code>directory/contract</code> seams).</p>
 </section>
-
-<section>
-  <h2>2 · Slice map</h2>
-  <table>
-    <thead><tr><th>Child</th><th>Slice</th><th>Bounded concern</th><th>Consumes / unblocks</th></tr></thead>
-    <tbody>
-      <tr><td><a href="032a-identity-seams.md"><code>032a-identity-seams</code></a></td><td><strong>S1a</strong></td><td><code>directory/contract</code> seams: <code>CredentialVerifier</code> + <code>IdentifierResolver</code> (uniform error, timing-equalized inside the directory)</td><td>unblocks 032c · research axis 1</td></tr>
-      <tr><td><a href="032b-ui-foundation.md"><code>032b-ui-foundation</code></a></td><td><strong>S1b</strong></td><td><code>libs/ui</code> (tokens, <code>a-*</code> components, shells) + the <code>020b</code>/<code>020c</code> amendments</td><td>unblocks the HTML render contract of 032c/032e · UX.1</td></tr>
-      <tr><td><code>032c-signin</code></td><td><strong>S2 — built + verified 2026-10-29</strong></td><td>step machine A1→A2→(A4)→A5, <code>/login</code> mount-gate fix, real credential verification, PRG, stored destination</td><td>unblocks 032d/032e · research axis 3</td></tr>
-      <tr><td><code>032d-mfa</code></td><td><strong>S3</strong></td><td>TOTP + backup codes, corrected <code>000004</code>, <code>mfa.*</code> policy keys, A4/A9/A10</td><td>M2.4 <em>Done when</em> · research axis 2</td></tr>
-      <tr><td><code>032e-registration-selfservice</code></td><td><strong>S4</strong></td><td>registration + attribute collection (A6/A7), self-service (A11–A16, B1–B10), <code>AttributeSchemaReader</code>/<code>UserWriter</code></td><td>M2.5 <em>Done when</em> · research axis 4</td></tr>
-    </tbody>
-  </table>
-  <p>Ordering: <strong>S1a ∥ S1b</strong> (parallel-safe, different modules) → <strong>S2</strong> → <strong>S3 ∥ S4</strong>. Only the user may re-order.</p>
+<section id="1-why-a-split-sub-designs">
+<h2>1. Why a split (sub-designs)</h2>
+<p>The reopened work spans several bounded concerns with independent approval points (STRUCTURE + AGENTS.md split rule): a cross-module seam change in <code>modules/directory</code>, a new shared <code>libs/ui</code> module, the auth-flow step machine, MFA, and registration/self-service. One monolithic doc would mix an approved-today seam with a design still open. Each child is independently grillable, approvable, implementable, and verifiable, and lands as its own shippable slice.</p>
 </section>
-
-<section>
-  <h2>3 · Shared decisions (normative — not re-litigated)</h2>
-  <div class="decision"><strong>D-S1 — directory owns credentials + identifiers.</strong> User decision 2026-10-22: both seams live in <code>modules/directory/contract</code>; the TOTP secret stays in <code>authn.totp_secrets</code>.</div>
-  <div class="decision"><strong>D-S2 — uniform credential outcome.</strong> Every password failure is one error value; equalization happens <em>inside</em> the directory so a caller cannot learn the branch.</div>
-  <div class="decision"><strong>D-S3 — step state server-side on <code>authn.auth_requests</code>.</strong> Additive columns, never a cookie; the stored destination is the existing <code>redirect_uri</code>, never an echoed <code>next=</code>.</div>
-  <div class="decision"><strong>D-S4 — policy reads <code>tenantconfig.Effective</code>.</strong> G1/D4-A unification; registered via <code>libs/tenantconfig</code> like the token and webauthn policies.</div>
-  <div class="decision"><strong>D-S5 — <code>000004_mfa</code> rewritten in place</strong> before M2.4 ships: text <code>tenant_id</code> + CHECK, <code>region</code>, ENABLE+FORCE RLS, policy, grants, <code>IF NOT EXISTS</code>.</div>
-  <div class="decision"><strong>D-S6 — research is the cited authority:</strong> <code>docs/research/2026-10-22-technical-authn-credential-mfa-seams.md</code> (F1.1–F4.4, R1–R4) over <code>.refs/zitadel</code>, <code>.refs/keycloak</code>, <code>.refs/kratos</code>.</div>
+<section id="2-slice-map-each-child-one-independently-shippable-slice">
+<h2>2. Slice map (each child = one independently shippable slice)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Child</th><th>Slice</th><th>Bounded concern</th><th>Consumes / unblocks</th></tr></thead><tbody><tr><td><a href="032a-identity-seams.md"><code>032a-identity-seams.md</code></a></td><td><strong>S1a</strong></td><td><code>directory/contract</code> seams: <code>CredentialVerifier</code> + <code>IdentifierResolver</code> (uniform error, timing-equalized inside the directory)</td><td>unblocks <code>032c</code>; research axis 1</td></tr><tr><td><a href="032b-ui-foundation.md"><code>032b-ui-foundation.md</code></a></td><td><strong>S1b</strong></td><td><code>libs/ui</code> (design tokens, <code>a-*</code> components, layout shells) + the <code>020b</code>/<code>020c</code> amendments A1/A3/A4/F4</td><td>unblocks the HTML render contract of <code>032c</code>/<code>032e</code>; UX.1</td></tr><tr><td><a href="032c-signin.md"><code>032c-signin.md</code></a> (<strong>after 032a + 032b</strong>)</td><td><strong>S2 — built + verified 2026-10-29</strong></td><td>sign-in step machine A1→A2→(A4)→A5, <code>/login</code> mount-gate fix, real credential verification, PRG, stored destination</td><td>unblocks <code>032d</code>/<code>032e</code>; research axis 3</td></tr><tr><td><code>032d-mfa.md</code> (<strong>after 032c</strong>)</td><td><strong>S3</strong></td><td>TOTP + backup codes, corrected <code>000004</code> migration, <code>mfa.*</code> policy keys, A4/A9/A10</td><td>M2.4 <em>Done when</em>; research axis 2</td></tr><tr><td><a href="033-session-bootstrap.md"><code>033-session-bootstrap.md</code></a> (<strong>sibling slice, before <code>032e</code></strong> — user 2026-11-04)</td><td><strong>S3.5</strong></td><td>browser-session cookie at all four completion points + resolver, account surface (B1/B6/B7), <code>POST /reauth</code> step-up, <code>/logout</code>, remember-device</td><td>unblocks <code>032e</code> (the account pages it extends) and M2.7 (real session events); delivers the <code>032d</code> carry-forwards B6/B7</td></tr><tr><td><code>032e-registration-selfservice.md</code> (<strong>after 032c</strong>)</td><td><strong>S4</strong></td><td>registration + attribute collection (A6/A7), self-service (A11–A16, B1–B10), <code>AttributeSchemaReader</code>/<code>UserWriter</code> seams</td><td>M2.5 <em>Done when</em>; research axis 4</td></tr></tbody></table></div>
+<p>Ordering constraint: <strong>S1a and S1b are parallel-safe</strong> (different modules); S2 needs both; S3 and S4 need S2. <strong>S3.5 (<code>033</code>) sits between S3 and S4</strong> — it delivers the session cookie the account pages need and the <code>032d</code> carry-forwards (B6/B7), so <code>032e</code> extends a working surface instead of building one. Only the user may re-order.</p>
 </section>
-
-<section>
-  <h2>4 · Scope guard rails</h2>
-  <ul>
-    <li><strong>Not here:</strong> rate-limit/lockout keys (S2 open question); keystore “one active key” invariant (<code>016</code> §13 #17 → M2.8); the <code>app_metadata</code> index (<code>031</code> §11.6); real <code>Claims</code> wiring (owned by the child that consumes claims).</li>
-    <li><strong>No code before approval:</strong> each child needs its own user approval; <code>032a</code> is presented first.</li>
-  </ul>
+<section id="3-shared-decisions-normative-across-all-children-not-re-litigated">
+<h2>3. Shared decisions (normative across all children — not re-litigated)</h2>
+<ul>
+<li><strong>D-S1 — directory owns credentials + identifiers</strong> (user decision 2026-10-22): the two new seams live in <code>modules/directory/contract</code>; the MFA TOTP secret stays in <code>authn.totp_secrets</code> (an authN factor, not identity data).</li>
+<li><strong>D-S2 — uniform credential outcome</strong>: every password failure (unknown identifier, wrong password, disabled/deleted user, no password credential) is one error value; the equalization work happens <strong>inside</strong> the directory implementation (research R1.1/R1.2) so a caller cannot learn the branch.</li>
+<li><strong>D-S3 — step state is server-side on <code>authn.auth_requests</code></strong> (additive columns), never a cookie; the stored destination is the existing <code>redirect_uri</code> (already validated against the client's registered URIs) — never an echoed <code>next=</code> (research R3.1/R3.2).</li>
+<li><strong>D-S4 — every policy decision reads <code>tenantconfig.Effective</code></strong> (G1/D4-A unification), registered through <code>libs/tenantconfig</code> the way <code>token.RegisterConfig</code> and the webauthn policy already are.</li>
+<li><strong>D-S5 — <code>000004_mfa</code> is rewritten in place</strong> (same version, corrected shape) before M2.4 ships: text <code>tenant_id</code> + <code>CHECK</code>, <code>region</code>, <code>ENABLE</code>+<code>FORCE</code> RLS, tenant policy, grants, <code>IF NOT EXISTS</code> (research R4.1/R4.2; STRUCTURE rules 4/8/11). No consumer ever saw the old shape.</li>
+<li><strong>D-S6 — research is the cited authority</strong>: <code>docs/research/2026-10-22-technical-authn-credential-mfa-seams.md</code> (findings F1.1–F4.4, recommendations R1–R4); upstream evidence from <code>.refs/zitadel</code>, <code>.refs/keycloak</code>, <code>.refs/kratos</code>.</li>
+</ul>
 </section>
-
-<section>
-  <h2>6 · Status</h2>
-  <div class="callout">This umbrella is an <strong>index</strong>, not a build gate. Each child is grilled twice (self + independent <code>design-critic</code>) and approved separately by the user. <code>029</code>/<code>030</code> stay untouched until their reconciling child is approved.</div>
+<section id="4-scope-guard-rails">
+<h2>4. Scope guard rails</h2>
+<ul>
+<li><strong>Not in this umbrella</strong>: rate-limit/lockout policy keys (S2 open question, not S1a); keystore "one active key" invariant (<code>016</code> §13 #17, M2.8); the <code>app_metadata</code> index (<code>031</code> §11.6, directory perf task); <code>authn.Deps.Claims</code> real wiring (owned by the child that first consumes claims).</li>
+<li><strong>Nothing here is code before approval</strong>: each child needs its own user approval; <code>032a</code> is presented first.</li>
+</ul>
+</section>
+<section id="5-counter-questions-umbrella-level">
+<h2>5. Counter-questions (umbrella-level)</h2>
+<p>None outstanding — the umbrella restates decisions the user already made (reopen order, seam ownership) and defers per-child questions to each child's §8.</p>
+</section>
+<section id="6-status">
+<h2>6. Status</h2>
+<p><code>APPROVED</code> (2026-10-22 — user approval in chat). Index only: approval of this umbrella is <strong>not</strong> a build gate; each child is approved separately. <code>029</code>/<code>030</code> stay untouched until their reconciling child is approved, then get a pointer note to <code>032</code>.</p>
 </section>
 </main>
-
-<footer>Asmita design review · 032 umbrella · generated view — Markdown source of truth is <code>docs/designs/M2-authentication/032-authn-flows-rework.md</code> · no tenant/PII data.</footer>
 </div>
 
-<div class="toolbar" role="group" aria-label="Theme">
-  <button type="button" id="theme-toggle" aria-live="polite">Auto theme</button>
-</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita · design 032 · generated 2026-11-09</span>
+    <span>Markdown source of truth: <code>docs/designs/M2-authentication/032-authn-flows-rework.html</code></span>
+  </div>
+</footer>
+
 <script>
 (function(){
-  var btn=document.getElementById('theme-toggle');
-  var modes=['auto','light','dark'];var labels={auto:'Auto theme',light:'Light theme',dark:'Dark theme'};
-  var i=0;
-  btn.addEventListener('click',function(){
-    i=(i+1)%modes.length;var m=modes[i];
-    if(m==='auto'){document.documentElement.removeAttribute('data-theme');}
-    else{document.documentElement.setAttribute('data-theme',m);}
-    btn.textContent=labels[m];
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
   });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
 })();
 </script>
 </body>
 </html>
+

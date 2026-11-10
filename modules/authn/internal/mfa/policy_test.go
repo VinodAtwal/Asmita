@@ -106,6 +106,32 @@ func TestFromEffectiveTypeMismatchKeepsDefault(t *testing.T) {
 	}
 }
 
+// U9 (033 §5.10) — mfa.remember_seconds: default 28800; explicit 0 and the
+// 604800 ceiling apply; out-of-range and type-mismatched values keep the
+// shipped default (never a silent enable/disable).
+func TestFromEffectiveRememberSeconds(t *testing.T) {
+	if got := FromEffective(tenantconfig.Effective{}).RememberSeconds; got != 28800 {
+		t.Errorf("default RememberSeconds = %d, want 28800", got)
+	}
+	for _, tc := range []struct {
+		name string
+		v    any
+		want int
+	}{
+		{"explicit 0 (disable)", 0, 0},
+		{"explicit 8h", 28800, 28800},
+		{"ceiling 604800", 604800, 604800},
+		{"negative falls back", -1, 28800},
+		{"above ceiling falls back", 604801, 28800},
+		{"type mismatch falls back", "3600", 28800},
+	} {
+		eff := tenantconfig.Effective{Policies: map[tenantconfig.Key]any{KeyRememberSeconds: tc.v}}
+		if got := FromEffective(eff).RememberSeconds; got != tc.want {
+			t.Errorf("%s: RememberSeconds = %d, want %d", tc.name, got, tc.want)
+		}
+	}
+}
+
 // U4 — RegisterConfig twice ⇒ duplicate-key error; the 8 keys are registered
 // with their defaults (incl. mfa.remember_seconds = 28800).
 func TestRegisterConfigKeysAndDuplicate(t *testing.T) {

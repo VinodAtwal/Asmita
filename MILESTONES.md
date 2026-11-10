@@ -294,6 +294,29 @@
 >   NOT edited** — B6/B7 stay in the M2.4 row, delivered by the sibling session-bootstrap design
 >   (`033-session-bootstrap.md`, next free number — added by the user's call). Remaining: S4
 >   (`032e` registration + self-service) — M2.4/M2.5 stay `[~]`.
+> - **S3.5 `[x]` 2026-11-10 (sibling slice of `032d`, closed)** — design `033`
+>   (session bootstrap: browser session cookie + account surface + step-up + remember-device),
+>   `APPROVED` by the user 2026-11-05 (§8 Q1–Q9 all at recommended option **A**: A13-minimal
+>   step-up · 5-min `stepUpFreshness` · HMAC remember envelope + A4 opt-in · B7 count = policy
+>   default 10 · persist `acknowledged_at` · A2 cookie persistence only · A14-lite logout ·
+>   **no new milestone row** · cookie at all four completion sites D21). Built per `033` §5:
+>   migration `000011` (`auth_requests.remember_session`, `backup_codes.acknowledged_at`),
+>   `session/{cookie,resolver,store}`, cookie `Secure` matrix + `Insecure` inversion fix
+>   (4 files), `opstorage` `RememberSession`, consent-finalize + SAML/WebAuthn cookie sites,
+>   `flows` `stepup`/`reauth`/`account`/B6/B7 + A2 remember, `libs/ui` account shell +
+>   `StepUpModal`/`SetupWizard`, `directory/contract.VerifyPasswordForSubject` (D23). §6 test plan
+>   U1–U19 + I1–I22 all green; §13 same-change docs applied (authn/directory READMEs, `032` slice
+>   map, `032d` Q2a/Q3/D11/A10, `032c` Q5, `020c` A4, `020b` A7, `021a` A2/A4, `021c` A13/A14,
+>   `019` B1, `022b` B6/B7, `STRUCTURE` §5, HTML companions). **Independent critic** — the
+>   `implementation-critic` subagent aborted twice on provider limits (2026-11-10), so the review
+>   ran **in-session** at the user's choice: verdict **APPROVED WITH CHANGES**, 8 findings
+>   (F1–F8) — 6 applied (design-sample `Secure` inversion, `.a-check-wrap` CSS, `020b` A7 (4)–(5)
+>   inventory, five unread struct fields, `stepUpModal` unknown-action guard), 2 dispositioned
+>   (D7 touch-fault logging, webauthn cookie-before-touch) — `033` §12. **Verify green** (2026-11-10,
+>   `033` §11): `make check` exit 0 (37 pkgs, 0 FAIL) · `make test-integration` exit 0 (43 pkgs,
+>   0 FAIL) · `make docs-links` exit 0 (483 links). **Q8 = A ⇒ no new MILESTONES row**;
+>   M2.4/M2.5 stay `[~]`, S4 (`032e`) is the remaining slice. Open item carried: keystore
+>   "one active key" invariant (`016` §13 #17) before M2.8.
 
 ## GitHub tracking
 

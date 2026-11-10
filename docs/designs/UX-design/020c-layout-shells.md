@@ -93,9 +93,17 @@ One `<h1>` per page (in content); exactly one `<main>`; nav landmarks labelled.
 - Owns the security-critical forms; obeys `020b` §5 (autocomplete, paste allowed, error summary).
 
 #### 3.3 Account shell (B) — `shell-account`
+*(amendment **A4** — `033` §5.12, 2026-11-09)*
 - Top bar (**product name · user menu · sign out**) + **left nav** (`019` §3.3/§5.3):
   **Overview (security hub) · Profile · Password · Identifiers · Passkeys · Authenticator app ·
   Backup codes · Sessions · Connected apps · Danger zone**.
+- **The sidebar is `NavState.Items`-driven and ships routes only (`033` D11):** the template renders
+  whatever items the handler passes, so `033` ships **Overview · Authenticator app · Backup codes**
+  (the three routes that exist) and `032e` appends Profile/Password/Identifiers/Passkeys/Sessions/
+  Connected apps/Danger zone as each lands. An unbuilt family is never rendered as a dead link —
+  this is the `019` B1 deviation (the *state summary* half of "security hub" is also deferred to
+  `032e`; the per-factor status lives on the B6/B7 cards).
+- The header's user menu (**Overview · Sign out**) stays static: both entries work from `033`.
 - Single content column (`max-inline-size: 48rem`) under a page header (title + optional actions).
 - Responsive: left nav collapses to a menu under `md` (hamburger, `aria-expanded`, focus managed).
 

@@ -28,4 +28,13 @@ type CredentialVerifier interface {
 	// any other error is infrastructure (deny-closed — never "verified").
 	// No identifier, subject or password appears in any returned error.
 	VerifyPassword(ctx context.Context, tenantID, identifier, password string) (subject string, err error)
+
+	// VerifyPasswordForSubject compares password against the stored PHC hash of
+	// an ALREADY-KNOWN subject (033 D23/O15-A — the step-up re-check: the
+	// subject comes from the verified session, so no identifier is resolved).
+	// Failures: ErrInvalidCredentials for every authentication failure — wrong
+	// password, inactive or unknown subject, no password credential — so the
+	// caller cannot distinguish the branches; any other error is infrastructure
+	// (deny-closed — never "verified"). The password appears in no error.
+	VerifyPasswordForSubject(ctx context.Context, tenantID, subject, password string) error
 }

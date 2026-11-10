@@ -45,6 +45,9 @@ type SignInState struct {
 	AuthTime    *time.Time
 	Done        bool
 	Expired     bool // expires_at <= now()
+	// RememberSession is the A2 "Stay signed in" opt-in persisted on the row
+	// (033 D9/D-S3) — read back by finalize for the cookie's Max-Age.
+	RememberSession bool
 }
 
 // SignInStep is a partial patch: nil fields are left untouched, so callers can
@@ -56,6 +59,8 @@ type SignInStep struct {
 	Method     *string
 	Attempts   *int
 	LastError  *string
+	// RememberSession patches the A2 persistence flag (033 D9); nil ⇒ untouched.
+	RememberSession *bool
 }
 
 // SignInProof records that a factor was proven WITHOUT completing the request:
@@ -85,7 +90,7 @@ func (s *Storage) SignInState(ctx context.Context, t tenancy.Tenant, id string) 
 		       COALESCE(a.subject, ''), COALESCE(a.identifier, ''), COALESCE(a.method, ''),
 		       a.step, a.attempts, COALESCE(a.last_error_code, ''),
 		       COALESCE(a.amr, '{}'), a.aal, a.auth_time,
-		       a.done, (a.expires_at <= now()) AS expired
+		       a.done, (a.expires_at <= now()) AS expired, a.remember_session
 		  FROM authn.auth_requests AS a
 		  LEFT JOIN authn.clients   AS c ON c.tenant_id = a.tenant_id AND c.client_id = a.client_id
 		 WHERE a.id = $1 AND a.tenant_id = $2`,
@@ -95,7 +100,7 @@ func (s *Storage) SignInState(ctx context.Context, t tenancy.Tenant, id string) 
 		&st.Subject, &st.Identifier, &st.Method,
 		&st.Step, &st.Attempts, &st.LastError,
 		&st.AMR, &st.AAL, &st.AuthTime,
-		&st.Done, &st.Expired)
+		&st.Done, &st.Expired, &st.RememberSession)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return SignInState{}, ErrAuthRequestNotFound
 	}
@@ -152,6 +157,9 @@ func (s *Storage) UpdateSignIn(ctx context.Context, t tenancy.Tenant, id string,
 	}
 	if p.LastError != nil {
 		place("last_error_code", *p.LastError, true)
+	}
+	if p.RememberSession != nil {
+		place("remember_session", *p.RememberSession, false)
 	}
 	if len(cols) == 0 {
 		return nil

@@ -8,7 +8,7 @@
 > (C1–C19) → all applied (§10.3) · confirmation pass → APPROVED WITH CHANGES (N1–N9) → all applied
 > (§10.4).
 > **Owner module:** `modules/authn` (page templates + their data types in `libs/ui` per `020` §0c)
-> **Research cited:** [`2026-10-22-technical-authn-credential-mfa-seams.md`](../research/2026-10-22-technical-authn-credential-mfa-seams.md)
+> **Research cited:** [`2026-10-22-technical-authn-credential-mfa-seams.md`](../../research/2026-10-22-technical-authn-credential-mfa-seams.md)
 > §3 (**R3.1–R3.5**) + §1 (**R1.1–R1.4**) + §5 (**OQ1**) · umbrella `032` §3 shared decisions
 > **D-S1–D-S6** · `016` **§7.6a** (interaction ownership) · `021a` **§A1/§A2/§A5** · `019` §5.1 ·
 > `spec.md` §5.1 **A-signin / A-consent**
@@ -1818,6 +1818,12 @@ nothing reads.)
 **Answered 2026-10-28 → A.** *Resulting change:* §5.8's `ConsentPage` literal carries the two
 fields + `Allow`/`Deny` submit only (§5.9 is the wiring table — wrong pointer, N7); §13 records the
 `021a` amendment (checkbox lands with the session-cookie slice).
+**Delivered 2026-11-09 by `033` §5.10/D9:** the sibling slice owns A2's checkbox — it is rendered
+in `login.html` (never pre-checked), stored **server-side** on the new
+`authn.auth_requests.remember_session` column (additive `000011`; never a cookie, never a hidden
+field carried across steps), read at `finalize` where the cookie is minted, and `?remember=1` on the
+A2 POST sets it at password success (non-fatal). Persistence means `Max-Age ≈ absolute TTL` on the
+session cookie instead of a browser-session cookie; idle/absolute expiry stays authoritative.
 
 **Q6 — Terminal-error rendering: the `025b` conflict (round-2 finding R5; D14/D15 marked pending).**
 Two verified facts: `flows/templates/error.html` is a bare `<html>` with **no stylesheet, no header,
@@ -2199,7 +2205,7 @@ Re-verify (above) is green.
 | `016-oidc-op-core.md` §7.6 + §7.9b (`AUTHN_LOGIN_STUB` row) | note: `/login` now dispatches to Flows whenever Flows is mounted (the stub is reachable only when `Flows` is nil); `prompt=none` pre-store validation lives in `CreateAuthRequest` as §7.6a already prescribes |
 | `032-authn-flows-rework.md` §2 | mark the `032c` row as built once closed |
 | `docs/STRUCTURE.md` §5 | record the `modules/authn → libs/ui` module edge (no new external dep) |
-| `021a-signin-consent.md` §A1/§A2/§A5 | **live (§8 Q3/Q4/Q5 = A, 2026-10-28)** — record the three S2 omissions with a pointer to `032c` §8: (Q3) no SSO buttons / passkey primer / `Create an account` / `Forgot password?` links on A1–A2 (their routes are `032d`/`032e`); (Q4) the identifier label ships as the fixed literal `"Email or username"` and the tenant-configurable-text key is deferred to M5.1's settings page; (Q5) no `Stay signed in on this device` checkbox (no session cookie exists yet) |
+| `021a-signin-consent.md` §A1/§A2/§A5 | **live (§8 Q3/Q4/Q5 = A, 2026-10-28)** — record the three S2 omissions with a pointer to `032c` §8: (Q3) no SSO buttons / passkey primer / `Create an account` / `Forgot password?` links on A1–A2 (their routes are `032d`/`032e`); (Q4) the identifier label ships as the fixed literal `"Email or username"` and the tenant-configurable-text key is deferred to M5.1's settings page; (Q5) no `Stay signed in on this device` checkbox (no session cookie exists yet) — **landed in `033`** (2026-11-09): the checkbox is rendered in A2, persisted on `auth_requests.remember_session` (`000011`) and honoured at `finalize`, where the session cookie gains its `Max-Age` |
 | `docs/designs/UX-design/spec.md` §7 **and** `025b` D2/D3/D4 | **live (§8 Q6 = A, 2026-10-28)** — record the terminal-error deviation: S2 ships `flows/templates/error.html` **with the `Back to sign in` exit line**; `025b` D2/D3/D4 (`a-inline-error` in the host shell, `429` as an in-flow panel above a submit-disabled form) is **M5.1**-owned debt — so the handoff spec does not read as though the family were built (§7 risk 7) |
 | `MILESTONES.md` | close-out note on the reopened M2.4/M2.5 rows' S2 slice |
 | `docs/research/2026-10-22-technical-authn-credential-mfa-seams.md` | **no edit** (research is read-only); R3.5's amendment is recorded in this doc §8 Q1 |

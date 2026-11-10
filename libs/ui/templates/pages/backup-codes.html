@@ -1,4 +1,16 @@
 {{define "backup-codes"}}
+{{if .Data.Heading}}<h1>{{.Data.Heading}}</h1>{{end}}
+{{if .Data.Notice}}
+<div class="a-alert a-alert--success" role="status">
+  <p class="a-alert__body">{{.Data.Notice}}</p>
+</div>
+{{end}}
+{{if .Data.Error}}
+<div class="a-alert a-alert--danger" role="alert">
+  <p class="a-alert__body">{{.Data.Error}}</p>
+</div>
+{{end}}
+{{if .Data.StatusLine}}<p class="a-hint">{{.Data.StatusLine}}</p>{{end}}
 {{if .Data.Issued}}
 <div class="a-alert a-alert--warning" role="alert">
   <p>Codes already generated — you won't see them again. If you lost them, regenerate to get a fresh set.</p>
@@ -33,4 +45,5 @@
   <button type="submit" class="a-button a-button--primary" name="action" value="generate">Generate codes</button>
 </form>
 {{end}}
+{{if .Data.StepUp}}{{template "a-modal" .Data.StepUp}}{{end}}
 {{end}}

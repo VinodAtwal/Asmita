@@ -263,9 +263,21 @@ func (h *handler) verifyStep(w http.ResponseWriter, r *http.Request, st opstorag
 				return
 			}
 			if enrolled {
-				proof.NextStep = "mfa"
+				if h.mfaRemembered(r, tenant, subject) {
+					proof.NextStep = "consent" // remembered device: skip ONLY the challenge (D18)
+				} else {
+					proof.NextStep = "mfa"
+				}
 			} else {
-				proof.NextStep = "enrol_totp" // D2 interposition
+				proof.NextStep = "enrol_totp" // D2 interposition — remember NEVER skips enrolment
+			}
+		}
+		if r.FormValue("remember") == "1" { // D9 — opt-in only; unchecked writes nothing
+			v := true
+			if err := h.deps.SignIn.UpdateSignIn(r.Context(), tenant, st.ID,
+				opstorage.SignInStep{RememberSession: &v}); err != nil {
+				h.deps.Log.ErrorContext(r.Context(), "flows: remember_session patch failed", "error", err)
+				// non-fatal: the preference degrades to a browser-session cookie (safe direction)
 			}
 		}
 		if err := h.deps.SignIn.SetSignInProof(r.Context(), tenant, st.ID, proof); err != nil {
@@ -378,7 +390,13 @@ func (h *handler) renderA2(w http.ResponseWriter, r *http.Request, st opstorage.
 			Text: "Not you?",
 		},
 		PasswordField: ui.Field{ID: "password", Label: "Password", Required: true, Body: pwBody},
-		Summary:       ui.FormSummary{Heading: heading, Errors: summaryErrors},
+		RememberOptIn: true,
+		RememberBox: ui.Checkbox{
+			ID: "remember", Name: "remember", Value: "1",
+			Label: "Stay signed in on this device",
+			Help:  "Don't use this on a shared device.",
+		},
+		Summary: ui.FormSummary{Heading: heading, Errors: summaryErrors},
 		Submit: ui.Button{Label: "Sign in", Variant: "primary", Type: "submit",
 			Name: "action", Value: "verify"},
 	}); err != nil {

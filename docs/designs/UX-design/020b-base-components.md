@@ -74,6 +74,22 @@ Legend: **States** = default/hover/active/focus/disabled (+loading/invalid/selec
 > applied here in the same change: **A5** — `a-form`, the form's layout wrapper (§3.2);
 > **A6** — `a-identity`, the quiet "signed in as … [Not you?]" line (§3.3). Both are implemented
 > by `libs/ui` (`032c` D33); verbatim CSS in `032c` §13.
+>
+> **Amendment A7 — landed by `033` (M2.5 session bootstrap, 2026-11-09)**, recorded by
+> [`033` §5.11](../M2-authentication/033-session-bootstrap.md): (1) **`a-modal` gains an `Open`
+> field** — the step-up dialog is rendered **already open** from the server (the native `open`
+> attribute on `<dialog>`), because a PRG redirect must not depend on JS to appear (§4.5);
+> (2) **`a-confirm-dialog` gains a `.Form` field** — the dialog's buttons submit a form, so the
+> sign-out confirm posts `/logout` with its own origin-checked CSRF posture rather than the dialog
+> driving a fetch; (3) **`ui.js` submit-opener calls `preventDefault()`** — a submit handler that
+> only *enhances* (open a dialog, focus a control) must not swallow the submit when JS is absent:
+> no-JS falls back to the plain form POST; (4) **`a-password` gains an `Autofocus` field** — the
+> step-up modal's password row must be focused on open, and no-JS needs the real `autofocus`
+> attribute rather than a script; (5) **`a-checkbox` gains `Value` and `Help` fields** — the `033`
+> A2/A4 remember opt-ins post `value="1"` (a checkbox with no `value` cannot post one) and both
+> carry fixed supporting copy, which renders as an `.a-hint` inside a new **`.a-check-wrap`**
+> column wrapper (control over help, help indented under the label — `components.css`). All five
+> are additive fields/behaviour, no component variant added.
 
 #### 3.1 Actions & navigation
 
@@ -96,11 +112,11 @@ Legend: **States** = default/hover/active/focus/disabled (+loading/invalid/selec
 | --- | --- | --- | --- |
 | `a-field` (wrapper) | — | default/invalid/required/disabled | renders `<label for>`, hint (`aria-describedby`), error (`role=alert` on change, `aria-live`), required as text not colour (1.4.1/3.3.2) |
 | `a-input` | text, email, password, number, search, tel, url, **date** (amendment **A4**) | default/hover/focus/disabled/readonly/invalid | `autocomplete` token required (1.3.5); readonly is active → ≥3:1 (1.4.11); `date` = `type="date"` + `min`/`max`, UTC day semantics, a11y label contract |
-| `a-password` | with reveal toggle + strength meter | as input + revealed | **paste + autofill allowed** (3.3.8); strength is advisory, not a block |
+| `a-password` (amendment **A7**: `Autofocus` field) | with reveal toggle + strength meter | as input + revealed | **paste + autofill allowed** (3.3.8); strength is advisory, not a block; `Autofocus` seeds `autofocus` on the server-opened step-up modal's password row (`033` D14) |
 | `a-textarea` | — | as input | resize allowed; character count `aria-live` polite |
 | `a-select` | native `<select>`, custom listbox | default/focus/open/disabled | native by default; custom = `role=listbox` + keyboard |
 | `a-combobox` | searchable select | + filtered/empty | `role=combobox`, `aria-expanded`, `aria-activedescendant` |
-| `a-checkbox` | — | unchecked/checked/indeterminate/focus/disabled | real `input[type=checkbox]`; label click target; indeterminate via JS property |
+| `a-checkbox` (amendment **A7**: `Value` + `Help` fields) | — | unchecked/checked/indeterminate/focus/disabled | real `input[type=checkbox]`; label click target; indeterminate via JS property; `Value` seeds `value` (the `033` A2/A4 remember opt-ins post `1`), `Help` renders an `.a-hint` under the control inside the new `.a-check-wrap` column wrapper |
 | `a-radio-group` | — | — | `fieldset`+`legend`, arrow keys |
 | `a-switch` | — | on/off/focus/disabled | `role=switch` `aria-checked`; 24×24 min |
 | `a-fieldset` | — | — | `fieldset`/`legend` for groups |
@@ -138,8 +154,8 @@ Legend: **States** = default/hover/active/focus/disabled (+loading/invalid/selec
 | --- | --- | --- | --- |
 | `a-alert` | inline banner info/success/warning/danger | — | `role=status` (polite) or `alert` (assertive) per severity; icon + text |
 | `a-toast` | — | enter/exit/stacked | `role=status`; ≥5s or dismissible (2.2.1); pause on hover |
-| `a-modal` | dialog, confirm-destructive | open/closed | `role=dialog` `aria-modal`, focus trap, **Esc closes**, focus restored, labelled by heading |
-| `a-confirm-dialog` (amendment **F4**) | confirm, confirm-destructive | open/closed | named composition of `a-modal` + `a-button` (`022` §6.2); `role=alertdialog`, labelled by its heading, destructive button **never** the default focus (B5/B7/B9/B10 confirmation ladder) |
+| `a-modal` (amendment **A7**: `Open` field) | dialog, confirm-destructive | open/closed | `role=dialog` `aria-modal`, focus trap, **Esc closes**, focus restored, labelled by heading; **`Open`** lets the server render it already open (`<dialog open>` — the step-up modal after a PRG redirect, `033` D14) |
+| `a-confirm-dialog` (amendment **F4**, `.Form` field from amendment **A7**) | confirm, confirm-destructive | open/closed | named composition of `a-modal` + `a-button` (`022` §6.2); `role=alertdialog`, labelled by its heading, destructive button **never** the default focus (B5/B7/B9/B10 confirmation ladder); **`.Form`** names the form the dialog's buttons submit (`033` sign-out confirm → `POST /logout`) |
 | `a-drawer` | right slide-over | open/closed | as modal; used for editors |
 | `a-tooltip` | — | hidden/shown | `aria-describedby`; also on focus, not hover-only (1.4.13) |
 | `a-inline-error` | 403/404/500/offline/**429** (amendment **A1**) | — | heading + recovery action (D family, `UX.5`); `429` = plain-language wait copy + optional retry, used by `025` D4 rate-limit/lockout |
@@ -191,6 +207,13 @@ Legend: **States** = default/hover/active/focus/disabled (+loading/invalid/selec
 | opening | trigger | focus moves to first focusable / heading; `aria-modal`; scroll lock |
 | open | — | focus trapped; background `inert` |
 | closing | Esc / close / backdrop | focus returns to trigger; **always a keyboard escape (2.1.2)** |
+
+**Amendment A7 — server-rendered open (amendment `Open` field):** a modal that must appear as the
+*first* thing on a page after a PRG redirect (the `033` step-up dialog at
+`GET <page>?stepup=<action>`) is rendered with `<dialog … open>` by the template, not opened by
+script — so it exists without JS, and `ui.js` only adds the focus trap, `inert` background and Esc
+handling. The same rule covers the `020b` §4 submit-opener: handlers call `preventDefault()` and
+**enhance**; with JS absent the form posts normally.
 
 #### 4.6 `a-menu` / `a-combobox`
 Follow ARIA APG patterns: arrow navigation, typeahead, Esc closes, `aria-activedescendant` for

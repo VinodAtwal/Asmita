@@ -50,7 +50,7 @@ const (
 // Authorizer is the seam passkeys already use to complete a pending OIDC
 // authorization request (D031 D15). Implemented by opstorage.Storage.
 type Authorizer interface {
-	SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) error
+	SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) (session.Session, error)
 }
 
 // SessionCreator is the transaction-joining session seam used by the
@@ -81,6 +81,8 @@ type Deps struct {
 	// Callback returns where to send the browser after an SP-initiated login
 	// succeeds (the OIDC authorization endpoint continuation). Nil ⇒ "/".
 	Callback func(ctx context.Context, authRequestID string) string
+	// Insecure is the AUTHN_INSECURE flag (033 D1/D21): cookie Secure = !Insecure.
+	Insecure bool
 }
 
 // NewHandler returns the SAML surface: /saml/metadata, /saml/login and
@@ -360,22 +362,30 @@ func (h *handler) acs(w http.ResponseWriter, r *http.Request) {
 	device := h.deviceInput(r)
 
 	if idpInitiated {
-		if err := h.completeIDPInitiated(r, t, cfg, identity, subject, authTime, device); err != nil {
+		sess, err := h.completeIDPInitiated(r, t, cfg, identity, subject, authTime, device)
+		if err != nil {
 			h.deps.Log.ErrorContext(r.Context(), "saml: idp-initiated session create failed", "error", err)
 			h.fail(w, r, t, cfg, "", ReasonAssertion, "could not create session", err)
 			return
+		}
+		if sess.ID != "" { // 033 D21 — cookie on the response that completes the session
+			session.WriteCookie(w, r, session.SessionCookieName(r.Context(), !h.deps.Insecure), sess.ID, 0, !h.deps.Insecure)
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 
-	if err := h.deps.Auth.SetAuthRequestAuthorized(r.Context(), t, authRequestID, subject,
-		identity.AMR, identity.ACR, identity.AAL, authTime, device); err != nil {
+	sess, err := h.deps.Auth.SetAuthRequestAuthorized(r.Context(), t, authRequestID, subject,
+		identity.AMR, identity.ACR, identity.AAL, authTime, device)
+	if err != nil {
 		h.deps.Log.ErrorContext(r.Context(), "saml: could not complete auth request",
 			"auth_request_id", authRequestID, "error", err)
 		h.fail(w, r, t, cfg, authRequestID, ReasonAssertion, "could not complete auth request", err)
 		return
+	}
+	if sess.ID != "" { // 033 D21 — browser-session cookie at the completion point
+		session.WriteCookie(w, r, session.SessionCookieName(r.Context(), !h.deps.Insecure), sess.ID, 0, !h.deps.Insecure)
 	}
 	// D15: the session mutation and its own audit are already committed by the
 	// seam above; this protocol row follows the out-of-band precedent.
@@ -395,10 +405,10 @@ func (h *handler) acs(w http.ResponseWriter, r *http.Request) {
 
 // completeIDPInitiated creates the session for an unsolicited assertion: one
 // tx for the session, its device row, authn.session.created and the SAML row.
-func (h *handler) completeIDPInitiated(r *http.Request, t tenancy.Tenant, cfg *IDPConfig, identity Identity, subject string, authTime time.Time, device session.SessionInput) error {
+func (h *handler) completeIDPInitiated(r *http.Request, t tenancy.Tenant, cfg *IDPConfig, identity Identity, subject string, authTime time.Time, device session.SessionInput) (session.Session, error) {
 	tx, err := tenancy.Begin(r.Context(), h.deps.Pool, t)
 	if err != nil {
-		return err
+		return session.Session{}, err
 	}
 	defer func() { _ = tx.Rollback(r.Context()) }()
 
@@ -414,16 +424,19 @@ func (h *handler) completeIDPInitiated(r *http.Request, t tenancy.Tenant, cfg *I
 		Location:   device.Location,
 	})
 	if err != nil {
-		return err
+		return session.Session{}, err
 	}
 	if err := h.record(r.Context(), tx, t, ActionLoginSucceeded, sess.ID, map[string]any{
 		"idp_entity_id": cfg.EntityID,
 		"idp_initiated": true,
 		"aal":           identity.AAL,
 	}); err != nil {
-		return err
+		return session.Session{}, err
 	}
-	return tx.Commit(r.Context())
+	if err := tx.Commit(r.Context()); err != nil {
+		return session.Session{}, err
+	}
+	return sess, nil
 }
 
 func (h *handler) writeNoIDP(w http.ResponseWriter, r *http.Request, err error) {

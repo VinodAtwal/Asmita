@@ -3,6 +3,7 @@ package mfa
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 )
@@ -28,6 +29,25 @@ type Store interface {
 	// (UPDATE … WHERE code_hash = $3 AND used_at IS NULL); 0 rows ⇒ ErrCodeUsed
 	// (concurrent double-spend rolls the tx — and its audit — back).
 	UseBackupCode(ctx context.Context, t tenancy.Tenant, userID, hash string) error
+	// GetTOTPStatus reads the enrolment state (033 B6): no row ⇒ off (the
+	// pending-but-unverified row also reads as off).
+	GetTOTPStatus(ctx context.Context, t tenancy.Tenant, userID string) (TOTPStatus, error)
+	// DeleteTOTP removes the TOTP row with the in-tx authn.mfa.removed audit.
+	// Absent row ⇒ nil and NO audit (only a real transition is audited).
+	DeleteTOTP(ctx context.Context, t tenancy.Tenant, userID string) error
+	// BackupCodesSaved reports whether an active set exists and every active
+	// row is acknowledged (033 B7).
+	BackupCodesSaved(ctx context.Context, t tenancy.Tenant, userID string) (bool, error)
+	// AckBackupCodes acknowledges the surviving active rows (idempotent,
+	// presentation state — no audit, 033 D17).
+	AckBackupCodes(ctx context.Context, t tenancy.Tenant, userID string) error
+}
+
+// TOTPStatus is the enrolment read model (033 B6): Enabled is derived from
+// verified_at — a pending (unverified) row reads as off.
+type TOTPStatus struct {
+	Enabled    bool
+	VerifiedAt *time.Time
 }
 
 var ErrNotFound = errors.New("mfa: not found")

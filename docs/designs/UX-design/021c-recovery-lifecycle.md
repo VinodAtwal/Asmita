@@ -193,6 +193,27 @@ modal** over the interrupted page (research §5).
 **States (V2).** Loading = Confirm busy. Empty = n/a (the modal is only reachable with a session).
 Error = generic + Cancel always available; **Esc/Cancel never silently completes the action**.
 
+> **`033` build note (A13-minimal, built 2026-11-09).** The sibling session-bootstrap slice ships
+> the **base** of this wireframe, at the recommended option A (`033` §8 Q1): `POST /t/{tenant}/reauth`
+> with the **freshness-based** `DefaultStepUpChecker` (5-minute window, unknown action ⇒ required,
+> an AAL2 session is *not* a shortcut) and the focus-trapped `a-modal` composition —
+> `Title` = `"Confirm it's you " + <action name>` from a fixed table (never reflected input),
+> `Form{password, submit:"Confirm"}`, `Cancel` returning to the interrupted page. The trigger is
+> PRG (`303 → GET <page>?stepup=<action>`), success 303s to `<resume>?stepup=done`, and a credential
+> failure PRGs back with one fixed generic alert.
+>
+> - **Deviation — no identity line.** The wireframe's `You're signed in as alice@acme.example.`
+>   row is **not** rendered in v1: the interrupted page already carries the session context, and
+>   the subject is an id, not a name, until B1's profile card exists. Recorded as `033` **§7.2 L5**
+>   and owned by `032e`.
+> - **Deviation — no alternate factor.** `[ Use a passkey ]` is not offered: `033` §7.2 **L3**
+>   records that step-up accepts **password only** (a passkey-only subject cannot yet satisfy
+>   `/reauth`), and `D017`'s per-action factor policy is not wired. The "already-bound factor
+>   only" rule holds — `/reauth` never enrols anything.
+> - **Action naming ships for the two B6/B7 actions** (`totp_disable`, `backup_codes_regen`); the
+>   remaining A13 moments (B3 password change, B4 recovery email, B5, B10) are `032e`'s to wire
+>   into the same endpoint — never a second re-auth.
+
 ---
 
 ## A14 — Logout
@@ -237,6 +258,20 @@ latency copy).
   confirmation step; a logout with a valid `id_token_hint` and a registered post-logout redirect may
   skip the interstitial (OIDC RP-Initiated Logout).
 - Revocation **itself** is `M2.2` scope — this wireframe reserves the slot and the copy (Q13).
+
+> **`033` build note (A14-lite, built 2026-11-09).** The sibling slice ships the **two-action
+> lite** version: `GET /t/{tenant}/logout` renders the confirm (`Sign out?` / *"This will sign you
+> out on this device only."* / primary `Sign out` + `Cancel`) in the **account shell** when a
+> session resolves, and directly in `shell-auth` (signed-out state, no account nav — its links
+> would dead-end) when none does. `POST /logout` is origin-checked, resolves the session, ends it
+> (`authn.session.ended`, `end_reason='logout'`), sweeps **both** cookie names and 303s
+> `?state=signed_out` — idempotent and cookie-independent (CVE-2025-12390). A resolve **fault** is
+> a 500 with **no sweep**: a fault must never look like a successful sign-out.
+>
+> **Not yet built (stays `M2.5`/`032e`):** the session-count summary (`a-session-row`, needs the
+> M2.2 session list), `[ Sign out of other sessions ]`, `[ Sign out everywhere ]` with its latency
+> honesty, and the RP-initiated interstitial (`033` §7.2 **L2** — `/end_session` still does not
+> clear the cookie; it is denied server-side and swept at the next `/logout`).
 
 **States (V2).** Loading = action busy + "Signing out…". Empty = n/a. Error = revocation failure →
 `a-alert`, offer retry + "your local session was cleared anyway" honesty.

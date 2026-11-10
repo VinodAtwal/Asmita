@@ -601,6 +601,19 @@
     flex: none;
   }
 
+  /* a-checkbox wrapper (020b amendment A7): stacks the control over its Help
+     line and indents the Help under the label, not under the checkbox. */
+  .a-check-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: var(--a-space-1);
+  }
+
+  .a-check-wrap > .a-hint {
+    margin: 0;
+    padding-inline-start: calc(1.05rem + var(--a-space-2));
+  }
+
   .a-check,
   .a-switch {
     display: flex;

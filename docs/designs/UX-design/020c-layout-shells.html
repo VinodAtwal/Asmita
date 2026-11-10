@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>020c — Layout shells (UX.1) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.1 (sub-design c): the four layout shells (auth, account, console, operator), templates composition contract, asset/base-head contract, CSP ownership and test plan." />
+<title>020c — Layout shells — Asmita design</title>
+<meta name="description" content="020c — Layout shells" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -94,40 +94,24 @@ section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em
 h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
 h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
 p{max-width:var(--measure);}
-.lead-p{color:var(--text-muted);max-width:var(--measure);}
-.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
-.panel h3{margin-top:0;}
-.panel p{max-width:none;}
-.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-.kpi .n{font-size:var(--step-3);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
-.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
 code,pre,.mono{font-family:var(--font-mono);}
 code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
-pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
 pre code{background:none;padding:0;}
 .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
 table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
 table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
 table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
 table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
-table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
 td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
-.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
-.verdict h3{margin-top:0;}
-ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
-ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
-ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
-ol.q .rec b{color:var(--text);}
 .callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .callout p{max-width:none;}
 .note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
-.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
-.checklist li{padding-left:1.6rem;position:relative;}
-.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
 footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
@@ -135,166 +119,119 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
   .actions,nav.toc,.skip-link{display:none!important;}
   .layout{display:block;padding:0;}
-  main section{break-inside:avoid;}
+  main section,.page{break-inside:avoid;}
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task UX.1 · sub-design c</span>
-    </div>
-    <h1 class="title">020c — Layout shells</h1>
-    <p class="lede">The four persistent shells every page lives in — auth, account, console, operator — plus the template-composition contract, asset/base-head contract, CSP ownership, and the responsive/focus behaviour. Design-only.</p>
-    <div class="crumbs" aria-label="UX.1 design set">
-      <a href="020-design-foundation.html">020 Foundation (umbrella)</a>
-      <a href="020a-design-tokens.html">020a Tokens &amp; theming</a>
-      <a href="020b-base-components.html">020b Base components</a>
-      <a href="020c-layout-shells.html" aria-current="page">020c Layout shells</a>
-    </div>
-    <div class="metaline">
-      <span>Part: <code>UX</code></span>
-      <span>Depends: <code>UX.0</code> (<code>019</code>)</span>
-      <span>Parent: <code>020</code></span>
-      <span>Feeds: <code>UX.2</code>–<code>UX.5</code>, <code>M2.5</code>, <code>M5.1</code>, <code>M5.5</code></span>
-      <span>Source: <code>docs/designs/UX-design/020c-layout-shells.md</code></span>
-      <span><strong>Amended by</strong>: <a href="020d-apple-theme-and-material.html">020d</a> (2026-10-26)</span>
-      <span>ADR: <code>docs/decisions/003</code></span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 020c <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>020c — Layout shells</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why">Why we're building this</a></li>
-      <li><a href="#scope">Scope</a></li>
-      <li><a href="#families">One shell per family</a></li>
-      <li><a href="#structure">Shell structure</a></li>
-      <li><a href="#composition">Template composition</a></li>
-      <li><a href="#assets">Asset &amp; base-head</a></li>
-      <li><a href="#responsive">Responsive &amp; focus</a></li>
-      <li><a href="#adr">Render-stack → ADR</a></li>
-      <li><a href="#questions">Open questions</a></li>
-      <li><a href="#standards">Standards &amp; attacks</a></li>
-      <li><a href="#tests">Test plan</a></li>
-      <li><a href="#approval">Approval &amp; consequences</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
 
-  <main id="main">
+  </ol>
+</nav>
 
-    <section id="why">
-      <h2><span class="num">01</span>Why we're building this</h2>
-      <div class="grid2">
-        <div class="panel">
-          <h3>Problem statement</h3>
-          <p><code>019</code> fixed four page families (A auth, B self-service, C console, E operator) and their routes, but not the <strong>shell</strong> each page lives in — the persistent chrome (header, nav, content region, help slot) every page in a family shares. Without fixed shells, <code>M2.5</code>/<code>M5.1</code>/<code>M5.5</code> each invent their own layout, nav and focus landmarks, and the operator console (own origin, not tenant-branded) has no structural definition at all. The render stack also needs one agreed contract so pages don't collide on <code>{{define}}</code> names.</p>
-        </div>
-        <div class="panel">
-          <h3>Value</h3>
-          <ul>
-            <li><strong>Composition seam</strong> — shells fix landmarks, skip-link, nav slots, the consistent-help slot (3.2.6) and the branding wrapper, so every page is consistent, accessible and brandable by construction.</li>
-            <li><strong>Removes the collision trap</strong> — one associated template set + <code>Clone()</code> per page removes the known <code>html/template</code> name-collision trap before three modules step on it.</li>
-            <li><strong>Structural isolation</strong> — the operator shell is the one place tenant isolation must be structural.</li>
-          </ul>
-        </div>
-      </div>
-      <div class="callout">
-        <p><strong>Criticality &amp; priority.</strong> <em>Product</em>, part of <code>UX.1</code>, <strong>now</strong>; depends on <code>020a</code>/<code>020b</code>. Blast radius if wrong: every page in a family; a missing landmark/help slot is a pervasive a11y defect. <strong>Task id + Depends → Done when:</strong> <code>UX.1</code> · <code>UX.0</code> → shells fixed in <code>docs/designs/</code>. Design-only.</p>
-      </div>
-    </section>
-
-    <section id="scope">
-      <h2><span class="num">02</span>Scope</h2>
-      <p class="lead-p"><strong>In:</strong> four shells (A/B/C/E), their slots/blocks, landmark &amp; focus structure, responsive behaviour, template-composition contract, asset/base-head contract, the operator isolation posture, the render-stack ADR reference, and the HTMX decision (open).</p>
-      <p class="lead-p"><strong>Out:</strong> page content → <code>UX.2</code>–<code>UX.5</code>; D family (error pages) rendered by the owning module using <code>020b</code> <code>a-inline-error</code> inside a minimal shell.</p>
-    </section>
-
-    <section id="families">
-      <h2><span class="num">03</span>One shell per family</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <caption>Shell ownership and branding posture</caption>
-          <thead><tr><th>Family (<code>019</code>)</th><th>Shell</th><th>Serving module</th><th>Branded?</th></tr></thead>
-          <tbody>
-            <tr><td><strong>A auth</strong> (A1–A16)</td><td>auth shell (minimal, centered)</td><td><code>authn</code> (<code>M2.5</code>)</td><td>header logo/name only; <strong>no custom CSS</strong></td></tr>
-            <tr><td><strong>B self-service</strong> (B1–B10)</td><td>account shell</td><td><code>authn</code> (<code>M2.5</code>)</td><td>yes (Layer 1 + opt-in Layer 2)</td></tr>
-            <tr><td><strong>C console</strong> (C1–C16)</td><td>console shell</td><td>console surface (<code>M5.1</code>)</td><td>yes</td></tr>
-            <tr><td><strong>E operator</strong> (E1–E6)</td><td>operator shell</td><td>operator surface (<code>M5.5</code>, <code>ops.{host}</code>)</td><td><strong>no</strong> (platform identity, not tenant)</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>D (D1–D8) error/edge pages render <code>a-inline-error</code> in the shell of the family that emitted them (auth errors in auth shell, console errors in console shell).</p>
-    </section>
-
-    <section id="structure">
-      <h2><span class="num">04</span>Shell structure</h2>
-      <p class="lead-p">Every shell is a Go template set in <code>libs/ui/templates/shell/</code>, embedded via <code>embed.FS</code>. A page defines <code>{{define "content"}}…{{end}}</code> and the shell defines the rest.</p>
-
-      <h3>4.1 Landmarks (all shells)</h3>
-      <pre><code>&lt;a class="a-skip-link" href="#main"&gt;Skip to content&lt;/a&gt;
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (2026-10-16 — UX.1; approved by user 2026-10-16; Q1 + Q2 resolved). <strong>Part</strong>: UX (<code>docs/designs/UX-design/</code>) · <strong>Milestone task</strong>: <code>UX.1</code> · <strong>Depends</strong>: <code>UX.0</code> (<code>019</code>). <strong>Parent</strong>: <a href="020-design-foundation.md"><code>020-design-foundation.md</code></a> (S1–S7). <strong>Depends on</strong>: <code>020a</code> (tokens/branding), <code>020b</code> (components). <strong>Feeds</strong>: <code>UX.2</code>–<code>UX.5</code> wireframes; <code>M2.5</code> (auth/account shells), <code>M5.1</code> (console shell), <code>M5.5</code> (operator shell). <strong>Amended by</strong>: <a href="020d-apple-theme-and-material.md"><code>020d-apple-theme-and-material.md</code></a> (2026-10-26) — at ≥48rem the header becomes a <strong>sticky Liquid Glass</strong> bar (<code>position: sticky; flex-wrap: nowrap; min-block-size: var(--a-shell-header-h)</code> = 61px), <code>.a-brand__name</code> ellipsizes, <code>.a-shell__nav</code> parks at <code>61 + 12 = 73px</code>, and <code>.a-skip-link</code> moves to <code>--a-z-overlay</code> so it outranks the stuck header. Below 48rem nothing changes. <strong>Companion</strong>: <code>020c-layout-shells.html</code> (same dir) at review time. <strong>ADR</strong>: <code>docs/decisions/003-server-rendered-ui-stack.md</code> (adopted here). <strong>Research</strong>: <code>R</code> §3 (SSR + template composition + HTMX), §4 (aesthetic).</p></blockquote>
+<hr />
+<h3>Why We're Building This</h3>
+<h4>Problem statement</h4>
+<p><code>019</code> fixed four page families (A auth, B self-service, C console, E operator) and their routes, but not the <strong>shell</strong> each page lives in — the persistent chrome (header, nav, content region, help slot) that every page in a family shares. Without fixed shells, <code>M2.5</code>/<code>M5.1</code>/<code>M5.5</code> each invent their own layout, nav, and focus landmarks, and the operator console (own origin, not tenant-branded) has no structural definition at all. The render stack (server-rendered template composition) also needs a single agreed contract so pages don't collide on <code>{{define}}</code> names.</p>
+<h4>Value</h4>
+<p>Shells are the composition seam between the token/component foundation and the pages: they fix landmarks, skip-link, nav slots, the consistent-help slot (3.2.6), and the branding wrapper, so every page in a family is consistent, accessible, and brandable by construction. The render-stack contract (one associated template set + <code>Clone()</code> per page) removes the known <code>html/template</code> name-collision trap before three modules step on it.</p>
+<h4>Criticality &amp; priority</h4>
+<ul>
+<li><strong>Blast radius if wrong:</strong> every page in a family; a missing landmark/help slot is a pervasive a11y defect; the operator shell is the one place tenant isolation must be structural (<code>019</code> Q11).</li>
+<li><strong>Priority:</strong> <strong>product</strong>, part of <code>UX.1</code>, <strong>now</strong>; depends on <code>020a</code>/<code>020b</code>. Design-only.</li>
+<li><strong>Task id + Depends → Done when:</strong> <code>UX.1</code> · <code>UX.0</code> → shells fixed in <code>docs/designs/</code>.</li>
+</ul>
+<hr />
+<h3>1. Scope</h3>
+<p><strong>In:</strong> four shells (A/B/C/E), their slots/blocks, landmark &amp; focus structure, responsive behaviour, template-composition contract, asset/base-head contract, the operator isolation posture, the render-stack ADR reference, and the HTMX decision (open). <strong>Out:</strong> page content → <code>UX.2</code>–<code>UX.5</code>; D family (error pages) rendered by the owning module using <code>020b</code> <code>a-inline-error</code> inside a minimal shell.</p>
+<hr />
+<h3>2. One shell per family</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Family (<code>019</code>)</th><th>Shell</th><th>Serving module</th><th>Branded?</th></tr></thead><tbody><tr><td>A auth (A1–A16)</td><td><strong>auth shell</strong> (minimal, centered)</td><td><code>authn</code> (<code>M2.5</code>)</td><td>header logo/name only; <strong>no custom CSS</strong></td></tr><tr><td>B self-service (B1–B10)</td><td><strong>account shell</strong></td><td><code>authn</code> (<code>M2.5</code>)</td><td>yes (Layer 1 + opt-in Layer 2)</td></tr><tr><td>C console (C1–C16)</td><td><strong>console shell</strong></td><td>console surface (<code>M5.1</code>)</td><td>yes</td></tr><tr><td>E operator (E1–E6)</td><td><strong>operator shell</strong></td><td>operator surface (<code>M5.5</code>, <code>ops.{host}</code>)</td><td><strong>no</strong> (platform identity, not tenant)</td></tr></tbody></table></div>
+<p>D (D1–D8) error/edge pages render <code>a-inline-error</code> in the shell of the family that emitted them (auth errors in auth shell, console errors in console shell).</p>
+<hr />
+<h3>3. Shell structure (verified against <code>020b</code> conventions)</h3>
+<p>Every shell is a Go template set in <code>libs/ui/templates/shell/</code>, embedded via <code>embed.FS</code>. A page <code>{{define "content"}}…{{end}}</code> and the shell defines the rest.</p>
+<h4>3.1 Landmarks (all shells)</h4>
+<pre><code>&lt;a class="a-skip-link" href="#main"&gt;Skip to content&lt;/a&gt;
 &lt;header class="a-shell__header"&gt;  logo/name · … · help slot · [user menu]  &lt;/header&gt;
 &lt;nav class="a-shell__nav" aria-label="…"&gt;   (B/C/E only)                 &lt;/nav&gt;
 &lt;main id="main" class="a-shell__main" tabindex="-1"&gt;  {{template "content" .}}  &lt;/main&gt;
 &lt;footer class="a-shell__footer"&gt;  legal · help · build/version            &lt;/footer&gt;</code></pre>
-      <p>One <code>&lt;h1&gt;</code> per page (in content); exactly one <code>&lt;main&gt;</code>; nav landmarks labelled.</p>
-      <div class="note"><p><strong>Order matters (020d §5.4/§5.5):</strong> <code>.a-skip-link</code> precedes the header in DOM, so once the header is <code>position: sticky</code> (≥48rem) the skip link must sit <strong>above</strong> it — <code>z-index: var(--a-z-overlay)</code> (300) rather than <code>--a-z-sticky</code> (200) — or the focused skip link would be painted over and become unreachable by keyboard. Asserted by <code>020d</code> T14.</p></div>
-
-      <div class="callout">
-        <p><strong>Nav is frozen by <code>019</code> §3.3/§5.3</strong> — the lists below are quoted from the approved doc, not re-invented here. <code>UX.2</code>–<code>UX.5</code> may not silently rename or drop a nav item.</p>
-      </div>
-
-      <div class="grid2">
-        <div class="panel">
-          <h3>4.2 Auth shell (A) — <code>shell-auth</code></h3>
-          <p>No app nav; single centered column, <code>max-inline-size: 28rem</code>, mobile-first; tenant product name/logo, the <strong>current step</strong> title, an escape link (<strong>"back to sign-in"</strong>), and a help/recovery link. Brand mark above the card.</p>
-          <p><strong>Branding:</strong> Layer 1 tokens only (logo/name/favicon/primary). <strong>Custom CSS is never emitted here</strong> (<code>019</code> §5.7). <code>AllowCustomCSS=false</code>.</p>
-          <p>Owns the security-critical forms; obeys <code>020b</code> §5 (autocomplete, paste allowed, error summary).</p>
-        </div>
-        <div class="panel">
-          <h3>4.3 Account shell (B) — <code>shell-account</code></h3>
-          <p>Top bar (<strong>product name · user menu · sign out</strong>) + <strong>left nav</strong>:</p>
-          <p><strong>Overview (security hub) · Profile · Password · Identifiers · Passkeys · Authenticator app · Backup codes · Sessions · Connected apps · Danger zone</strong>.</p>
-          <p>Single content column (<code>max-inline-size: 48rem</code>) under a page header. Responsive: left nav collapses to a menu under <code>md</code> (hamburger, <code>aria-expanded</code>, focus managed).</p>
-        </div>
-        <div class="panel">
-          <h3>4.4 Console shell (C) — <code>shell-console</code></h3>
-          <p>Top bar (<strong>tenant name · tenant/user menu</strong>) + persistent <strong>left nav</strong>:</p>
-          <p><strong>Dashboard · Users · Groups · Roles &amp; permissions · Attribute schema · Sessions · Security (keys · idp · clients) · Audit log · Provisioning · Compliance · Settings</strong>.</p>
-          <p>Content region: page header (breadcrumb + <code>&lt;h1&gt;</code> + primary actions) + body. <strong>Every page is RBAC-gated at render time</strong>. Branded (Layer 1 + opt-in Layer 2), custom CSS scoped to the shell wrapper.</p>
-        </div>
-        <div class="panel">
-          <h3>4.5 Operator shell (E) — <code>shell-operator</code></h3>
-          <p><strong>Own origin</strong> <code>ops.{host}</code> → own cookie scope; <strong>never</strong> rendered with a tenant session and never reachable from one.</p>
-          <p>Top bar (<strong>platform mark · operator menu</strong>) + <strong>left nav</strong>: <strong>Tenants · Platform health · Platform audit</strong>.</p>
-          <p><strong>Not tenant-branded</strong> — default theme only (the serving module passes a zero <code>Branding</code>); distinct visual identity so an operator cannot confuse it with a tenant console.</p>
-        </div>
-        <div>
-          <h3>4.6 Bare chrome (X) — <code>shell-bare</code> <em>(amendment <strong>A3</strong>, <code>025</code> §8)</em></h3>
-          <p><strong>Used by D6 (unknown tenant) and D6s (suspended tenant)</strong> — the two states where nothing may be revealed about the workspace (<code>019</code> §5.2 anti-enumeration).</p>
-          <p><strong>Content:</strong> product header only (logo + product name), <code>{{template "content" .}}</code>, footer-less, no nav, no help slot, no tenant name.</p>
-          <p><strong>Never tenant-branded, not even indirectly:</strong> the shell emits <strong>no</strong> <code>BrandStyle</code> <code>&lt;style&gt;</code>, hardcodes <code>data-theme="system"</code> and does not read <code>Branding</code> at all — so a caller cannot leak a tenant’s theme/primary/name through the one shell whose whole purpose is to reveal nothing. Uniform copy is <code>025</code> §3 S6; the page title is caller-owned and must stay generic.</p>
-          <p>Shipped by <code>libs/ui</code> (<code>032b</code>), asserted by the <code>shell-bare</code> anti-enumeration test.</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="composition">
-      <h2><span class="num">05</span>Template composition contract</h2>
-      <pre><code>// libs/ui — build ONCE at startup (no per-request values in the FuncMap)
+<p>One <code>&lt;h1&gt;</code> per page (in content); exactly one <code>&lt;main&gt;</code>; nav landmarks labelled.</p>
+<blockquote><p><strong>Order matters (020d §5.4/§5.5):</strong> <code>.a-skip-link</code> precedes the header in DOM, so once the header is <code>position: sticky</code> (≥48rem) the skip link must sit <strong>above</strong> it — <code>z-index: var(--a-z-overlay)</code> (300) rather than <code>--a-z-sticky</code> (200) — or the focused skip link would be painted over and become unreachable by keyboard. Asserted by <code>020d</code> T14.</p></blockquote>
+<blockquote><p><strong>Nav is frozen by <code>019</code> §3.3/§5.3</strong> — the lists below are quoted from the approved doc, not re-invented here. <code>UX.2</code>–<code>UX.5</code> may not silently rename or drop a nav item.</p></blockquote>
+<h4>3.2 Auth shell (A) — <code>shell-auth</code></h4>
+<ul>
+<li>Layout (<code>019</code> §3.3): no app nav; single centered column, <code>max-inline-size: 28rem</code>, mobile-first; tenant product name/logo, the <strong>current step</strong> title, an escape link (<strong>"back to sign-in"</strong>), and a help/recovery link. Brand mark above the card (<code>020a</code> §8).</li>
+<li><strong>Branding:</strong> <code>020a</code> Layer 1 tokens only (logo/name/favicon/primary). <strong>Custom CSS is never emitted here</strong> (<code>019</code> §5.7, S5). <code>AllowCustomCSS=false</code>.</li>
+<li>Owns the security-critical forms; obeys <code>020b</code> §5 (autocomplete, paste allowed, error summary).</li>
+</ul>
+<h4>3.3 Account shell (B) — <code>shell-account</code></h4>
+<p><em>(amendment <strong>A4</strong> — <code>033</code> §5.12, 2026-11-09)</em></p>
+<ul>
+<li>Top bar (<strong>product name · user menu · sign out</strong>) + <strong>left nav</strong> (<code>019</code> §3.3/§5.3): <strong>Overview (security hub) · Profile · Password · Identifiers · Passkeys · Authenticator app · Backup codes · Sessions · Connected apps · Danger zone</strong>.</li>
+<li><strong>The sidebar is <code>NavState.Items</code>-driven and ships routes only (<code>033</code> D11):</strong> the template renders whatever items the handler passes, so <code>033</code> ships <strong>Overview · Authenticator app · Backup codes</strong> (the three routes that exist) and <code>032e</code> appends Profile/Password/Identifiers/Passkeys/Sessions/ Connected apps/Danger zone as each lands. An unbuilt family is never rendered as a dead link — this is the <code>019</code> B1 deviation (the <em>state summary</em> half of "security hub" is also deferred to <code>032e</code>; the per-factor status lives on the B6/B7 cards).</li>
+<li>The header's user menu (<strong>Overview · Sign out</strong>) stays static: both entries work from <code>033</code>.</li>
+<li>Single content column (<code>max-inline-size: 48rem</code>) under a page header (title + optional actions).</li>
+<li>Responsive: left nav collapses to a menu under <code>md</code> (hamburger, <code>aria-expanded</code>, focus managed).</li>
+</ul>
+<h4>3.4 Console shell (C) — <code>shell-console</code></h4>
+<ul>
+<li>Top bar (<strong>tenant name · tenant/user menu</strong>) + persistent <strong>left nav</strong> (<code>019</code> §3.3/§5.3): <strong>Dashboard · Users · Groups · Roles &amp; permissions · Attribute schema · Sessions · Security (keys · idp · clients) · Audit log · Provisioning · Compliance · Settings</strong>.</li>
+<li>Content region: page header (breadcrumb + <code>&lt;h1&gt;</code> + primary actions) + body; tables use <code>a-table</code>/<code>a-table-toolbar</code>. <strong>Every page is RBAC-gated at render time</strong> (<code>019</code> §3.3).</li>
+<li>Responsive (<code>019</code> §5.3): two-column collapses to a horizontal nav below ~<code>48rem</code> (sidebar → drawer).</li>
+<li>Branded (Layer 1 + opt-in Layer 2). Custom CSS scoped to the shell wrapper (S5).</li>
+</ul>
+<h4>3.5 Operator shell (E) — <code>shell-operator</code></h4>
+<ul>
+<li><strong>Own origin</strong> <code>ops.{host}</code> (<code>019</code> Q9) → own cookie scope; <strong>never</strong> rendered with a tenant session and never reachable from one (<code>019</code> Q11).</li>
+<li>Top bar (<strong>platform mark · operator menu</strong>) + <strong>left nav</strong> (<code>019</code> §3.3): <strong>Tenants · Platform health · Platform audit</strong> (<code>019</code> E1–E6).</li>
+<li><strong>Not tenant-branded</strong> — uses the default theme only (no <code>ui.branding.*</code>; the serving module passes a zero <code>Branding</code>); distinct visual identity so an operator cannot confuse it with a tenant console.</li>
+</ul>
+<h4>3.6 Bare chrome (X) — <code>shell-bare</code> <em>(amendment <strong>A3</strong>, <code>025</code> §8)</em></h4>
+<ul>
+<li><strong>Used by D6 (unknown tenant) and D6s (suspended tenant)</strong> — the two states where nothing may be revealed about the workspace (<code>019</code> §5.2 anti-enumeration).</li>
+<li><strong>Content:</strong> product header only (logo + product name), <code>{{template "content" .}}</code>, footer-less, no nav, no help slot, no tenant name.</li>
+<li><strong>Never tenant-branded, not even indirectly:</strong> the shell emits <strong>no</strong> <code>BrandStyle</code> <code>&lt;style&gt;</code>, hardcodes <code>data-theme="system"</code> and does not read <code>Branding</code> at all — so a caller cannot leak a tenant's theme/primary/name through the one shell whose whole purpose is to reveal nothing. Uniform copy is <code>025</code> §3 S6; the page title is caller-owned and must stay generic.</li>
+<li>Shipped by <code>libs/ui</code> (<code>032b</code>), asserted by the <code>shell-bare</code> anti-enumeration test.</li>
+</ul>
+<hr />
+<h3>4. Template composition contract (removes the collision trap)</h3>
+<pre><code class="language-go">// libs/ui — build ONCE at startup (no per-request values in the FuncMap)
 var base = template.Must(template.New("ui").
     Funcs(staticFuncs).               // asset() only — no request state
     ParseFS(assets,
@@ -313,168 +250,94 @@ func Render(w io.Writer, shell, page string, data Page) error {
     // (D1/D2 — without this, {{template "content" .}} errors at execute time)
     if _, err := t.AddParseTree("content", src.Tree.Copy()); err != nil { return err }
     var buf bytes.Buffer
-    if err := t.ExecuteTemplate(&buf, shell, data); err != nil { return err }
+    if err := t.ExecuteTemplate(&amp;buf, shell, data); err != nil { return err }
     _, err = w.Write(buf.Bytes())     // no half-written 200 on error
     return err
 }</code></pre>
-      <ul>
-        <li><strong>One associated set</strong> parsed with <code>template.ParseFS</code>; each page is its own <code>{{define}}</code> name, so blocks never collide. <code>Clone()</code> per request keeps execution race-free.</li>
-        <li><strong>The content slot carries the dot</strong> — <code>{{template "content" .}}</code>, never <code>{{template "content"}}</code> (amendment, D2 in <code>032b</code>): without the dot the page receives a nil context and every field reference in the page errors at execute time. The <code>AddParseTree</code> splice above is the half that was missing from the original sketch — it is what makes the slot resolve at all.</li>
-        <li><strong>Per-request values (<code>nonce</code>, <code>branding</code>) are fields of <code>Page</code>, not template funcs</strong> — a startup <code>FuncMap</code> closure cannot carry a per-response nonce.</li>
-        <li><code>Page</code> struct: <code>{ Title string; Branding ui.Branding; Nonce string; Data any; Nav NavState }</code>.</li>
-        <li><code>staticFuncs</code>: only <code>asset &lt;name&gt;</code> → content-hashed URL and <code>t</code> (i18n-ready identity, no framework). <strong>No</strong> <code>nonce</code>/<code>branding</code> funcs.</li>
-        <li><strong><code>Branding.WrapperClass</code> emission is <code>M5.1</code>-owned</strong> (<code>020a</code> §8.5): the field exists on the struct now, but custom-CSS step 3 and its <code>.a-t-&lt;hash&gt;</code> scope are guarded off until the sanitizer lands, so nothing emits it in <code>032b</code>’s S1b.</li>
-      </ul>
-    </section>
-
-    <section id="assets">
-      <h2><span class="num">06</span>Asset &amp; base-head contract</h2>
-      <ul>
-        <li><strong>Assets embedded</strong> in <code>libs/ui</code> (<code>static/*.css</code>, <code>static/*.js</code>). At startup <code>libs/ui</code> <strong>concatenates the CSS layers</strong> (<code>base.css</code> + <code>components.css</code>) into a single <code>app.&lt;hash&gt;.css</code> and hashes the vendored <code>htmx-&lt;ver&gt;.min.js</code>, because <code>embed</code> has no <code>ModTime</code>. Hashes are exposed to templates via the <code>asset</code> func.</li>
-        <li><strong><code>libs/ui</code> owns the static handler</strong>: <code>ui.StaticHandler() http.Handler</code> serves the hashed files with <code>Cache-Control: public, max-age=31536000, immutable</code> + <code>ETag</code> + <code>X-Content-Type-Options: nosniff</code> and explicit <code>text/css</code>/<code>text/javascript</code>. Each serving module mounts it (e.g. <code>/t/{tenant}/assets/</code>), or <code>cmd/asmita</code> mounts it once at <code>/assets/</code>.</li>
-        <li>Base <code>&lt;head&gt;</code> (built by <code>libs/ui</code>): charset, viewport, <code>&lt;title&gt;</code>, favicon, the single hashed CSS <code>&lt;link&gt;</code>, and the single same-origin HTMX <code>&lt;script&gt;</code> (no CDN, no <code>unsafe-eval</code>). HTML pages are <code>Cache-Control: no-store</code>.</li>
-        <li><strong>Branding <code>&lt;style&gt;</code></strong> is emitted in <code>&lt;head&gt;</code> with the per-response CSP <strong>nonce</strong>.</li>
-      </ul>
-      <div class="note">
-        <p><strong>CSP + nonce ownership (was unowned — added after the critic).</strong> <code>libs/ui</code> provides <code>func SecurityHeaders(next http.Handler) http.Handler</code> which generates a per-response nonce, puts it on the request context, sets the strict <code>Content-Security-Policy</code> header (+ <code>nosniff</code>, <code>Referrer-Policy</code>, <code>frame-ancestors 'none'</code>), and calls <code>next</code>. <strong>Each serving module wraps its page routes with it</strong>; <code>cmd/asmita</code> does not generate nonces. (Today there is no CSP anywhere in <code>modules/</code>/<code>cmd/</code> — this is the first.)</p>
-      </div>
-    </section>
-
-    <section id="responsive">
-      <h2><span class="num">07</span>Responsive &amp; focus</h2>
-      <ul>
-        <li>Breakpoints: <code>sm 640</code>, <code>md 768</code>, <code>lg 1024</code> (tokens: <code>--a-bp-*</code> documentation only; media queries in CSS). Mobile-first; console sidebar → drawer under <code>lg</code>.</li>
-        <li><strong>Focus on HTMX swap:</strong> swapped fragments may carry <code>data-focus="&lt;selector&gt;"</code>; base JS moves focus there after swap (2.4.3). Overlays always restore focus to their trigger.</li>
-        <li><strong>Reduced motion</strong> honoured.</li>
-        <li><strong>≥48rem header/nav (020d §5.4):</strong> the header is <code>position: sticky; top: 0; z-index: var(--a-z-sticky)</code> with <code>flex-wrap: nowrap</code> and <code>min-block-size: var(--a-shell-header-h)</code> (61px), so <code>--a-shell-header-h</code> is a true height; <code>.a-shell__nav</code> keeps <code>position: sticky</code> and parks at <code>top: calc(var(--a-shell-header-h) + var(--a-space-3))</code> = 73px. <code>.a-brand</code> takes <code>min-width: 0</code> and its child <code>.a-brand__name</code> takes <code>white-space: nowrap; text-overflow: ellipsis</code>. <strong>Below 48rem nothing changes.</strong></li>
-      </ul>
-    </section>
-
-    <section id="adr">
-      <h2><span class="num">08</span>Render-stack decision → ADR</h2>
-      <p>The adopted stack (<strong>S1</strong>: server-rendered <code>html/template</code> + <code>embed.FS</code> + HTMX + hand-authored CSS) is recorded as <strong>ADR <code>docs/decisions/003-server-rendered-ui-stack.md</code></strong>, which also captures the HTMX-vs-<code>templ</code>/SPA alternatives and the CSP posture.</p>
-    </section>
-
-    <section id="questions">
-      <h2><span class="num">09</span>Open questions</h2>
-      <ol class="q">
-        <li>
-          <strong>HTMX major version.</strong> Pin <strong>htmx 4 + <code>hx-csp</code></strong> (cleanest CSP, <code>safeEval</code>, Trusted Types; but <code>next</code> on npm, less battle-tested) vs <strong>htmx 2.0.11</strong> (<code>latest</code>, ubiquitous; needs <code>includeIndicatorStyles:false</code> + no <code>hx-on:</code>).
-          <span class="rec"><b>Approved — htmx 4 + <code>hx-csp</code>/<code>safeEval</code></b> (user, 2026-10-16); pin the vendored file + SHA in <code>libs/ui</code>.</span>
-        </li>
-        <li>
-          <strong>Operator shell identity.</strong> A visually <em>distinct</em> operator theme (default palette, "Platform" branding, separate origin) as the isolation cue, or reuse the console shell styling?
-          <span class="rec"><b>Approved — visually distinct</b> (user, 2026-10-16); <code>ops.{host}</code> origin, default palette, "Platform" branding; an operator must not mistake it for a tenant console.</span>
-        </li>
-      </ol>
-    </section>
-
-    <section id="standards">
-      <h2><span class="num">10</span>Standards &amp; attack vectors</h2>
-      <div class="grid2">
-        <div class="panel">
-          <h3>Standards adherence</h3>
-          <p>WCAG 2.2 AA landmarks/skip-link/consistent-help (1.3.1, 2.4.1, 3.2.6); HTML5 document structure; CSP Level 3; <code>html/template</code> auto-escaping.</p>
-        </div>
-        <div class="panel">
-          <h3>Attack vectors (see <code>020</code> §6)</h3>
-          <ol>
-            <li>Custom CSS scoped to console/account wrapper only, never auth.</li>
-            <li>HTMX loaded same-origin with strict CSP.</li>
-            <li>Operator shell structurally isolated (own origin, own identity) so a tenant session can never render it.</li>
-            <li>Branding <code>&lt;style&gt;</code> nonce'd.</li>
-          </ol>
-        </div>
-      </div>
-    </section>
-
-    <section id="tests">
-      <h2><span class="num">11</span>Test plan (enumerated)</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>#</th><th>Test</th><th>Asserts</th></tr></thead>
-          <tbody>
-            <tr><td class="id">S1</td><td>each shell renders with a sample page</td><td>exactly one <code>&lt;main&gt;</code>; skip-link first focusable; <code>&lt;h1&gt;</code> present</td></tr>
-            <tr><td class="id">S2</td><td>two pages sharing a define name</td><td>no template collision (per-page defines + clone)</td></tr>
-            <tr><td class="id">S3</td><td>asset hashing</td><td><code>&lt;link&gt;</code>/<code>&lt;script&gt;</code> carry content hash; cache headers correct</td></tr>
-            <tr><td class="id">S4</td><td>auth shell</td><td><strong>no</strong> custom-CSS <code>&lt;style&gt;</code> emitted even when <code>custom_css</code> is set on the tenant</td></tr>
-            <tr><td class="id">S4b</td><td><strong>branding reaches the page (positive)</strong></td><td>a tenant with <code>primary_color</code>/<code>logo_url</code> set renders its values in the emitted token <code>&lt;style&gt;</code> and header (proves an override <em>applies</em>, not just that auth omits it)</td></tr>
-            <tr><td class="id">S5</td><td>operator shell</td><td>renders the <strong>default</strong> theme; never emits <code>ui.branding.*</code> (origin routing is <code>M5.5</code>'s test, not UX.1's)</td></tr>
-            <tr><td class="id">S6</td><td>responsive</td><td>nav collapses to a drawer/menu under <code>lg</code>; drawer keyboard-operable</td></tr>
-            <tr><td class="id">S7</td><td>HTMX swap focus</td><td><code>data-focus</code> honoured; focus not lost</td></tr>
-            <tr><td class="id">S8</td><td>CSP</td><td>every response carries the strict header; nonce matches the emitted <code>&lt;style&gt;</code></td></tr>
-            <tr><td class="id">S9</td><td>header glass contract (<strong>020d</strong> T14)</td><td>inside <code>@media (min-width: 48rem)</code>: <code>position: sticky</code>, <code>top: 0</code>, <code>flex-wrap: nowrap</code>, <code>min-block-size: var(--a-shell-header-h)</code>, <code>backdrop-filter: blur(…)</code>, <code>.a-brand__name</code> ellipsis, <code>.a-shell__nav</code> <code>calc(var(--a-shell-header-h)</code>; <code>.a-skip-link</code> uses <code>--a-z-overlay</code>; both a11y guards present</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="approval">
-      <h2><span class="num">12</span>Approval &amp; consequences</h2>
-      <div class="grid2">
-        <div class="panel">
-          <h3>Approval record</h3>
-          <p class="lead-p">Only the user flips <code>Status</code> to <code>APPROVED</code>.</p>
-          <ul class="checklist">
-            <li>Four shells' slots/landmarks agreed.</li>
-            <li>Composition contract (clone + Page fields) agreed.</li>
-            <li>Asset/CSP ownership assigned to <code>libs/ui</code>.</li>
-            <li>ADR 003 accepted.</li>
-            <li>Open questions Q1/Q2 answered.</li>
-          </ul>
-        </div>
-        <div class="panel">
-          <h3>Consequences &amp; rollback</h3>
-          <ul>
-            <li><strong>Harder:</strong> shell slots become a contract; a new region needs a <code>{{block}}</code>.</li>
-            <li><strong>Revert:</strong> shells are additive; the <code>M2.1</code> stub can remain until <code>M2.5</code> replaces it.</li>
-            <li><strong>Proof:</strong> each shell renders a real page under default + a branded tenant, passing S1–S8.</li>
-          </ul>
-        </div>
-      </div>
-      <p><strong>Status:</strong> <span class="badge badge--ok">APPROVED — 2026-10-16</span></p>
-    </section>
-
-  </main>
+<ul>
+<li><strong>One associated set</strong> parsed with <code>template.ParseFS</code>; each page is its own <code>{{define}}</code> name, so blocks never collide (<code>R</code> §3). <code>Clone()</code> per request keeps execution race-free.</li>
+<li><strong>The content slot carries the dot</strong> — <code>{{template "content" .}}</code>, never <code>{{template "content"}}</code> (amendment, D2 in <code>032b</code>): without the dot the page receives a nil context and every field reference in the page errors at execute time. The <code>AddParseTree</code> splice above is the half that was missing from the original sketch — it is what makes the slot resolve at all.</li>
+<li><strong>Per-request values (<code>nonce</code>, <code>branding</code>) are fields of <code>Page</code>, not template funcs</strong> — a startup <code>FuncMap</code> closure cannot carry a per-response nonce (fixed after the critic).</li>
+<li><code>Page</code> struct: <code>{ Title string; Branding ui.Branding; Nonce string; Data any; Nav NavState }</code>.</li>
+<li><code>staticFuncs</code>: only <code>asset &lt;name&gt;</code> → content-hashed URL (§5) and <code>t</code> (i18n-ready identity, no framework — <code>019</code> §0). <strong>No</strong> <code>nonce</code>/<code>branding</code> funcs.</li>
+<li><strong><code>Branding.WrapperClass</code> emission is <code>M5.1</code>-owned</strong> (<code>020a</code> §8.5): the field exists on the struct now, but custom-CSS step 3 and its <code>.a-t-&lt;hash&gt;</code> scope are guarded off until the sanitizer lands, so nothing emits it in <code>032b</code>'s S1b.</li>
+</ul>
+<hr />
+<h3>5. Asset &amp; base-head contract</h3>
+<ul>
+<li><strong>Assets embedded</strong> in <code>libs/ui</code> (<code>static/*.css</code>, <code>static/*.js</code>). At startup <code>libs/ui</code> <strong>concatenates the CSS layers</strong> (<code>base.css</code> + <code>components.css</code>) into a single <code>app.&lt;hash&gt;.css</code> and hashes the vendored <code>htmx-&lt;ver&gt;.min.js</code> → <code>htmx-&lt;ver&gt;.&lt;hash&gt;.js</code>, because <code>embed</code> has no <code>ModTime</code> (<code>R</code> §3). Hashes are exposed to templates via the <code>asset</code> func.</li>
+<li><strong><code>libs/ui</code> owns the static handler</strong>: <code>ui.StaticHandler() http.Handler</code> serves the hashed files with <code>Cache-Control: public, max-age=31536000, immutable</code> + <code>ETag</code> + <code>X-Content-Type-Options: nosniff</code> and explicit <code>text/css</code>/<code>text/javascript</code>. Each serving module mounts it (e.g. <code>/t/{tenant}/assets/</code>), or <code>cmd/asmita</code> mounts it once at <code>/assets/</code>.</li>
+<li>Base <code>&lt;head&gt;</code> (built by <code>libs/ui</code>): charset, viewport, <code>&lt;title&gt;</code>, favicon (<code>020a</code> §8), the single hashed CSS <code>&lt;link&gt;</code>, and the single same-origin HTMX <code>&lt;script&gt;</code> (S6 — no CDN, no <code>unsafe-eval</code>). HTML pages are <code>Cache-Control: no-store</code>.</li>
+<li><strong>Branding <code>&lt;style&gt;</code></strong> (<code>020a</code> §8.5) is emitted in <code>&lt;head&gt;</code> with the per-response CSP <strong>nonce</strong>.</li>
+<li><strong>CSP + nonce ownership (was unowned — added):</strong> <code>libs/ui</code> provides <code>func SecurityHeaders(next http.Handler) http.Handler</code> which generates a per-response nonce, puts it on the request context, sets the S6 <code>Content-Security-Policy</code> header (+ <code>nosniff</code>, <code>Referrer-Policy</code>, <code>frame-ancestors 'none'</code>), and calls <code>next</code>. <strong>Each serving module wraps its page routes with it</strong>; <code>cmd/asmita</code> does not generate nonces. (Today there is no CSP anywhere in <code>modules/</code>/<code>cmd/</code> — this is the first.)</li>
+</ul>
+<hr />
+<h3>6. Responsive &amp; focus</h3>
+<ul>
+<li>Breakpoints: <code>sm 640</code>, <code>md 768</code>, <code>lg 1024</code> (tokens: <code>--a-bp-*</code> documentation only; media queries in CSS). Mobile-first; console sidebar → drawer under <code>lg</code>.</li>
+<li><strong>Focus on HTMX swap:</strong> swapped fragments may carry <code>data-focus="&lt;selector&gt;"</code>; base JS moves focus there after swap (2.4.3). Overlays always restore focus to their trigger.</li>
+<li><strong>Reduced motion</strong> honoured (<code>020a</code> §7).</li>
+<li><strong>≥48rem header/nav (020d §5.4):</strong> the header is <code>position: sticky; top: 0; z-index: var(--a-z-sticky)</code> with <code>flex-wrap: nowrap</code> and <code>min-block-size: var(--a-shell-header-h)</code> (61px), so <code>--a-shell-header-h</code> is a true height; <code>.a-shell__nav</code> keeps <code>position: sticky</code> and parks at <code>top: calc(var(--a-shell-header-h) + var(--a-space-3))</code> = 73px, below the stuck header. <code>.a-brand</code> takes <code>min-width: 0</code> and its child <code>.a-brand__name</code> takes <code>white-space: nowrap; text-overflow: ellipsis</code> (a flex container's own <code>text-overflow</code> does not apply to its items). <strong>Below 48rem nothing changes</strong> — the header keeps <code>background: var(--a-surface-1)</code> and <code>flex-wrap: wrap</code>, and <code>.a-shell__nav</code> keeps <code>position: static</code>.</li>
+</ul>
+<hr />
+<h3>7. Render-stack decision → ADR</h3>
+<p>The adopted stack (<strong>S1</strong>: server-rendered <code>html/template</code> + <code>embed.FS</code> + HTMX + hand-authored CSS) is recorded as <strong>ADR <code>docs/decisions/003-server-rendered-ui-stack.md</code></strong>, which also captures the HTMX-vs-<code>templ</code>/SPA alternatives and the CSP posture.</p>
+<hr />
+<h3>8. Open questions (asked one-at-a-time)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Question</th><th>Answer</th></tr></thead><tbody><tr><td>Q1</td><td><strong>HTMX major version</strong> — pin <strong>htmx 4 + <code>hx-csp</code></strong> (cleanest CSP, <code>safeEval</code>, Trusted Types; but <code>next</code> on npm/less battle-tested) vs <strong>htmx 2.0.11</strong> (<code>latest</code>, ubiquitous; needs <code>includeIndicatorStyles:false</code> + no <code>hx-on:</code>)? Recommend <strong>htmx 4</strong> because it removes the last <code>unsafe-eval</code> need (S6). (<code>R</code> §3) (agent, 2026-10-16)</td><td><strong>Approved — htmx 4 + <code>hx-csp</code>/<code>safeEval</code></strong> (user, 2026-10-16); pin the vendored file + SHA in <code>libs/ui</code>.</td></tr><tr><td>Q2</td><td><strong>Operator shell identity</strong> — is a visually <em>distinct</em> operator theme (default palette, "Platform" branding, separate origin) the right isolation cue, or should it reuse the console shell styling? (<code>019</code> Q11) (agent, 2026-10-16)</td><td><strong>Approved — visually distinct</strong> (user, 2026-10-16); an operator must not mistake it for a tenant console (cross-tenant actions); <code>ops.{host}</code> origin, default palette, "Platform" branding.</td></tr></tbody></table></div>
+<hr />
+<h3>9. Standards adherence</h3>
+<p>WCAG 2.2 AA landmarks/skip-link/consistent-help (1.3.1, 2.4.1, 3.2.6); HTML5 document structure; CSP Level 3; <code>html/template</code> auto-escaping.</p>
+<hr />
+<h3>10. Attack vectors</h3>
+<p>See <code>020</code> §6. Shell-relevant: (1) custom CSS scoped to console/account wrapper only, never auth; (2) HTMX loaded same-origin with strict CSP; operator shell structurally isolated (own origin, own identity) so a tenant session can never render it; branding <code>&lt;style&gt;</code> nonce'd.</p>
+<hr />
+<h3>11. Test plan (enumerated)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Test</th><th>Asserts</th></tr></thead><tbody><tr><td>S1</td><td>each shell renders with a sample page</td><td>exactly one <code>&lt;main&gt;</code>; skip-link first focusable; <code>&lt;h1&gt;</code> present</td></tr><tr><td>S2</td><td>two pages sharing a define name</td><td>no template collision (per-page defines + clone)</td></tr><tr><td>S3</td><td>asset hashing</td><td><code>&lt;link&gt;</code>/<code>&lt;script&gt;</code> carry content hash; cache headers correct</td></tr><tr><td>S4</td><td>auth shell</td><td><strong>no</strong> custom-CSS <code>&lt;style&gt;</code> emitted even when <code>custom_css</code> is set on the tenant</td></tr><tr><td>S4b</td><td><strong>branding reaches the page (positive)</strong></td><td>a tenant with <code>primary_color</code>/<code>logo_url</code> set renders its values in the emitted token <code>&lt;style&gt;</code> and header (proves an override <em>applies</em>, not just that auth omits it)</td></tr><tr><td>S5</td><td>operator shell</td><td>renders the <strong>default</strong> theme; never emits <code>ui.branding.*</code> (origin routing is <code>M5.5</code>'s test, not UX.1's)</td></tr><tr><td>S6</td><td>responsive</td><td>nav collapses to a drawer/menu under <code>lg</code>; drawer keyboard-operable</td></tr><tr><td>S7</td><td>HTMX swap focus</td><td><code>data-focus</code> honoured; focus not lost</td></tr><tr><td>S8</td><td>CSP</td><td>every response carries the strict header; nonce matches the emitted <code>&lt;style&gt;</code></td></tr><tr><td>S9</td><td>header glass contract (<strong>020d</strong> T14)</td><td>inside <code>@media (min-width: 48rem)</code>: <code>position: sticky</code>, <code>top: 0</code>, <code>flex-wrap: nowrap</code>, <code>min-block-size: var(--a-shell-header-h)</code>, <code>backdrop-filter: blur(…)</code>, <code>.a-brand__name</code> ellipsis, <code>.a-shell__nav</code> <code>calc(var(--a-shell-header-h)</code>; <code>.a-skip-link</code> uses <code>--a-z-overlay</code>; both a11y guards present</td></tr></tbody></table></div>
+<hr />
+<h3>12. Approval record</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead><tbody><tr><td>2026-10-16</td><td>user</td><td><strong>020c approved</strong> — HTMX version (Q1, htmx 4 + <code>hx-csp</code>/<code>safeEval</code>) + operator shell identity (Q2, visually distinct)</td><td>S1–S8 test plan; companion validated clean</td></tr></tbody></table></div>
+<h3>13. Consequences &amp; rollback</h3>
+<ul>
+<li><strong>Harder:</strong> shell slots become a contract; a new region needs a <code>{{block}}</code>.</li>
+<li><strong>Revert:</strong> shells are additive; <code>M2.1</code> stub can remain until <code>M2.5</code> replaces it.</li>
+<li><strong>Proof:</strong> each shell renders a real page under default + a branded tenant, passing S1–S8.</li>
+</ul>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita — 020c Layout shells · task UX.1 · generated 2026-10-16</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/020c-layout-shells.md</code></span>
+    <span>Asmita · design 020c · generated 2026-11-09</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/020c-layout-shells.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var root=document.documentElement;
-  var btn=document.getElementById('themeBtn');
-  var saved=null;
-  try{saved=localStorage.getItem('asmita-theme');}catch(e){}
-  if(saved){root.setAttribute('data-theme',saved);}
-  if(btn){btn.addEventListener('click',function(){
-    var cur=root.getAttribute('data-theme');
-    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
-    var next = cur==='dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme',next);
-    try{localStorage.setItem('asmita-theme',next);}catch(e){}
-  });}
-
-  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
-  var map={};
-  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s){map[id]=a;} });
-  if('IntersectionObserver' in window){
-    var obs=new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if(en.isIntersecting && map[en.target.id]){
-          links.forEach(function(a){a.classList.remove('active');});
-          map[en.target.id].classList.add('active');
-        }
-      });
-    },{rootMargin:'-20% 0px -70% 0px',threshold:0});
-    Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
-  }
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
 })();
 </script>
 </body>
 </html>
+

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>019 — Page inventory &amp; IA (UX.0) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.0: the page inventory, URL/route map, navigation/IA and M-task audit for the auth flow, self-service account center, and tenant admin console." />
+<title>019 — Page inventory &amp; information architecture (UX) — Asmita design</title>
+<meta name="description" content="019 — Page inventory &amp; information architecture (UX)" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -68,6 +68,8 @@ header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
 .lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
 .metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
 .metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
 .actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
 .btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
 .btn:hover{background:var(--surface);}
@@ -90,319 +92,202 @@ section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
 section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
 section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
 h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
 p{max-width:var(--measure);}
-.lead-p{color:var(--text-muted);max-width:var(--measure);}
-.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
-.panel h3{margin-top:0;}
-.panel p{max-width:none;}
-.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-.kpi .n{font-size:var(--step-3);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
-.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
 code,pre,.mono{font-family:var(--font-mono);}
 code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
-pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
 pre code{background:none;padding:0;}
 .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
 table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
 table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
 table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
 table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
-table.data td.route{font-family:var(--font-mono);font-size:0.82rem;white-space:nowrap;}
-table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
 td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
-.filters{display:flex;gap:var(--s-2);flex-wrap:wrap;margin:var(--s-4) 0;}
-.chip{font:inherit;font-size:var(--step--1);padding:var(--s-1) var(--s-3);border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);cursor:pointer;}
-.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
-.fam-tag{font-size:0.72rem;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);border:1px solid var(--border);border-radius:5px;padding:1px 6px;}
-.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
-.verdict h3{margin-top:0;}
-ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
-ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
-ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
-ol.q .rec b{color:var(--text);}
-ol.q>li.answered{border-color:color-mix(in oklch,var(--ok) 50%,var(--border));}
-ol.q>li.answered::before{color:var(--ok);content:"✓";}
 .callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .callout p{max-width:none;}
-.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
-.checklist li{padding-left:1.6rem;position:relative;}
-.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
 footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
-.hidden-row{display:none;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
 @media print{
   :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
-  .actions,nav.toc,.filters,.skip-link{display:none!important;}
+  .actions,nav.toc,.skip-link{display:none!important;}
   .layout{display:block;padding:0;}
-  main section{break-inside:avoid;}
+  main section,.page{break-inside:avoid;}
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task UX.0</span>
-    </div>
-    <h1 class="title">019 — Page inventory &amp; information architecture</h1>
-    <p class="lede">The page/route contract for Asmita's three user-facing surfaces — auth flow, self-service account center, and tenant admin console — plus the error/edge states. Design-only: this fixes <em>which pages exist, who owns each, and where each lives</em> before any wireframe or UI build.</p>
-    <div class="metaline">
-      <span>Part: <code>UX</code></span>
-      <span>Depends: <code>—</code></span>
-      <span>Feeds: <code>UX.1</code>–<code>UX.6</code>, <code>M2.5</code>, <code>M5.1</code></span>
-      <span>Source: <code>docs/designs/UX-design/019-page-inventory-and-ia.md</code></span>
-      <span>Research: <code>docs/research/2026-10-16-technical-iam-ui-ia-and-rendering.md</code></span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 019 <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>019 — Page inventory &amp; information architecture (UX)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why">Why we're building this</a></li>
-      <li><a href="#glance">At a glance</a></li>
-      <li><a href="#ia">The IA model</a></li>
-      <li><a href="#options">Options considered</a></li>
-      <li><a href="#inventory">Page inventory</a></li>
-      <li><a href="#routemap">URL / route map</a></li>
-      <li><a href="#nav">Navigation &amp; shells</a></li>
-      <li><a href="#audit">M-task mapping audit</a></li>
-      <li><a href="#findings">Cross-task findings</a></li>
-      <li><a href="#conventions">Page conventions</a></li>
-      <li><a href="#seams">Extensibility &amp; seams</a></li>
-      <li><a href="#grill">Grill verdicts</a></li>
-      <li><a href="#questions">Open questions</a></li>
-      <li><a href="#approval">Approval</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
 
-  <main id="main">
+  </ol>
+</nav>
 
-    <section id="why">
-      <h2><span class="num">01</span>Why we're building this</h2>
-      <div class="grid2">
-        <div class="panel">
-          <h3>Problem statement</h3>
-          <p>Asmita has <strong>no user-facing UI beyond the M2.1 login stub</strong>. The auth flow (<code>M2.5</code>), the self-service account center (<code>M2.5</code>), and the tenant admin console (<code>M5.1</code>) are unbuilt and unspecified. Without a fixed page inventory, URL/route map, and navigation/IA, neither the wireframe tasks (<code>UX.2</code>–<code>UX.5</code>) nor the builds can be specified. There is also a real route inconsistency: the OIDC/auth surface is tenant-prefixed (<code>/t/{tenant}/*</code>) but the admin <em>API</em> is root-level <code>/admin/v1/*</code> with a dev-only tenant stand-in.</p>
-        </div>
-        <div class="panel">
-          <h3>Value</h3>
-          <ul>
-            <li><strong>One contract for the whole UX track</strong> — the inventory + route map is the single source of truth <code>UX.1</code>–<code>UX.6</code> and both UI builds consume.</li>
-            <li><strong>Ties to the proof gate</strong> — the UX proof gate walks the approved wireframe set; this fixes the <em>set</em> being walked.</li>
-            <li><strong>De-risks the architectural choice early</strong> — the route namespace and render-vs-API question are cheap now, expensive after <code>M2.5</code>/<code>M5.1</code> ship.</li>
-          </ul>
-        </div>
-      </div>
-      <div class="callout">
-        <p><strong>Criticality &amp; priority.</strong> <em>Product</em> (it is a deliverable — the page/route contract), <strong>now</strong>, first of the UX foundation pair (<code>UX.0</code>→<code>UX.1</code>). Blast radius if absent: no destination for the UX track. If wrong: a bad namespace costs a breaking route migration after clients/SDK exist. <strong>Parallel-safe</strong> (<code>Depends: —</code>), design-only. <em>Done when:</em> inventory table approved; URL/route map complete; every existing M-task mapping audited.</p>
-      </div>
-    </section>
-
-    <section id="glance">
-      <h2><span class="num">02</span>At a glance</h2>
-      <div class="kpis">
-        <div class="kpi"><div class="n">5</div><div class="l">page families (auth · account · console · operator · error)</div></div>
-        <div class="kpi"><div class="n">56</div><div class="l">inventoried pages</div></div>
-        <div class="kpi"><div class="n">16</div><div class="l">auth-flow pages (A1–A16)</div></div>
-        <div class="kpi"><div class="n">10</div><div class="l">self-service pages (B1–B10)</div></div>
-        <div class="kpi"><div class="n">16</div><div class="l">console pages (C1–C16)</div></div>
-        <div class="kpi"><div class="n">6</div><div class="l">operator pages (E1–E6)</div></div>
-        <div class="kpi"><div class="n">8</div><div class="l">error/edge states (D1–D8)</div></div>
-        <div class="kpi"><div class="n">1</div><div class="l">tenant-prefixed route space</div></div>
-      </div>
-    </section>
-
-    <section id="ia">
-      <h2><span class="num">03</span>The IA model</h2>
-      <p class="lead-p">Five families, grouped by <strong>consequence + ownership</strong> — identity/profile ≠ security ≠ sessions ≠ danger zone. Security is its own group; sessions are centralised; destructive actions sit in a separate guarded area.</p>
-      <div class="tablewrap">
-        <table class="data">
-          <caption>Page families and their consumers</caption>
-          <thead><tr><th>Family</th><th>Consumer</th><th>Shell</th><th>Owner build</th><th>Feeds</th></tr></thead>
-          <tbody>
-            <tr><td><strong>A — Auth flow</strong></td><td>unauthenticated / step-up</td><td>none (focused)</td><td><code>M2.5</code> (+M2.3/M2.4/M2.2)</td><td>UX.2</td></tr>
-            <tr><td><strong>B — Self-service</strong></td><td>authenticated end user</td><td>account shell</td><td><code>M2.5</code></td><td>UX.3</td></tr>
-            <tr><td><strong>C — Admin console</strong></td><td>authenticated tenant admin</td><td>console shell</td><td><code>M5.1</code></td><td>UX.4</td></tr>
-            <tr><td><strong>D — Error / edge</strong></td><td>any</td><td>inherits host</td><td>platform + <code>UX.5</code></td><td>UX.5</td></tr>
-            <tr><td><strong>E — Operator/platform</strong> <span class="badge">added §8 Q5</span></td><td>Asmita operator (cross-tenant)</td><td>operator shell (<code>ops.{host}/platform</code>)</td><td><strong>M5.5 (new, §8 Q10)</strong></td><td>UX.4</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <h3>Shells (composed in UX.1, fixed here)</h3>
-      <div class="grid2">
-        <div class="panel"><h3>Auth shell</h3><p>No app nav — product mark, the current step, an escape/help link. One column, mobile-first.</p></div>
-        <div class="panel"><h3>Account shell</h3><p>Top bar (product, user menu, sign out) + left nav (Profile · Security hub · Sessions · Connected apps · Danger zone) + content region. No admin nav.</p></div>
-        <div class="panel"><h3>Console shell</h3><p>Top bar (tenant, tenant/user menu) + left nav (Dashboard · Users · Groups · Roles · Attribute schema · Sessions · Security · Audit · Settings). Every page RBAC-gated at render time.</p></div>
-      </div>
-    </section>
-
-    <section id="options">
-      <h2><span class="num">04</span>Options considered</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Decision</th><th>Options</th><th>Recommendation</th></tr></thead>
-          <tbody>
-            <tr><td><strong>D1 — Route namespace</strong></td><td>A: single tenant-prefixed <code>/t/{tenant}/{auth,account,admin}</code> · B: root console/account (tenant from session) · C: subdomain per tenant</td><td><span class="badge badge--ok">D1-A</span> matches the chosen path-mode issuer (<code>016</code>); one resolver; deep-linkable. B rejected: unauthenticated login has no tenant in the path. C rejected: not the chosen issuer mode.</td></tr>
-            <tr><td><strong>D2 — Tenant signal</strong></td><td>path segment · cookie/JWT-only</td><td><span class="badge badge--ok">Path</span> <code>/t/{tenant}</code> — same mechanism the issuer already uses.</td></tr>
-            <tr><td><strong>D3 — Rendering stack</strong> <em>(ADR lands in UX.1)</em></td><td>server-rendered <code>html/template</code>+HTMX+classless CSS+<code>embed.FS</code> · client SPA · SSR meta-framework</td><td><span class="badge badge--ok">Server-rendered</span> no Node toolchain, no client RBAC mirror, strict CSP, single binary. SPA/SSR rejected (framework-scale dep; small-libs violation).</td></tr>
-            <tr><td><strong>D4 — Console nav grouping</strong></td><td>flat task nav · Keycloak 3-tier (Dashboard/Manage/Configure)</td><td><span class="badge badge--ok">Flat task nav</span> smallest surface covering M5.1 scope; revisit 3-tier if nav exceeds ~12 items.</td></tr>
-            <tr><td><strong>D5 — Operator console</strong></td><td>defer · build cross-tenant shell now</td><td><span class="badge badge--ok">Build now</span> (§8 Q5/Q9, 2026-10-16) — new <strong>Family E</strong> (operator/platform, own origin <code>ops.{host}/platform/*</code>); owner: new <code>M5.5</code> (§8 Q10).</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="inventory">
-      <h2><span class="num">05</span>Page inventory</h2>
-      <p class="lead-p">Routes shown in <strong>path mode</strong> (<code>/t/{tenant}</code>); in subdomain mode the prefix is dropped (host carries the tenant). <strong>Auth:</strong> <code>no</code> unauthenticated · <code>yes</code> session · <code>admin</code> RBAC · <code>step</code> in-flow.</p>
-
-      <div class="callout">
-        <p><strong>Serving modules (HTML ownership).</strong> Families A+B are served by <code>authn</code> (extending the login-surface seam, <code>016</code> §7.6). Family C is served by the <code>console</code> surface created by <code>M5.1</code>, mounted via the gateway <code>contract.Route</code> seam, calling other modules only via <code>contract</code> interfaces. OIDC JSON endpoints stay in <code>authn</code>. Family D is emitted by whichever module serves the host page.</p>
-      </div>
-
-      <div class="filters" role="group" aria-label="Filter pages by family">
-        <button class="chip" type="button" data-filter="all" aria-pressed="true">All (56)</button>
-        <button class="chip" type="button" data-filter="a" aria-pressed="false">A · Auth (16)</button>
-        <button class="chip" type="button" data-filter="b" aria-pressed="false">B · Self-service (10)</button>
-        <button class="chip" type="button" data-filter="c" aria-pressed="false">C · Console (16)</button>
-        <button class="chip" type="button" data-filter="d" aria-pressed="false">D · Error (8)</button>
-        <button class="chip" type="button" data-filter="e" aria-pressed="false">E · Operator (6)</button>
-      </div>
-
-      <h3>Family A — Auth flow <span class="fam-tag">owner M2.5</span></h3>
-      <div class="tablewrap">
-        <table class="data" id="tblA">
-          <caption>Consumer UX.2 · steps from M2.3/M2.4</caption>
-          <thead><tr><th>#</th><th>Page</th><th>Route</th><th>Auth</th><th>Owner</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr data-family="a"><td class="id">A1</td><td>Sign-in (identifier)</td><td class="route">GET/POST /t/{tenant}/login</td><td>no</td><td>M2.5</td><td>new (stub live)</td></tr>
-            <tr data-family="a"><td class="id">A2</td><td>Password step</td><td class="route">POST /t/{tenant}/login</td><td>step</td><td>M2.5</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A3</td><td>Passkey sign-in (WebAuthn)</td><td class="route">POST /t/{tenant}/login/passkey</td><td>step</td><td>M2.3</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A4</td><td>MFA challenge (TOTP / backup code)</td><td class="route">GET/POST /t/{tenant}/mfa</td><td>step</td><td>M2.4</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A5</td><td>Consent / authorize screen <span class="badge">custom M2.5 (016 §7.6a)</span></td><td class="route">GET/POST /t/{tenant}/consent</td><td>step</td><td>M2.5</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A6</td><td>Registration (self sign-up)</td><td class="route">GET/POST /t/{tenant}/register</td><td>no</td><td>M2.5</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A7</td><td>Attribute collection (secondary form)</td><td class="route">GET/POST /t/{tenant}/register/profile</td><td>step</td><td>M2.5 + M1.3</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A8</td><td>Passkey enrolment</td><td class="route">POST /t/{tenant}/register/passkey</td><td>step</td><td>M2.3</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A9</td><td>Authenticator-app (TOTP) enrolment</td><td class="route">GET/POST /t/{tenant}/register/mfa</td><td>step</td><td>M2.4</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A10</td><td>Backup codes (generate/ack)</td><td class="route">GET /t/{tenant}/register/backup-codes</td><td>step</td><td>M2.4</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A11</td><td>Recovery request</td><td class="route">GET/POST /t/{tenant}/recover</td><td>no</td><td>M2.5</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A12</td><td>Recovery verify + reset</td><td class="route">GET/POST /t/{tenant}/recover/confirm</td><td>no</td><td>M2.5</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A13</td><td>Step-up / re-auth challenge</td><td class="route">GET/POST /t/{tenant}/reauth</td><td>step</td><td>M2.5</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A14</td><td>Logout / end-session confirmation</td><td class="route">GET/POST /t/{tenant}/logout</td><td>yes</td><td>M2.2/M2.5</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A15</td><td>Auth error (invalid request, expired)</td><td class="route">GET /t/{tenant}/error</td><td>no</td><td>M2.5</td><td>new</td></tr>
-            <tr data-family="a"><td class="id">A16</td><td>Session-expired / continue (preserve destination)</td><td class="route">GET /t/{tenant}/login?next=…</td><td>no</td><td>M2.5</td><td>new</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>Family B — Self-service account center <span class="fam-tag">owner M2.5</span></h3>
-      <div class="tablewrap">
-        <table class="data" id="tblB">
-          <caption>Consumer UX.3 · data from M2.2/M2.3/M2.4/M1.3</caption>
-          <thead><tr><th>#</th><th>Page</th><th>Route</th><th>Auth</th><th>Owner</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr data-family="b"><td class="id">B1</td><td>Account overview / security hub (state summary)</td><td class="route">GET /t/{tenant}/account</td><td>yes</td><td>M2.5</td><td>new</td></tr>
-            <tr data-family="b"><td class="id">B2</td><td>Profile (attributes view/edit per schema)</td><td class="route">GET/POST /t/{tenant}/account/profile</td><td>yes</td><td>M2.5 + M1.3/M3.4</td><td>new</td></tr>
-            <tr data-family="b"><td class="id">B3</td><td>Password change</td><td class="route">GET/POST /t/{tenant}/account/password</td><td>yes</td><td>M2.5 + M1.4</td><td>new</td></tr>
-            <tr data-family="b"><td class="id">B4</td><td>Identifiers (email / phone / username)</td><td class="route">GET/POST /t/{tenant}/account/identifiers</td><td>yes</td><td>M2.5</td><td>new</td></tr>
-            <tr data-family="b"><td class="id">B5</td><td>Passkeys (list/add/remove)</td><td class="route">GET/POST /t/{tenant}/account/passkeys</td><td>yes</td><td>M2.3</td><td>new</td></tr>
-            <tr data-family="b"><td class="id">B6</td><td>Authenticator app (TOTP) setup / replace</td><td class="route">GET/POST /t/{tenant}/account/authenticator</td><td>yes</td><td>M2.4</td><td>new</td></tr>
-            <tr data-family="b"><td class="id">B7</td><td>Backup codes (view/regenerate)</td><td class="route">GET/POST /t/{tenant}/account/backup-codes</td><td>yes</td><td>M2.4</td><td>new</td></tr>
-            <tr data-family="b"><td class="id">B8</td><td>Sessions (list / revoke / revoke-all)</td><td class="route">GET/POST /t/{tenant}/account/sessions</td><td>yes</td><td>M2.2</td><td>new</td></tr>
-            <tr data-family="b"><td class="id">B9</td><td>Connected / authorized apps (OIDC grants)</td><td class="route">GET/POST /t/{tenant}/account/apps</td><td>yes</td><td>M2.1/M2.2</td><td>new</td></tr>
-            <tr data-family="b"><td class="id">B10</td><td>Danger zone (deactivate / delete account)</td><td class="route">GET/POST /t/{tenant}/account/danger</td><td>yes</td><td>M1.2 lifecycle + M2.5</td><td>new</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>Family C — Tenant admin console <span class="fam-tag">owner M5.1</span></h3>
-      <div class="tablewrap">
-        <table class="data" id="tblC">
-          <caption>Consumer UX.4 · data from M1.x / M3.1</caption>
-          <thead><tr><th>#</th><th>Page</th><th>Route</th><th>Auth</th><th>Owner</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr data-family="c"><td class="id">C1</td><td>Dashboard (counts + recent audit)</td><td class="route">GET /t/{tenant}/admin</td><td>admin</td><td>M5.1</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C2</td><td>Users list (+ search/filter)</td><td class="route">GET /t/{tenant}/admin/users</td><td>admin</td><td>M5.1</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C3</td><td>User detail / edit</td><td class="route">GET/POST /t/{tenant}/admin/users/{id}</td><td>admin</td><td>M5.1</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C4</td><td>Create user</td><td class="route">GET/POST /t/{tenant}/admin/users/new</td><td>admin</td><td>M5.1</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C5</td><td>Groups list</td><td class="route">GET /t/{tenant}/admin/groups</td><td>admin</td><td>M5.1</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C6</td><td>Group detail / members</td><td class="route">GET/POST /t/{tenant}/admin/groups/{id}</td><td>admin</td><td>M5.1</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C7</td><td>Roles &amp; permissions (catalog + assignment)</td><td class="route">GET/POST /t/{tenant}/admin/roles</td><td>admin</td><td>M3.1</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C8</td><td>Attribute schema (versions / publish)</td><td class="route">GET/POST /t/{tenant}/admin/attribute-schema</td><td>admin</td><td>M1.3</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C9</td><td>Sessions (tenant-wide view / revoke)</td><td class="route">GET/POST /t/{tenant}/admin/sessions</td><td>admin</td><td>M2.2</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C10</td><td>Security — signing keys / token policy</td><td class="route">GET/POST /t/{tenant}/admin/security/keys</td><td>admin</td><td>M2.8</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C11</td><td>Security — identity providers (federation)</td><td class="route">GET/POST /t/{tenant}/admin/security/idp</td><td>admin</td><td>M2.6</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C12</td><td>Security — clients (OIDC apps / redirect URIs)</td><td class="route">GET/POST /t/{tenant}/admin/security/clients</td><td>admin</td><td>M2.1</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C13</td><td>Audit log viewer</td><td class="route">GET /t/{tenant}/admin/audit</td><td>admin</td><td>M5.1 + M1.7</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C14</td><td>Settings — tenant config (profile/capabilities/policies) + <strong>Branding &amp; appearance</strong> (incl. <strong>custom CSS</strong>)</td><td class="route">GET/POST /t/{tenant}/admin/settings · branding …/settings/branding</td><td>admin</td><td>017/G1</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C15</td><td>Provisioning — SCIM import / sync history / reconciliation diff</td><td class="route">GET/POST /t/{tenant}/admin/provisioning · …/provisioning/{job}</td><td>admin</td><td>M4 (data)</td><td>new</td></tr>
-            <tr data-family="c"><td class="id">C16</td><td>Compliance — evidence export / audit pack builder</td><td class="route">GET/POST /t/{tenant}/admin/compliance</td><td>admin</td><td>M6.1 (data)</td><td>new</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="callout">
-        <p><strong>Per-tenant branding (SaaS configurability).</strong> Asmita is a multi-tenant SaaS — each tenant may want their own style/branding. Branding is a <strong>configurable product surface</strong>, not a fixed design system: a tenant admin edits it in <strong>C14 → Branding &amp; appearance</strong>, it is stored in <code>tenant_config</code>, resolved via <code>Effective</code>, and rendered by every shell. <strong>Decision (§8 Q8):</strong> token-slot knobs <em>and</em> opt-in <strong>custom CSS</strong> — the latter under mandatory guardrails (never on auth pages, scoped + sanitized, fixed shared strict CSP; §5.7).</p>
-      </div>
-
-      <h3>Family D — Error / edge states <span class="fam-tag">owner UX.5</span></h3>
-      <div class="tablewrap">
-        <table class="data" id="tblD">
-          <caption>Emitted by host module using shared UX.1 components</caption>
-          <thead><tr><th>#</th><th>Page</th><th>Route / trigger</th><th>Owner</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr data-family="d"><td class="id">D1</td><td>401 unauthenticated → redirect to sign-in</td><td class="route">any yes/admin page</td><td>platform + M2.5</td><td>new</td></tr>
-            <tr data-family="d"><td class="id">D2</td><td>403 forbidden</td><td class="route">any admin page</td><td>M3.3 + UX.5</td><td>new</td></tr>
-            <tr data-family="d"><td class="id">D3</td><td>404 not found</td><td class="route">unknown route</td><td>platform + UX.5</td><td>new</td></tr>
-            <tr data-family="d"><td class="id">D4</td><td>429 rate-limited / account lockout</td><td class="route">auth + API</td><td>M2.5 + UX.5</td><td>new</td></tr>
-            <tr data-family="d"><td class="id">D5</td><td>500 server error</td><td class="route">any</td><td>platform + UX.5</td><td>new</td></tr>
-            <tr data-family="d"><td class="id">D6</td><td>Unknown tenant / suspended tenant</td><td class="route">/t/{unknown}/…</td><td>M1.1 + UX.5</td><td>new</td></tr>
-            <tr data-family="d"><td class="id">D7</td><td>Empty states (no users/groups/sessions/audit)</td><td class="route">list pages</td><td>UX.5</td><td>new</td></tr>
-            <tr data-family="d"><td class="id">D8</td><td>Loading / pending states (HTMX swap)</td><td class="route">any async region</td><td>UX.5</td><td>new</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>Family E — Operator / platform console <span class="fam-tag">added §8 Q5 · owner M5.5</span></h3>
-      <div class="callout">
-        <p><strong>Cross-tenant.</strong> Family E is <em>not</em> under <code>/t/{tenant}/</code> (it manages many tenants); served on a dedicated <strong><code>ops.{host}</code> subdomain</strong> (own origin → isolated cookies/CSP) under the explicit <code>/platform</code> path (§8 Q9), a distinct shell, operator auth separate from tenant sessions (§8 Q11). <strong>Owner (§8 Q10):</strong> new task <code>M5.5 Operator console</code> under Part 6 (drafted in MILESTONES for approval).</p>
-      </div>
-      <div class="tablewrap">
-        <table class="data" id="tblE">
-          <caption>Consumer UX.4 · cross-tenant operator surface</caption>
-          <thead><tr><th>#</th><th>Page</th><th>Route (proposed)</th><th>Auth</th><th>Owner</th><th>Status</th></tr></thead>
-          <tbody>
-            <tr data-family="e"><td class="id">E1</td><td>Operator sign-in</td><td class="route">GET/POST /platform/login</td><td>operator</td><td>M5.5</td><td>new</td></tr>
-            <tr data-family="e"><td class="id">E2</td><td>Tenants list</td><td class="route">GET /platform/tenants</td><td>operator</td><td>M5.5</td><td>new</td></tr>
-            <tr data-family="e"><td class="id">E3</td><td>Tenant detail / status</td><td class="route">GET /platform/tenants/{id}</td><td>operator</td><td>M5.5</td><td>new</td></tr>
-            <tr data-family="e"><td class="id">E4</td><td>Create / onboard tenant</td><td class="route">GET/POST /platform/tenants/new</td><td>operator</td><td>M5.5 (+M5.4)</td><td>new</td></tr>
-            <tr data-family="e"><td class="id">E5</td><td>Platform health / status</td><td class="route">GET /platform/health</td><td>operator</td><td>M5.5</td><td>new</td></tr>
-            <tr data-family="e"><td class="id">E6</td><td>Platform audit (cross-tenant)</td><td class="route">GET /platform/audit</td><td>operator</td><td>M5.5</td><td>new</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="routemap">
-      <h2><span class="num">06</span>URL / route map</h2>
-      <p class="lead-p">Namespace in path mode (recommended D1-A), extending the existing engine wildcard mount <code>/t/{tenant}/*</code>.</p>
-<pre aria-label="Route map in path mode"><code>https://{host}/
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (2026-10-16 — UX.0). <strong>Part</strong>: UX (<code>docs/designs/UX-design/</code>) · <strong>Milestone task</strong>: <code>UX.0</code> (page inventory &amp; IA) · <strong>Depends</strong>: <code>—</code> (parallel-safe) · <strong>Done when</strong>: inventory table approved; URL/route map complete; every existing M-task mapping audited. <strong>Feeds</strong>: <code>UX.1</code> (tokens + base components + shells), <code>UX.2</code> (auth-flow wireframes → <code>M2.5</code>), <code>UX.3</code> (self-service wireframes → <code>M2.5</code>), <code>UX.4</code> (console wireframes → <code>M5.1</code>), <code>UX.5</code> (audit/error/empty/loading → <code>M5.1</code>), <code>UX.6</code> (handoff spec <code>UX-design/spec.md</code>, the design gate for <code>M2.5</code> + <code>M5.1</code>). <strong>Companion</strong>: <code>019-page-inventory-and-ia.html</code> (same dir) at review time. <strong>Research</strong>: <code>docs/research/2026-10-16-technical-iam-ui-ia-and-rendering.md</code> (page families across ZITADEL/Keycloak/Logto/Auth0; route namespaces; server-rendered vs SPA) — cited as <code>R</code> below. <strong>Related</strong>: <code>M2-authentication/016</code> (path-mode issuer <code>/t/{tenant}</code>, login surface is ours), <code>00-global/017</code> (tenant config surfaces), <code>M1-identity-directory/009/010</code> (attribute schema drives the profile page), <code>D007</code> §8 (architecture). <code>MILESTONES.md</code> UX table.</p></blockquote>
+<hr />
+<h3>Why We're Building This</h3>
+<h4>Problem statement</h4>
+<p>Asmita has <strong>no user-facing UI beyond the <code>M2.1</code> login stub</strong> (<code>modules/authn/internal/loginstub</code> renders one hard-coded form). Three whole surfaces are unbuilt and unspecified: the <strong>auth flow</strong> (login/register/recovery/MFA/consent — <code>M2.5</code>), the <strong>self-service account center</strong> (<code>M2.5</code>), and the <strong>tenant admin console</strong> (<code>M5.1</code>). Without a fixed <strong>page inventory</strong>, <strong>URL/route map</strong>, and <strong>navigation/IA</strong>, neither <code>UX.1</code> (tokens/components/shells) nor <code>UX.2</code>–<code>UX.5</code> (wireframes) nor the build tasks (<code>M2.5</code>, <code>M5.1</code>) can be specified — every one of them needs to know <em>which pages exist, who owns each, and where each lives</em>. There is also an unresolved <strong>route inconsistency</strong>: the OIDC/ auth surface is tenant-prefixed (<code>/t/{tenant}/*</code>, path mode — <code>016</code>) but the admin <strong>API</strong> is root-level <code>/admin/v1/*</code> with a dev-only tenant stand-in (<code>DIRECTORY_TENANT_ID</code>), so any console built today would sit on an inconsistent namespace.</p>
+<h4>Value</h4>
+<ul>
+<li><strong>One contract for the whole UX track.</strong> The inventory + route map is the single source of truth <code>UX.1</code>–<code>UX.6</code> and both UI builds (<code>M2.5</code>, <code>M5.1</code>) consume; it removes per-task improvisation of routes, page names, and navigation — the exact drift the design-first UX track exists to prevent.</li>
+<li><strong>Ties to the part's user story + proof gate.</strong> The UX proof gate is <em>"user walks the approved wireframe set (auth + self-service + console + audit + errors); the handoff spec is the design-done signal for <code>M2.5</code> and <code>M5.1</code>."</em> This doc fixes the <em>set</em> being walked — no wireframe family can be complete while a page is missing or unnamed.</li>
+<li><strong>De-risks the architectural choice early.</strong> The route namespace and the render-vs-API question are cheap to settle now and expensive after <code>M2.5</code>/<code>M5.1</code> ship (bookmarks, SDK, tests, redirect URIs). It also surfaces the admin-API namespace gap before the console is built on top of it.</li>
+</ul>
+<h4>Criticality &amp; priority</h4>
+<ul>
+<li><strong>Blast radius if absent:</strong> <code>UX.1</code>–<code>UX.6</code> and <code>M2.5</code>/<code>M5.1</code> have no destination; wireframes and builds proceed on divergent assumptions (duplicate/renamed routes, missing error states). <strong>If wrong:</strong> a bad namespace costs a breaking route migration after clients/SDK exist; a missed page causes a mid-build redesign. Neither is data loss — it is schedule + contract risk.</li>
+<li><strong>Priority:</strong> <strong>product</strong> (it <em>is</em> a deliverable — the page/route contract), <strong>now</strong>, first of the UX foundation pair (<code>UX.0</code>→<code>UX.1</code>). It is <strong>parallel-safe</strong> (<code>Depends: —</code>) and design-only, so it runs alongside Parts 2–3 without blocking them.</li>
+<li><strong>Task id + Depends → Done when:</strong> <code>UX.0</code> · <code>—</code> → inventory table approved; URL/route map complete; every existing M-task mapping audited. Downstream: <code>UX.1</code> (blocked only by <code>UX.0</code> in-track).</li>
+</ul>
+<hr />
+<h3>0. Extensibility &amp; seam check (§0b)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody><tr><td>Seam(s) introduced</td><td><strong>Theme/token seam</strong> (the look: logo, product name, brand color, fonts, favicon) and <strong>page/shell composition seam</strong> — both <em>declared here, built in <code>UX.1</code></em>. Because Asmita is a multi-tenant <strong>SaaS</strong>, the theme seam is not a developer nicety — it is a <strong>product capability</strong>: each tenant (your end customer) configures their own branding.</td></tr><tr><td>Data source for branding (reuse, not new)</td><td>Branding is stored as part of the per-tenant config in <code>directory.tenant_config</code> and resolved through the <strong>existing</strong> <code>contract.ConfigReader.Effective</code> seam (<code>G1</code>/<code>017</code>, cached by <code>018</code>) — put on ctx like any other tenant config. <strong>No parallel config mechanism.</strong> Unset keys → built-in default. <strong>This is an <em>extension</em>, not an existing key:</strong> <code>017</code>'s registry is closed (<code>017</code> — unknown key ⇒ <code>ErrUnknownConfig</code>, fail closed), so branding adds <code>ui.branding.*</code> capability keys via <code>Registry.RegisterPolicy</code> with a <strong>fail-closed validator</strong> (string/enum for name/colors; a blob/allowlisted-string validator for <code>custom_css</code>), owned by <code>G1</code> in the same change that first consumes them.</td></tr><tr><td>Defaults shipped</td><td>One built-in <strong>default theme</strong> (self-host/minimal aesthetic) + one <strong>default shell set</strong> (auth shell, account shell, console shell). Shells are <strong>data-driven</strong>: they render the tenant's effective branding; with no branding configured, the default shows.</td></tr><tr><td>Sealed parts (explicit — §0b)</td><td>The <strong>page inventory / route names are sealed</strong> — <em>sealed because</em> they are the product's URL/page <strong>contract</strong> (bookmarks, redirect URIs, SDK docs, tests depend on them), not a runtime-pluggable provider set; no plausible second consumer needs to register/remove core pages at runtime, so per rule 10 no registration seam is built. <strong>Branding is deliberately NOT sealed</strong> — it is the per-tenant extension point (above). A tenant <strong>themes</strong>, it does not add/remove core pages in v1.</td></tr><tr><td>Contract check</td><td>No events/OpenAPI change in UX.0 (design-only). Route names become a stable URL contract once approved; renaming later is a deliberate breaking change. Branding rides the existing <code>tenant_config</code> model; if it needs its own event key it is a <code>tenant_config</code> write (already covered by <code>iam.v1.tenant_config.updated</code>).</td></tr><tr><td>Rule 10 (no seam at first use)</td><td>i18n/locale is <strong>not</strong> built now — <em>rule-10 rationale:</em> only one locale and one consumer exist today with no plausible second, so the named seam is not built; extract the locale seam at second use. Tokens ship an i18n-ready string convention but no framework. Same reasoning defers the notifications/email-template seam.</td></tr></tbody></table></div>
+<p>Extension surface in one line: <em>a tenant configures their own branding via the <code>UX.1</code> theme/token seam (backed by <code>tenant_config</code>/<code>Effective</code>); core pages are fixed (<strong>sealed because</strong> they are the v1 URL/page contract) and every page is reached through the single tenant-prefixed URL space below.</em></p>
+<hr />
+<h3>0c. Implementation walkthrough (design-task artifacts)</h3>
+<p>UX.0 is design-only — <strong>no code, DB, event, or config file is created or modified</strong>. The "implementation" is producing and approving the design artifacts, so the walkthrough is:</p>
+<ol>
+<li><strong>Create</strong> <code>docs/designs/UX-design/019-page-inventory-and-ia.md</code> (this file) — the inventory, route map, IA, and M-task audit.</li>
+<li><strong>Produce</strong> the sibling <code>docs/designs/UX-design/019-page-inventory-and-ia.html</code> at review time, ad-hoc via the <code>html-artifact</code> skill (no generator); Markdown stays the source of truth.</li>
+<li><strong>Validate</strong> the HTML with HTMLParser (<code>ERRORS: [] unclosed: []</code>) and run <code>make fmt</code> (check-only).</li>
+<li><strong>Grill twice</strong> (self-grill §11 + independent <code>design-critic</code> §12), apply in-scope corrections.</li>
+<li><strong>Record</strong> the user's counter-questions/answers in §8 in the same change; only the <strong>user</strong> flips <code>Status</code> → <code>APPROVED</code> (§13).</li>
+<li><strong>Hand off</strong> to <code>UX.1</code> (tokens/shells) — the next in-track task — once approved.</li>
+</ol>
+<p>No contract/interface/DDL text applies to UX.0; the <em>contract it defines</em> is the page/route table in §5.1–§5.2, which downstream tasks treat as immutable URL names.</p>
+<hr />
+<h3>1. Scope</h3>
+<h4>1.1 In scope</h4>
+<ul>
+<li><strong>Page inventory</strong> — every page, grouped by family (auth flow / self-service / console / error / operator), with route, auth requirement, owner task, and build status.</li>
+<li><strong>URL/route map</strong> — the complete target route namespace for Asmita's web surfaces, tenant resolution, and method/response shape, consistent with the existing path-mode issuer.</li>
+<li><strong>IA / navigation model</strong> — the shells and primary navigation per family (what the console nav is, what the account nav is, how auth pages are shell-less).</li>
+<li><strong>M-task mapping audit</strong> — every existing M-task (M1.1–M1.7, M2.1–M2.8, M3.1–M3.5, M4.1–M4.6, M5.1–M5.4, M6.1–M6.5) audited: does it produce a page, feed a page, or is it backend/API-only? Any page with no owning task is flagged.</li>
+<li><strong>Cross-task findings</strong> — the admin-API namespace (decided: tenant-prefixed, §8 Q2), consent-screen ownership (decided: custom <code>M2.5</code> page, §8 Q3), operator-console build-now decision (new Family E, §8 Q5/Q10), notifications/email templates boundary.</li>
+</ul>
+<h4>1.2 Out of scope (explicitly deferred)</h4>
+<ul>
+<li><strong>Design tokens, colors, typography, components</strong> → <code>UX.1</code>.</li>
+<li><strong>Wireframes / interaction detail per page</strong> → <code>UX.2</code>–<code>UX.5</code>; consolidated → <code>UX.6</code> <code>spec.md</code>.</li>
+<li><strong>The rendering-stack ADR</strong> (server-rendered <code>html/template</code> + HTMX + classless CSS + <code>embed.FS</code>) → <strong><code>UX.1</code></strong> (it is a component/shell concern). UX.0 <em>recommends</em> it (§4 D3) and fixes the route shape that assumes it, but does not adopt the dependency here.</li>
+<li><strong>Re-mounting the admin API under <code>/t/{tenant}/admin/v1/*</code></strong> (§8 Q2 decision) — the <em>move</em> is owned by <code>M5.1</code>/<code>M5.2</code>/<code>M3.3</code>; UX.0 records the decision, the deny-closed tenant rule, and the impact on the existing root mount (tests/demo/main.go surface string — <strong>not</strong> the import-graph boundary test).</li>
+<li><strong>i18n, email/SMS templates, marketing pages</strong> — deferred.</li>
+<li><strong>Rebuilding/branding the operator console's own design system</strong> — the operator shell inherits <code>UX.1</code> components but is not tenant-branded (Family E, §3.3).</li>
+</ul>
+<hr />
+<h3>2. Constraints (inherited; not re-litigated)</h3>
+<ul>
+<li><strong>Path-mode issuer (<code>016</code>):</strong> the OIDC/auth surface is already <code>/t/{tenant}/*</code>; the login surface is <strong>ours</strong> (<code>016</code> §7.6 excludes login from the engine; the stub is the seam). The route map must extend, not contradict, this.</li>
+<li><strong>Tenant resolution:</strong> tenant slug resolves via the <code>tenant_lookup</code> role (M1.1); the console/ account tenant is the <em>same</em> tenant the issuer serves. No second tenant-resolution mechanism.</li>
+<li><strong>Attribute schema drives the profile page (<code>M1.3</code>):</strong> the self-service profile page renders from the per-tenant declarative schema, and attribute <em>sensitivity</em> (<code>M3.4</code>) decides render/redact.</li>
+<li><strong>Module boundaries (<code>scripts/check-boundaries.sh</code>):</strong> UI pages are served by the module that owns the data (authn serves auth+account; the console <code>M5.1</code> is a new surface over <code>directory</code>/<code>authz</code> contracts) — a page never reads another module's store directly.</li>
+<li><strong>Small-libs policy (<code>STRUCTURE.md</code> §5):</strong> no SPA framework; the rendering stack stays stdlib-first (<code>UX.1</code> ADR).</li>
+<li><strong>WCAG 2.2 AA + render-time RBAC + deny-closed</strong> are per-page requirements (not bolt-ons) — <code>M3.3</code> PEP, <code>D007</code>.</li>
+<li><strong>PII boundary (rule 7):</strong> pages render only attributes the attribute-schema sensitivity + <code>M3.4</code> policy allow; no tenant/PII in URLs beyond the tenant slug.</li>
+</ul>
+<hr />
+<h3>3. The IA model</h3>
+<h4>3.1 Five page families</h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>Family</th><th>Consumer</th><th>Shell</th><th>Owner build</th><th>Feeds</th></tr></thead><tbody><tr><td><strong>A — Auth flow</strong></td><td>unauthenticated / step-up</td><td><strong>none</strong> (focused, minimal chrome)</td><td><code>M2.5</code> (<code>M2.3</code>/<code>M2.4</code> steps, <code>M2.2</code> logout)</td><td><code>UX.2</code></td></tr><tr><td><strong>B — Self-service</strong></td><td>authenticated end user</td><td><strong>account shell</strong> (account nav)</td><td><code>M2.5</code> (<code>M2.2</code>/<code>M2.3</code>/<code>M2.4</code> panels)</td><td><code>UX.3</code></td></tr><tr><td><strong>C — Admin console</strong></td><td>authenticated tenant admin</td><td><strong>console shell</strong> (console nav)</td><td><code>M5.1</code> (<code>M3.1</code>/<code>M1.x</code> data)</td><td><code>UX.4</code></td></tr><tr><td><strong>D — Error/edge</strong></td><td>any</td><td>inherits host-family shell (or none)</td><td>platform + <code>UX.5</code></td><td><code>UX.5</code></td></tr><tr><td><strong>E — Operator/platform</strong> <em>(added §8 Q5)</em></td><td>Asmita operator (cross-tenant)</td><td><strong>operator shell</strong> (distinct, <code>ops.{host}/platform/*</code>)</td><td><strong><code>M5.5</code> (new, §8 Q10)</strong> (<code>M5.4</code> data)</td><td><code>UX.4</code></td></tr></tbody></table></div>
+<h4>3.2 Grouping principle (from <code>R</code>)</h4>
+<ul>
+<li>Group by <strong>consequence + ownership</strong>, not feature adjacency: identity/profile ≠ security ≠ sessions ≠ danger zone.</li>
+<li><strong>Show state before controls</strong> (a summary strip "MFA on · 3 active sessions", then controls, then a clearly separated <strong>danger zone</strong>).</li>
+<li><strong>Centralise sessions</strong> at the account and console level (not per-resource).</li>
+<li><strong>Security is its own group</strong> (Keycloak <code>Security</code>: keys/tokens/defenses; here: signing keys, token policy, identity providers, clients).</li>
+</ul>
+<h4>3.3 Shells (composed in <code>UX.1</code>, fixed here)</h4>
+<p>The three <strong>tenant</strong> shells are <strong>data-driven</strong>: they render the tenant's <strong>effective branding</strong> (logo, product name, brand color, favicon, fonts) resolved from <code>tenant_config</code> via <code>Effective</code> (§0b). With no branding configured the built-in default theme shows. The shell is never hard-coded to a fixed look. The <strong>operator shell</strong> (E, added §8 Q5) is a fourth, distinct shell that is <strong>not</strong> tenant-branded and never reachable from a tenant session.</p>
+<ul>
+<li><strong>Auth shell</strong> — no app nav; tenant product name/logo, the current step, an escape link ("back to sign-in"), and a help/recovery link. One column, mobile-first.</li>
+<li><strong>Account shell</strong> — top bar (product name, user menu, sign out) + left nav (Profile, Security hub, Sessions, Connected apps, Danger zone) + content region. No admin nav.</li>
+<li><strong>Console shell</strong> — top bar (tenant name, tenant/user menu) + left nav (Dashboard, Users, Groups, Roles &amp; permissions, Attribute schema, Sessions, Security, Audit log, Provisioning, Compliance, Settings) + content region. Admin-only; every page is RBAC-gated at render time.</li>
+<li><strong>Operator shell</strong> <em>(proposed, §8 Q9–Q11)</em> — <code>ops.{host}/platform/*</code> (own origin), cross-tenant; top bar (platform mark, operator menu) + left nav (Tenants, Platform health, Platform audit) + content region. Separate operator identity; custom CSS does <strong>not</strong> apply here either (§5.7).</li>
+</ul>
+<hr />
+<h3>4. Options considered</h3>
+<h4>D1. Route namespace for the human-facing surfaces</h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>Option</th><th>Why considered</th><th>Verdict</th></tr></thead><tbody><tr><td><strong>A. Single tenant-prefixed space</strong> — <code>/t/{tenant}/{auth,account,admin}/…</code></td><td>Matches the chosen path-mode issuer (<code>016</code>); one resolver; deep-linkable; no cross-tenant cookie ambiguity; assets/redirects align with the OP.</td><td><strong>Recommended</strong></td></tr><tr><td>B. Root console/account, tenant from session — <code>/admin/…</code>, <code>/account/…</code> (ZITADEL <code>/ui/console</code> style)</td><td>Shorter URLs; matches upstream consoles; the API already lives at root <code>/admin/v1</code>.</td><td>Rejected: the <em>unauthenticated</em> entry (login redirect) then has no tenant in the path, contradicting path-mode issuer; adds a tenant-hint round-trip. Kept as documented alternative for subdomain mode.</td></tr><tr><td>C. Subdomain per tenant — <code>{tenant}.host</code></td><td>Cookie isolation, clean console URLs.</td><td>Rejected: not the chosen issuer mode; wildcard TLS + dev complexity; revisit only if subdomain mode is adopted.</td></tr></tbody></table></div>
+<h4>D2. Tenant resolution signal</h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>Option</th><th>Verdict</th></tr></thead><tbody><tr><td><strong>Path segment <code>/t/{tenant}</code> (same as issuer)</strong></td><td><strong>Recommended</strong> — single mechanism, already implemented, no new secret/PII in URLs beyond the slug.</td></tr><tr><td>Cookie/JWT-only tenant</td><td>Rejected — unauthenticated pages (login) cannot resolve it; invites cross-tenant confusion.</td></tr></tbody></table></div>
+<h4>D3. Rendering stack (recommendation only; ADR lands in <code>UX.1</code>)</h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>Option</th><th>Verdict</th></tr></thead><tbody><tr><td><strong>Server-rendered <code>html/template</code> + HTMX + classless CSS + <code>embed.FS</code></strong></td><td><strong>Recommended</strong> (<code>R</code> F4): no Node toolchain, no client RBAC mirror, strict CSP, single binary, render-time authz.</td></tr><tr><td>Client SPA (React/Vue)</td><td>Rejected: framework-scale dep (violates small-libs), client RBAC drift, token handling.</td></tr><tr><td>SSR meta-framework (Next.js)</td><td>Rejected: Node runtime, duplicated API, redundant for same-origin authenticated tool.</td></tr></tbody></table></div>
+<h4>D4. Console primary navigation grouping</h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>Option</th><th>Verdict</th></tr></thead><tbody><tr><td><strong>Flat task nav</strong> — Dashboard · Users · Groups · Roles &amp; permissions · Attribute schema · Sessions · Security · Audit · Settings</td><td><strong>Recommended</strong> — smallest surface that covers <code>M5.1</code> scope + near-term (<code>M2.8</code>/<code>M3.1</code>/<code>M2.6</code>) pages without inventing empty tiers.</td></tr><tr><td>Keycloak 3-tier (Dashboard / Manage / Configure)</td><td>Deferred: appropriate at Keycloak's breadth; over-structured for Asmita's current page count. Revisit if nav exceeds ~12 items.</td></tr></tbody></table></div>
+<h4>D5. Operator console</h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>Option</th><th>Verdict</th></tr></thead><tbody><tr><td>Defer — tenant-admin console only in v1; platform/tenant provisioning stays API/CLI (<code>M5.4</code>).</td><td>Not chosen.</td></tr><tr><td><strong>Build a cross-tenant operator shell now</strong> (new <strong>Family E</strong>, <code>ops.{host}/platform/*</code>)</td><td><strong>Chosen ✅ 2026-10-16 (§8 Q5)</strong> — an operator view over tenants is wanted in v1. <strong>Owning-task gap</strong> flagged (§8 Q10): no milestone task owns an operator UI today; <code>M5.4</code> is API/CLI.</td></tr></tbody></table></div>
+<hr />
+<h3>5. Detailed design</h3>
+<h4>5.1 Page inventory</h4>
+<p>Legend — <strong>Auth</strong>: <code>no</code> (unauthenticated) · <code>yes</code> (session required) · <code>admin</code> (RBAC-gated) · <code>step</code> (within an in-progress flow). <strong>Status</strong>: <code>live</code> (exists) · <code>new</code> (to build) · <code>eng</code> (engine- rendered today, revisit). Routes shown in <strong>path mode</strong> (<code>/t/{tenant}</code>); in subdomain mode the <code>/t/{tenant}</code> prefix is dropped (host carries the tenant) — see §5.2.</p>
+<p><strong>Serving modules (HTML ownership, per module boundaries).</strong> Pages are served by the module that owns the data; no module reads another module's store to render.</p>
+<ul>
+<li><strong>Family A (auth flow, A1–A16) + Family B (self-service, B1–B10)</strong> are served by <strong><code>authn</code></strong>, extending the login-surface seam (<code>016</code> §7.6 — login/flow UI is ours, not engine-rendered). This is the module that already runs the OIDC flow and holds the session.</li>
+<li><strong>Family C (tenant admin console, C1–C16)</strong> is served by the <strong>console</strong> surface created by <code>M5.1</code> (its own module/surface per the approved <code>M5.1</code> design), mounted through the gateway <code>contract.Route</code> seam; it calls <code>directory</code>/<code>authz</code>/<code>authn</code> via their <code>contract</code> interfaces, never their stores.</li>
+<li><strong>Engine JSON / OIDC endpoints</strong> (<code>/oauth/token</code>, <code>/userinfo</code>, <code>/.well-known/…</code>, etc.) stay in <strong><code>authn</code></strong> (the <code>zitadel/oidc</code> provider mount).</li>
+<li><strong>Family D (error/edge, D1–D8)</strong> is emitted by whichever module serves the host page, using the shared <code>UX.1</code> components/templates.</li>
+<li><strong>Family E (operator/platform, E1–E6)</strong> is served by the <strong>operator surface</strong> created by <code>M5.5</code> on its <strong>own origin</strong> (<code>ops.{host}</code>), reached by <strong>host-based routing at the gateway</strong> (the <code>ops</code> subdomain routes to the operator handler; tenant hosts route to the tenant surface). It calls <code>directory</code>/<code>authn</code> via <code>contract</code> for tenant data, never their stores; operator identity is separate (§8 Q11).</li>
+</ul>
+<p><strong>Family A — Auth flow</strong> (<code>M2.5</code>; steps from <code>M2.3</code>/<code>M2.4</code>; consumer <code>UX.2</code>)</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Page</th><th>Route</th><th>Auth</th><th>Owner</th><th>Status</th></tr></thead><tbody><tr><td>A1</td><td>Sign-in (identifier)</td><td><code>GET/POST /t/{tenant}/login</code></td><td>no</td><td><code>M2.5</code></td><td>new (stub live)</td></tr><tr><td>A2</td><td>Password step</td><td><code>POST /t/{tenant}/login</code></td><td>step</td><td><code>M2.5</code></td><td>new</td></tr><tr><td>A3</td><td>Passkey sign-in (WebAuthn)</td><td><code>POST /t/{tenant}/login/passkey</code></td><td>step</td><td><code>M2.3</code></td><td>new</td></tr><tr><td>A4</td><td>MFA challenge (TOTP / backup code)</td><td><code>GET/POST /t/{tenant}/mfa</code></td><td>step</td><td><code>M2.4</code></td><td>new</td></tr><tr><td>A5</td><td>Consent / authorize screen</td><td><code>GET/POST /t/{tenant}/consent</code></td><td>step</td><td><code>M2.5</code> (<strong>custom, decided §8 Q3</strong>)</td><td>new</td></tr><tr><td>A6</td><td>Registration (self sign-up start)</td><td><code>GET/POST /t/{tenant}/register</code></td><td>no</td><td><code>M2.5</code></td><td>new</td></tr><tr><td>A7</td><td>Attribute collection (secondary form)</td><td><code>GET/POST /t/{tenant}/register/profile</code></td><td>step</td><td><code>M2.5</code> + <code>M1.3</code></td><td>new</td></tr><tr><td>A8</td><td>Passkey enrolment</td><td><code>POST /t/{tenant}/register/passkey</code></td><td>step</td><td><code>M2.3</code></td><td>new</td></tr><tr><td>A9</td><td>Authenticator-app (TOTP) enrolment</td><td><code>GET/POST /t/{tenant}/register/mfa</code></td><td>step</td><td><code>M2.4</code></td><td>new</td></tr><tr><td>A10</td><td>Backup codes (generate/ack)</td><td><code>GET /t/{tenant}/register/backup-codes</code></td><td>step</td><td><code>M2.4</code></td><td>new</td></tr><tr><td>A11</td><td>Recovery request</td><td><code>GET/POST /t/{tenant}/recover</code></td><td>no</td><td><code>M2.5</code></td><td>new</td></tr><tr><td>A12</td><td>Recovery verify + reset</td><td><code>GET/POST /t/{tenant}/recover/confirm</code></td><td>no</td><td><code>M2.5</code></td><td>new</td></tr><tr><td>A13</td><td>Step-up / re-auth challenge</td><td><code>GET/POST /t/{tenant}/reauth</code></td><td>step</td><td><code>M2.5</code></td><td>new</td></tr><tr><td>A14</td><td>Logout / end-session confirmation</td><td><code>GET/POST /t/{tenant}/logout</code></td><td>yes</td><td><code>M2.2</code>/<code>M2.5</code></td><td>new</td></tr><tr><td>A15</td><td>Auth error (invalid request, expired)</td><td><code>GET /t/{tenant}/error</code></td><td>no</td><td><code>M2.5</code></td><td>new</td></tr><tr><td>A16</td><td>Session-expired / continue (preserve destination)</td><td><code>GET /t/{tenant}/login?next=…</code></td><td>no</td><td><code>M2.5</code></td><td>new</td></tr></tbody></table></div>
+<p><strong>A5 consent ownership (decided §8 Q3, 2026-10-16).</strong> Consent is a <strong>custom <code>M2.5</code> page</strong>, not the engine default — chosen so the consent screen can carry tenant branding like every other auth page (user directive). Route ownership: <code>M2.5</code> (was <code>M2.1</code> engine).</p>
+<p><strong>Compatible with the approved <code>016</code> OP wiring (not a risk).</strong> <code>016</code> §7.6a fixes that the <code>zitadel/oidc</code> provider renders <strong>only</strong> the carriage of the auth-request; <em>every</em> human step — password, OTP/MFA, <strong>consent/ToS</strong>, attribute collection — is a step in <strong>our</strong> login handler, reached via the <code>op.Authenticate</code>/<code>SetAuthRequestAuthorized</code> seam (<code>016</code> §7.6a table, §7.10 login/interaction seam: "OTP/MFA/consent … our login handler … no (M2.5 owns)"). The engine exposes <strong>no</strong> consent renderer to plug into (only the <code>PromptConsent</code> constant), so there is nothing to "defer" — a custom A5 is the <strong>expected</strong> integration, exactly as <code>M2.5</code> owns the login surface (<code>016</code> §7.6). The only open work is the <code>prompt=consent</code>/<code>prompt=none</code> handling, owned by <code>M2.5</code>. This restates the <code>016</code> decision; it does <strong>not</strong> reopen §7.13 (nothing blocks the engine here).</p>
+<p><strong>Family B — Self-service account center</strong> (<code>M2.5</code> consumers; <code>M2.2</code>/<code>M2.3</code>/<code>M2.4</code>/<code>M1.3</code> data; <code>UX.3</code>)</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Page</th><th>Route</th><th>Auth</th><th>Owner</th><th>Status</th></tr></thead><tbody><tr><td>B1</td><td>Account overview / security hub (state summary)</td><td><code>GET /t/{tenant}/account</code></td><td>yes</td><td><code>M2.5</code></td><td>new</td></tr><tr><td>B2</td><td>Profile (attributes view/edit per schema)</td><td><code>GET/POST /t/{tenant}/account/profile</code></td><td>yes</td><td><code>M2.5</code> + <code>M1.3</code>/<code>M3.4</code></td><td>new</td></tr><tr><td>B3</td><td>Password change</td><td><code>GET/POST /t/{tenant}/account/password</code></td><td>yes</td><td><code>M2.5</code> + <code>M1.4</code></td><td>new</td></tr><tr><td>B4</td><td>Identifiers (email / phone / username)</td><td><code>GET/POST /t/{tenant}/account/identifiers</code></td><td>yes</td><td><code>M2.5</code></td><td>new</td></tr><tr><td>B5</td><td>Passkeys (list/add/remove)</td><td><code>GET/POST /t/{tenant}/account/passkeys</code></td><td>yes</td><td><code>M2.3</code></td><td>new</td></tr><tr><td>B6</td><td>Authenticator app (TOTP) setup / replace</td><td><code>GET/POST /t/{tenant}/account/authenticator</code></td><td>yes</td><td><code>M2.4</code></td><td>new</td></tr><tr><td>B7</td><td>Backup codes (view/regenerate)</td><td><code>GET/POST /t/{tenant}/account/backup-codes</code></td><td>yes</td><td><code>M2.4</code></td><td>new</td></tr><tr><td>B8</td><td>Sessions (list / revoke / revoke-all)</td><td><code>GET/POST /t/{tenant}/account/sessions</code></td><td>yes</td><td><code>M2.2</code></td><td>new</td></tr><tr><td>B9</td><td>Connected / authorized apps (OIDC grants)</td><td><code>GET/POST /t/{tenant}/account/apps</code></td><td>yes</td><td><code>M2.1</code>/<code>M2.2</code></td><td>new</td></tr><tr><td>B10</td><td>Danger zone (deactivate / delete account)</td><td><code>GET/POST /t/{tenant}/account/danger</code></td><td>yes</td><td><code>M1.2</code> lifecycle + <code>M2.5</code></td><td>new</td></tr></tbody></table></div>
+<blockquote><p><strong>B1 build deviation (<code>033</code>, built 2026-11-09 — recorded as <code>033</code> §7.2 L5).</strong> B1 ships as the <strong>plain link list</strong> in v1: <code>GET /t/{tenant}/account</code> renders the shipped-route sidebar (Overview · Authenticator app · Backup codes) plus the "Need help?" line — the <strong>state summary</strong> half of "Account overview / security hub" (MFA on/off, active-session count, passkey count, last-login) is <strong>deferred to <code>032e</code></strong>, because those read-models (M2.2 sessions, M2.3 passkeys, <code>M1.3</code> profile) are not behind one seam yet. Per-factor status is not lost: B6/B7 carry it on their own cards (<code>033</code> §5.6/§5.8 — "on · since …", "generated · saved: yes|no"). The row's <strong>route, auth and owner are unchanged</strong>; only the rendered depth differs.</p></blockquote>
+<p><strong>Family C — Tenant admin console</strong> (<code>M5.1</code>; data from <code>M1.x</code>/<code>M3.1</code>; consumer <code>UX.4</code>)</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Page</th><th>Route</th><th>Auth</th><th>Owner</th><th>Status</th></tr></thead><tbody><tr><td>C1</td><td>Dashboard (counts + recent audit)</td><td><code>GET /t/{tenant}/admin</code></td><td>admin</td><td><code>M5.1</code></td><td>new</td></tr><tr><td>C2</td><td>Users list (+ search/filter)</td><td><code>GET /t/{tenant}/admin/users</code></td><td>admin</td><td><code>M5.1</code></td><td>new</td></tr><tr><td>C3</td><td>User detail / edit</td><td><code>GET/POST /t/{tenant}/admin/users/{id}</code></td><td>admin</td><td><code>M5.1</code></td><td>new</td></tr><tr><td>C4</td><td>Create user</td><td><code>GET/POST /t/{tenant}/admin/users/new</code></td><td>admin</td><td><code>M5.1</code></td><td>new</td></tr><tr><td>C5</td><td>Groups list</td><td><code>GET /t/{tenant}/admin/groups</code></td><td>admin</td><td><code>M5.1</code></td><td>new</td></tr><tr><td>C6</td><td>Group detail / members</td><td><code>GET/POST /t/{tenant}/admin/groups/{id}</code></td><td>admin</td><td><code>M5.1</code></td><td>new</td></tr><tr><td>C7</td><td>Roles &amp; permissions (catalog + assignment)</td><td><code>GET/POST /t/{tenant}/admin/roles</code></td><td>admin</td><td><code>M3.1</code></td><td>new</td></tr><tr><td>C8</td><td>Attribute schema (versions / publish)</td><td><code>GET/POST /t/{tenant}/admin/attribute-schema</code></td><td>admin</td><td><code>M1.3</code></td><td>new</td></tr><tr><td>C9</td><td>Sessions (tenant-wide view / revoke)</td><td><code>GET/POST /t/{tenant}/admin/sessions</code></td><td>admin</td><td><code>M2.2</code></td><td>new</td></tr><tr><td>C10</td><td>Security — signing keys / token policy</td><td><code>GET/POST /t/{tenant}/admin/security/keys</code></td><td>admin</td><td><code>M2.8</code></td><td>new</td></tr><tr><td>C11</td><td>Security — identity providers (federation)</td><td><code>GET/POST /t/{tenant}/admin/security/idp</code></td><td>admin</td><td><code>M2.6</code></td><td>new</td></tr><tr><td>C12</td><td>Security — clients (OIDC apps / redirect URIs)</td><td><code>GET/POST /t/{tenant}/admin/security/clients</code></td><td>admin</td><td><code>M2.1</code></td><td>new</td></tr><tr><td>C13</td><td>Audit log viewer</td><td><code>GET /t/{tenant}/admin/audit</code></td><td>admin</td><td><code>M5.1</code> + <code>M1.7</code> data</td><td>new</td></tr><tr><td>C14</td><td>Settings — tenant config (profile/capabilities/policies) + <strong>Branding &amp; appearance</strong> (incl. <strong>custom CSS</strong>)</td><td><code>GET/POST /t/{tenant}/admin/settings</code> · branding <code>…/settings/branding</code></td><td>admin</td><td><code>017</code>/<code>G1</code></td><td>new</td></tr><tr><td>C15</td><td>Provisioning — SCIM import / sync history / reconciliation diff</td><td><code>GET/POST /t/{tenant}/admin/provisioning</code> · <code>…/provisioning/{job}</code></td><td>admin</td><td><code>M4</code> (<code>M4.1</code>–<code>M4.6</code> data)</td><td>new</td></tr><tr><td>C16</td><td>Compliance — evidence export / audit pack builder</td><td><code>GET/POST /t/{tenant}/admin/compliance</code></td><td>admin</td><td><code>M6.1</code></td><td>new</td></tr></tbody></table></div>
+<p><strong>Per-tenant branding (SaaS configurability).</strong> Because Asmita is a multi-tenant SaaS, each tenant may want their own style/branding. Branding is a <strong>configurable product surface</strong>, not a hard-coded design system: a tenant admin edits it in <strong>C14 → Branding &amp; appearance</strong>, it is stored in <code>tenant_config</code> (as <code>ui.branding.*</code> keys added to the <code>017</code> registry — §0b), resolved via <code>Effective</code>, and rendered by every shell (§0b/§3.3). v1 includes the token-slot knobs <strong>and</strong> opt-in <strong>custom CSS</strong> (§8 Q8), subject to the mandatory guardrails in §5.7 (never on auth pages; sanitized; scoped; shared strict CSP). The exact sanitizer/CSP control spec is a precondition on <code>M5.1</code> (§5.7).</p>
+<p><strong>Family D — Error / edge states</strong> (<code>UX.5</code>; platform)</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Page</th><th>Route / trigger</th><th>Auth</th><th>Owner</th><th>Status</th></tr></thead><tbody><tr><td>D1</td><td>401 unauthenticated → redirect to sign-in</td><td>any <code>yes</code>/<code>admin</code> page</td><td>—</td><td>platform + <code>M2.5</code></td><td>new</td></tr><tr><td>D2</td><td>403 forbidden</td><td>any <code>admin</code> page</td><td>—</td><td><code>M3.3</code> + <code>UX.5</code></td><td>new</td></tr><tr><td>D3</td><td>404 not found</td><td>unknown route</td><td>—</td><td>platform + <code>UX.5</code></td><td>new</td></tr><tr><td>D4</td><td>429 rate-limited / account lockout</td><td>auth + API</td><td>—</td><td><code>M2.5</code> + <code>UX.5</code></td><td>new</td></tr><tr><td>D5</td><td>500 server error</td><td>any</td><td>—</td><td>platform + <code>UX.5</code></td><td>new</td></tr><tr><td>D6</td><td>Unknown tenant / suspended tenant</td><td><code>/t/{unknown}/…</code></td><td>—</td><td><code>M1.1</code> + <code>UX.5</code></td><td>new</td></tr><tr><td>D7</td><td>Empty states (no users/groups/sessions/audit)</td><td>list pages</td><td>—</td><td><code>UX.5</code></td><td>new</td></tr><tr><td>D8</td><td>Loading / pending states (HTMX swap)</td><td>any async region</td><td>—</td><td><code>UX.5</code></td><td>new</td></tr></tbody></table></div>
+<p><strong>Family E — Operator / platform console</strong> (cross-tenant, Asmita ops; <code>UX.4</code>; <strong>added §8 Q5, 2026-10-16</strong>)</p>
+<blockquote><p><strong>Owning task (§8 Q10, 2026-10-16):</strong> the operator shell (E1–E6) is owned by a <strong>new task <code>M5.5 Operator console</code></strong> under Part 6 — <strong>approved 2026-10-16</strong> (row in <code>MILESTONES.md</code>).</p></blockquote>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Page</th><th>Route (proposed — <code>ops.{host}/platform/*</code>, §8 Q9)</th><th>Auth</th><th>Owner</th><th>Status</th></tr></thead><tbody><tr><td>E1</td><td>Operator sign-in</td><td><code>GET/POST /platform/login</code></td><td>operator</td><td><code>M5.5</code></td><td>new</td></tr><tr><td>E2</td><td>Tenants list</td><td><code>GET /platform/tenants</code></td><td>operator</td><td><code>M5.5</code></td><td>new</td></tr><tr><td>E3</td><td>Tenant detail / status</td><td><code>GET /platform/tenants/{id}</code></td><td>operator</td><td><code>M5.5</code></td><td>new</td></tr><tr><td>E4</td><td>Create / onboard tenant</td><td><code>GET/POST /platform/tenants/new</code></td><td>operator</td><td><code>M5.5</code> (+ <code>M5.4</code> data)</td><td>new</td></tr><tr><td>E5</td><td>Platform health / status</td><td><code>GET /platform/health</code></td><td>operator</td><td><code>M5.5</code></td><td>new</td></tr><tr><td>E6</td><td>Platform audit (cross-tenant)</td><td><code>GET /platform/audit</code></td><td>operator</td><td><code>M5.5</code></td><td>new</td></tr></tbody></table></div>
+<p><strong>Operator surface notes.</strong> Family E is <strong>cross-tenant</strong>, so it is <strong>not</strong> under <code>/t/{tenant}/</code>; it is served on a dedicated <strong><code>ops.{host}</code> subdomain</strong> (own origin → cookies/CSP isolated from tenant traffic) under the explicit <strong><code>/platform/*</code></strong> path (§8 Q9). Operator auth is a <strong>separate, stronger identity</strong> (platform-operator role, own login, stronger MFA) — distinct from tenant-admin sessions (§8 Q11). Operator pages are a distinct shell from the tenant console and are never reachable from a tenant session. Custom CSS (§5.7) does <strong>not</strong> apply to the operator shell.</p>
+<p><strong>Non-page (JSON) surfaces</strong> (unchanged by UX.0; not UI): <code>GET /healthz</code>, <code>GET /readyz</code>, <code>GET /health/details</code> (gateway); admin API <code>…/admin/v1/*</code> (§5.4 finding); OIDC JSON endpoints (<code>/oauth/token</code>, <code>/userinfo</code>, <code>/oauth/introspect</code>, <code>/revoke</code>, <code>/keys</code>, <code>/.well-known/openid-configuration</code>).</p>
+<h4>5.2 URL / route map</h4>
+<p><strong>Namespace (path mode, recommended — D1-A).</strong></p>
+<pre><code>https://{host}/
   healthz | readyz | health/details              # JSON, global (existing)
 
   /t/{tenant}/                                   # tenant-scoped (existing engine wildcard, extended)
@@ -428,240 +313,183 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 
     admin/v1/*                                   # tenant-scoped admin API (decided §8 Q2)
 
-ops.{host}/platform/                              # operator console — own origin + /platform (decided §8 Q9/Q5)
+# operator console — own origin (subdomain 'ops') + /platform path (decided §8 Q9/Q5)
+ops.{host}/platform/
   login | tenants[ {id} | new ] | health | audit  # E1–E6 (separate operator identity §8 Q11)</code></pre>
-      <div class="grid2">
-        <div class="panel">
-          <h3>Method / response convention</h3>
-          <ul>
-            <li>Page <code>GET</code> → HTML (<code>Content-Security-Policy: default-src 'self'</code>).</li>
-            <li>Form <code>POST</code> → HTML (redirect-after-post <code>303</code> full-page; HTMX fragment <code>200</code> on partial swaps).</li>
-            <li>JSON APIs unchanged (<code>/admin/v1/*</code>, OIDC endpoints).</li>
-            <li>Auth redirect: unauthenticated <code>yes</code>/<code>admin</code> page → <code>302</code> to <code>/t/{tenant}/login?next=&lt;path&gt;</code>.</li>
-          </ul>
-        </div>
-        <div class="panel">
-          <h3>UI→API boundary <span class="badge">decided §8 Q2</span></h3>
-          <p>Console/account <strong>pages</strong> are tenant-prefixed and same-origin, and the admin <strong>API mirrors them</strong> at <code>/t/{tenant}/admin/v1/*</code> (chosen over a root <code>/admin/v1/*</code>). Single origin → CORS is a non-issue.</p>
-          <p><strong>Deny-closed tenant rule (STRUCTURE §2 rule 8, mandatory).</strong> The <code>{tenant}</code> path segment is <em>request input</em> — a routing/consistency hint only, never an authority. Every admin API call verifies the path tenant against the authenticated session/token tenant; <strong>no session → 401 · path≠session tenant → 403 · unknown slug → 404</strong>. The check is a gateway middleware (deny-closed, owned by <code>M3.3</code>); the query tenant still comes from the verified <code>SET LOCAL</code> <code>TenantCtx</code> (M1.1), never the raw path.</p>
-          <p><strong>Impact / ownership.</strong> <code>modules/directory</code> currently mounts the admin API at root <code>/admin/v1/*</code> (router.go:21-39; dev stand-in <code>DIRECTORY_TENANT_ID</code>, main.go:253-260). Owner <code>M5.1</code>/<code>M5.2</code>/<code>M3.3</code>: re-mount under the prefix, <strong>remove the root registration</strong>, add the deny-closed middleware, update <code>admin_integration_test.go</code>/<code>demo.sh</code>/<code>main.go:338</code> surface string and the M5.2 OpenAPI (the import-graph boundary test is unchanged). UX.0 records the decision — the move itself is not built here.</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="nav">
-      <h2><span class="num">07</span>Navigation &amp; shells</h2>
-      <p class="lead-p">The three <strong>tenant</strong> shells are <strong>data-driven</strong>: they render the tenant's <em>effective branding</em> (logo, product name, brand color, favicon, fonts) resolved from <code>tenant_config</code> via <code>Effective</code>. With no branding configured the built-in default theme shows — the shell is never hard-coded to a fixed look. The <strong>operator shell</strong> (E, added §8 Q5) is a fourth, distinct shell — not tenant-branded, never reachable from a tenant session.</p>
-      <div class="grid2">
-        <div class="panel"><h3>Console nav</h3><p>Dashboard · Users · Groups · Roles &amp; permissions · Attribute schema · Sessions · Security (keys · idp · clients) · Audit log · Settings</p></div>
-        <div class="panel"><h3>Account nav</h3><p>Overview (security hub) · Profile · Password · Identifiers · Passkeys · Authenticator app · Backup codes · Sessions · Connected apps · Danger zone</p></div>
-        <div class="panel"><h3>Auth pages</h3><p>No app nav — product mark, step title, escape/help link only.</p></div>
-        <div class="panel"><h3>Responsive &amp; a11y</h3><p>Single-column auth; console/account collapse to a hamburger below ~48rem; skip-link to <code>#main</code>; <code>lang</code> set; focus-visible rings; AA contrast. Detail in UX.1–UX.5.</p></div>
-      </div>
-    </section>
-
-    <section id="audit">
-      <h2><span class="num">08</span>M-task mapping audit</h2>
-      <p class="lead-p">Every existing task classified: <strong>page</strong> (ships UI), <strong>feeds</strong> (data/contract for a page), or <strong>backend</strong> (no UI). Any page with no owning task is flagged.</p>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Task</th><th>Produces</th><th>UI relation</th></tr></thead>
-          <tbody>
-            <tr><td>M0.1–0.8</td><td>skeleton, gateway, observability, outbox/audit</td><td>backend (healthz only)</td></tr>
-            <tr><td>M1.1</td><td>tenancy/RLS</td><td>feeds D6 (tenant resolve)</td></tr>
-            <tr><td>M1.2</td><td>directory data model (lifecycle)</td><td>feeds B10, C2–C6</td></tr>
-            <tr><td>M1.3</td><td>attribute schema</td><td>feeds B2, C8</td></tr>
-            <tr><td>M1.4</td><td>credentials / password policy</td><td>feeds B3</td></tr>
-            <tr><td>M1.5</td><td>admin CRUD APIs</td><td>backend; feeds C2–C6</td></tr>
-            <tr><td>M1.6</td><td>isolation matrix</td><td>backend</td></tr>
-            <tr><td>M1.7</td><td>events + audit</td><td>feeds C1/C13</td></tr>
-            <tr><td>M1.8</td><td>(deferred → M6.2)</td><td>—</td></tr>
-            <tr><td>M2.1</td><td>OIDC OP core</td><td>backend (A5 consent is a M2.5 login-handler step per 016 §7.6a); B9, C12</td></tr>
-            <tr><td>M2.2</td><td>sessions &amp; tokens</td><td>pages A14, B8, C9</td></tr>
-            <tr><td>M2.3</td><td>passkeys</td><td>pages A3, A8, B5</td></tr>
-            <tr><td>M2.4</td><td>TOTP MFA + policy</td><td>pages A4, A9, A10, B6, B7</td></tr>
-            <tr><td>M2.5</td><td>registration/login/account flows</td><td>pages A1–A2, <strong>A5 (consent, custom)</strong>, A6–A7, A11–A16, B1–B4, B10</td></tr>
-            <tr><td>M2.6</td><td>SAML-SP federation</td><td>feeds C11</td></tr>
-            <tr><td>M2.7</td><td>session/auth audit events</td><td>feeds C13</td></tr>
-            <tr><td>M2.8</td><td>token/JWKS security review</td><td>page C10</td></tr>
-            <tr><td>M3.1</td><td>permission catalog + RBAC APIs</td><td>page C7</td></tr>
-            <tr><td>M3.2</td><td>Check seam / PDP</td><td>backend (feeds render-time RBAC)</td></tr>
-            <tr><td>M3.3</td><td>PEP at gateway</td><td>feeds D2 + all admin gating</td></tr>
-            <tr><td>M3.4</td><td>attribute-level visibility</td><td>feeds B2/C3 render/redact</td></tr>
-            <tr><td>M3.5</td><td>decision audit</td><td>feeds C13</td></tr>
-            <tr><td>M4.1–4.6</td><td>SCIM, mapping, import, outbound, importers, sync</td><td>feeds <strong>C15</strong> (SCIM console UI, M5.1)</td></tr>
-            <tr><td>M5.1</td><td>admin console</td><td>pages C1–C6, C13, <strong>C15 (SCIM) + C16 (compliance)</strong> (§8 Q4/Q7/Q10)</td></tr>
-            <tr><td>M5.2</td><td>OpenAPI + SDK</td><td>backend (documents <code>/t/{tenant}/admin/v1/*</code>)</td></tr>
-            <tr><td>M5.3</td><td>webhooks</td><td>backend</td></tr>
-            <tr><td>M5.4</td><td>self-serve onboarding</td><td>feeds <strong>E4</strong> (operator onboarding, M5.5)</td></tr>
-            <tr><td>M6.1</td><td>compliance export</td><td>feeds <strong>C16</strong> (compliance console UI, M5.1)</td></tr>
-            <tr><td>M6.2–6.5</td><td>DR, load, hardening, observability</td><td>backend</td></tr>
-            <tr><td><strong>M5.5 (new)</strong></td><td>operator console E1–E6</td><td><strong>new task under Part 6 — approved 2026-10-16 (§8 Q10)</strong></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="callout"><p><strong>Flagged gaps (resolved → §13).</strong> (a) Console pages C7–C12, C14 are <em>owned by earlier milestones</em> (M3.1/M2.8/M2.6/M2.1/G1) but <em>rendered</em> by M5.1 — <strong>decided §8 Q4:</strong> M5.1 owns the UI, the data task owns the contract. (b) SCIM (C15) + compliance (C16) UI now in scope (§8 Q7) and onboarding folds into the operator shell — <strong>owner: new <code>M5.5</code> (§8 Q10).</strong></p></div>
-    </section>
-
-    <section id="findings">
-      <h2><span class="num">09</span>Cross-task findings</h2>
-      <ol class="q">
-        <li><div><strong>Admin-API namespace — decided (§8 Q2)</strong> <span class="badge">owner M5.1/M5.2/M3.3</span><span class="rec">Decision: move the admin API under <code>/t/{tenant}/admin/v1/*</code> (mirroring the UI), <strong>with a deny-closed tenant rule</strong> — path tenant verified against session/token (mismatch → 401/403); query tenant still from verified <code>TenantCtx</code>. The move + boundary-test + OpenAPI updates are owned downstream, not built here.</span></div></li>
-        <li><div><strong>Consent screen — decided (§8 Q3)</strong> <span class="badge">M2.5 owns A5</span><span class="rec">Decision: a <strong>custom M2.5 consent page</strong> (was M2.1 engine) so it carries tenant branding. <strong>Compatible with 016</strong> — the engine renders no consent; consent is a step in our login handler (016 §7.6a/§7.10). Open work = <code>prompt=consent</code>/<code>prompt=none</code>, owned by M2.5. No 016 §7.13 trigger.</span></div></li>
-        <li><div><strong>Operator console — decided (§8 Q5): build now</strong> <span class="badge">Family E</span><span class="rec">New <strong>Family E</strong> (operator/platform, cross-tenant, <code>ops.{host}/platform/*</code>) added. Owner <code>M5.5</code> (§8 Q10); namespace <code>ops.{host}/platform/*</code> (§8 Q9); operator auth = separate identity (§8 Q11).</span></div></li>
-        <li><div><strong>Notifications / email templates</strong> <span class="badge">later seam</span><span class="rec">Out of scope; flagged as a later seam (no task yet).</span></div></li>
-      </ol>
-    </section>
-
-    <section id="conventions">
-      <h2><span class="num">10</span>Page conventions</h2>
-      <ul>
-        <li><strong>Status before controls</strong> on security pages (summary strip → controls → danger zone).</li>
-        <li><strong>Re-auth for sensitive actions</strong> (password, email/phone change, passkey add/remove, MFA disable, account delete) via A13 step-up.</li>
-        <li><strong>Render-time RBAC</strong> — a control a principal cannot use is not rendered; the server still re-checks on submit.</li>
-        <li><strong>Errors plain-language and actionable</strong>, always offering the next step.</li>
-        <li><strong>Every list page defines empty + loading states.</strong></li>
-        <li><strong>No PII in URLs/logs</strong> beyond the tenant slug; secrets never rendered.</li>
-      </ul>
-
-      <h3 id="branding-security">Branding &amp; custom-CSS security <span class="badge">binding · §8 Q8</span></h3>
-      <p>Tenant branding applies in two layers:</p>
-      <ol>
-        <li><strong>Token-slot overrides</strong> (safe, default): logo, product/tenant name, favicon, primary/accent color, mode, optional brand font → filled into named <code>UX.1</code> theme slots from the tenant's <code>Effective</code>. Used on <em>all</em> surfaces (auth, account, console).</li>
-        <li><strong>Custom CSS</strong> (opt-in, guarded): a tenant may additionally supply a stylesheet. Because Asmita is a <strong>shared-origin multi-tenant SaaS</strong>, tenant CSS is untrusted input and is subject to <strong>mandatory guardrails</strong>:
-          <ul>
-            <li><strong>Never on auth-critical pages (A1–A16)</strong> — no custom CSS on login/MFA/consent/recovery/step-up, preventing credential-harvesting overlays. Only console (C) + account (B) shells honor it.</li>
-            <li><strong>Scoped + sanitized</strong> — applied under a tenant-scoped wrapper; a CSS sanitizer allowlists properties/values and blocks <code>position:fixed</code> overlays, <code>display:none</code> on security controls, <code>@import</code>/<code>url()</code> fetches, and <code>behavior</code>.</li>
-            <li><strong>Per-tenant CSP</strong> — each tenant's custom CSS is served under a CSP that does not widen the platform's policy.</li>
-            <li><strong>Isolation mechanism</strong> (sanitizer-only vs separate CSS origin/subdomain) is an <code>M5.1</code>/<code>UX.1</code> build decision — §8 Q12.</li>
-          </ul>
-        </li>
-      </ol>
-      <p>Custom CSS that fails sanitization is <strong>rejected with a clear error</strong>, never silently applied.</p>
-    </section>
-
-    <section id="seams">
-      <h2><span class="num">11</span>Extensibility &amp; seams</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Check</th><th>Answer</th></tr></thead>
-          <tbody>
-            <tr><td>Seams introduced</td><td><strong>Theme/token seam</strong> (the look: logo, product name, brand color, fonts, favicon) + <strong>shell composition seam</strong> (built in UX.1). Because Asmita is a multi-tenant <strong>SaaS</strong>, the theme seam is a <strong>product capability</strong> — each tenant (your end customer) configures their own branding.</td></tr>
-            <tr><td>Branding data source</td><td>Stored in <code>directory.tenant_config</code>, resolved through the <strong>existing</strong> <code>ConfigReader.Effective</code> seam (G1/017, cached by 018). <strong>No parallel config mechanism.</strong> Unset keys → built-in default.</td></tr>
-            <tr><td>Defaults shipped</td><td>One default <em>theme</em> (self-host/minimal) + one default <em>shell set</em> (auth, account, console). Shells are <strong>data-driven</strong>: they render the tenant's effective branding; with none configured, the default shows.</td></tr>
-            <tr><td>Sealed — and why</td><td>Page inventory / route names are <strong>sealed because</strong> they are the product's URL/page contract (bookmarks, redirect URIs, SDK docs, tests depend on them), not a runtime-pluggable provider set (rule 10). <strong>Branding is deliberately NOT sealed</strong> — it is the per-tenant extension point.</td></tr>
-            <tr><td>Contract check</td><td>No events/OpenAPI change (design-only). Route names become a stable URL contract on approval. Branding rides the existing <code>tenant_config</code>; any write already emits <code>iam.v1.tenant_config.updated</code>.</td></tr>
-            <tr><td>Rule 10 deferrals</td><td>i18n/locale and notifications/email templates — only one locale/consumer today with no plausible second; extract at second use. Custom-CSS-by-tenant is in scope (§8 Q8, §5.7) under sanitizer + shared strict CSP — not a deferred seam.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="grill">
-      <h2><span class="num">12</span>Grill verdicts</h2>
-      <div class="verdict">
-        <h3>Round 1 — self-grill (design-grill §0/§0b, Q1–17)</h3>
-        <p><strong>Verdict: APPROVED WITH CHANGES</strong> (none blocking). Simplest version = inventory + route map + M-task audit, 5 options (D1–D5). Extensibility: theme/shell seams with defaults; core pages explicitly sealed; i18n deferred per rule 10. No DB/events/secrets. Break point at 10×: flat console nav >~12 items → revisit Keycloak 3-tier (flagged). Buildable from the doc alone: yes — wireframe tasks can enumerate every page/route; residual unknowns are the §8 decisions, each with a recommended default.</p>
-      </div>
-      <div class="verdict">
-        <h3>Round 2 — independent <code>design-critic</code> (read-only agent), 2026-10-16</h3>
-        <p><strong>Verdict: APPROVED WITH CHANGES.</strong> Path-mode issuer confirmed against <code>modules/authn/internal/mount/mount.go:78</code>; admin API root-level confirmed against <code>modules/directory/internal/httpapi/router.go:21–39</code>; no blocking structural errors. Five required changes, <strong>all applied in the same change</strong>:</p>
-        <ol>
-          <li><em>(major)</em> §0b sealed rationale implicit → explicit <em>"sealed because …"</em> + i18n as rule-10.</li>
-          <li><em>(major)</em> UI→API boundary unspecified → §5.2 UI→API note + §8 Q2 constraint on M5.1.</li>
-          <li><em>(major)</em> Consent ownership ambiguous → A5 pinned to engine-default-first with a trigger.</li>
-          <li><em>(major)</em> Serving-module boundary absent → §5.1 serving-modules note.</li>
-          <li><em>(minor)</em> No implementation walkthrough → §0c "design-task artifacts".</li>
-        </ol>
-        <p>Route-namespace consistency, why-preamble completeness, options-with-defaults, and the acceptance plan were each verified and required no change.</p>
-      </div>
-    </section>
-
-    <section id="questions">
-      <h2><span class="num">13</span>Open questions (design doc §8) — for your decision</h2>
-      <ol class="q">
-        <li class="answered"><div>Route namespace: single tenant-prefixed <code>/t/{tenant}/{auth,account,admin}</code> (D1-A) vs root console/account (D1-B)?<span class="rec"><b>Decided: D1-A</b> ✅ 2026-10-16 — matches the path-mode issuer and gives one resolver.</span></div></li>
-        <li class="answered"><div>Admin API: keep root <code>/admin/v1/*</code> (tenant from session) or move to <code>/t/{tenant}/admin/v1/*</code>?<span class="rec"><b>Decided: <code>/t/{tenant}/admin/v1/*</code></b> ✅ 2026-10-16 — API mirrors the UI prefix, with the deny-closed tenant rule (path tenant verified against session/token; mismatch → 401/403). Move + boundary-test + OpenAPI owned by M5.1/M5.2/M3.3.</span></div></li>
-        <li class="answered"><div>Consent screen: engine default (A5) or custom <code>M2.5</code> page?<span class="rec"><b>Decided: custom M2.5 page now</b> ✅ 2026-10-16 — consent carries tenant branding like every other auth page. <b>Compatible with 016 §7.6a</b> — consent is our login-handler step (no engine override); open work = <code>prompt=consent</code>/<code>prompt=none</code>, owned by M2.5.</span></div></li>
-        <li class="answered"><div>Console pages owned by earlier tasks (C7–C12, C14): does M5.1 own the <em>UI</em> while the data task owns the contract?<span class="rec"><b>Decided: yes</b> ✅ 2026-10-16 — M5.1 renders; M3.1/M2.8/M2.6/M2.1/G1 own the data/contract. One consistent console shell.</span></div></li>
-        <li class="answered"><div>Operator/platform console (multi-tenant) in v1?<span class="rec"><b>Decided: design operator shell now</b> ✅ 2026-10-16 — adds cross-tenant <strong>Family E</strong> (<code>ops.{host}/platform/*</code>). Owner <code>M5.5</code> (§8 Q10); namespace <code>ops.{host}/platform/*</code> (§8 Q9); operator auth separate (§8 Q11).</span></div></li>
-        <li class="answered"><div>Confirm the rendering stack (D3) is adopted as the UX.1 ADR?<span class="rec"><b>Decided: yes</b> ✅ 2026-10-16 — server-rendered (html/template + HTMX + classless CSS + embed.FS); ADR written in UX.1.</span></div></li>
-        <li class="answered"><div>SCIM import (M4) / compliance export (M6.1) / onboarding (M5.4) UI in v1?<span class="rec"><b>Decided: add SCIM + compliance UI too</b> ✅ 2026-10-16 — new console pages C15/C16; onboarding folds into the operator shell (E4). Owner: <code>M5.5</code> (§8 Q10).</span></div></li>
-        <li class="answered"><div>Per-tenant <strong>branding</strong> scope (SaaS end-customers want their own style): which knobs are configurable, and is <strong>custom CSS</strong> allowed?<span class="rec"><b>Decided: allow custom CSS too</b> ✅ 2026-10-16 — token-slot knobs <em>and</em> opt-in custom CSS, under <strong>mandatory guardrails</strong> (§5.7): never on auth pages, scoped + sanitized, fixed shared strict CSP; isolation mechanism → §8 Q12.</span></div></li>
-        <li class="answered"><div>Operator console (Family E) route namespace — cross-tenant, so not under <code>/t/{tenant}/</code>.<span class="rec"><b>Decided: <code>ops.{host}/platform/*</code></b> ✅ 2026-10-16 — dedicated <b>subdomain <code>ops</code></b> (own origin → isolated cookies/CSP from tenant traffic) <b>plus</b> the explicit <code>/platform</code> path. Pages: /platform/login, /platform/tenants, /platform/tenants/{id}, /platform/tenants/new, /platform/health, /platform/audit. Own-origin implies a separate operator session → §8 Q11.</span></div></li>
-        <li class="answered"><div>Owning milestone/task for the new surfaces (operator shell E1–E6, SCIM console C15, compliance console C16) — no task owns these today.<span class="rec"><b>Decided: M5.1 + new M5.5</b> ✅ 2026-10-16 — SCIM (C15) + compliance (C16) UI under <b>M5.1</b>; operator shell (E1–E6) becomes <b>new M5.5 Operator console</b> under Part 6. M5.5 row drafted in MILESTONES for your approval (status [ ]).</span></div></li>
-        <li class="answered"><div>Operator auth model for <code>ops.{host}/platform/*</code> — reuse the tenant OIDC stack (operator as special principal) or a separate operator login/IdP?<span class="rec"><b>Decided: separate operator identity</b> ✅ 2026-10-16 — dedicated principal + login on the <code>ops</code> origin, stronger MFA, session cookie scoped to <code>ops.{host}</code>; never reachable from a tenant session and vice versa.</span></div></li>
-        <li class="answered"><div>Custom-CSS isolation mechanism (§5.7): sanitizer-only, or serve tenant CSS from a <strong>separate origin/subdomain</strong> with its own CSP?<span class="rec"><b>Decided: sanitizer + scoped wrapper</b> ✅ 2026-10-16 — allowlist sanitizer + tenant wrapper class on the existing origin; no extra infra in v1; separate CSS origin only if the sanitizer proves insufficient. Owned by M5.1/UX.1.</span></div></li>
-      </ol>
-    </section>
-
-    <section id="approval">
-      <h2><span class="num">14</span>Approval</h2>
-      <p class="lead-p">This doc is <strong>design-only</strong> — no code, DB, event, or config change. Only the user flips <code>Status</code> to <code>APPROVED</code>.</p>
-      <ul class="checklist">
-        <li>Inventory complete — every family (A–E) enumerated with route + auth + owner + status.</li>
-        <li>Route map complete — every page has a concrete URL; auth-redirect and method/response conventions stated; subdomain variant noted.</li>
-        <li>M-task audit complete — every task classified; every page traced to an owning/feeding task; gaps flagged.</li>
-        <li>Options + recommendations present for each open decision; user answers recorded.</li>
-        <li>HTML companion produced + HTMLParser-validated; both grill verdicts attached.</li>
-        <li>User approval → <code>Status: APPROVED</code>. ✓ 2026-10-16</li>
-      </ul>
-      <p><strong>Status:</strong> <span class="badge badge--ok">APPROVED — 2026-10-16 (user)</span> · all 12 §8 decisions recorded · round-3 design-critic APPROVED WITH CHANGES, all 13 findings applied.</p>
-    </section>
-
-  </main>
+<p><strong>Method/response convention.</strong></p>
+<ul>
+<li>Page <code>GET</code> → HTML (<code>text/html</code>, <code>Content-Security-Policy: default-src 'self'</code>).</li>
+<li>Form <code>POST</code> → HTML (redirect-after-post <code>303</code> for full-page; HTMX fragment <code>200</code> for partial swaps on <code>HX-Request</code>).</li>
+<li>JSON APIs unchanged (<code>/admin/v1/*</code>, OIDC endpoints).</li>
+<li>Auth redirect: an unauthenticated request to a <code>yes</code>/<code>admin</code> page → <code>302</code> to <code>/t/{tenant}/login?next=&lt;path&gt;</code> (A16 preserves destination).</li>
+</ul>
+<p><strong>Tenant resolution.</strong> <code>{tenant}</code> is the slug resolved by the <code>tenant_lookup</code> role (<code>M1.1</code>); the same slug the issuer serves. Unknown/suspended tenant → D6. In <strong>subdomain mode</strong> the <code>/t/{tenant}</code>/ prefix is dropped (host carries the tenant) — the inventory routes are identical minus the prefix. <strong>Operator host:</strong> the <code>ops.{host}</code> host is <strong>not</strong> tenant-scoped — the gateway routes it to the operator surface (<code>M5.5</code>) by host, bypassing tenant resolution; tenant hosts never reach it.</p>
+<p><strong>UI→API boundary (decided §8 Q2, 2026-10-16).</strong> Console/account <strong>pages</strong> are tenant-prefixed (<code>/t/{tenant}/admin/*</code>, <code>/t/{tenant}/account/*</code>) and same-origin, and the admin <strong>API mirrors them</strong> at <strong><code>/t/{tenant}/admin/v1/*</code></strong> (chosen over a root <code>/admin/v1/*</code>). Origin/CORS is a non-issue (single origin).</p>
+<p><strong>Deny-closed tenant rule (mandatory — <code>STRUCTURE.md</code> §2 rule 8: "never trust client-supplied tenant context alone").</strong> The <code>{tenant}</code> path segment is <em>request input</em>. It is a <strong>routing/consistency hint only, never an authority</strong>: on every admin API call the path tenant is <strong>verified against the authenticated session/token tenant</strong> — mismatch → <strong>no data</strong>. Enumerated, fail-closed:</p>
+<ul>
+<li><strong>No authenticated session/tenant</strong> → <strong>401</strong> (unauthenticated).</li>
+<li><strong>Path tenant ≠ session/token tenant</strong> → <strong>403</strong> (forbidden; no data rendered/returned).</li>
+<li><strong>Unknown / suspended slug</strong> → <strong>404</strong> (D6; never reveals whether the slug exists).</li>
+</ul>
+<p>The check is a <strong>gateway middleware (deny-closed)</strong>, owned by <code>M3.3</code> at the PEP — it runs <em>before</em> the handler, and the handler's query tenant still comes from the <strong>verified</strong> context (the <code>SET LOCAL</code> <code>TenantCtx</code> path from <code>M1.1</code>), never from the raw path segment. This keeps the mirrored namespace <em>convenient</em> without weakening isolation.</p>
+<p><strong>Impact / ownership (this is a change to code that exists today).</strong> <code>modules/directory</code> currently mounts the admin API at <strong>root</strong> <code>/admin/v1/*</code> (<code>router.go:21-39</code>), gated by the dev-only <code>DIRECTORY_TENANT_ID</code> stand-in (<code>cmd/asmita/main.go:253-260</code>; <code>STRUCTURE.md:205</code> — "may mount only when set — deny-closed"). Moving it under the tenant prefix is owned by <strong><code>M5.1</code>/<code>M5.2</code>/<code>M3.3</code></strong> and must, in the same change: (a) <strong>re-mount</strong> the handlers under <code>/t/{tenant}/admin/v1/*</code> and <strong>remove the root registration</strong> (an <em>alias</em> that keeps the root path reachable is not acceptable — it would leave an unverified-tenant bypass); (b) add the deny-closed middleware (above); (c) update the tests and scripts that reference the old path — <code>cmd/asmita/admin_integration_test.go</code>, the M0.7 <code>scripts/demo.sh</code> proof gate, and the idempotency surface string in <code>cmd/asmita/main.go:338</code> (<code>POST /admin/v1/users</code>); (d) document the new prefix in the <code>M5.2</code> OpenAPI. <strong>Note the CI boundary test (<code>scripts/check-boundaries.sh</code>) is an import-graph guard and does <em>not</em> reference routes — it needs no change.</strong> UX.0 records the decision and the constraint; the move itself is not built here.</p>
+<h4>5.3 Navigation &amp; shells</h4>
+<ul>
+<li><strong>Console nav (D4, recommended):</strong> Dashboard · Users · Groups · Roles &amp; permissions · Attribute schema · Sessions · Security (keys · idp · clients) · Audit log · Provisioning · Compliance · Settings.</li>
+<li><strong>Account nav:</strong> Overview (security hub) · Profile · Password · Identifiers · Passkeys · Authenticator app · Backup codes · Sessions · Connected apps · Danger zone.</li>
+<li><strong>Auth pages:</strong> no app nav — product mark, step title, escape/help link only.</li>
+<li><strong>Responsive/a11y:</strong> single-column auth; two-column (shell) console/account collapses to a hamburger nav below ~48rem; skip-link to <code>#main</code>; <code>lang</code> set; focus-visible rings; AA contrast. Detail deferred to <code>UX.1</code> (tokens/components) + <code>UX.2</code>–<code>UX.5</code> (per page).</li>
+</ul>
+<h4>5.4 M-task mapping audit</h4>
+<p>Every existing task, classified: <strong>page</strong> (ships UI), <strong>feeds</strong> (data/contract for a page), or <strong>backend</strong> (no UI). Any page with <strong>no owning task</strong> is flagged ⚠.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Task</th><th>Produces</th><th>UI relation</th></tr></thead><tbody><tr><td>M0.1–0.8</td><td>skeleton, gateway, observability, outbox/audit</td><td>backend (healthz family D-only)</td></tr><tr><td>M1.1</td><td>tenancy/RLS</td><td>backend; feeds D6 (tenant resolve)</td></tr><tr><td>M1.2</td><td>directory data model (lifecycle/status)</td><td>feeds B10 (danger zone), C2–C6</td></tr><tr><td>M1.3</td><td>attribute schema</td><td>feeds B2 (profile edit), C8 (schema admin)</td></tr><tr><td>M1.4</td><td>credentials / password policy</td><td>feeds B3 (password change)</td></tr><tr><td>M1.5</td><td>admin CRUD APIs</td><td>backend; feeds C2–C6</td></tr><tr><td>M1.6</td><td>isolation matrix</td><td>backend</td></tr><tr><td>M1.7</td><td>events + audit</td><td>feeds C1/C13 (audit viewer)</td></tr><tr><td>M1.8</td><td>(deferred → M6.2)</td><td>—</td></tr><tr><td>M2.1</td><td>OIDC OP core</td><td><strong>backend</strong> (A5 consent is a <code>M2.5</code> step in our login handler per <code>016</code> §7.6a); B9 (grants), C12 (clients)</td></tr><tr><td>M2.2</td><td>sessions &amp; tokens</td><td>pages A14, B8, C9</td></tr><tr><td>M2.3</td><td>passkeys</td><td>pages A3, A8, B5</td></tr><tr><td>M2.4</td><td>TOTP MFA + policy</td><td>pages A4, A9, A10, B6, B7</td></tr><tr><td>M2.5</td><td>registration/login/account flows (+ attr collection)</td><td>pages A1–A2, <strong>A5 (consent, custom)</strong>, A6–A7, A11–A16, B1–B4, B10</td></tr><tr><td>M2.6</td><td>SAML-SP federation</td><td>feeds C11 (idp)</td></tr><tr><td>M2.7</td><td>session/auth audit events</td><td>feeds C13</td></tr><tr><td>M2.8</td><td>token/JWKS security review</td><td>page C10 (keys/token policy)</td></tr><tr><td>M3.1</td><td>permission catalog + RBAC APIs</td><td>page C7</td></tr><tr><td>M3.2</td><td><code>Check</code> seam/PDP</td><td>backend (feeds render-time RBAC)</td></tr><tr><td>M3.3</td><td>PEP at gateway</td><td>feeds D2 (403), all <code>admin</code> gating</td></tr><tr><td>M3.4</td><td>attribute-level visibility</td><td>feeds B2/C3 render/redact</td></tr><tr><td>M3.5</td><td>decision audit</td><td>feeds C13</td></tr><tr><td>M4.1–4.6</td><td>SCIM, mapping, import, outbound, importers, sync</td><td><strong>feeds C15</strong> (SCIM console UI, <code>M5.1</code>)</td></tr><tr><td>M5.1</td><td>admin console</td><td>pages C1–C6, C13, <strong>C15 (SCIM) + C16 (compliance)</strong> (§8 Q4/Q7/Q10)</td></tr><tr><td>M5.2</td><td>OpenAPI + SDK</td><td>backend (documents <code>/t/{tenant}/admin/v1/*</code>; see finding)</td></tr><tr><td>M5.3</td><td>webhooks</td><td>backend</td></tr><tr><td>M5.4</td><td>self-serve onboarding</td><td>feeds <strong>E4</strong> (operator onboarding, <code>M5.5</code>)</td></tr><tr><td>M6.1</td><td>compliance export</td><td><strong>feeds C16</strong> (compliance console UI, <code>M5.1</code>)</td></tr><tr><td>M6.2–6.5</td><td>DR, load, hardening, observability</td><td>backend</td></tr><tr><td><strong><code>M5.5</code> (new)</strong></td><td>operator console E1–E6</td><td><strong>new task under Part 6 — approved 2026-10-16 (§8 Q10)</strong></td></tr></tbody></table></div>
+<p><strong>Flagged gaps (resolved → §8):</strong> (a) console pages C7–C12, C14 are <strong>owned by earlier milestones</strong> (<code>M3.1</code>, <code>M2.8</code>, <code>M2.6</code>, <code>M2.1</code>, <code>G1</code>) but <em>rendered</em> by <code>M5.1</code> — <strong>decided §8 Q4:</strong> <code>M5.1</code> owns the UI, the data task owns the contract; (b) <strong>§8 Q7 + Q10:</strong> SCIM (C15) + compliance (C16) UI are owned by <strong><code>M5.1</code></strong> (data from <code>M4</code>/<code>M6.1</code>), and tenant onboarding folds into the operator shell <strong>E4</strong> (<code>M5.5</code>, data from <code>M5.4</code>) — no longer API/CLI-only.</p>
+<h4>5.5 Cross-task findings</h4>
+<ol>
+<li><strong>Admin-API namespace — DECIDED §8 Q2 (2026-10-16), owner <code>M5.1</code>/<code>M5.2</code>/<code>M3.3</code>:</strong> the OIDC/auth surface is <code>/t/{tenant}/*</code> but the admin API is still root <code>/admin/v1/*</code> with a dev-only <code>DIRECTORY_TENANT_ID</code> stand-in (<code>router.go:21-39</code>). <strong>Decision: move the admin API under <code>/t/{tenant}/admin/v1/*</code></strong> so it mirrors the UI prefix, <strong>with a deny-closed tenant rule</strong> — the path tenant is verified against the session/token tenant (mismatch → 401/403) and the query tenant still comes from verified <code>TenantCtx</code> (§5.2). The move, the downstream test/demo updates and the OpenAPI rewrite are owned by the downstream tasks, not built in UX.0.</li>
+<li><strong>Consent screen — DECIDED §8 Q3 (2026-10-16): custom <code>M2.5</code> page.</strong> A5 is now a custom <code>M2.5</code> page (was <code>M2.1</code> engine) so it can carry tenant branding. This is <strong>compatible with the approved <code>016</code> wiring</strong> — the engine renders no consent; consent is a step in our login handler (<code>016</code> §7.6a/§7.10). Open work owned by <code>M2.5</code>: <code>prompt=consent</code>/<code>prompt=none</code> handling. No <code>016</code> §7.13 self-implementation trigger fires.</li>
+<li><strong>Operator console — DECIDED §8 Q5/Q9/Q10/Q11 (2026-10-16): build now.</strong> New <strong>Family E</strong> (operator/platform, <code>ops.{host}/platform/*</code>, own origin) added. Owning task = <strong>new <code>M5.5</code></strong> (under Part 6, <strong>approved 2026-10-16</strong>); <code>M5.4</code> feeds onboarding (E4). Namespace (§8 Q9) = <code>ops.{host}/platform/*</code>; operator auth (§8 Q11) = separate operator identity. Custom CSS does not apply to this shell (§5.7).</li>
+<li><strong>Notifications/email templates:</strong> out of scope; flagged as a later seam (no task yet).</li>
+</ol>
+<h4>5.6 Page conventions (bind every page; detailed in <code>UX.1</code>–<code>UX.5</code>)</h4>
+<ul>
+<li><strong>Status before controls</strong> on security pages (summary strip → controls → danger zone).</li>
+<li><strong>Re-auth for sensitive actions</strong> (password, email/phone change, passkey add/remove, MFA disable, account delete) via A13 step-up.</li>
+<li><strong>Render-time RBAC:</strong> a control a principal cannot use is not rendered (<code>M3.3</code>); the server must still re-check on submit (render ≠ enforcement).</li>
+<li><strong>Errors are plain-language and actionable</strong>, always offering the next step (retry / recovery).</li>
+<li><strong>Every list page defines empty + loading states</strong> (D7/D8).</li>
+<li><strong>No PII in URLs/logs</strong> beyond the tenant slug; secrets never rendered.</li>
+</ul>
+<h4>5.7 Branding &amp; custom-CSS security (scope binding — §8 Q8; control spec pending research)</h4>
+<p>Tenant branding is applied in two layers:</p>
+<ol>
+<li><strong>Token-slot overrides</strong> (safe, default): logo, product/tenant name, favicon, primary/accent color, mode, optional brand font → filled into named <code>UX.1</code> theme slots from the tenant's <code>Effective</code> config. This is the mechanism for all auth + account + console surfaces.</li>
+<li><strong>Custom CSS</strong> (opt-in, guarded): a tenant may additionally supply a custom stylesheet. Because Asmita is a <strong>shared-origin multi-tenant SaaS</strong>, tenant CSS is untrusted input and is subject to these <strong>mandatory guardrails</strong>:</li>
+<li><strong>Never on auth-critical pages (A1–A16).</strong> Custom CSS does <strong>not</strong> apply to login, MFA, consent, recovery or step-up pages — preventing a tenant from overlaying/hiding auth controls or building a credential-harvesting UI. Only the console (C) and account (B) shells honor it.</li>
+<li><strong>Scoped + sanitized.</strong> Tenant CSS is applied under a tenant-scoped wrapper selector and run through a <strong>CSS sanitizer</strong> (allowlist of properties/values; blocks <code>position:fixed</code>/overlay tricks, <code>display:none</code> on security controls, <code>@import</code>/<code>url()</code> fetches, and <code>behavior</code>). The property/value allowlist is defined by <code>M5.1</code>/<code>UX.1</code> (it is not fixed here).</li>
+<li><strong>Shared, fixed response CSP (not per-tenant).</strong> On the chosen <strong>single origin</strong> (§8 Q12) the CSP is a <strong>per-response header</strong>, not per-tenant. Tenant CSS is delivered either as a same-origin <code>.css</code> served <code>text/css</code> + <code>X-Content-Type-Options: nosniff</code>, or as a nonce'd inline <code>&lt;style&gt;</code>, under the <strong>platform's fixed, strict</strong> policy (<code>style-src</code> is <em>not</em> widened for any tenant). A genuinely <strong>per-tenant</strong> CSP would require the <em>rejected</em> separate-CSS-origin option (§8 Q12) and is not promised here.</li>
+<li><strong>Isolation mechanism</strong> = <strong>sanitizer + scoped wrapper on the existing origin</strong> (decided §8 Q12, 2026-10-16). Separate CSS origin only if the sanitizer proves insufficient. Owned by <code>M5.1</code>/<code>UX.1</code>.</li>
+</ol>
+<p>If a tenant's custom CSS fails sanitization it is rejected with a clear error (never silently applied).</p>
+<blockquote><p><strong>Binding-status precondition (§0/design-grill).</strong> The guardrails above are <strong>directional</strong>; the <strong>sanitizer allowlist, shared-origin CSP shape, and CSS-injection hardening</strong> must be backed by a <strong>bounded <code>deep-research</code> pass</strong> (multi-tenant custom-CSS isolation) before <code>M5.1</code> treats §5.7 as a binding build spec. Until then, §5.7 governs <em>scope</em> (what a tenant may change, and where it must not apply), not the exact control implementation.</p></blockquote>
+<hr />
+<h3>6. Consumption map</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Consumer</th><th>Consumes from this doc</th></tr></thead><tbody><tr><td><code>UX.1</code></td><td>shells (§3.3), nav model (§5.3), the render-stack recommendation (D3 → ADR).</td></tr><tr><td><code>UX.2</code></td><td>Family A inventory (§5.1 A1–A16) → wireframes.</td></tr><tr><td><code>UX.3</code></td><td>Family B inventory (B1–B10) → wireframes.</td></tr><tr><td><code>UX.4</code></td><td>Family C (C1–C16) + Family E (E1–E6) inventory + console/operator nav → wireframes.</td></tr><tr><td><code>UX.5</code></td><td>Family D (D1–D8) → wireframes.</td></tr><tr><td><code>UX.6</code></td><td>all families → <code>UX-design/spec.md</code> (design gate for <code>M2.5</code>/<code>M5.1</code>).</td></tr><tr><td><code>M2.5</code> / <code>M5.1</code></td><td>the page/route contract they build to.</td></tr></tbody></table></div>
+<hr />
+<h3>7. Extensibility seams</h3>
+<p><em>(Full treatment in §0b; repeated here for the seam inventory.)</em></p>
+<ul>
+<li><strong>Theme/token seam</strong> (declared; built in <code>UX.1</code>) — the <strong>per-tenant branding capability</strong>: each tenant overrides logo / product name / favicon / brand color / fonts / mode. Backed by <code>tenant_config</code> + <code>Effective</code> (<code>G1</code>/<code>017</code>/<code>018</code>); no parallel config mechanism. This is the SaaS end-user self-branding surface (user directive 2026-10-16).</li>
+<li><strong>Shell composition</strong> (declared; <code>UX.1</code>): default shells are composed from named regions and are data-driven by the effective branding.</li>
+<li><strong>Sealed:</strong> the page inventory and route names are a <strong>contract</strong> (not pluggable) — a tenant themes, it does not add/remove core pages in v1.</li>
+<li><strong>Later seams (flagged, not built):</strong> i18n/locale strings; notifications/email templates.</li>
+</ul>
+<hr />
+<h3>8. Counter-questions &amp; corrections (open — to resolve with the user)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Question</th><th>Recommended answer</th><th>User decision</th></tr></thead><tbody><tr><td>1</td><td>Route namespace: single tenant-prefixed <code>/t/{tenant}/{auth,account,admin}</code> (D1-A) vs root console/account (D1-B)?</td><td><strong>D1-A</strong> — it matches the path-mode issuer already chosen and gives one resolver.</td><td><strong>D1-A</strong> ✅ 2026-10-16</td></tr><tr><td>2</td><td>Admin API: keep root <code>/admin/v1/*</code> (tenant from session) or move to <code>/t/{tenant}/admin/v1/*</code>?</td><td>Keep root API, tenant from verified session; <strong>UI</strong> is tenant-prefixed. <strong>Constraint on <code>M5.1</code>:</strong> console calls <code>/admin/v1/*</code> same-origin (§5.2). Owning task <code>M5.2</code>/<code>M3.3</code>.</td><td><strong><code>/t/{tenant}/admin/v1/*</code></strong> ✅ 2026-10-16 — API mirrors the UI prefix. <strong>Deny-closed requirement</strong> added to §5.2: path tenant verified against session/token tenant (failure → 401/403/404, no data); query tenant still from verified <code>TenantCtx</code>. Impact (re-mount, remove root registration; update <code>admin_integration_test.go</code>/<code>demo.sh</code>/<code>main.go</code> surface string) owned by <code>M5.1</code>/<code>M5.2</code>/<code>M3.3</code>.</td></tr><tr><td>3</td><td>Consent screen: engine default (A5) or custom <code>M2.5</code> page?</td><td><strong>Custom <code>M2.5</code> page</strong> — the engine renders no consent (<code>016</code> §7.6a/§7.10); consent is a step in our login handler, so a branded custom page is the expected integration, not an engine override.</td><td><strong>Custom <code>M2.5</code> page now</strong> ✅ 2026-10-16 — consent carries tenant branding like every other auth page. Compatible with <code>016</code> §7.6a (login/interaction step we own); open work = <code>prompt=consent</code>/<code>prompt=none</code> handling, owned by <code>M2.5</code>.</td></tr><tr><td>4</td><td>Console pages owned by earlier tasks (C7–C12, C14): does <code>M5.1</code> own the <em>UI</em> while the data task owns the contract?</td><td><strong>Yes</strong> — <code>M5.1</code> renders; <code>M3.1</code>/<code>M2.8</code>/<code>M2.6</code>/<code>M2.1</code>/<code>G1</code> own the data/contract.</td><td><strong>Yes — <code>M5.1</code> owns UI</strong> ✅ 2026-10-16</td></tr><tr><td>5</td><td>Operator/platform console (multi-tenant) in v1?</td><td><strong>Defer</strong> (D5); <code>M5.4</code> stays API/CLI.</td><td><strong>Design operator shell now</strong> ✅ 2026-10-16 — adds a new cross-tenant <strong>Family E (operator/platform)</strong> to the inventory. Follow-ups: route namespace, owning milestone/task (no task exists today — gap), operator auth model → §8 Q9–Q11. D5 decision flipped (§4).</td></tr><tr><td>6</td><td>Confirm rendering stack (D3) is adopted as the <code>UX.1</code> ADR.</td><td><strong>Yes</strong> — record the ADR in <code>UX.1</code>.</td><td><strong>Yes</strong> ✅ 2026-10-16</td></tr><tr><td>7</td><td>SCIM import (M4) / compliance export (M6.1) / onboarding (M5.4) UI in v1?</td><td><strong>No</strong> — API/CLI only in v1; flag for a later UX task.</td><td><strong>Add SCIM + compliance UI too</strong> ✅ 2026-10-16 — new tenant-admin console pages for SCIM import/sync history and compliance evidence export; onboarding folds into the operator shell (E4). Follow-ups: owning tasks (M4/M6.1 are backend-only today — gap) → §8 Q10.</td></tr><tr><td>8</td><td>Per-tenant <strong>branding</strong> scope (user directive 2026-10-16 — SaaS end-customers want their own style): which knobs are configurable, and is <strong>custom CSS</strong> allowed?</td><td><strong>v1 knobs:</strong> logo, product/tenant name, favicon, primary/accent color, dark/light mode, (optionally) one brand font. <strong>No arbitrary custom CSS in v1</strong> — in a multi-tenant SaaS custom CSS is a CSP/injection risk and defeats the token contract; offer a <strong>token-slot override</strong> model instead (theme slots, not raw CSS). Custom-CSS-by-tenant can be a later capability behind a strict sanitizer + CSP if demanded.</td><td><strong>Allow custom CSS too</strong> ✅ 2026-10-16 — tenant may supply custom CSS <strong>in addition to</strong> the token-slot knobs. <strong>Mandatory guardrails added (§5.7)</strong> because this is a shared-origin multi-tenant SaaS: (1) tenant CSS is <strong>scoped under a wrapper</strong> and <strong>sanitized</strong> (property allowlist; no <code>position:fixed</code> overlays / no hiding auth controls); (2) it <strong>never applies to auth-critical pages</strong> (A1–A16 login/MFA/consent) to prevent credential-harvesting overlays — only the console/account shells; (3) served under the platform's <strong>fixed strict CSP</strong> (shared origin — a true per-tenant CSP is not promised; §5.7); isolation mechanism (separate origin vs sanitizer) is an <code>M5.1</code>/<code>UX.1</code> build decision — §8 Q12.</td></tr></tbody></table></div>
+<p><strong>User directive recorded (2026-10-16):</strong> <em>"UX is configurable — this is SaaS; the end user might want their own style and branding."</em> Applied as: the theme/token seam is a <strong>first-class per-tenant configurable capability</strong> riding the existing <code>tenant_config</code>/<code>Effective</code> model (<code>§0b</code>, <code>§3.3</code>, <code>§5.1</code> C14), <strong>not</strong> a fixed global design system. Scope of knobs + custom-CSS question → §8 Q8.</p>
+<p><strong>New questions raised by the 2026-10-16 decisions:</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Question</th><th>Recommended answer</th><th>User decision</th></tr></thead><tbody><tr><td>9</td><td>Operator console (Family E) route namespace — it is cross-tenant, so it cannot sit under <code>/t/{tenant}/</code>.</td><td><strong><code>/ops/*</code></strong> (root, operator-authenticated, distinct shell). Alternatives: <code>/platform/*</code>, or subdomain <code>ops.{host}</code>.</td><td><strong><code>ops.{host}/platform/*</code></strong> ✅ 2026-10-16 — dedicated <strong>subdomain <code>ops</code></strong> (own origin → isolated cookies/CSP from tenant traffic) <strong>plus</strong> the explicit <code>/platform</code> path. Pages: <code>/platform/login</code>, <code>/platform/tenants</code>, <code>/platform/tenants/{id}</code>, <code>/platform/tenants/new</code>, <code>/platform/health</code>, <code>/platform/audit</code>. Own-origin implies the operator session is separate → §8 Q11.</td></tr><tr><td>10</td><td>Owning milestone/task for the new surfaces (<strong>operator shell E1–E6</strong>, <strong>SCIM console C15</strong>, <strong>compliance console C16</strong>) — no task owns these today (<code>M4</code>/<code>M6.1</code> are backend-only; <code>M5.4</code> is API/CLI).</td><td><strong>Fold all three into <code>M5.1</code></strong> (one console, one shell) OR create explicit new tasks. Recommend: SCIM/compliance UI under <strong><code>M5.1</code></strong>; operator shell as a <strong>new task under Part 6</strong> (e.g. <code>M5.5 Operator console</code>) — only the user may add/re-order milestones.</td><td><strong><code>M5.1</code> + new <code>M5.5</code></strong> ✅ 2026-10-16 — SCIM (C15) + compliance (C16) UI under <strong><code>M5.1</code></strong>; operator shell (E1–E6) becomes <strong>new <code>M5.5 Operator console</code></strong> under Part 6. <code>M5.5</code> row added to <code>MILESTONES.md</code> (approved 2026-10-16, status <code>[ ]</code>).</td></tr><tr><td>11</td><td>Operator auth model for <code>ops.{host}/platform/*</code> — reuse the tenant OIDC stack (operator as a special principal) or a separate operator login/IdP?</td><td><strong>Separate operator identity</strong> (platform-operator role, its own login, stronger MFA) — never reachable from a tenant session; consistent with tenant isolation.</td><td><strong>Separate operator identity</strong> ✅ 2026-10-16 — dedicated principal + login on the <code>ops</code> origin, stronger MFA, session cookie scoped to <code>ops.{host}</code>; never reachable from a tenant session and vice versa.</td></tr><tr><td>12</td><td>Custom-CSS isolation mechanism (§5.7): sanitizer-only, or serve tenant CSS from a <strong>separate origin/subdomain</strong> with its own CSP?</td><td><strong>Sanitizer + scoped wrapper now</strong> (simplest, single origin); revisit a separate CSS origin if the sanitizer proves insufficient. Owned by <code>M5.1</code>/<code>UX.1</code>.</td><td><strong>Sanitizer + scoped wrapper</strong> ✅ 2026-10-16 — allowlist sanitizer + tenant wrapper class on the existing origin; no extra infra in v1; separate CSS origin only if the sanitizer proves insufficient. Owned by <code>M5.1</code>/<code>UX.1</code>.</td></tr></tbody></table></div>
+<p><em>(Each is presented with a recommendation per the design-as-options rule; the user's answers/resulting changes are recorded here.)</em></p>
+<hr />
+<h3>9. Test / acceptance plan (how UX.0 is "done")</h3>
+<ul>
+<li>[ ] <strong>Inventory complete:</strong> every family (A–E) enumerated with route + auth + owner + status; no page left unnamed.</li>
+<li>[ ] <strong>Route map complete:</strong> every page has a concrete URL under the agreed namespace; auth-redirect and method/response conventions stated; subdomain variant noted.</li>
+<li>[ ] <strong>M-task audit complete:</strong> every M-task classified (page/feeds/backend); every page traced to an owning or feeding task; gaps flagged with a resolution.</li>
+<li>[ ] <strong>Options + recommendations</strong> present for each open decision (§4/§8); user answers recorded.</li>
+<li>[ ] <strong>HTML companion</strong> produced + HTMLParser-validated; presented with both grill verdicts.</li>
+<li>[ ] <strong>User approval</strong> → <code>Status: APPROVED</code> (user only).</li>
+</ul>
+<h3>10. Verify &amp; rollback</h3>
+<ul>
+<li><strong>Verify:</strong> HTMLParser clean on <code>019-page-inventory-and-ia.html</code>; doc self-consistent (every §5.1 route appears in §5.2 and vice-versa); <code>make fmt</code> clean (Markdown/HTML only, no code).</li>
+<li><strong>Rollback:</strong> design-only — revert the doc + HTML (git). No route exists until <code>M2.5</code>/<code>M5.1</code> build.</li>
+</ul>
+<hr />
+<h3>11. Self-grill (round 1, dependency-first)</h3>
+<p><strong>1. Simplest version shipping <code>UX.0</code>'s criteria?</strong> Inventory (tables) + route map + M-task audit; options kept to the 5 that actually fork the design (D1–D5). Nothing else needed.</p>
+<p><strong>2. Two alternatives + cost?</strong> D1-A vs D1-B (cost of B: unauthenticated tenant resolution gap); D3 server-rendered vs SPA (cost of SPA: Node toolchain + client RBAC drift + small-libs violation).</p>
+<p><strong>3. Where does it break at 10×?</strong> At ~12+ console nav items the flat nav (D4) becomes cramped → revisit Keycloak 3-tier; at many tenants, path-mode URLs remain stable (no per-tenant host cost). Both flagged, not solved now.</p>
+<p><strong>4. Event/OpenAPI contract change?</strong> None (design-only). Route names become a stable URL contract on approval.</p>
+<p><strong>5. Anything made non-immutable?</strong> No. Audit viewer (C13) is read-only over append-only <code>audit_log</code>.</p>
+<p><strong>6. Every new row carries tenant_id+region?</strong> N/A — no DB in UX.0.</p>
+<p><strong>7. PEP &amp; deny-closed?</strong> Every <code>admin</code> page gated at render time (<code>M3.3</code>), re-checked server-side; D2 (403) is the deny surface. No page renders data it cannot authorize.</p>
+<p><strong>8. New secrets/PII paths?</strong> None. No PII in URLs/logs beyond the tenant slug.</p>
+<p><strong>9. Touches another service's DB?</strong> No.</p>
+<p><strong>10. One tx for DB+outbox?</strong> N/A.</p>
+<p><strong>11. Layout holds (go.mod/go.work)?</strong> N/A — no code; the render stack (D3) stays within existing <code>chi</code> + stdlib, adding only a vendored HTMX+CSS asset under <code>UX.1</code>.</p>
+<p><strong>12. SPI seam where extensible + default?</strong> Theme/token + shell seams declared with defaults; core pages explicitly sealed (rule 10: i18n/notifications deferred).</p>
+<p><strong>13. Deps justified?</strong> None in UX.0; D3 defers the only asset (HTMX/CSS) to <code>UX.1</code>.</p>
+<p><strong>14. Minimal diff?</strong> Design-only; the smallest doc that fixes the contract.</p>
+<p><strong>15. Demo/verify + rollback?</strong> §9/§10.</p>
+<p><strong>16. Serves which milestone?</strong> <code>UX.0</code> → unblocks <code>UX.1</code>–<code>UX.6</code> and the <code>M2.5</code>/<code>M5.1</code> gates.</p>
+<p><strong>17. Buildable from the doc alone?</strong> The <em>wireframe</em> tasks (<code>UX.2</code>–<code>UX.5</code>) can enumerate every page and route from §5 without guessing; residual unknowns are the §8 decisions (each with a default), so a wireframe task can proceed on the recommendation while the user confirms. No missing page, route, or owner.</p>
+<p><strong>Self-verdict: APPROVED WITH CHANGES</strong> (none blocking) — round-2 critic applied (§12).</p>
+<h3>12. Independent critic verdict</h3>
+<p><strong>Round 2 — <code>design-critic</code> (agent, read-only), 2026-10-16 → <code>APPROVED WITH CHANGES</code>.</strong> Restatement: design-only page inventory &amp; IA for UX.0; path-mode issuer <code>/t/{tenant}/*</code> confirmed against <code>modules/authn/internal/mount/mount.go:78</code>; admin API root-level confirmed against <code>modules/directory/internal/httpapi/router.go:21–39</code>; no blocking structural errors.</p>
+<p>Findings + disposition (all applied in same change):</p>
+<ol>
+<li><em>(major)</em> §0b sealed rationale implicit → <strong>applied</strong>: explicit <em>"sealed because … v1 URL/page contract, no runtime page-registration consumer"</em> + i18n deferral restated as rule-10.</li>
+<li><em>(major)</em> UI→API boundary unspecified → <strong>applied</strong>: §5.2 UI→API note (UI tenant-prefixed, API root, tenant from verified session, same-origin) + §8 Q2 constraint on <code>M5.1</code>.</li>
+<li><em>(major)</em> Consent ownership ambiguous → <strong>applied</strong>: A5 pinned to <strong>engine default first</strong> with a trigger + §8 Q3.</li>
+<li><em>(major)</em> Serving-module boundary absent → <strong>applied</strong>: §5.1 serving-modules note (auth+account → <code>authn</code>; console → <code>M5.1</code> surface; OIDC JSON stays <code>authn</code>).</li>
+<li><em>(minor)</em> No implementation walkthrough → <strong>applied</strong>: §0c "design-task artifacts".</li>
+</ol>
+<p>Non-blocking note (applied): §8 Q2 states the console→root-API constraint. Route-namespace consistency, why-preamble completeness, options-with-defaults, and the acceptance plan were each verified and required no change.</p>
+<p><strong>Round 3 — <code>design-critic</code> (agent, read-only), 2026-10-16 → <code>APPROVED WITH CHANGES</code>.</strong> Re-grill of the <strong>materially-changed</strong> doc after all 12 §8 decisions (new operator Family E, custom CSS, consent change, admin-API move). Findings + disposition (all applied in same change):</p>
+<ol>
+<li><em>(major)</em> Operator console declared both "deferred" (§1.1/§1.2) and "build now" → <strong>applied:</strong> §1.1 lists family 5 (operator), §1.2 drops the deferral; Family E is in scope.</li>
+<li><em>(major)</em> §5.4(b) said SCIM/compliance UI "stay API/CLI-only", contradicting Q7 → <strong>applied:</strong> (b) rewritten — C15/C16 under <code>M5.1</code>, onboarding in E4 (<code>M5.5</code>).</li>
+<li><em>(major)</em> Q3 "engine-integration risk" contradicted approved <code>016</code> §7.6a/§7.10 &amp; the research → <strong>applied:</strong> risk removed; consent is a <code>M2.5</code> login-handler step (not an engine override); no §7.13 trigger.</li>
+<li><em>(major)</em> §5.7 "per-tenant CSP" does not hold on the chosen shared origin → <strong>applied:</strong> reworded to a <strong>fixed shared strict CSP</strong> + delivery (nonce'd <code>&lt;style&gt;</code>/same-origin <code>.css</code>); per-tenant CSP explicitly <em>not</em> promised without the rejected separate origin.</li>
+<li><em>(major)</em> Deny-closed rule left "re-mount <strong>or alias</strong>" + undefined check location/codes → <strong>applied:</strong> re-mount required, root registration removed; enumerated 401/403/404; check = gateway PEP (<code>M3.3</code>).</li>
+<li><em>(medium)</em> §5.2 impact named the wrong test (boundary test is import-graph only) → <strong>applied:</strong> names <code>admin_integration_test.go</code>, <code>demo.sh</code>, <code>main.go:338</code> surface string; boundary test unchanged.</li>
+<li><em>(medium)</em> Stale "open" text + C1–C14 counts → <strong>applied:</strong> Q9/Q11 marked decided; counts C1–C16; <code>UX.4</code> consumes Family E too.</li>
+<li><em>(medium)</em> Family E had no serving module/routing → <strong>applied:</strong> §5.1 serving-module + §5.2 operator-host routing note.</li>
+<li><em>(medium)</em> Branding "rides the existing <code>Effective</code>" but <code>017</code> registry is closed → <strong>applied:</strong> <code>ui.branding.*</code> keys added via <code>Registry.RegisterPolicy</code> (fail-closed), owned by <code>G1</code>.</li>
+<li><em>(medium)</em> Custom-CSS decision had no research pass → <strong>applied:</strong> §5.7 binding-status precondition (bounded <code>deep-research</code> before <code>M5.1</code> treats it as a build spec).</li>
+<li><em>(medium)</em> HTML disagreed with <code>.md</code> (KPI counts, §13-vs-§8 refs, "custom CSS deferred") → <strong>applied:</strong> HTML synced (§11 below/companion).</li>
+<li><em>(low)</em> Wrong rule citation → <strong>applied:</strong> <code>STRUCTURE.md</code> §2 <strong>rule 8</strong>.</li>
+<li><em>(low)</em> <code>MILESTONES.md</code> UX.0/UX.4 rows stale → <strong>applied:</strong> both updated for the operator family + C15/C16.</li>
+</ol>
+<h3>13. Approval record</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead><tbody><tr><td>2026-10-16</td><td>user</td><td><strong>APPROVED</strong> — 019 (UX.0 page inventory &amp; IA); all 12 §8 decisions recorded; round-3 <code>design-critic</code> APPROVED WITH CHANGES, all 13 findings applied.</td><td>chat 2026-10-16</td></tr></tbody></table></div>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita — 019 Page inventory &amp; IA · task UX.0 · generated 2026-10-16</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/019-page-inventory-and-ia.md</code></span>
+    <span>Asmita · design 019 · generated 2026-11-09</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/019-page-inventory-and-ia.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var root=document.documentElement;
-  var btn=document.getElementById('themeBtn');
-  var saved=null;
-  try{saved=localStorage.getItem('asmita-theme');}catch(e){}
-  if(saved){root.setAttribute('data-theme',saved);}
-  btn.addEventListener('click',function(){
-    var cur=root.getAttribute('data-theme');
-    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
-    var next = cur==='dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme',next);
-    try{localStorage.setItem('asmita-theme',next);}catch(e){}
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
   });
-
-  var chips=Array.prototype.slice.call(document.querySelectorAll('.filters .chip'));
-  var rows=Array.prototype.slice.call(document.querySelectorAll('table.data tbody tr[data-family]'));
-  function applyFilter(f){
-    chips.forEach(function(c){c.setAttribute('aria-pressed',String(c.getAttribute('data-filter')===f));});
-    rows.forEach(function(r){
-      var show = (f==='all') || (r.getAttribute('data-family')===f);
-      r.classList.toggle('hidden-row',!show);
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
     });
-  }
-  chips.forEach(function(c){
-    c.addEventListener('click',function(){applyFilter(c.getAttribute('data-filter'));});
-  });
-
-  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
-  var map={};
-  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s){map[id]=a;} });
-  if('IntersectionObserver' in window){
-    var obs=new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if(en.isIntersecting && map[en.target.id]){
-          links.forEach(function(a){a.classList.remove('active');});
-          map[en.target.id].classList.add('active');
-        }
-      });
-    },{rootMargin:'-20% 0px -70% 0px',threshold:0});
-    Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
-  }
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
 })();
 </script>
 </body>
 </html>
+

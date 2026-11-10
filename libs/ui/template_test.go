@@ -263,11 +263,19 @@ func TestAuthShellSelfLinkSuppressed(t *testing.T) {
 	}
 }
 
-// U21: aria-current lands on exactly one nav item, and every 019 §5.3 href
-// of the account shell is present and correct.
+// U14 (033 §6.1): NavState.Items drives the account sidebar — aria-current on
+// exactly the matching item, every shipped href correct, and empty Items ⇒ no
+// sidebar links (the gallery passes none).
 func TestAccountShellNav(t *testing.T) {
 	page := galleryPage("nonce-eeeeeeeeeeeeeeee")
-	page.Nav = NavState{Base: "/t/acme", Current: "/account/passkeys"}
+	page.Nav = NavState{
+		Base: "/t/acme", Current: "/account/backup-codes",
+		Items: []NavItem{
+			{Label: "Overview", Path: "/account"},
+			{Label: "Authenticator app", Path: "/account/authenticator"},
+			{Label: "Backup codes", Path: "/account/backup-codes"},
+		},
+	}
 
 	var buf bytes.Buffer
 	if err := Render(&buf, "shell-account", "gallery", page); err != nil {
@@ -278,20 +286,26 @@ func TestAccountShellNav(t *testing.T) {
 	if got := strings.Count(out, `aria-current="page"`); got != 1 {
 		t.Fatalf("aria-current=\"page\" appears %d times, want exactly 1", got)
 	}
-	if !strings.Contains(out, `href="/t/acme/account/passkeys" aria-current="page"`) {
-		t.Error("aria-current must sit on the Passkeys item")
+	if !strings.Contains(out, `href="/t/acme/account/backup-codes" aria-current="page"`) {
+		t.Error("aria-current must sit on the Backup codes item")
 	}
-
-	want := []string{
-		"/t/acme/account", "/t/acme/account/profile", "/t/acme/account/password",
-		"/t/acme/account/identifiers", "/t/acme/account/passkeys",
-		"/t/acme/account/authenticator", "/t/acme/account/backup-codes",
-		"/t/acme/account/sessions", "/t/acme/account/apps", "/t/acme/account/danger",
-	}
-	for _, h := range want {
+	for _, h := range []string{"/t/acme/account", "/t/acme/account/authenticator", "/t/acme/account/backup-codes"} {
 		if !strings.Contains(out, `href="`+h+`"`) {
 			t.Errorf("account nav missing href %q", h)
 		}
+	}
+	if !strings.Contains(out, `>Overview</a>`) || !strings.Contains(out, `>Authenticator app</a>`) {
+		t.Error("account nav must render the shipped labels")
+	}
+
+	// Empty Items ⇒ no sidebar links at all (gallery still renders).
+	page.Nav.Items = nil
+	buf.Reset()
+	if err := Render(&buf, "shell-account", "gallery", page); err != nil {
+		t.Fatalf("render with empty Items: %v", err)
+	}
+	if strings.Contains(buf.String(), `a-shell__nav-link`) {
+		t.Error("empty Items must render no sidebar nav links")
 	}
 }
 

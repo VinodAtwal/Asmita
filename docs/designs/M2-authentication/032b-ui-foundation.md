@@ -4,13 +4,13 @@
 > **Slice**: **S1b** of umbrella [`032`](032-authn-flows-rework.md) — consumes the **UX.1** designs
 > ([`020`](../UX-design/020-design-foundation.md), [`020a`](../UX-design/020a-design-tokens.md),
 > [`020b`](../UX-design/020b-base-components.md), [`020c`](../UX-design/020c-layout-shells.md),
-> [ADR 003](../decisions/003-server-rendered-ui-stack.md)) and lands the `spec.md` §7 amendment
+> [ADR 003](../../decisions/003-server-rendered-ui-stack.md)) and lands the `spec.md` §7 amendment
 > items **A1, A3, A4** (owners: `025` §8) and **F4** (owner: `022` §9.2).
 > **Owner**: new `libs/ui` module (+ minimal `cmd/asmita` wiring; no module owns its data store —
 > it is a lib, per `docs/STRUCTURE.md` §5 small-libs policy).
 > **HTML companion**: `032b-ui-foundation.html` (same directory, same base name; the Markdown file
 > is the source of truth).
-> **Research cited**: [`2026-10-16-technical-ui-tokens-components-and-rendering.md`](../research/2026-10-16-technical-ui-tokens-components-and-rendering.md) (`R`) ·
+> **Research cited**: [`2026-10-16-technical-ui-tokens-components-and-rendering.md`](../../research/2026-10-16-technical-ui-tokens-components-and-rendering.md) (`R`) ·
 > umbrella D-S6 (`032` §3 — research-as-cited-authority) · htmx 4 `hx-csp` extension docs (<https://four.htmx.org/extensions/hx-csp>,
 > fetched 2026-10-24) · npm registry + jsDelivr metadata (htmx.org versions, fetched 2026-10-23) ·
 > template-mechanism probes (`/tmp/tmplprobe` — race + define-collision, reproduced as

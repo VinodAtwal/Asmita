@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -192,4 +193,92 @@ func (s *PostgresStore) recordPayload(ctx context.Context, tx pgx.Tx, t tenancy.
 		return nil
 	}
 	return recordAuditPayload(ctx, s.audit, tx, t, subject, action, payload)
+}
+
+// GetTOTPStatus reads verified_at; no row ⇒ (TOTPStatus{}, nil) — off (the
+// pending-but-unverified row also reads as off; ?setup=on reuses it via
+// BeginEnrolment's ON CONFLICT DO NOTHING) (033 §5.10).
+func (s *PostgresStore) GetTOTPStatus(ctx context.Context, t tenancy.Tenant, userID string) (TOTPStatus, error) {
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return TOTPStatus{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var verifiedAt *time.Time
+	err = tx.QueryRow(ctx, `
+		SELECT verified_at FROM authn.totp_secrets
+		WHERE tenant_id = $1 AND user_id = $2`, t.ID, userID).Scan(&verifiedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return TOTPStatus{}, nil
+	}
+	if err != nil {
+		return TOTPStatus{}, err
+	}
+	return TOTPStatus{Enabled: verifiedAt != nil, VerifiedAt: verifiedAt}, nil
+}
+
+// DeleteTOTP removes the row with the authn.mfa.removed audit in ONE tx;
+// absent row ⇒ nil and NO audit (only a real transition is audited) (033 §5.10).
+func (s *PostgresStore) DeleteTOTP(ctx context.Context, t tenancy.Tenant, userID string) error {
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	tag, err := tx.Exec(ctx, `
+		DELETE FROM authn.totp_secrets
+		WHERE tenant_id = $1 AND user_id = $2`, t.ID, userID)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return tx.Commit(ctx)
+	}
+	if err := s.recordPayload(ctx, tx, t, userID, "authn.mfa.removed",
+		map[string]any{"method": "totp"}); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// BackupCodesSaved reports whether an active set exists and every active row
+// is acknowledged (033 §5.9/B7). No audit (read).
+func (s *PostgresStore) BackupCodesSaved(ctx context.Context, t tenancy.Tenant, userID string) (bool, error) {
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var saved bool
+	if err := tx.QueryRow(ctx, `
+		SELECT count(*) > 0 AND count(*) = count(acknowledged_at)
+		FROM authn.backup_codes
+		WHERE tenant_id = $1 AND user_id = $2 AND used_at IS NULL`, t.ID, userID).Scan(&saved); err != nil {
+		return false, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, err
+	}
+	return saved, nil
+}
+
+// AckBackupCodes acknowledges the surviving active rows — idempotent,
+// presentation state, NO audit row (033 D17/§5.10).
+func (s *PostgresStore) AckBackupCodes(ctx context.Context, t tenancy.Tenant, userID string) error {
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	if _, err := tx.Exec(ctx, `
+		UPDATE authn.backup_codes SET acknowledged_at = now()
+		WHERE tenant_id = $1 AND user_id = $2 AND used_at IS NULL AND acknowledged_at IS NULL`,
+		t.ID, userID); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
 }

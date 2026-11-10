@@ -141,9 +141,10 @@
   /* 3 + 4. Confirm dialog and modal — native <dialog> gives the focus trap,
         Esc and inert; we only open, and return focus to the invoker. */
   function initDialogs() {
-    function wire(opener, dialog) {
+    function wire(opener, dialog, preventSubmit) {
       if (!dialog || typeof dialog.showModal !== 'function') return;
-      opener.addEventListener('click', function () {
+      opener.addEventListener('click', function (e) {
+        if (preventSubmit && opener.type === 'submit') e.preventDefault();
         dialog.showModal();
         var target = dialog.querySelector('[autofocus]') || focusables(dialog)[0];
         if (target) target.focus();
@@ -157,7 +158,9 @@
       wire(opener, document.getElementById(opener.getAttribute('data-a-modal-open')));
     });
     document.querySelectorAll('[data-a-confirm]').forEach(function (opener) {
-      wire(opener, document.getElementById(opener.getAttribute('data-a-confirm')));
+      // 033 §5.11: a submit opener must NOT also post — preventDefault before
+      // showModal; the dialog's own Confirm (form=…) submits the real form.
+      wire(opener, document.getElementById(opener.getAttribute('data-a-confirm')), true);
     });
   }
 

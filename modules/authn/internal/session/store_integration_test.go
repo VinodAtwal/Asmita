@@ -4,6 +4,10 @@ package session
 
 import (
 	"context"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"testing"
 	"time"
@@ -662,5 +666,113 @@ func TestSessionClientMembership(t *testing.T) {
 	}
 	if uri == nil || *uri != "https://client.test/bc" {
 		t.Errorf("backchannel_logout_uri = %v", uri)
+	}
+}
+
+// I5 (033 §6.2): a store fault surfaces as an ERROR from Resolve — the input
+// flows' 500 terminal takes — never the (nil, nil) "no session" that would
+// 302, and never a rendered account page.
+func TestResolverStoreFaultDenies(t *testing.T) {
+	ctx := context.Background()
+	dsn := testDSN(t)
+	broken, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatalf("broken pool: %v", err)
+	}
+	broken.Close() // every query now faults deterministically
+
+	rs := NewResolver(New(broken, auditstore.NewStore(broken), nil, nil),
+		slog.New(slog.NewTextHandler(io.Discard, nil)), true)
+	tenant := tenancy.Tenant{ID: uuid.NewString(), Region: "local"}
+	r := httptest.NewRequest(http.MethodGet, "http://id.test/account", nil)
+	r = r.WithContext(issuer.WithTenant(r.Context(), tenant, "t"))
+	r.AddCookie(&http.Cookie{Name: SessionCookieName(r.Context(), true), Value: uuid.NewString()})
+
+	sess, err := rs.Resolve(r)
+	if err == nil {
+		t.Fatal("Resolve on a closed pool returned nil error, want the fault (the 500 deny input)")
+	}
+	if sess != nil {
+		t.Fatalf("Resolve returned a session on a fault: %+v", sess)
+	}
+}
+
+// I6 (033 D7): the throttled idle slide at the GetFresh seam the resolver
+// calls — a fresh row is read-only inside the window; a row older than
+// touchEvery advances last_active_at/idle_expires_at and bumps version in the
+// same read; the next read inside the window writes nothing.
+func TestGetFreshSlidesIdleWindow(t *testing.T) {
+	f := newFixtures(t)
+	ctx := context.Background()
+	tenant := f.tenant(t, uuid.NewString())
+	ctx = issuer.WithTenant(ctx, tenant, "t")
+	sess := f.create(ctx, t, tenant, "user-1", "sess-client")
+	rctx := ctx
+
+	// (a) fresh row (age 0 < 60 s): read-only.
+	got, err := f.store.GetFresh(rctx, sess.ID, time.Minute)
+	if err != nil {
+		t.Fatalf("GetFresh (fresh): %v", err)
+	}
+	if got.Version != sess.Version {
+		t.Errorf("fresh read bumped version %d → %d, want no write", sess.Version, got.Version)
+	}
+
+	// (b) age the row past the window (both timestamps — the row is then
+	// idle-expired too, which GetFresh itself does not check: that gate lives
+	// in Resolve, I4). GetFresh returns the PRE-touch snapshot (the SELECT
+	// precedes the UPDATE in the same tx), so the advance is read back from
+	// the row.
+	var v0 int64
+	var la0, ie0 time.Time
+	if err := f.withTx(ctx, tenant, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `
+UPDATE authn.sessions SET last_active_at = now() - interval '61 seconds',
+                          idle_expires_at = now() - interval '61 seconds'
+WHERE id=$1
+RETURNING version, last_active_at, idle_expires_at`, sess.ID).
+			Scan(&v0, &la0, &ie0)
+	}); err != nil {
+		t.Fatalf("age the row: %v", err)
+	}
+
+	if _, err := f.store.GetFresh(rctx, sess.ID, time.Minute); err != nil {
+		t.Fatalf("GetFresh (aged): %v", err)
+	}
+	var v1 int64
+	var la1, ie1 time.Time
+	if err := f.withTx(ctx, tenant, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`SELECT version, last_active_at, idle_expires_at FROM authn.sessions WHERE id=$1`,
+			sess.ID).Scan(&v1, &la1, &ie1)
+	}); err != nil {
+		t.Fatalf("read back after the touch: %v", err)
+	}
+	if v1 != v0+1 {
+		t.Errorf("version after the aged read = %d, want %d (touch must bump)", v1, v0+1)
+	}
+	if !la1.After(la0) {
+		t.Errorf("last_active_at = %v, want advanced past %v", la1, la0)
+	}
+	if !ie1.After(ie0) {
+		t.Errorf("idle_expires_at = %v, want advanced past %v", ie1, ie0)
+	}
+
+	// (c) immediately again: inside the window ⇒ no write.
+	if _, err := f.store.GetFresh(rctx, sess.ID, time.Minute); err != nil {
+		t.Fatalf("GetFresh (in-window): %v", err)
+	}
+	var v2 int64
+	var la2 time.Time
+	if err := f.withTx(ctx, tenant, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx,
+			`SELECT version, last_active_at FROM authn.sessions WHERE id=$1`,
+			sess.ID).Scan(&v2, &la2)
+	}); err != nil {
+		t.Fatalf("read back in-window: %v", err)
+	}
+	if v2 != v1 || !la2.Equal(la1) {
+		t.Errorf("in-window read wrote (version %d→%d, last_active_at %v→%v), want no write",
+			v1, v2, la1, la2)
 	}
 }

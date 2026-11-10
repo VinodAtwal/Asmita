@@ -158,7 +158,7 @@ func TestSessionTokenLinkage(t *testing.T) {
 	}
 
 	ctx = issuer.WithTenant(ctx, tenant, "t")
-	if err := st.SetAuthRequestAuthorized(ctx, tenant, authReqID, "user-9",
+	if _, err := st.SetAuthRequestAuthorized(ctx, tenant, authReqID, "user-9",
 		[]string{"pwd"}, "", 1, time.Now().UTC(), session.SessionInput{
 			Device:   contract.DeviceInfo{Family: "Chrome", OS: "Windows", DeviceType: "desktop", Browser: "Chrome"},
 			UAHash:   "abc123",
@@ -310,7 +310,7 @@ func TestStorageIsPending(t *testing.T) {
 		t.Fatalf("IsPending(unknown) = %v, %v; want false, nil", ok, err)
 	}
 	// Once authorized (done), the request is no longer pending.
-	if err := st.SetAuthRequestAuthorized(ctx, tenant, liveID, "user-1",
+	if _, err := st.SetAuthRequestAuthorized(ctx, tenant, liveID, "user-1",
 		[]string{"pwd"}, "", 1, time.Now().UTC(), session.SessionInput{}); err != nil {
 		t.Fatalf("SetAuthRequestAuthorized: %v", err)
 	}
@@ -350,7 +350,7 @@ func TestSessionCreateFailClosed(t *testing.T) {
 	}
 
 	ctx = issuer.WithTenant(ctx, tenant, "t")
-	err := st.SetAuthRequestAuthorized(ctx, tenant, authReqID, "user-10",
+	_, err := st.SetAuthRequestAuthorized(ctx, tenant, authReqID, "user-10",
 		[]string{"pwd"}, "", 1, time.Now().UTC(), session.SessionInput{
 			Device: contract.DeviceInfo{Family: "Chrome", OS: "Windows", DeviceType: "desktop", Browser: "Chrome"},
 		})

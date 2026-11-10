@@ -284,19 +284,19 @@ func (s *Storage) DeleteAuthRequest(ctx context.Context, id string) error {
 // WebAuthn's `amr` always has two elements, so deriving AAL from `len(amr)`
 // would record aal=2 for a UP-only passkey and defeat D7. `acr` also lands on
 // the session now.
-func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) error {
+func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) (session.Session, error) {
 	if tenant.ID == "" {
 		var ok bool
 		if tenant, ok = issuer.TenantFromContext(ctx); !ok {
-			return errNoTenant
+			return session.Session{}, errNoTenant
 		}
 	}
 	if s.deps.Sessions == nil {
-		return errors.New("authn: session store not wired")
+		return session.Session{}, errors.New("authn: session store not wired")
 	}
 	tx, err := tenancy.Begin(ctx, s.deps.Pool, tenant)
 	if err != nil {
-		return err
+		return session.Session{}, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
@@ -313,10 +313,10 @@ func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.T
 		SELECT client_id FROM authn.auth_requests
 		WHERE id = $1 AND expires_at > now() AND NOT done`, id).Scan(&clientID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return notFoundError{msg: "authn: auth request not found", authReq: true}
+		return session.Session{}, notFoundError{msg: "authn: auth request not found", authReq: true}
 	}
 	if err != nil {
-		return err
+		return session.Session{}, err
 	}
 
 	sess, err := s.deps.Sessions.Create(ctx, tx, session.NewSession{
@@ -333,7 +333,7 @@ func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.T
 	})
 	if err != nil {
 		s.recordCreateFailed(ctx, tenant, id, clientID)
-		return err
+		return session.Session{}, err
 	}
 
 	tag, err := tx.Exec(ctx, `
@@ -343,12 +343,15 @@ func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.T
 		WHERE id = $1 AND expires_at > now() AND NOT done`,
 		id, subject, amr, acr, authTime, sess.ID)
 	if err != nil {
-		return err
+		return session.Session{}, err
 	}
 	if tag.RowsAffected() == 0 {
-		return notFoundError{msg: "authn: auth request not found", authReq: true}
+		return session.Session{}, notFoundError{msg: "authn: auth request not found", authReq: true}
 	}
-	return tx.Commit(ctx)
+	if err := tx.Commit(ctx); err != nil {
+		return session.Session{}, err
+	}
+	return sess, nil
 }
 
 // recordCreateFailed appends the fail-closed audit row on its own transaction so

@@ -18,7 +18,7 @@
 {{define "a-password"}}
 <div class="a-input-wrap a-input-wrap--password{{if .Error}} is-invalid{{end}}">
 <div class="a-password">
-<input class="a-input" id="{{.ID}}" name="{{.Name}}" type="password" value="{{.Value}}"{{if .Autocomplete}} autocomplete="{{.Autocomplete}}"{{end}}{{if .Required}} required{{end}}{{if .Invalid}} aria-invalid="true"{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.ID}}-hint {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}}>
+<input class="a-input" id="{{.ID}}" name="{{.Name}}" type="password" value="{{.Value}}"{{if .Autocomplete}} autocomplete="{{.Autocomplete}}"{{end}}{{if .Required}} required{{end}}{{if .Autofocus}} autofocus{{end}}{{if .Invalid}} aria-invalid="true"{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.ID}}-hint {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}}>
 <button type="button" class="a-password__toggle" data-a-reveal aria-controls="{{.ID}}" aria-pressed="false">Show</button>
 </div>
 {{if .Hint}}<p class="a-hint" id="{{.ID}}-hint">{{.Hint}}</p>{{end}}
@@ -43,9 +43,12 @@
 {{end}}
 
 {{define "a-checkbox"}}
+<div class="a-check-wrap">
 <div class="a-check">
-<input class="a-check__input" type="checkbox" id="{{.ID}}" name="{{.Name}}"{{if .Checked}} checked{{end}}{{if .Indeterminate}} data-a-indeterminate{{end}}>
+<input class="a-check__input" type="checkbox" id="{{.ID}}" name="{{.Name}}"{{if .Value}} value="{{.Value}}"{{end}}{{if .Checked}} checked{{end}}{{if .Indeterminate}} data-a-indeterminate{{end}}>
 <label class="a-check__label" for="{{.ID}}">{{.Label}}</label>
+</div>
+{{if .Help}}<p class="a-hint">{{.Help}}</p>{{end}}
 </div>
 {{end}}
 

@@ -33,7 +33,7 @@ const stubAAL = 1
 // explicit `aal` and the `acr` (026 §8.1 #3). opstorage.Storage satisfies it;
 // the engine type never appears here.
 type Authorizer interface {
-	SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) error
+	SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) (session.Session, error)
 }
 
 type Deps struct {
@@ -99,7 +99,7 @@ func (h *handler) submit(w http.ResponseWriter, r *http.Request) {
 	}
 	now := time.Now().UTC()
 	device := h.deviceInput(r)
-	if err := h.deps.Authorizer.SetAuthRequestAuthorized(r.Context(), tenant, id, h.deps.Subject, []string{amrPassword}, "", stubAAL, now, device); err != nil {
+	if _, err := h.deps.Authorizer.SetAuthRequestAuthorized(r.Context(), tenant, id, h.deps.Subject, []string{amrPassword}, "", stubAAL, now, device); err != nil {
 		h.deps.Log.InfoContext(r.Context(), "authn: login stub could not authorize request",
 			slog.String("auth_request_id", id), slog.Any("error", err))
 		httperr.Write(w, http.StatusBadRequest, "invalid_request", "unknown or expired auth request")

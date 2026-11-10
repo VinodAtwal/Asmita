@@ -5,6 +5,7 @@
 {{else}}
   <p class="a-identity">{{.Data.IdentifierText}} {{template "a-link" .Data.ReenterLink}}</p>
   {{template "a-field" .Data.PasswordField}}
+  {{if .Data.RememberOptIn}}{{template "a-checkbox" .Data.RememberBox}}{{end}}
 {{end}}
 {{template "a-button" .Data.Submit}}
 {{if .Data.Summary.Errors}}{{template "a-form-summary" .Data.Summary}}{{end}}

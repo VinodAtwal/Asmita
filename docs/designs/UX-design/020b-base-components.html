@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>020b — Base components (UX.1) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.1 (sub-design b): the base component inventory, conventions, state matrices, WCAG 2.2 AA a11y contract, focus/keyboard map and test plan." />
+<title>020b — Base components — Asmita design</title>
+<meta name="description" content="020b — Base components" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -92,42 +92,26 @@ section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
 section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
 section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
 h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
 p{max-width:var(--measure);}
-.lead-p{color:var(--text-muted);max-width:var(--measure);}
-.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
-.panel h3{margin-top:0;}
-.panel p{max-width:none;}
-.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-.kpi .n{font-size:var(--step-2);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
-.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
 code,pre,.mono{font-family:var(--font-mono);}
 code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
-pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
 pre code{background:none;padding:0;}
 .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
 table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
 table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
 table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
 table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
-table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
 td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
-td.comp{font-family:var(--font-mono);font-weight:600;white-space:nowrap;}
-.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
-.verdict h3{margin-top:0;}
-ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
-ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
-ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
-ol.q .rec b{color:var(--text);}
 .callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .callout p{max-width:none;}
 .note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
-.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
-.checklist li{padding-left:1.6rem;position:relative;}
-.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
 footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
@@ -135,415 +119,208 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
   .actions,nav.toc,.skip-link{display:none!important;}
   .layout{display:block;padding:0;}
-  main section{break-inside:avoid;}
+  main section,.page{break-inside:avoid;}
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task UX.1 · sub-design b</span>
-    </div>
-    <h1 class="title">020b — Base components</h1>
-    <p class="lede">One inventory of named components, each with an explicit state matrix and a11y contract — so WCAG 2.2 AA becomes a reusable property and every wireframe/build composes rather than invents markup. Design-only.</p>
-    <div class="crumbs" aria-label="UX.1 design set">
-      <a href="020-design-foundation.html">020 Foundation (umbrella)</a>
-      <a href="020a-design-tokens.html">020a Tokens &amp; theming</a>
-      <a href="020b-base-components.html" aria-current="page">020b Base components</a>
-      <a href="020c-layout-shells.html">020c Layout shells</a>
-    </div>
-    <div class="metaline">
-      <span>Part: <code>UX</code></span>
-      <span>Depends: <code>UX.0</code> (<code>019</code>), <code>020a</code></span>
-      <span>Parent: <code>020</code></span>
-      <span>Feeds: <code>UX.2</code>–<code>UX.5</code>, <code>020c</code></span>
-      <span>Source: <code>docs/designs/UX-design/020b-base-components.md</code></span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 020b <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>020b — Base components</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why">Why we're building this</a></li>
-      <li><a href="#scope">Scope</a></li>
-      <li><a href="#conventions">Conventions</a></li>
-      <li><a href="#inventory">Component inventory</a></li>
-      <li><a href="#states">State matrices</a></li>
-      <li><a href="#a11y">A11y contract</a></li>
-      <li><a href="#focus">Focus &amp; keyboard</a></li>
-      <li><a href="#standards">Standards &amp; attacks</a></li>
-      <li><a href="#tests">Test plan</a></li>
-      <li><a href="#questions">Open questions</a></li>
-      <li><a href="#approval">Approval &amp; consequences</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#why-we-re-building-this">Why We&#x27;re Building This</a></li>
+    <li><a href="#1-scope">1. Scope</a></li>
+    <li><a href="#2-conventions">2. Conventions</a></li>
+    <li><a href="#3-component-inventory">3. Component inventory</a></li>
+    <li><a href="#4-state-matrices-interactive-subset">4. State matrices (interactive subset)</a></li>
+    <li><a href="#5-a11y-contract-component-wcag-2-2-criteria">5. A11y contract (component → WCAG 2.2 criteria)</a></li>
+    <li><a href="#6-focus-keyboard-map">6. Focus &amp; keyboard map</a></li>
+    <li><a href="#7-standards-adherence">7. Standards adherence</a></li>
+    <li><a href="#8-attack-vectors">8. Attack vectors</a></li>
+    <li><a href="#9-test-plan-enumerated">9. Test plan (enumerated)</a></li>
+    <li><a href="#10-open-questions">10. Open questions</a></li>
+    <li><a href="#11-approval-record">11. Approval record</a></li>
+    <li><a href="#12-consequences-rollback">12. Consequences &amp; rollback</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <section id="why">
-      <h2><span class="num">01</span>Why we're building this</h2>
-      <div class="grid2">
-        <div class="panel">
-          <h3>Problem statement</h3>
-          <p>With tokens defined (<code>020a</code>) but no component contract, each wireframe/build task would invent its own button, input, field-error, table and modal markup — re-deciding states, ARIA, keyboard behaviour and target sizes every time, which is exactly how accessibility regressions and visual drift enter a product. Asmita's forms are security-critical (login, password, MFA, consent), so their field semantics (labels, autocomplete, paste-allowed, error announcement) must be fixed once.</p>
-        </div>
-        <div class="panel">
-          <h3>Value</h3>
-          <ul>
-            <li><strong>Reusable a11y property</strong> — one inventory of named components, each with an explicit state matrix and a11y contract.</li>
-            <li><strong>Compose, don't invent</strong> — <code>UX.2</code>–<code>UX.5</code> wireframes and the three UI builds compose rather than re-decide.</li>
-            <li><strong>Fixes the security-critical form contract</strong> once.</li>
-          </ul>
-        </div>
-      </div>
-      <div class="callout">
-        <p><strong>Criticality &amp; priority.</strong> <em>Product</em>, part of <code>UX.1</code>, <strong>now</strong>; depends only on <code>020a</code>. Blast radius if wrong: every form/table/dialog in every surface; a bad auth-field contract fails 3.3.8 or leaks UX of credentials. <strong>Task id + Depends → Done when:</strong> <code>UX.1</code> · <code>UX.0</code> → component inventory in <code>docs/designs/</code>. Design-only, parallel-safe.</p>
-      </div>
-    </section>
-
-    <section id="scope">
-      <h2><span class="num">02</span>Scope</h2>
-      <p class="lead-p"><strong>In:</strong> the component inventory (grouped), conventions (naming/states/markup), full <strong>state matrices</strong> for interactive elements, the <strong>a11y contract</strong> per component, the keyboard/focus map, and the test plan.</p>
-      <p class="lead-p"><strong>Out:</strong> shells → <code>020c</code>; page-level composition → <code>UX.2</code>–<code>UX.5</code>; charting/rich data-viz (none in v1).</p>
-    </section>
-
-    <section id="conventions">
-      <h2><span class="num">03</span>Conventions</h2>
-      <ul>
-        <li><strong>Naming (S7):</strong> block <code>a-&lt;name&gt;</code>; element <code>a-&lt;name&gt;__&lt;el&gt;</code>; modifier <code>a-&lt;name&gt;--&lt;mod&gt;</code>. One root class per component.</li>
-        <li><strong>States are attributes, not classes:</strong> <code>:disabled</code>, <code>[aria-disabled]</code>, <code>[aria-expanded]</code>, <code>[data-state="open|closed"]</code>, <code>[data-loading]</code>, <code>[aria-invalid="true"]</code>. Styling keys off these so JS/HTMX only toggles semantics.</li>
-        <li><strong>Tokens only (S3):</strong> every rule resolves to a semantic token or component token; primitives are never referenced directly by component CSS.</li>
-        <li><strong>HTMX contract (S1):</strong> interactive partials are real <code>&lt;form&gt;</code>/<code>&lt;a&gt;</code> first, progressively enhanced with <code>hx-get/post</code>, <code>hx-target</code>, <code>hx-swap</code>; server returns an HTML fragment. Fragment detection via <code>HX-Request</code>. No <code>hx-on:</code>/<code>js:</code> attributes (strict CSP).</li>
-        <li><strong>Every control</strong> that submits uses the existing idempotency key contract (<code>M1.5</code>) where it writes.</li>
-      </ul>
-    </section>
-
-    <section id="inventory">
-      <h2><span class="num">04</span>Component inventory</h2>
-      <p class="lead-p">Legend: <strong>States</strong> = default/hover/active/focus/disabled (+loading/invalid/selected where relevant).</p>
-
-      <div class="note">
-        <p><strong>Amendments landed</strong> (recorded by the wireframe docs, applied here in the <code>032b</code> S1b change, 2026-10-25): <strong>A1</strong> — <code>a-inline-error</code> gains a <code>429</code> variant (<a href="025-audit-and-states.md"><code>025</code> §8</a>); <strong>A4</strong> — <code>a-input</code> gains a <code>date</code> variant (<a href="025-audit-and-states.md"><code>025</code> §8</a>); <strong>F4</strong> — the named <code>a-confirm-dialog</code> composition with <code>role=alertdialog</code> (<a href="022-auth-self-service-wireframes.md"><code>022</code> §9.2 F4</a>). The components are implemented by <code>libs/ui</code> (<code>032b</code>).</p>
-        <p><strong>Amendments landed by <code>032c</code> (S2, 2026-10-29)</strong> — recorded by <a href="../M2-authentication/032c-signin.md"><code>032c</code> §1.5</a>, applied here in the same change: <strong>A5</strong> — <code>a-form</code>, the form's layout wrapper (§3.2); <strong>A6</strong> — <code>a-identity</code>, the quiet "signed in as … [Not you?]" line (§3.3). Both are implemented by <code>libs/ui</code> (<code>032c</code> D33); verbatim CSS in <code>032c</code> §13.</p>
-      </div>
-
-      <h3>4.1 Actions &amp; navigation</h3>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Component</th><th>Variants</th><th>States</th><th>Key a11y</th></tr></thead>
-          <tbody>
-            <tr><td class="comp">a-button</td><td>primary, secondary, ghost, danger; sizes sm/md; <code>[data-icon]</code></td><td>default/hover/active/focus/disabled/loading</td><td>2.5.8 ≥24×24 (min-height 2.25rem); <code>aria-busy</code> on loading; icon-only needs <code>aria-label</code></td></tr>
-            <tr><td class="comp">a-link</td><td>inline, nav, subtle</td><td>default/hover/focus/visited</td><td>≥4.5:1; focus ring; underline not the only cue (1.4.1)</td></tr>
-            <tr><td class="comp">a-button-group</td><td>—</td><td>—</td><td>roving tabindex only for segmented; container <code>role=group</code></td></tr>
-            <tr><td class="comp">a-skip-link</td><td>—</td><td>focus-visible only</td><td>first focusable; targets <code>#main</code> (2.4.1)</td></tr>
-            <tr><td class="comp">a-breadcrumb</td><td>—</td><td>—</td><td><code>nav[aria-label]</code>, <code>aria-current=page</code></td></tr>
-            <tr><td class="comp">a-tabs</td><td>underline, pill</td><td>selected/hover/focus/disabled</td><td>roles <code>tablist/tab/tabpanel</code>, arrow-key roving, <code>aria-selected</code>, <code>aria-controls</code></td></tr>
-            <tr><td class="comp">a-pagination</td><td>—</td><td>current/disabled</td><td><code>nav[aria-label]</code>, <code>aria-current=page</code>, ≥24×24 targets</td></tr>
-            <tr><td class="comp">a-menu</td><td>dropdown, contextless</td><td>open/closed/item hover/focus</td><td><code>role=menu/menuitem</code>, Esc closes + returns focus, typeahead, arrow keys</td></tr>
-            <tr><td class="comp">a-dropdown-trigger</td><td>—</td><td>—</td><td><code>aria-haspopup=menu</code>, <code>aria-expanded</code></td></tr>
-            <tr><td class="comp">a-avatar</td><td>size sm/md/lg; fallback initials</td><td>—</td><td><code>img alt</code>; initials decorative <code>aria-hidden</code></td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>4.2 Forms</h3>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Component</th><th>Variants</th><th>States</th><th>Key a11y</th></tr></thead>
-          <tbody>
-            <tr><td class="comp">a-field</td><td>wrapper</td><td>default/invalid/required/disabled</td><td>renders <code>&lt;label for&gt;</code>, hint (<code>aria-describedby</code>), error (<code>role=alert</code> on change, <code>aria-live</code>), required as text not colour (1.4.1/3.3.2)</td></tr>
-            <tr><td class="comp">a-input</td><td>text, email, password, number, search, tel, url, <strong>date</strong> (amendment <strong>A4</strong>)</td><td>default/hover/focus/disabled/readonly/invalid</td><td><code>autocomplete</code> token required (1.3.5); readonly is active → ≥3:1 (1.4.11); <code>date</code> = <code>type="date"</code> + <code>min</code>/<code>max</code>, UTC day semantics, a11y label contract</td></tr>
-            <tr><td class="comp">a-password</td><td>with reveal toggle + strength meter</td><td>as input + revealed</td><td><strong>paste + autofill allowed</strong> (3.3.8); strength is advisory, not a block</td></tr>
-            <tr><td class="comp">a-textarea</td><td>—</td><td>as input</td><td>resize allowed; character count <code>aria-live</code> polite</td></tr>
-            <tr><td class="comp">a-select</td><td>native <code>&lt;select&gt;</code>, custom listbox</td><td>default/focus/open/disabled</td><td>native by default; custom = <code>role=listbox</code> + keyboard</td></tr>
-            <tr><td class="comp">a-combobox</td><td>searchable select</td><td>+ filtered/empty</td><td><code>role=combobox</code>, <code>aria-expanded</code>, <code>aria-activedescendant</code></td></tr>
-            <tr><td class="comp">a-checkbox</td><td>—</td><td>unchecked/checked/indeterminate/focus/disabled</td><td>real <code>input[type=checkbox]</code>; label click target; indeterminate via JS property</td></tr>
-            <tr><td class="comp">a-radio-group</td><td>—</td><td>—</td><td><code>fieldset</code>+<code>legend</code>, arrow keys</td></tr>
-            <tr><td class="comp">a-switch</td><td>—</td><td>on/off/focus/disabled</td><td><code>role=switch</code> <code>aria-checked</code>; 24×24 min</td></tr>
-            <tr><td class="comp">a-fieldset</td><td>—</td><td>—</td><td><code>fieldset</code>/<code>legend</code> for groups</td></tr>
-            <tr><td class="comp">a-form-summary</td><td>—</td><td>hidden/shown</td><td>error summary at top, links to fields, <code>role=alert</code>, focus moved on submit error</td></tr>
-            <tr><td class="comp">a-otp</td><td>6-digit</td><td>empty/filled/invalid</td><td>single input preferred (paste-friendly); if segmented, paste fills all (3.3.8)</td></tr>
-            <tr><td class="comp">a-form (amendment <strong>A5</strong>)</td><td>—</td><td>—</td><td>the form's layout wrapper (<code>display:flex; flex-direction:column; gap</code>); a field/button/summary stack spaces only its own children — <code>032c</code> D33, same shape as <code>.a-gallery__form</code></td></tr>
-            <tr><td class="comp">a-file-upload</td><td>logo image</td><td>empty/selected/error/uploading</td><td><code>accept="image/*"</code>, size/type errors textual</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>4.3 Display &amp; data</h3>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Component</th><th>Variants</th><th>States</th><th>Key a11y</th></tr></thead>
-          <tbody>
-            <tr><td class="comp">a-card</td><td>plain, sectioned</td><td>—</td><td><code>section</code>+heading landmark</td></tr>
-            <tr><td class="comp">a-panel</td><td>—</td><td>—</td><td>—</td></tr>
-            <tr><td class="comp">a-table</td><td>data, compact</td><td>sorted/selected/loading/empty</td><td>real <code>&lt;table&gt;</code>+<code>&lt;caption&gt;</code>+<code>&lt;th scope&gt;</code>; sortable header is a <code>&lt;button&gt;</code> with <code>aria-sort</code></td></tr>
-            <tr><td class="comp">a-table-toolbar</td><td>—</td><td>—</td><td>filter/search controls; preserves focus across HTMX swap</td></tr>
-            <tr><td class="comp">a-badge</td><td>neutral, brand, success, warning, danger</td><td>—</td><td>colour not the only signal — text label always present (1.4.1)</td></tr>
-            <tr><td class="comp">a-tag</td><td>removable</td><td>—</td><td>remove button <code>aria-label="Remove &lt;x&gt;"</code></td></tr>
-            <tr><td class="comp">a-status-dot</td><td>—</td><td>—</td><td>paired <code>sr-only</code> text</td></tr>
-            <tr><td class="comp">a-empty-state</td><td>—</td><td>—</td><td>heading + primary action</td></tr>
-            <tr><td class="comp">a-skeleton</td><td>text, block, row</td><td>—</td><td><code>aria-busy</code> on container; <code>aria-hidden</code> on skeleton</td></tr>
-            <tr><td class="comp">a-spinner</td><td>sm/md</td><td>—</td><td><code>role=status</code> + <code>sr-only</code> "Loading"</td></tr>
-            <tr><td class="comp">a-progress</td><td>bar</td><td>—</td><td><code>role=progressbar</code> + <code>aria-valuenow</code></td></tr>
-            <tr><td class="comp">a-code</td><td>inline, block, copy-chip</td><td>copied</td><td>copy button <code>aria-label</code>; reveals + announces "copied"</td></tr>
-            <tr><td class="comp">a-secret</td><td>reveal-once</td><td>hidden/revealed/copied</td><td>reveal is explicit; never auto-logged; copy clears after N s</td></tr>
-            <tr><td class="comp">a-qr</td><td>TOTP</td><td>—</td><td><code>&lt;img alt="QR code"&gt;</code> + manual key fallback (3.3.8)</td></tr>
-            <tr><td class="comp">a-consent-scopes</td><td>read-only list</td><td>—</td><td>definition list of scopes; each has plain-language text</td></tr>
-            <tr><td class="comp">a-identity (amendment <strong>A6</strong>)</td><td>—</td><td>—</td><td>the quiet "signed in as … [Not you?]" / "Signed in as … [Switch]" line (A2/A5, <code>021a</code>); secondary text + inline link, <code>flex-wrap</code> so it reflows at 320px (WCAG 1.4.10) — <code>032c</code> D33</td></tr>
-            <tr><td class="comp">a-session-row</td><td>—</td><td>—</td><td>shows device/time/IP; revoke button labelled per session</td></tr>
-            <tr><td class="comp">a-attribute-list</td><td>profile</td><td>editable/readonly/redacted</td><td>redacted renders "[hidden]" not empty (<code>M3.4</code>)</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>4.4 Feedback &amp; overlays</h3>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Component</th><th>Variants</th><th>States</th><th>Key a11y</th></tr></thead>
-          <tbody>
-            <tr><td class="comp">a-alert</td><td>inline banner info/success/warning/danger</td><td>—</td><td><code>role=status</code> (polite) or <code>alert</code> (assertive) per severity; icon + text</td></tr>
-            <tr><td class="comp">a-toast</td><td>—</td><td>enter/exit/stacked</td><td><code>role=status</code>; ≥5s or dismissible (2.2.1); pause on hover</td></tr>
-            <tr><td class="comp">a-modal</td><td>dialog, confirm-destructive</td><td>open/closed</td><td><code>role=dialog</code> <code>aria-modal</code>, focus trap, <strong>Esc closes</strong>, focus restored, labelled by heading</td></tr>
-            <tr><td class="comp">a-confirm-dialog</td><td>confirm, confirm-destructive (amendment <strong>F4</strong>)</td><td>open/closed</td><td>named composition of <code>a-modal</code> + <code>a-button</code> (<code>022</code> §6.2); <code>role=alertdialog</code>, labelled by its heading, destructive button <strong>never</strong> the default focus (B5/B7/B9/B10 confirmation ladder)</td></tr>
-            <tr><td class="comp">a-drawer</td><td>right slide-over</td><td>open/closed</td><td>as modal; used for editors</td></tr>
-            <tr><td class="comp">a-tooltip</td><td>—</td><td>hidden/shown</td><td><code>aria-describedby</code>; also on focus, not hover-only (1.4.13)</td></tr>
-            <tr><td class="comp">a-inline-error</td><td>403/404/500/offline/<strong>429</strong> (amendment <strong>A1</strong>)</td><td>—</td><td>heading + recovery action (D family, <code>UX.5</code>); <code>429</code> = plain-language wait copy + optional retry, used by <code>025</code> D4 rate-limit/lockout</td></tr>
-            <tr><td class="comp">a-help-slot</td><td>—</td><td>—</td><td>one fixed slot in every shell, consistent order (<strong>3.2.6 Consistent Help</strong>)</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="states">
-      <h2><span class="num">05</span>State matrices (interactive subset)</h2>
-
-      <h3>5.1 <code>a-button</code></h3>
-      <div class="tablewrap"><table class="data">
-        <thead><tr><th>State</th><th>Trigger</th><th>Visual</th></tr></thead>
-        <tbody>
-          <tr><td>default</td><td>—</td><td><code>--a-button-fill</code> bg, <code>--a-button-text</code></td></tr>
-          <tr><td>hover</td><td><code>:hover</code></td><td><code>--a-color-action-hover</code></td></tr>
-          <tr><td>active</td><td><code>:active</code></td><td><code>--a-color-action-active</code></td></tr>
-          <tr><td>focus</td><td><code>:focus-visible</code></td><td><code>--a-focus-ring</code> 2px + 2px offset (≥3:1)</td></tr>
-          <tr><td>disabled</td><td><code>[disabled]</code></td><td>60% opacity, <code>cursor:not-allowed</code>, no pointer events</td></tr>
-          <tr><td>loading</td><td><code>[aria-busy=true]</code></td><td>inline spinner, label retained, pointer events off</td></tr>
-        </tbody>
-      </table></div>
-
-      <h3>5.2 <code>a-field</code> + <code>a-input</code></h3>
-      <div class="tablewrap"><table class="data">
-        <thead><tr><th>State</th><th>Trigger</th><th>Visual / semantics</th></tr></thead>
-        <tbody>
-          <tr><td>default</td><td>—</td><td>control border <code>--a-border-control</code></td></tr>
-          <tr><td>hover</td><td><code>:hover</code></td><td>border <code>--a-border-strong</code></td></tr>
-          <tr><td>focus</td><td><code>:focus-visible</code></td><td>ring + border <code>--a-color-action</code></td></tr>
-          <tr><td>readonly</td><td><code>[readonly]</code></td><td>muted bg, <strong>kept ≥3:1</strong> — active</td></tr>
-          <tr><td>disabled</td><td><code>[disabled]</code></td><td>muted bg/text, exempt from 1.4.11</td></tr>
-          <tr><td>invalid</td><td><code>[aria-invalid=true]</code></td><td>border <code>--a-state-danger</code>, error text + <code>role=alert</code>, icon</td></tr>
-        </tbody>
-      </table></div>
-
-      <div class="grid2">
-        <div class="panel">
-          <h3>5.3 <code>a-table</code> row</h3>
-          <div class="tablewrap"><table class="data">
-            <thead><tr><th>State</th><th>Trigger</th><th>Semantics</th></tr></thead>
-            <tbody>
-              <tr><td>default</td><td>—</td><td>—</td></tr>
-              <tr><td>hover</td><td><code>:hover</code></td><td><code>--a-surface-hover</code> (pointer only)</td></tr>
-              <tr><td>selected</td><td><code>[aria-selected=true]</code></td><td><code>--a-surface-selected</code> + checkbox checked</td></tr>
-              <tr><td>loading</td><td>container <code>[aria-busy]</code></td><td>skeleton rows, live region announces count</td></tr>
-              <tr><td>empty</td><td>no rows</td><td><code>a-empty-state</code> spanning table</td></tr>
-            </tbody>
-          </table></div>
-        </div>
-        <div class="panel">
-          <h3>5.4 <code>a-tabs</code></h3>
-          <div class="tablewrap"><table class="data">
-            <thead><tr><th>State</th><th>Trigger</th><th>Semantics</th></tr></thead>
-            <tbody>
-              <tr><td>selected</td><td><code>[aria-selected=true]</code></td><td>active underline; panel visible</td></tr>
-              <tr><td>focus</td><td>roving tabindex</td><td>arrow keys move; Home/End jump</td></tr>
-              <tr><td>disabled</td><td><code>[aria-disabled]</code></td><td>not focusable, skipped</td></tr>
-            </tbody>
-          </table></div>
-        </div>
-      </div>
-
-      <h3>5.5 <code>a-modal</code></h3>
-      <div class="tablewrap"><table class="data">
-        <thead><tr><th>State</th><th>Trigger</th><th>Behaviour</th></tr></thead>
-        <tbody>
-          <tr><td>opening</td><td>trigger</td><td>focus moves to first focusable / heading; <code>aria-modal</code>; scroll lock</td></tr>
-          <tr><td>open</td><td>—</td><td>focus trapped; background <code>inert</code></td></tr>
-          <tr><td>closing</td><td>Esc / close / backdrop</td><td>focus returns to trigger; <strong>always a keyboard escape (2.1.2)</strong></td></tr>
-        </tbody>
-      </table></div>
-
-      <h3>5.6 <code>a-menu</code> / <code>a-combobox</code></h3>
-      <p>Follow ARIA APG patterns: arrow navigation, typeahead, Esc closes, <code>aria-activedescendant</code> for combobox, focus returns to trigger.</p>
-    </section>
-
-    <section id="a11y">
-      <h2><span class="num">06</span>A11y contract (component → WCAG 2.2 criteria)</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Criterion</th><th>Components bound</th><th>Rule</th></tr></thead>
-          <tbody>
-            <tr><td>1.4.1 use of colour</td><td>badges, alerts, status, errors, required marks</td><td>never colour-only; always text/icon</td></tr>
-            <tr><td>1.4.3 contrast</td><td>all text</td><td>≥4.5:1 (<code>020a</code> §5.1)</td></tr>
-            <tr><td>1.4.11 non-text contrast</td><td>inputs, switches, checkboxes, focus ring, icons</td><td>≥3:1; only truly-disabled exempt</td></tr>
-            <tr><td>1.4.13 content on hover/focus</td><td>tooltip</td><td>dismissible, hoverable, persistent</td></tr>
-            <tr><td>2.1.1/2.1.2 keyboard</td><td>all interactive</td><td>full keyboard; modals have an escape</td></tr>
-            <tr><td>2.2.1/2.2.2 timing</td><td>toasts, session timeouts</td><td>adjustable/dismissible; &gt;5s content pausable</td></tr>
-            <tr><td>2.3.3 motion</td><td>transitions, spinner</td><td>honour <code>prefers-reduced-motion</code></td></tr>
-            <tr><td>2.4.7/2.4.11 focus</td><td>all</td><td>visible + not obscured</td></tr>
-            <tr><td>2.5.7 dragging</td><td>reorder/slider (if any)</td><td>single-pointer alternative</td></tr>
-            <tr><td>2.5.8 target size</td><td>buttons, icon buttons, menu items, checkboxes</td><td>≥24×24 (2.25rem min height)</td></tr>
-            <tr><td>3.2.6 consistent help</td><td>shells</td><td>one fixed help slot</td></tr>
-            <tr><td>3.3.1/3.3.2/3.3.3</td><td>forms</td><td>error text, labels, suggestion</td></tr>
-            <tr><td>3.3.7 redundant entry</td><td>multi-step forms</td><td>don't re-ask; prefill known values</td></tr>
-            <tr><td>3.3.8 accessible auth</td><td>password, OTP, autocomplete</td><td>allow paste + autofill; no cognitive test</td></tr>
-            <tr><td>1.3.5 input purpose</td><td>login/registration</td><td>correct <code>autocomplete</code> tokens</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="focus">
-      <h2><span class="num">07</span>Focus &amp; keyboard map</h2>
-      <ul>
-        <li><strong>Focus order</strong> = DOM order; shells provide one <code>&lt;main id="main"&gt;</code>; skip-link first.</li>
-        <li><strong>Roving tabindex</strong> for tabs/menus/toolbars/listboxes; single tab stop per composite widget.</li>
-        <li><strong>Focus on HTMX swap:</strong> the swapped response may set a <code>data-focus</code> attribute the base JS honours; focus is <strong>not</strong> lost on partial updates (2.4.3).</li>
-        <li><strong>Escape</strong> always closes the topmost overlay and restores focus to its trigger.</li>
-      </ul>
-    </section>
-
-    <section id="standards">
-      <h2><span class="num">08</span>Standards &amp; attack vectors</h2>
-      <div class="grid2">
-        <div class="panel">
-          <h3>Standards adherence</h3>
-          <p>ARIA Authoring Practices (patterns per widget), WCAG 2.2 AA, HTML5 semantics first (<code>button</code>, <code>label</code>, <code>fieldset</code>, <code>table</code>), no ARIA where a native element suffices.</p>
-        </div>
-        <div class="panel">
-          <h3>Attack vectors (see <code>020</code> §6)</h3>
-          <p>Component-relevant: (3) content injection — all dynamic text rendered via <code>html/template</code> (escaped); <code>a-secret</code>/<code>a-code</code> never log values; copy-chip clears the clipboard buffer client-side. Forms carry the <code>M1.5</code> idempotency contract and CSRF/<code>SameSite</code> cookie posture (owned by <code>M2.5</code>/<code>M5.1</code>).</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="tests">
-      <h2><span class="num">09</span>Test plan (enumerated)</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>#</th><th>Test</th><th>Asserts</th></tr></thead>
-          <tbody>
-            <tr><td class="id">C1</td><td>every component renders in every state (golden HTML)</td><td>no undefined token (<code>var(--a-*)</code> all resolve)</td></tr>
-            <tr><td class="id">C2</td><td>keyboard-only walkthrough</td><td>all interactive reachable; overlays escapable; focus restored</td></tr>
-            <tr><td class="id">C3</td><td>target-size audit</td><td>every actionable target ≥24×24 CSS px</td></tr>
-            <tr><td class="id">C4</td><td>form a11y</td><td>label/description/error wiring; <code>autocomplete</code> present on auth fields</td></tr>
-            <tr><td class="id">C5</td><td>auth-fields paste/autofill</td><td>paste into password + OTP works (3.3.8)</td></tr>
-            <tr><td class="id">C6</td><td>reduced-motion</td><td>no transitions under <code>prefers-reduced-motion</code></td></tr>
-            <tr><td class="id">C7</td><td>colour-independence</td><td>each status shows text/icon, not colour alone</td></tr>
-            <tr><td class="id">C8</td><td>contrast (component-level)</td><td>§6 pairs via <code>020a</code> T2/T3</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="note">
-        <p><strong>Tools:</strong> an axe-core run against a rendered component gallery page (<code>libs/ui</code> test fixture) + manual keyboard pass. <strong>axe-core is a dev-only/CI dependency (Node runner), not a Go runtime dep</strong> — it is never added to <code>libs/ui/go.mod</code>. Automated a11y is a floor, not proof; the manual pass is required.</p>
-      </div>
-    </section>
-
-    <section id="questions">
-      <h2><span class="num">10</span>Open questions</h2>
-      <ol class="q">
-        <li>
-          <strong>Component scope for v1.</strong> Is the §4 inventory right, or should any component be cut/deferred (e.g. <code>a-drawer</code>, <code>a-combobox</code>) to keep the first build small?
-          <span class="rec"><b>Approved — adopt §4 as-is</b> (user, 2026-10-16); <code>a-drawer</code>/<code>a-combobox</code> are console-only, built with <code>M5.1</code>.</span>
-        </li>
-      </ol>
-    </section>
-
-    <section id="approval">
-      <h2><span class="num">11</span>Approval &amp; consequences</h2>
-      <div class="grid2">
-        <div class="panel">
-          <h3>Approval record</h3>
-          <p class="lead-p">Only the user flips <code>Status</code> to <code>APPROVED</code>.</p>
-          <ul class="checklist">
-            <li>Component inventory agreed (scope Q1).</li>
-            <li>State matrices + a11y contract accepted.</li>
-            <li>Focus/keyboard map accepted.</li>
-            <li>Test plan C1–C8 accepted.</li>
-          </ul>
-        </div>
-        <div class="panel">
-          <h3>Consequences &amp; rollback</h3>
-          <ul>
-            <li><strong>Harder:</strong> a wide component contract; adding a variant is cheap, renaming a block is breaking.</li>
-            <li><strong>Revert:</strong> components are additive; a page can use raw HTML with the base layer (loses contract).</li>
-            <li><strong>Proof:</strong> the component gallery renders all states under default + a branded tenant and passes C1–C8.</li>
-          </ul>
-        </div>
-      </div>
-      <p><strong>Status:</strong> <span class="badge badge--ok">APPROVED — 2026-10-16</span></p>
-    </section>
-
-  </main>
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (2026-10-16 — UX.1; approved by user 2026-10-16; Q1 resolved). <strong>Part</strong>: UX (<code>docs/designs/UX-design/</code>) · <strong>Milestone task</strong>: <code>UX.1</code> · <strong>Depends</strong>: <code>UX.0</code> (<code>019</code>) · <strong>Done when</strong> (contributes): component inventory in <code>docs/designs/UX-design/</code>. <strong>Parent</strong>: <a href="020-design-foundation.md"><code>020-design-foundation.md</code></a> (S1–S7). <strong>Depends on</strong>: <a href="020a-design-tokens.md"><code>020a-design-tokens.md</code></a> (components read only semantic tokens). <strong>Feeds</strong>: <code>UX.2</code>–<code>UX.5</code> wireframes (compose these), <code>020c</code> shells (compose these). <strong>Companion</strong>: <code>020b-base-components.html</code> (same dir) at review time. <strong>Research</strong>: <code>R</code> §2 (WCAG 2.2 AA component constraints), §3 (HTMX semantics).</p></blockquote>
+<hr />
+<section id="why-we-re-building-this">
+<h3>Why We're Building This</h3>
+<h4>Problem statement</h4>
+<p>With tokens defined (<code>020a</code>) but no component contract, each wireframe/build task would invent its own button, input, field-error, table, and modal markup — re-deciding states, ARIA, keyboard behaviour, and target sizes every time, which is exactly how accessibility regressions and visual drift enter a product. Asmita's forms are security-critical (login, password, MFA, consent), so their field semantics (labels, autocomplete, paste-allowed, error announcement) must be fixed once.</p>
+<h4>Value</h4>
+<p>One inventory of named components, each with an explicit <strong>state matrix</strong> and <strong>a11y contract</strong>, turns WCAG 2.2 AA into a reusable property and lets <code>UX.2</code>–<code>UX.5</code> wireframes and the three UI builds compose rather than invent. It is the component half of <code>UX.1</code>'s <em>Done when</em>.</p>
+<h4>Criticality &amp; priority</h4>
+<ul>
+<li><strong>Blast radius if wrong:</strong> every form/table/dialog in every surface; a bad auth-field contract fails 3.3.8 or leaks UX of credentials.</li>
+<li><strong>Priority:</strong> <strong>product</strong>, part of <code>UX.1</code>, <strong>now</strong>; depends only on <code>020a</code>. Design-only, parallel-safe.</li>
+<li><strong>Task id + Depends → Done when:</strong> <code>UX.1</code> · <code>UX.0</code> → component inventory in <code>docs/designs/</code>.</li>
+</ul>
+<hr />
+</section>
+<section id="1-scope">
+<h3>1. Scope</h3>
+<p><strong>In:</strong> the component inventory (grouped), conventions (naming/states/markup), full <strong>state matrices</strong> for interactive elements, the <strong>a11y contract</strong> per component, the keyboard/focus map, and the test plan. <strong>Out:</strong> shells → <code>020c</code>; page-level composition → <code>UX.2</code>–<code>UX.5</code>; charting/rich data-viz (none in v1).</p>
+<hr />
+</section>
+<section id="2-conventions">
+<h3>2. Conventions</h3>
+<ul>
+<li><strong>Naming (S7):</strong> block <code>a-&lt;name&gt;</code>; element <code>a-&lt;name&gt;__&lt;el&gt;</code>; modifier <code>a-&lt;name&gt;--&lt;mod&gt;</code>. One root class per component.</li>
+<li><strong>States are attributes, not classes:</strong> <code>:disabled</code>, <code>[aria-disabled]</code>, <code>[aria-expanded]</code>, <code>[data-state="open|closed"]</code>, <code>[data-loading]</code>, <code>[aria-invalid="true"]</code>. Styling keys off these so JS/HTMX only toggles semantics.</li>
+<li><strong>Tokens only (S3):</strong> every rule resolves to a semantic token (<code>020a</code> §5) or component token; primitives are never referenced directly by component CSS.</li>
+<li><strong>HTMX contract (S1):</strong> interactive partials are real <code>&lt;form&gt;</code>/<code>&lt;a&gt;</code> first, progressively enhanced with <code>hx-get/post</code>, <code>hx-target</code>, <code>hx-swap</code>; server returns an HTML fragment. Fragment detection via <code>HX-Request</code>. No <code>hx-on:</code>/<code>js:</code> attributes (S6 CSP).</li>
+<li><strong>Every control</strong> that submits uses the existing idempotency key contract (<code>M1.5</code>) where it writes.</li>
+</ul>
+<hr />
+</section>
+<section id="3-component-inventory">
+<h3>3. Component inventory</h3>
+<p>Legend: <strong>States</strong> = default/hover/active/focus/disabled (+loading/invalid/selected where relevant).</p>
+<blockquote><p><strong>Amendments landed</strong> (recorded by the wireframe docs, applied here in the <code>032b</code> S1b change, 2026-10-25): <strong>A1</strong> — <code>a-inline-error</code> gains a <code>429</code> variant (<a href="025-audit-and-states.md"><code>025</code> §8</a>); <strong>A4</strong> — <code>a-input</code> gains a <code>date</code> variant (<a href="025-audit-and-states.md"><code>025</code> §8</a>); <strong>F4</strong> — the named <code>a-confirm-dialog</code> composition with <code>role=alertdialog</code> (<a href="022-auth-self-service-wireframes.md"><code>022</code> §9.2 F4</a>). The components are implemented by <code>libs/ui</code> (<code>032b</code>).</p>
+<p><strong>Amendments landed by <code>032c</code> (S2, 2026-10-29)</strong> — recorded by <a href="../M2-authentication/032c-signin.md"><code>032c</code> §1.5</a>, applied here in the same change: <strong>A5</strong> — <code>a-form</code>, the form's layout wrapper (§3.2); <strong>A6</strong> — <code>a-identity</code>, the quiet "signed in as … [Not you?]" line (§3.3). Both are implemented by <code>libs/ui</code> (<code>032c</code> D33); verbatim CSS in <code>032c</code> §13.</p>
+<p><strong>Amendment A7 — landed by <code>033</code> (M2.5 session bootstrap, 2026-11-09)</strong>, recorded by <a href="../M2-authentication/033-session-bootstrap.md"><code>033</code> §5.11</a>: (1) <strong><code>a-modal</code> gains an <code>Open</code> field</strong> — the step-up dialog is rendered <strong>already open</strong> from the server (the native <code>open</code> attribute on <code>&lt;dialog&gt;</code>), because a PRG redirect must not depend on JS to appear (§4.5); (2) <strong><code>a-confirm-dialog</code> gains a <code>.Form</code> field</strong> — the dialog's buttons submit a form, so the sign-out confirm posts <code>/logout</code> with its own origin-checked CSRF posture rather than the dialog driving a fetch; (3) <strong><code>ui.js</code> submit-opener calls <code>preventDefault()</code></strong> — a submit handler that only <em>enhances</em> (open a dialog, focus a control) must not swallow the submit when JS is absent: no-JS falls back to the plain form POST; (4) <strong><code>a-password</code> gains an <code>Autofocus</code> field</strong> — the step-up modal's password row must be focused on open, and no-JS needs the real <code>autofocus</code> attribute rather than a script; (5) <strong><code>a-checkbox</code> gains <code>Value</code> and <code>Help</code> fields</strong> — the <code>033</code> A2/A4 remember opt-ins post <code>value="1"</code> (a checkbox with no <code>value</code> cannot post one) and both carry fixed supporting copy, which renders as an <code>.a-hint</code> inside a new <strong><code>.a-check-wrap</code></strong> column wrapper (control over help, help indented under the label — <code>components.css</code>). All five are additive fields/behaviour, no component variant added.</p></blockquote>
+<h4>3.1 Actions &amp; navigation</h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>Component</th><th>Variants</th><th>States</th><th>Key a11y</th></tr></thead><tbody><tr><td><code>a-button</code></td><td>primary, secondary, ghost, danger; sizes sm/md; <code>[data-icon]</code></td><td>default/hover/active/focus/disabled/loading</td><td>2.5.8 ≥24×24 (min-height 2.25rem); <code>aria-busy</code> on loading; icon-only needs <code>aria-label</code></td></tr><tr><td><code>a-link</code></td><td>inline, nav, subtle</td><td>default/hover/focus/visited</td><td>≥4.5:1; focus ring; underline not the only cue (1.4.1)</td></tr><tr><td><code>a-button-group</code></td><td>—</td><td>—</td><td>roving tabindex only for segmented; container <code>role=group</code></td></tr><tr><td><code>a-skip-link</code></td><td>—</td><td>focus-visible only</td><td>first focusable; targets <code>#main</code> (2.4.1)</td></tr><tr><td><code>a-breadcrumb</code></td><td>—</td><td>—</td><td><code>nav[aria-label]</code>, <code>aria-current=page</code></td></tr><tr><td><code>a-tabs</code></td><td>underline, pill</td><td>selected/hover/focus/disabled</td><td>roles <code>tablist/tab/tabpanel</code>, arrow-key roving, <code>aria-selected</code>, <code>aria-controls</code></td></tr><tr><td><code>a-pagination</code></td><td>—</td><td>current/disabled</td><td><code>nav[aria-label]</code>, <code>aria-current=page</code>, ≥24×24 targets</td></tr><tr><td><code>a-menu</code></td><td>dropdown, contextless</td><td>open/closed/item hover/focus</td><td><code>role=menu/menuitem</code>, Esc closes + returns focus, typeahead, arrow keys</td></tr><tr><td><code>a-dropdown-trigger</code></td><td>—</td><td>—</td><td><code>aria-haspopup=menu</code>, <code>aria-expanded</code></td></tr><tr><td><code>a-avatar</code></td><td>size sm/md/lg; fallback initials</td><td>—</td><td><code>img alt</code>; initials decorative <code>aria-hidden</code></td></tr></tbody></table></div>
+<h4>3.2 Forms</h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>Component</th><th>Variants</th><th>States</th><th>Key a11y</th></tr></thead><tbody><tr><td><code>a-field</code> (wrapper)</td><td>—</td><td>default/invalid/required/disabled</td><td>renders <code>&lt;label for&gt;</code>, hint (<code>aria-describedby</code>), error (<code>role=alert</code> on change, <code>aria-live</code>), required as text not colour (1.4.1/3.3.2)</td></tr><tr><td><code>a-input</code></td><td>text, email, password, number, search, tel, url, <strong>date</strong> (amendment <strong>A4</strong>)</td><td>default/hover/focus/disabled/readonly/invalid</td><td><code>autocomplete</code> token required (1.3.5); readonly is active → ≥3:1 (1.4.11); <code>date</code> = <code>type="date"</code> + <code>min</code>/<code>max</code>, UTC day semantics, a11y label contract</td></tr><tr><td><code>a-password</code> (amendment <strong>A7</strong>: <code>Autofocus</code> field)</td><td>with reveal toggle + strength meter</td><td>as input + revealed</td><td><strong>paste + autofill allowed</strong> (3.3.8); strength is advisory, not a block; <code>Autofocus</code> seeds <code>autofocus</code> on the server-opened step-up modal's password row (<code>033</code> D14)</td></tr><tr><td><code>a-textarea</code></td><td>—</td><td>as input</td><td>resize allowed; character count <code>aria-live</code> polite</td></tr><tr><td><code>a-select</code></td><td>native <code>&lt;select&gt;</code>, custom listbox</td><td>default/focus/open/disabled</td><td>native by default; custom = <code>role=listbox</code> + keyboard</td></tr><tr><td><code>a-combobox</code></td><td>searchable select</td><td>+ filtered/empty</td><td><code>role=combobox</code>, <code>aria-expanded</code>, <code>aria-activedescendant</code></td></tr><tr><td><code>a-checkbox</code> (amendment <strong>A7</strong>: <code>Value</code> + <code>Help</code> fields)</td><td>—</td><td>unchecked/checked/indeterminate/focus/disabled</td><td>real <code>input[type=checkbox]</code>; label click target; indeterminate via JS property; <code>Value</code> seeds <code>value</code> (the <code>033</code> A2/A4 remember opt-ins post <code>1</code>), <code>Help</code> renders an <code>.a-hint</code> under the control inside the new <code>.a-check-wrap</code> column wrapper</td></tr><tr><td><code>a-radio-group</code></td><td>—</td><td>—</td><td><code>fieldset</code>+<code>legend</code>, arrow keys</td></tr><tr><td><code>a-switch</code></td><td>—</td><td>on/off/focus/disabled</td><td><code>role=switch</code> <code>aria-checked</code>; 24×24 min</td></tr><tr><td><code>a-fieldset</code></td><td>—</td><td>—</td><td><code>fieldset</code>/<code>legend</code> for groups</td></tr><tr><td><code>a-form-summary</code></td><td>—</td><td>hidden/shown</td><td>error summary at top, links to fields, <code>role=alert</code>, focus moved on submit error</td></tr><tr><td><code>a-otp</code></td><td>6-digit</td><td>empty/filled/invalid</td><td>single input preferred (paste-friendly); if segmented, paste fills all (3.3.8)</td></tr><tr><td><code>a-form</code> (amendment <strong>A5</strong>)</td><td>—</td><td>—</td><td>the form's layout wrapper (<code>display:flex; flex-direction:column; gap</code>); a field/button/summary stack spaces only its own children — <code>032c</code> D33, same shape as <code>.a-gallery__form</code></td></tr><tr><td><code>a-file-upload</code></td><td>logo image</td><td>empty/selected/error/uploading</td><td><code>accept="image/*"</code>, size/type errors textual</td></tr></tbody></table></div>
+<h4>3.3 Display &amp; data</h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>Component</th><th>Variants</th><th>States</th><th>Key a11y</th></tr></thead><tbody><tr><td><code>a-card</code></td><td>plain, sectioned</td><td>—</td><td><code>section</code>+heading landmark</td></tr><tr><td><code>a-panel</code></td><td>—</td><td>—</td><td>—</td></tr><tr><td><code>a-table</code></td><td>data, compact</td><td>sorted/selected/loading/empty</td><td>real <code>&lt;table&gt;</code>+<code>&lt;caption&gt;</code>+<code>&lt;th scope&gt;</code>; sortable header is a <code>&lt;button&gt;</code> with <code>aria-sort</code></td></tr><tr><td><code>a-table-toolbar</code></td><td>—</td><td>—</td><td>filter/search controls; preserves focus across HTMX swap</td></tr><tr><td><code>a-badge</code></td><td>neutral, brand, success, warning, danger</td><td>—</td><td>colour not the only signal — text label always present (1.4.1)</td></tr><tr><td><code>a-tag</code></td><td>removable</td><td>—</td><td>remove button <code>aria-label="Remove &lt;x&gt;"</code></td></tr><tr><td><code>a-status-dot</code></td><td>—</td><td>—</td><td>paired <code>sr-only</code> text</td></tr><tr><td><code>a-empty-state</code></td><td>—</td><td>—</td><td>heading + primary action</td></tr><tr><td><code>a-skeleton</code></td><td>text, block, row</td><td>—</td><td><code>aria-busy</code> on container; <code>aria-hidden</code> on skeleton</td></tr><tr><td><code>a-spinner</code></td><td>sm/md</td><td>—</td><td><code>role=status</code> + <code>sr-only</code> "Loading"</td></tr><tr><td><code>a-progress</code></td><td>bar</td><td>—</td><td><code>role=progressbar</code> + <code>aria-valuenow</code></td></tr><tr><td><code>a-code</code></td><td>inline, block, copy-chip</td><td>copied</td><td>copy button <code>aria-label</code>; reveals + announces "copied"</td></tr><tr><td><code>a-secret</code></td><td>reveal-once</td><td>hidden/revealed/copied</td><td>reveal is explicit; never auto-logged; copy clears after N s</td></tr><tr><td><code>a-qr</code></td><td>TOTP</td><td>—</td><td><code>&lt;img alt="QR code"&gt;</code> + manual key fallback (3.3.8)</td></tr><tr><td><code>a-consent-scopes</code></td><td>read-only list</td><td>—</td><td>definition list of scopes; each has plain-language text</td></tr><tr><td><code>a-identity</code> (amendment <strong>A6</strong>)</td><td>—</td><td>—</td><td>the quiet "signed in as … [Not you?]" / "Signed in as … [Switch]" line (A2/A5, <code>021a</code>); secondary text + inline link, <code>flex-wrap</code> so it reflows at 320px (WCAG 1.4.10) — <code>032c</code> D33</td></tr><tr><td><code>a-session-row</code></td><td>—</td><td>—</td><td>shows device/time/IP; revoke button labelled per session</td></tr><tr><td><code>a-attribute-list</code></td><td>profile</td><td>editable/readonly/redacted</td><td>redacted renders "[hidden]" not empty (M3.4)</td></tr></tbody></table></div>
+<h4>3.4 Feedback &amp; overlays</h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>Component</th><th>Variants</th><th>States</th><th>Key a11y</th></tr></thead><tbody><tr><td><code>a-alert</code></td><td>inline banner info/success/warning/danger</td><td>—</td><td><code>role=status</code> (polite) or <code>alert</code> (assertive) per severity; icon + text</td></tr><tr><td><code>a-toast</code></td><td>—</td><td>enter/exit/stacked</td><td><code>role=status</code>; ≥5s or dismissible (2.2.1); pause on hover</td></tr><tr><td><code>a-modal</code> (amendment <strong>A7</strong>: <code>Open</code> field)</td><td>dialog, confirm-destructive</td><td>open/closed</td><td><code>role=dialog</code> <code>aria-modal</code>, focus trap, <strong>Esc closes</strong>, focus restored, labelled by heading; <strong><code>Open</code></strong> lets the server render it already open (<code>&lt;dialog open&gt;</code> — the step-up modal after a PRG redirect, <code>033</code> D14)</td></tr><tr><td><code>a-confirm-dialog</code> (amendment <strong>F4</strong>, <code>.Form</code> field from amendment <strong>A7</strong>)</td><td>confirm, confirm-destructive</td><td>open/closed</td><td>named composition of <code>a-modal</code> + <code>a-button</code> (<code>022</code> §6.2); <code>role=alertdialog</code>, labelled by its heading, destructive button <strong>never</strong> the default focus (B5/B7/B9/B10 confirmation ladder); <strong><code>.Form</code></strong> names the form the dialog's buttons submit (<code>033</code> sign-out confirm → <code>POST /logout</code>)</td></tr><tr><td><code>a-drawer</code></td><td>right slide-over</td><td>open/closed</td><td>as modal; used for editors</td></tr><tr><td><code>a-tooltip</code></td><td>—</td><td>hidden/shown</td><td><code>aria-describedby</code>; also on focus, not hover-only (1.4.13)</td></tr><tr><td><code>a-inline-error</code></td><td>403/404/500/offline/<strong>429</strong> (amendment <strong>A1</strong>)</td><td>—</td><td>heading + recovery action (D family, <code>UX.5</code>); <code>429</code> = plain-language wait copy + optional retry, used by <code>025</code> D4 rate-limit/lockout</td></tr><tr><td><code>a-help-slot</code></td><td>—</td><td>—</td><td>one fixed slot in every shell, consistent order (<strong>3.2.6 Consistent Help</strong>)</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="4-state-matrices-interactive-subset">
+<h3>4. State matrices (interactive subset)</h3>
+<h4>4.1 <code>a-button</code></h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Trigger</th><th>Visual</th></tr></thead><tbody><tr><td>default</td><td>—</td><td><code>--a-button-fill</code> bg, <code>--a-button-text</code></td></tr><tr><td>hover</td><td><code>:hover</code></td><td><code>--a-color-action-hover</code></td></tr><tr><td>active</td><td><code>:active</code></td><td><code>--a-color-action-active</code></td></tr><tr><td>focus</td><td><code>:focus-visible</code></td><td><code>--a-focus-ring</code> 2px + 2px offset (≥3:1)</td></tr><tr><td>disabled</td><td><code>[disabled]</code></td><td>60% opacity, <code>cursor:not-allowed</code>, no pointer events</td></tr><tr><td>loading</td><td><code>[aria-busy=true]</code></td><td>inline spinner, label retained, pointer events off</td></tr></tbody></table></div>
+<h4>4.2 <code>a-field</code> + <code>a-input</code></h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Trigger</th><th>Visual / semantics</th></tr></thead><tbody><tr><td>default</td><td>—</td><td>control border <code>--a-border-control</code></td></tr><tr><td>hover</td><td><code>:hover</code></td><td>border <code>--a-border-strong</code></td></tr><tr><td>focus</td><td><code>:focus-visible</code></td><td>ring + border <code>--a-color-action</code></td></tr><tr><td>readonly</td><td><code>[readonly]</code></td><td>muted bg, <strong>kept ≥3:1</strong> — active</td></tr><tr><td>disabled</td><td><code>[disabled]</code></td><td>muted bg/text, exempt from 1.4.11</td></tr><tr><td>invalid</td><td><code>[aria-invalid=true]</code></td><td>border <code>--a-state-danger</code>, error text + <code>role=alert</code>, icon</td></tr></tbody></table></div>
+<h4>4.3 <code>a-table</code> row</h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Trigger</th><th>Semantics</th></tr></thead><tbody><tr><td>default</td><td>—</td><td>—</td></tr><tr><td>hover</td><td><code>:hover</code></td><td><code>--a-surface-hover</code> (pointer only)</td></tr><tr><td>selected</td><td><code>[aria-selected=true]</code></td><td><code>--a-surface-selected</code> + checkbox checked</td></tr><tr><td>loading</td><td>container <code>[aria-busy]</code></td><td>skeleton rows, live region announces count</td></tr><tr><td>empty</td><td>no rows</td><td><code>a-empty-state</code> spanning table</td></tr></tbody></table></div>
+<h4>4.4 <code>a-tabs</code></h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Trigger</th><th>Semantics</th></tr></thead><tbody><tr><td>selected</td><td><code>[aria-selected=true]</code></td><td>active underline; panel visible</td></tr><tr><td>focus</td><td>roving tabindex</td><td>arrow keys move; Home/End jump</td></tr><tr><td>disabled</td><td><code>[aria-disabled]</code></td><td>not focusable, skipped</td></tr></tbody></table></div>
+<h4>4.5 <code>a-modal</code></h4>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Trigger</th><th>Behaviour</th></tr></thead><tbody><tr><td>opening</td><td>trigger</td><td>focus moves to first focusable / heading; <code>aria-modal</code>; scroll lock</td></tr><tr><td>open</td><td>—</td><td>focus trapped; background <code>inert</code></td></tr><tr><td>closing</td><td>Esc / close / backdrop</td><td>focus returns to trigger; <strong>always a keyboard escape (2.1.2)</strong></td></tr></tbody></table></div>
+<p><strong>Amendment A7 — server-rendered open (amendment <code>Open</code> field):</strong> a modal that must appear as the <em>first</em> thing on a page after a PRG redirect (the <code>033</code> step-up dialog at <code>GET &lt;page&gt;?stepup=&lt;action&gt;</code>) is rendered with <code>&lt;dialog … open&gt;</code> by the template, not opened by script — so it exists without JS, and <code>ui.js</code> only adds the focus trap, <code>inert</code> background and Esc handling. The same rule covers the <code>020b</code> §4 submit-opener: handlers call <code>preventDefault()</code> and <strong>enhance</strong>; with JS absent the form posts normally.</p>
+<h4>4.6 <code>a-menu</code> / <code>a-combobox</code></h4>
+<p>Follow ARIA APG patterns: arrow navigation, typeahead, Esc closes, <code>aria-activedescendant</code> for combobox, focus returns to trigger.</p>
+<hr />
+</section>
+<section id="5-a11y-contract-component-wcag-2-2-criteria">
+<h3>5. A11y contract (component → WCAG 2.2 criteria)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Criterion</th><th>Components bound</th><th>Rule</th></tr></thead><tbody><tr><td>1.4.1 use of colour</td><td>badges, alerts, status, errors, required marks</td><td>never colour-only; always text/icon</td></tr><tr><td>1.4.3 contrast</td><td>all text</td><td>≥4.5:1 (<code>020a</code> §5.1)</td></tr><tr><td>1.4.11 non-text contrast</td><td>inputs, switches, checkboxes, focus ring, icons</td><td>≥3:1; only truly-disabled exempt</td></tr><tr><td>1.4.13 content on hover/focus</td><td>tooltip</td><td>dismissible, hoverable, persistent</td></tr><tr><td>2.1.1/2.1.2 keyboard</td><td>all interactive</td><td>full keyboard; modals have an escape</td></tr><tr><td>2.2.1/2.2.2 timing</td><td>toasts, session timeouts</td><td>adjustable/dismissible; &gt;5s content pausable</td></tr><tr><td>2.3.3 motion</td><td>transitions, spinner</td><td>honour <code>prefers-reduced-motion</code></td></tr><tr><td>2.4.7/2.4.11 focus</td><td>all</td><td>visible + not obscured</td></tr><tr><td>2.5.7 dragging</td><td>reorder/slider (if any)</td><td>single-pointer alternative</td></tr><tr><td>2.5.8 target size</td><td>buttons, icon buttons, menu items, checkboxes</td><td>≥24×24 (2.25rem min height)</td></tr><tr><td>3.2.6 consistent help</td><td>shells</td><td>one fixed help slot</td></tr><tr><td>3.3.1/3.3.2/3.3.3</td><td>forms</td><td>error text, labels, suggestion</td></tr><tr><td>3.3.7 redundant entry</td><td>multi-step forms</td><td>don't re-ask; prefill known values</td></tr><tr><td>3.3.8 accessible auth</td><td>password, OTP, autocomplete</td><td>allow paste + autofill; no cognitive test</td></tr><tr><td>1.3.5 input purpose</td><td>login/registration</td><td>correct <code>autocomplete</code> tokens</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="6-focus-keyboard-map">
+<h3>6. Focus &amp; keyboard map</h3>
+<ul>
+<li><strong>Focus order</strong> = DOM order; shells provide one <code>&lt;main id="main"&gt;</code>; skip-link first.</li>
+<li><strong>Roving tabindex</strong> for tabs/menus/toolbars/listboxes; single tab stop per composite widget.</li>
+<li><strong>Focus on HTMX swap:</strong> the swapped response may set <code>hx-focus</code>-equivalent via a <code>data-focus</code> attribute the base JS honours; focus is <strong>not</strong> lost on partial updates (2.4.3).</li>
+<li><strong>Escape</strong> always closes the topmost overlay and restores focus to its trigger.</li>
+</ul>
+<hr />
+</section>
+<section id="7-standards-adherence">
+<h3>7. Standards adherence</h3>
+<p>ARIA Authoring Practices (patterns per widget), WCAG 2.2 AA, HTML5 semantics first (<code>button</code>, <code>label</code>, <code>fieldset</code>, <code>table</code>), no ARIA where a native element suffices.</p>
+<hr />
+</section>
+<section id="8-attack-vectors">
+<h3>8. Attack vectors</h3>
+<p>See <code>020</code> §6. Component-relevant: (3) content injection — all dynamic text rendered via <code>html/template</code> (escaped); <code>a-secret</code>/<code>a-code</code> never log values; copy-chip clears the clipboard buffer client-side. Forms carry the <code>M1.5</code> idempotency contract and CSRF/<code>SameSite</code> cookie posture (owned by <code>M2.5</code>/<code>M5.1</code>).</p>
+<hr />
+</section>
+<section id="9-test-plan-enumerated">
+<h3>9. Test plan (enumerated)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Test</th><th>Asserts</th></tr></thead><tbody><tr><td>C1</td><td>every component renders in every state (golden HTML)</td><td>no undefined token (<code>var(--a-*)</code> all resolve)</td></tr><tr><td>C2</td><td>keyboard-only walkthrough</td><td>all interactive reachable; overlays escapable; focus restored</td></tr><tr><td>C3</td><td>target-size audit</td><td>every actionable target ≥24×24 CSS px</td></tr><tr><td>C4</td><td>form a11y</td><td>label/description/error wiring; <code>autocomplete</code> present on auth fields</td></tr><tr><td>C5</td><td>auth-fields paste/autofill</td><td>paste into password + OTP works (3.3.8)</td></tr><tr><td>C6</td><td>reduced-motion</td><td>no transitions under <code>prefers-reduced-motion</code></td></tr><tr><td>C7</td><td>colour-independence</td><td>each status shows text/icon, not colour alone</td></tr><tr><td>C8</td><td>contrast (component-level)</td><td>§5 pairs via <code>020a</code> T2/T3</td></tr></tbody></table></div>
+<p>Tools: an axe-core run against a rendered component gallery page (<code>libs/ui</code> test fixture) + manual keyboard pass. <strong>axe-core is a dev-only/CI dependency (Node runner), not a Go runtime dep</strong> — it is never added to <code>libs/ui/go.mod</code>. Automated a11y is a floor, not proof; the manual pass is required.</p>
+<hr />
+</section>
+<section id="10-open-questions">
+<h3>10. Open questions</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Question</th><th>Answer</th></tr></thead><tbody><tr><td>Q1</td><td><strong>Component scope for v1</strong> — is the §3 inventory right, or should any component be cut/deferred (e.g. <code>a-drawer</code>, <code>a-combobox</code>) to keep the first build small? (agent, 2026-10-16)</td><td><strong>Approved — adopt §3 as-is</strong> (user, 2026-10-16); <code>a-drawer</code>/<code>a-combobox</code> are console-only, built with <code>M5.1</code>.</td></tr></tbody></table></div>
+</section>
+<section id="11-approval-record">
+<h3>11. Approval record</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead><tbody><tr><td>2026-10-16</td><td>user</td><td><strong>020b approved</strong> — component scope (Q1, §3 inventory as-is)</td><td>C1–C8 contract; companion validated clean</td></tr></tbody></table></div>
+</section>
+<section id="12-consequences-rollback">
+<h3>12. Consequences &amp; rollback</h3>
+<ul>
+<li><strong>Harder:</strong> a wide component contract; adding a variant is cheap, renaming a block is breaking.</li>
+<li><strong>Revert:</strong> components are additive; a page can use raw HTML with the base layer (loses contract).</li>
+<li><strong>Proof:</strong> the component gallery renders all states under default + a branded tenant and passes C1–C8.</li>
+</ul>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita — 020b Base components · task UX.1 · generated 2026-10-16</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/020b-base-components.md</code></span>
+    <span>Asmita · design 020b · generated 2026-11-10</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/020b-base-components.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var root=document.documentElement;
-  var btn=document.getElementById('themeBtn');
-  var saved=null;
-  try{saved=localStorage.getItem('asmita-theme');}catch(e){}
-  if(saved){root.setAttribute('data-theme',saved);}
-  if(btn){btn.addEventListener('click',function(){
-    var cur=root.getAttribute('data-theme');
-    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
-    var next = cur==='dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme',next);
-    try{localStorage.setItem('asmita-theme',next);}catch(e){}
-  });}
-
-  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
-  var map={};
-  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s){map[id]=a;} });
-  if('IntersectionObserver' in window){
-    var obs=new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if(en.isIntersecting && map[en.target.id]){
-          links.forEach(function(a){a.classList.remove('active');});
-          map[en.target.id].classList.add('active');
-        }
-      });
-    },{rootMargin:'-20% 0px -70% 0px',threshold:0});
-    Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
-  }
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
 })();
 </script>
 </body>
 </html>
+

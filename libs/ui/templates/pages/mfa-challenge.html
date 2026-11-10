@@ -5,6 +5,7 @@
   <input type="hidden" name="authRequestID" value="{{.Data.AuthRequestID}}">
   <input type="hidden" name="mode" value="{{.Data.Mode}}">
   {{template "a-field" .Data.OTPField}}
+  {{if and .Data.RememberOptIn (gt .Data.RememberHours 0)}}{{template "a-checkbox" .Data.RememberBox}}{{end}}
   {{template "a-button" .Data.Submit}}
   {{if .Data.Summary.Errors}}{{template "a-form-summary" .Data.Summary}}{{end}}
 </form>

@@ -118,6 +118,7 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		return nil, err
 	}
 	sessions := session.New(deps.TenantPool, deps.Audit, nil, nil)
+	sessResolver := session.NewResolver(sessions, deps.Log, !cfg.Insecure)
 
 	store := opstorage.New(opstorage.Config{
 		Master:          keystore.MasterKey(cfg.SigningKeyMaster),
@@ -203,6 +204,7 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		},
 		TrustedCIDRs: cfg.TrustedProxyCIDRs,
 		Callback:     prov.CallbackURL,
+		Insecure:     cfg.Insecure,
 	})
 
 	// flowsHandler = ui.SecurityHeaders(...) (032c D11): the A1/A2/A5 pages
@@ -224,7 +226,8 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		TrustedProxyCIDRs: cfg.TrustedProxyCIDRs,
 		Passkeys:          flows.PasskeyDeps{Enabled: true},
 		StepUp:            flows.DefaultStepUpChecker{},
-		Sessions:          flows.DenyAllSessions{},
+		Sessions:          sessResolver,
+		Insecure:          cfg.Insecure,
 		SAML:              samlHandler,
 		Credentials:       deps.Credentials,
 		SignIn:            store,
@@ -246,8 +249,10 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 			Manager:    webauthn.NewManager(),
 			Store:      webauthn.NewPasskeyStore(deps.TenantPool, deps.Audit, deps.Log),
 			Authorizer: store,
-			// Deny-closed until M2.5 installs the session middleware (026c §8.1 #1).
-			Sessions: webauthn.DenyAllSessions{},
+			// D5 (033): the shared resolver over the seeded tenant context;
+			// constructor default stays DenyAllSessions (D32 posture).
+			Sessions: webauthn.SessionsFrom(sessResolver),
+			Insecure: cfg.Insecure,
 			// §8.1 #4: bind a login ceremony to a live pending request via the
 			// OP store's liveness predicate (satisfies webauthn.AuthRequestChecker).
 			Requests:          store,

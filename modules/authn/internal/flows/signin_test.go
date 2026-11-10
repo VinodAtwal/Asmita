@@ -135,18 +135,21 @@ func (f *fakeSignIn) DenyAuthRequest(_ context.Context, _ tenancy.Tenant, id, re
 	return loc, nil
 }
 
-func (f *fakeSignIn) SetAuthRequestAuthorized(_ context.Context, _ tenancy.Tenant, id, subject string, amr []string, acr string, aal int, _ time.Time, _ session.SessionInput) error {
+func (f *fakeSignIn) SetAuthRequestAuthorized(_ context.Context, _ tenancy.Tenant, id, subject string, amr []string, acr string, aal int, _ time.Time, _ session.SessionInput) (session.Session, error) {
 	if f.authErr != nil {
-		return f.authErr
+		return session.Session{}, f.authErr
 	}
 	st, ok := f.states[id]
 	if !ok || st.Done {
-		return opstorage.ErrAuthRequestNotFound
+		return session.Session{}, opstorage.ErrAuthRequestNotFound
 	}
 	f.auths = append(f.auths, authCall{id: id, subject: subject, amr: amr, acr: acr, aal: aal})
 	st.Done = true
 	st.Subject = subject
-	return nil
+	return session.Session{
+		ID: "sess-" + id, Subject: subject, Active: true,
+		ExpiresAt: time.Now().Add(12 * time.Hour),
+	}, nil
 }
 
 // fakeCreds is a CredentialVerifier with a fixed answer per identifier.
@@ -166,6 +169,15 @@ func (f *fakeCreds) VerifyPassword(_ context.Context, _, identifier, password st
 		return "", f.err
 	}
 	return f.subject, nil
+}
+
+// VerifyPasswordForSubject mirrors the fixed answer for the subject-keyed
+// re-check (033 D23/O15-A): nil err ⇒ success, else the configured error.
+func (f *fakeCreds) VerifyPasswordForSubject(_ context.Context, _, subject, password string) error {
+	f.calls++
+	f.lastID = subject
+	f.lastPW = password
+	return f.err
 }
 
 // fakeGrants is a GrantReader with a fixed answer.

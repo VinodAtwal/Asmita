@@ -56,10 +56,13 @@ approvable, implementable, and verifiable, and lands as its own shippable slice.
 | [`032b-ui-foundation.md`](032b-ui-foundation.md) | **S1b** | `libs/ui` (design tokens, `a-*` components, layout shells) + the `020b`/`020c` amendments A1/A3/A4/F4 | unblocks the HTML render contract of `032c`/`032e`; UX.1 |
 | [`032c-signin.md`](032c-signin.md) (**after 032a + 032b**) | **S2 — built + verified 2026-10-29** | sign-in step machine A1→A2→(A4)→A5, `/login` mount-gate fix, real credential verification, PRG, stored destination | unblocks `032d`/`032e`; research axis 3 |
 | `032d-mfa.md` (**after 032c**) | **S3** | TOTP + backup codes, corrected `000004` migration, `mfa.*` policy keys, A4/A9/A10 | M2.4 *Done when*; research axis 2 |
+| [`033-session-bootstrap.md`](033-session-bootstrap.md) (**sibling slice, before `032e`** — user 2026-11-04) | **S3.5** | browser-session cookie at all four completion points + resolver, account surface (B1/B6/B7), `POST /reauth` step-up, `/logout`, remember-device | unblocks `032e` (the account pages it extends) and M2.7 (real session events); delivers the `032d` carry-forwards B6/B7 |
 | `032e-registration-selfservice.md` (**after 032c**) | **S4** | registration + attribute collection (A6/A7), self-service (A11–A16, B1–B10), `AttributeSchemaReader`/`UserWriter` seams | M2.5 *Done when*; research axis 4 |
 
 Ordering constraint: **S1a and S1b are parallel-safe** (different modules); S2 needs both; S3 and S4
-need S2. Only the user may re-order.
+need S2. **S3.5 (`033`) sits between S3 and S4** — it delivers the session cookie the account pages
+need and the `032d` carry-forwards (B6/B7), so `032e` extends a working surface instead of building
+one. Only the user may re-order.
 
 ## 3. Shared decisions (normative across all children — not re-litigated)
 
