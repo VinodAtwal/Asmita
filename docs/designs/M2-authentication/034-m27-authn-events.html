@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>034 — M2.7: Session &amp; authentication audit events + the PII boundary (umbrella) — Asmita design</title>
+<meta name="description" content="034 — M2.7: Session &amp; authentication audit events + the PII boundary (umbrella)" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section,.page{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="doc">
+  <div class="wrap">
+    <p class="eyebrow">Asmita · design 034 <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>034 — M2.7: Session &amp; authentication audit events + the PII boundary (umbrella)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why">0. Why</a></li>
+    <li><a href="#1-scope-split">1. Scope &amp; split</a></li>
+    <li><a href="#2-commitment-disposition-every-forward-reference-to-m2-7-the-scope-checklist">2. Commitment disposition (every forward reference to M2.7 — the scope checklist)</a></li>
+    <li><a href="#3-shared-decisions-binding-on-both-sub-designs">3. Shared decisions (binding on both sub-designs)</a></li>
+    <li><a href="#4-build-order-grills-verify">4. Build order, grills &amp; verify</a></li>
+    <li><a href="#5-same-change-docs-umbrella-s-own">5. Same-change docs (umbrella&#x27;s own)</a></li>
+    <li><a href="#6-rollback">6. Rollback</a></li>
+    <li><a href="#7-status-gate">7. Status gate</a></li>
+    <li><a href="#8-open-questions-umbrella-level-user-decisions">8. Open questions (umbrella level; user decisions)</a></li>
+    <li><a href="#9-grills">9. Grills</a></li>
+    <li><a href="#10-verify-record-aggregate-filled-at-m2-7-close">10. Verify record (aggregate — filled at M2.7 close)</a></li>
+    <li><a href="#11-file-manifest-umbrella">11. File manifest (umbrella)</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+<ul>
+<li><strong>Status</strong>: <code>APPROVED</code> — user decision 2026-11-25 (grill gate: rounds 12–13 clean; §8 walk 22/22 answered)</li>
+<li><strong>Task</strong>: <strong>M2.7</strong> — <em>Session &amp; authentication audit events + PII boundary (authN events never expose secrets)</em> · <strong>Depends</strong>: <code>2.2</code> (done) · <strong>Done when</strong>: <em>events audited in-tx; no token material in logs/audit</em></li>
+<li><strong>Part</strong>: M2 Authentication · <strong>Issue</strong>: GH #84 · <strong>Date</strong>: 2026-11-21</li>
+<li><strong>Split</strong> (user directive 2026-11-21 — <em>"split but cover each and every thing"</em>): this umbrella is the <strong>index + shared decisions</strong>; the two independently grillable/approvable sub-designs are <strong><a href="034a-authn-outbox-events.md"><code>034a-authn-outbox-events.md</code></a></strong> and <strong><a href="034b-login-taxonomy-pii-acr.md"><code>034b-login-taxonomy-pii-acr.md</code></a></strong>. Nothing deferred: every forward reference to M2.7 in the repo is dispositioned in §2.</li>
+<li><strong>Read-first</strong>: <code>AGENTS.md</code> → <code>ARCHITECTURE.md</code> → <code>MILESTONES.md</code> (2.7 row) → <code>docs/STRUCTURE.md</code> → research <strong><code>docs/research/2026-11-21-technical-authn-events-taxonomy.md</code></strong> (why-first, five axes, sources) → the outbox primary sources <strong><code>docs/research/2026-10-09-technical-directory-events-outbox.md</code></strong></li>
+<li><strong><code>docs/designs/M1-identity-directory/013-events-outbox.md</code></strong> (APPROVED — mechanics are frozen there; <code>034a</code> adapts content, not mechanics) → <code>docs/designs/UX-design/025-audit-and-states.md</code> §4/§4b (the writer convention this design binds to).</li>
+<li><strong>HTML companion</strong>: same directory, same base name (<code>034-*.html</code>, <code>034a-*.html</code>, <code>034b-*.html</code>) — ad-hoc via <code>.tmp/regen.py</code>; Markdown is the source of truth.</li>
+</ul>
+<hr />
+<section id="0-why">
+<h2>0. Why</h2>
+<h3>0.1 Problem statement</h3>
+<p>Every M2 slice shipped local, in-tx audit rows — but <strong>M2.7, the task that owns the authN event contract and the PII boundary, was explicitly deferred by fifteen written commitments</strong> (§2 C1–C15): <code>authn.v1.*</code> subjects are <em>reserved but never emitted</em> (<code>016</code> Q7) and no <code>authn.outbox</code> table exists; the whole <strong><code>authn.login.*</code> audit family is absent</strong> — password login records <em>no</em> succeeded/failed row (only a consent-deny escape hatch <code>032c</code> D10 allowed), so ASVS 5.0 V16.3.1 ("log all authentication operations, successful and unsuccessful") is unmet; the promised <strong>log-scrub rule</strong> (<code>007</code> threat #3) has no mechanism and no proof; <strong>two ACR vocabularies are live in shipped logins</strong> (<code>urn:asmita:acr:pwd|mfa</code> vs <code>urn:asmita:aal1|aal2</code>, <code>032d</code> R6 promised unification); and back-channel logout still runs <strong>inline, in-process retries</strong> because <code>023c</code> §8 #2 deferred the outbox rework to M2.7. The Done-when — <em>events audited in-tx; no token material in logs/audit</em> — is currently neither fully demonstrable nor test-proven.</p>
+<h3>0.2 Value</h3>
+<p>Closing M2.7 makes authN a <strong>first-class, contract-driven event source</strong>: downstream tasks (M4 provisioning, M5 webhooks/console, M6 compliance export) consume a designed <code>authn.v1.*</code> contract instead of scraping tables; the <code>025</code> audit viewer gets its login taxonomy + label rows; a <strong>canary-proven</strong> boundary (no token material in logs, audit payloads, or event payloads) turns the security promise into a repeatable test; and one ACR vocabulary removes a known inconsistency from every shipped login path. It directly feeds the Part 3 proof gate (everything audited) and M6.1's evidence pack.</p>
+<h3>0.3 Criticality &amp; priority</h3>
+<ul>
+<li><strong>Criticality — high (security axis):</strong> an event/log pipeline that can carry token material is a credential leak (OWASP: logs "become classified themselves"); an un-audited login-failure path defeats incident response (ASVS V16.3.1/V16.3.3); a second event vocabulary shipped now would force migration work on every later consumer. Blast radius if wrong: leaked secrets in log stores, un-auditable sign-ins, incompatible event contracts.</li>
+<li><strong>Priority:</strong> user-set order <strong>M2.4/M2.5 → M2.7 → M2.8</strong> (<code>MILESTONES.md</code> header, 2026-11-21); M2.4/M2.5 closed <code>[x]</code> the same day — <strong>M2.7 is the active task</strong>. Task id: <code>2.7</code>, <em>Depends</em> <code>2.2</code> → <em>Done when</em> <em>events audited in-tx; no token material in logs/audit</em>.</li>
+</ul>
+<hr />
+</section>
+<section id="1-scope-split">
+<h2>1. Scope &amp; split</h2>
+<h3>1.1 In scope</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Sub-design</th><th>Covers</th></tr></thead><tbody><tr><td><strong><code>034a</code> — authN outbox + <code>authn.v1.*</code> event contract</strong></td><td><code>authn.outbox</code> (migration <code>000015</code>, RLS + grants + partial index), the subject catalog + payload specs, the in-tx emission helper + every emission site, the module relay (<code>spi.Publisher</code>, default = audit's inbox, no NATS), the lag checker + <code>cmd</code> wiring, <strong>back-channel logout rework onto the outbox</strong> (<code>023c</code> §8 #2), <strong>MFA outbox events</strong> (<code>032d</code> out-of-scope), and the shared emission conventions (§3).</td></tr><tr><td><strong><code>034b</code> — <code>authn.login.*</code> taxonomy + PII boundary + ACR unification</strong></td><td>the <strong><code>authn.login.*</code> audit family</strong> (success funnel + every failure site), the <strong>full taxonomy reconciliation</strong> against <code>025</code> §4/§4b (writer convention, outcome-derivation compliance, label-map amendment), the <strong>log-scrub mechanism + canary proof</strong> (Done-when), <strong>correlation completeness</strong> (<code>016</code> §7.11), <strong>ACR unification</strong> (<code>032d</code> R6), the <strong><code>audit_log</code> index claim</strong> (<code>025</code> S2 precondition, RLS disposition), and the evidence discharges for already-built items (C10/C11/C14). <code>034b</code> also writes the <code>authn.login.succeeded</code> <strong>event</strong> at the funnel <strong>and pairs <code>authn.v1.login.failed</code> on every F1–F4 failure/throttle site</strong> (Q-A6=B + Q-A6b=A; both subjects declared in <code>034a</code>).</td></tr></tbody></table></div>
+<h3>1.2 Out of scope (explicitly — with owners)</h3>
+<ul>
+<li><strong>NATS / any broker / external consumers</strong> — none until a consumer exists (M0.4 decision; default publisher = <code>audit.inbox</code>).</li>
+<li><strong>Audit viewer UI, its reader queries, M5.1 console</strong> — consumes the rows <code>034</code> writes.</li>
+<li><strong>AuthZ decision events</strong> (<code>authz.*</code>) — M3.5.</li>
+<li><strong>Compliance export API</strong> — M6.1 (reads audit rows + events).</li>
+<li><strong>Invite-email flow/template</strong> — M5.1's onboarding picker; the <em>seam</em> already exists (§2 C11; built in S4b, <code>internal/notify</code>).</li>
+<li><strong>Front-channel logout, RP-initiated interstitial</strong> — deferred by <code>032ed</code> Q1 / <code>023c</code>.</li>
+</ul>
+<hr />
+</section>
+<section id="2-commitment-disposition-every-forward-reference-to-m2-7-the-scope-checklist">
+<h2>2. Commitment disposition (every forward reference to M2.7 — the scope checklist)</h2>
+<p>Source lines verified 2026-11-21; <strong>every row must be closed by a sub-design section or an evidence discharge before M2.7 can close</strong> (verified in §10).</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Commitment (source)</th><th>Disposition</th></tr></thead><tbody><tr><td>C1</td><td><code>authn.v1.*</code> reserved, emit at M2.7 (<code>016</code> Q7:1130, §4:155, §10:1012)</td><td>→ <strong>034a §3.1</strong> (subject catalog) + §3.5 (emission)</td></tr><tr><td>C2</td><td>Full audit taxonomy + CorrID/OpID envelope + "no token material ever enters a row" (<code>016</code> §7.11:692-706)</td><td>→ <strong>034b §3.1/§3.2</strong> (taxonomy) + §3.4 (proof + correlation assertions)</td></tr><tr><td>C3</td><td><code>iam.v1.session.*</code>/token events + any authn outbox "denominated to M2.7" (<code>023</code> §5.5:236-246)</td><td>→ <strong>034a §3.1/§3.5</strong> (note: final prefix is <code>authn.v1.*</code> — <code>023</code>'s <code>iam.v1.session.*</code> was a draft spelling; recorded as a decision, §3 SH-D1)</td></tr><tr><td>C4</td><td>"M2.7 owns the whole <code>authn.login.*</code> taxonomy"; step transitions stay unaudited (<code>032c</code> §8 D10/D31:302-303,454,475)</td><td>→ <strong>034b §3.1</strong> (family) + §3.2 (reconciliation); D31 unchanged (transitions stay unaudited — recorded)</td></tr><tr><td>C5</td><td>Log-scrub rule (<code>007</code> threat #3)</td><td>→ <strong>034b §3.3</strong> (mechanism) + §3.4 (canary proof)</td></tr><tr><td>C6</td><td>ACR unification + MFA events + metadata-only payloads (<code>032d</code> R6 / out-of-scope)</td><td>→ <strong>034b §3.5</strong> (ACR) / <strong>034a §3.5</strong> (MFA events) / <strong>umbrella §3 SH-D3</strong> (payload allowlist — the definitions live here)</td></tr><tr><td>C7</td><td>Back-channel retries reworked "via the outbox" (<code>023c</code> §8 #2:381-382)</td><td>→ <strong>034a §3.6</strong> (three shapes, §8 Q-A3)</td></tr><tr><td>C8</td><td>Writer convention <code>&lt;domain&gt;.&lt;entity&gt;.&lt;event&gt;</code> or <code>payload.outcome</code>, issued to M2.7 (<code>025</code> §4:145-167)</td><td>→ <strong>umbrella §3 SH-D3/D4</strong> (the definitions — this table's own §3) + <strong>034b §3.2</strong> (compliance table for every action)</td></tr><tr><td>C9</td><td><code>audit_log</code> backend precondition — RLS + <code>GRANT SELECT</code> + index (<code>025</code> §4 S2)</td><td>→ <strong>034b §3.6</strong> (index claim; RLS disposition = <strong><code>034b</code> §8 Q-B6</strong> — owner is <code>modules/audit</code>, standing <code>012 §8 Q17</code> INSERT-only stand-in)</td></tr><tr><td>C10</td><td>"authn owns delivery (M2.7)" — B4 identifier-change email (<code>022</code> Q7:589, <code>022a</code>:8)</td><td>→ <strong>034b §3.7 evidence discharge</strong> (built in S4b: <code>internal/notify</code>, <strong><code>032eb</code> §4 I4</strong> live SMTP round-trip — not <code>034b</code> §4 I4; the UX ref is stale)</td></tr><tr><td>C11</td><td>"invite email once M2.7" (<code>024</code> Q4:515, <code>024a</code>:229,421)</td><td>→ <strong>034b §3.7</strong> (seam exists; invite <em>flow</em> is M5.1's picker per <code>024a</code> itself — discharge + note)</td></tr><tr><td>C12</td><td>MFA outbox events deferred to M2.7 (<code>032d</code> out-of-scope; <code>030</code>:167)</td><td>→ <strong>034a §3.5</strong> (subset + §8 Q-A4)</td></tr><tr><td>C13</td><td>Audit viewer data = "rows written in-tx by M1.7/<strong>M2.7</strong>" (<code>019</code> §C13:506)</td><td>→ <strong>034b §3.1</strong> (the <code>authn.login.*</code> rows) + <strong>034a §3.5</strong> (the <code>authn.v1.*</code> event rows) — both written in-tx; render contract via C8</td></tr><tr><td>C14</td><td>WebAuthn/MFA audit at M2.7 (<code>026b</code>:10)</td><td>→ <strong>034b §3.7 evidence discharge</strong> (shipped in <code>026c</code>/S3)</td></tr><tr><td>C15</td><td>Threat #8 "ids only" holds by discipline, unproven (<code>016</code>:294)</td><td>→ <strong>034b §3.4</strong> (assertion tests)</td></tr></tbody></table></div>
+<p>Also discharged by <strong>scope note</strong> (surveyed, no code): <code>025</code> §4's label-map additions (appendix rows via a <code>025</code> amendment note, <code>034b</code> §5) and <code>032c</code> F17 (step transitions remain unaudited — re-affirmed, not changed).</p>
+<hr />
+</section>
+<section id="3-shared-decisions-binding-on-both-sub-designs">
+<h2>3. Shared decisions (binding on both sub-designs)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>ID</th><th>Decision</th><th>Basis</th></tr></thead><tbody><tr><td><strong>SH-D1</strong></td><td>Event subject prefix = <strong><code>authn.v1.&lt;entity&gt;.&lt;event&gt;</code></strong> (<code>016</code> Q7's literal reservation). <code>023</code> §5.5's <code>iam.v1.session.*</code> spelling is superseded (recorded as deviation in <code>034a</code> §8 Q-A1); <code>iam.v1.*</code> remains the <em>directory</em> prefix (11 live subjects).</td><td>Research F2 + <code>016</code> Q7</td></tr><tr><td><strong>SH-D2</strong></td><td><strong>One <code>event_id</code> (uuidv7) per fact, shared between the audit row and the outbox row</strong> (013 §3.5 pattern); the id is minted at the emission site (<code>libs/ids</code>), never derived from token material.</td><td><code>013</code> §3.5, STRUCTURE rule 3</td></tr><tr><td><strong>SH-D3</strong></td><td><strong>Event payload = audit payload = metadata-only allowlist</strong>: <code>025</code> §4b keys (<code>action</code>, <code>resource_type</code>, <code>resource_id</code>, <code>outcome</code>, <code>reason</code>, …) + fact fields (<code>client_id</code>, <code>amr</code>, <code>aal</code>, <code>acr</code>, <code>scopes</code>, <code>reason</code>, pseudonymous fingerprints <code>recipient_fp</code>/<code>identifier_fp</code> — 12-hex <code>notify.Fingerprint</code>, non-reversible, <strong>not</strong> identifier values, precedent <code>032eb</code>); <strong>never</strong> token values/JWTs, raw UA/IP/location, passwords, OTP/backup/recovery codes, email addresses, or identifier <em>values</em> beyond the subject id. Carve-out: <strong>work-row payloads</strong> (the <code>logout.deliver</code> queue rows — never published, pair no audit row) carry only the executor's context fields (<code>034a</code> §3.6).</td><td><code>025</code> §4b, <code>016</code> §7.11, <code>023</code> §5.5/§5.6, research F3</td></tr><tr><td><strong>SH-D4</strong></td><td><strong>Writer convention</strong>: every new action follows <code>&lt;domain&gt;.&lt;entity&gt;.&lt;event&gt;</code> with a last segment that falls out of <code>025</code> §4's outcome rule (failure tokens <code>{failed,error,rejected}</code>, deny tokens <code>{deny,denied,detected,blocked}</code>), or sets <code>payload.outcome</code> explicitly. Compliance table: <code>034b</code> §3.2.</td><td><code>025</code> §4:156-167</td></tr><tr><td><strong>SH-D5</strong></td><td>Correlation envelope on every audit <strong>and</strong> event row: <code>corr_id</code> = gateway <code>X-Request-ID</code> from context, <code>op_id</code> = OTel/span id from context (<code>gwycontract.RequestID/OpID</code>), <code>tenant_id</code>/<code>region</code> from the verified tenant — never from request input.</td><td><code>016</code> §7.11, STRUCTURE rule 4</td></tr><tr><td><strong>SH-D6</strong></td><td>Mechanics of outbox/relay/publish are <strong>inherited verbatim</strong> from <code>013</code> + research <code>2026-10-09</code>: in-tx append, <code>FOR UPDATE SKIP LOCKED</code>, <code>attempts &lt; 10</code>, <code>ORDER BY recorded_at, event_id</code>, <code>libs/spi.Publisher</code> default = <code>audit.inbox</code>, <code>Nats-Msg-Id</code> = <code>event_id</code> only when a broker exists (none), consumer dedupe on <code>event_id</code>, every SQL idempotent (rule 11).</td><td><code>013</code>, STRUCTURE rule 3/11</td></tr><tr><td><strong>SH-D7</strong></td><td><strong>No new Go dependencies</strong>; no cross-module schema access; authn owns <code>authn.outbox</code> (schema <code>authn</code>); relay drains on the <code>system_batch</code> pool (BYPASSRLS) wired from <code>cmd/asmita</code>.</td><td>STRUCTURE rules 1/2/6</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="4-build-order-grills-verify">
+<h2>4. Build order, grills &amp; verify</h2>
+<ul>
+<li><strong>Grill gate</strong> (both sub-designs, each): self-grill (<code>design-grill</code> 1–17 + §2b probes) <strong>and</strong> independent <code>design-critic</code> <strong>rounds</strong> — run <strong>in-session</strong> (sub-agents unusable, provider limit; precedent <code>033</code> §12 / <code>032ec</code> §15), repeated until <strong>two consecutive rounds surface nothing new</strong> (AGENTS.md), findings recorded in each sub-doc §9. Then user review (one question at a time) → user flips <code>Status</code>.</li>
+<li><strong>Build order</strong>: <strong><code>034a</code> first</strong> (the outbox substrate + emission helper), then <code>034b</code> (login family writes audit <strong>and</strong> its event through <code>034a</code>'s helper). No other interlock.</li>
+<li><strong>Verify (aggregate, §10)</strong>: <code>make check</code> + <code>make test-integration</code> + <code>make docs-links</code> green, plus the Done-when proofs — <em>events audited in-tx</em> (<code>034a</code> e2e: business row + outbox row + audit row, shared <code>event_id</code>, one tx) and <em>no token material in logs/audit</em> (<code>034b</code> canary proof) — recorded per sub-doc §10 with exit codes, mirrored here.</li>
+</ul>
+</section>
+<section id="5-same-change-docs-umbrella-s-own">
+<h2>5. Same-change docs (umbrella's own)</h2>
+<ul>
+<li>This umbrella + both sub-docs + HTML siblings; <code>modules/authn/README.md</code> (new outbox subsection + login family — detailed in each sub-doc §5); <code>MILESTONES.md</code> 2.7 status note on close; <code>docs/index.md</code>/<code>ARCHITECTURE.md</code> only if the event contract is added as an entry point (decision in <code>034a</code> §5).</li>
+</ul>
+</section>
+<section id="6-rollback">
+<h2>6. Rollback</h2>
+<p>Per sub-doc (<code>034a</code> §6: migration <code>down</code> + relay stop + emission-site revert; <code>034b</code> §6: hook/audit revert + <code>audit</code> index <code>DROP INDEX IF EXISTS</code> + constant revert). Umbrella adds no schema.</p>
+</section>
+<section id="7-status-gate">
+<h2>7. Status gate</h2>
+<p>Both sub-docs must be <code>APPROVED</code> (user only) before any code; M2.7 closes only when §2's table is fully dispositioned and §10 is green.</p>
+</section>
+<section id="8-open-questions-umbrella-level-user-decisions">
+<h2>8. Open questions (umbrella level; user decisions)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Q</th><th>Question</th><th>Recommended + basis</th></tr></thead><tbody><tr><td><strong>Q-U1</strong></td><td>Approval sequencing — grill both sub-docs now and present them <strong>together</strong> (one review round), or present <code>034a</code> first and <code>034b</code> after its corrections?</td><td><strong>A — together.</strong> Both are drafted from one research pass and share SH-D1…D7; a single review avoids re-litigating shared decisions twice. Fall back to sequential only if the combined review is too large. <strong>Answered: A — 2026-11-24 (user).</strong></td></tr><tr><td><strong>Q-U2</strong></td><td>Where does the aggregate Done-when proof live? <strong>(A)</strong> per sub-doc §10 + pointer rows in this umbrella §10 · <strong>(B)</strong> aggregate rows only in this umbrella §10 (sub-doc §10s left as bare templates).</td><td><strong>(A)</strong> — keeps each doc self-contained for later readers (the closeout fills the sub-doc record where the work happened); umbrella §10 stays a one-glance dashboard either way, so (B) saves nothing and loses the per-doc evidence trail. <strong>Answered: (A) — 2026-11-24 (user).</strong></td></tr></tbody></table></div>
+</section>
+<section id="9-grills">
+<h2>9. Grills</h2>
+<ul>
+<li><p><strong>9.1 Self-grill round 1</strong> (<code>design-grill</code> 1–17 + §2b failure probes) — <strong>run 2026-11-21 against all three docs; verdict REWORK → all findings applied; the per-doc finding tables live in <code>034a</code> §9.1 (A1–A12) and <code>034b</code> §9 (B1–B17).</strong> Umbrella finding:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>U1</td><td>med</td><td>C9's disposition pointed at "<strong>§8 Q-B5</strong>" — Q-B5 is the ACR question; the <code>audit_log</code> RLS question is <strong>Q-B6</strong> → cross-ref corrected</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.2 Independent critic round 2</strong> (<code>design-critic</code>, in-session, quote-backed; sub-agents unavailable, precedent <code>033</code> §12) — <strong>run 2026-11-22 as a cold read of the umbrella after the round-1 fixes; verdict REWORK → all three findings applied in this round.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>U2</td><td>med</td><td>C13's disposition said "covered by C4 + C8" without section pointers → now points at <strong><code>034b</code> §3.1</strong> (login rows) + <strong><code>034a</code> §3.5</strong> (event rows) explicitly</td></tr><tr><td>U3</td><td>low</td><td>§1.2's invite-seam note cited "<strong>§2 C10</strong>" (identifier-change email) — the invite-email commitment is <strong>C11</strong> → corrected</td></tr><tr><td>U4</td><td>low</td><td>SH-D3's "event payload = audit payload" phrasing could be read to forbid <code>tenant_slug</code> in <code>034a</code>'s work rows → carve-out sentence added (work-row payloads, <code>034a</code> §3.6, never published, pair no audit row)</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.3 Independent critic rounds 3–4</strong> (round 3 = implementation-readiness lens; round 4 = cross-doc consistency lens) — <strong>run 2026-11-22/23; verdicts APPROVED WITH CHANGES → all findings applied</strong> (no structural defects; cite/consistency only). Umbrella-owned findings:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>3</td><td>—</td><td>—</td><td>umbrella clean under the implementation-readiness lens (no findings)</td></tr><tr><td>4</td><td>F-R4-1</td><td>med</td><td>C13 is dispositioned to both sub-docs (§2) but was claimed in <strong>neither</strong> sub-doc's "Covers" line → <code>034a</code> header now claims <strong>C13 (event-row half)</strong>, <code>034b</code> header <strong>C13 (login-row half)</strong></td></tr><tr><td>4</td><td>F-R4-2</td><td>low-med</td><td>C8's disposition pointed at "<strong><code>034a</code> §3</strong> SH-D3/D4" — SH-D3/D4 are defined in <strong>this doc's §3</strong> → pointer corrected to "umbrella §3 SH-D3/D4"</td></tr><tr><td>4</td><td>F-R4-4</td><td>low</td><td>§4's gate said "an independent <code>design-critic</code> round" (singular) — the gate is repeated rounds until two consecutive clean → wording fixed</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.4 Independent critic round 5</strong> (cold full re-read of all three docs + in-repo verification of every load-bearing cite) — <strong>run 2026-11-23; verdict APPROVED WITH CHANGES → all findings applied.</strong> Umbrella-owned findings:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>5</td><td>R5-1</td><td>low-med</td><td>C6's disposition pointed at "<strong><code>034a</code> §3 SH-D3</strong>" — SH-D3 is defined in <strong>this doc's §3</strong> → "umbrella §3 SH-D3 (the definitions live here)"</td></tr><tr><td>5</td><td>R5-2</td><td>med</td><td>§5 claimed the <code>docs/index.md</code>/<code>ARCHITECTURE.md</code> call was a "(decision in <code>034a</code> §5)" — <code>034a</code> §5 contained no such decision → decision bullet added to <code>034a</code> §5 (no entry now; authority = this doc + authn README; revisit when a consumer lands at M5)</td></tr><tr><td>5</td><td>R5-3</td><td>low</td><td>C9's disposition said "§8 <strong>Q-B6</strong>" — ambiguous with this doc's own §8 (Q-U1/2) → "<strong><code>034b</code> §8 Q-B6</strong>"</td></tr><tr><td>5</td><td>—</td><td>—</td><td>sub-doc findings recorded where they live: <code>034a</code> §9.4 (<strong>R5-4…R5-7</strong>), <code>034b</code> §9 (<strong>R5-8…R5-10</strong>)</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.5 Independent critic round 6</strong> (fresh pass over all three docs after the round-5 fixes; lens: internal contradiction + user-walk readiness + re-verification of the round-5-applied cites) — <strong>run 2026-11-23/24; verdict APPROVED WITH CHANGES → all findings applied.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>6</td><td>R6-1</td><td>low</td><td>§2's C10 row cited the delivery proof as "<code>034b</code> §4 <strong>I4</strong>" — I4 is the <em>failure-site</em> integration test; the live delivery round-trip is <strong><code>032eb</code> §4 I4</strong> (S4b's Mailpit proof) → cite corrected</td></tr><tr><td>6</td><td>—</td><td>—</td><td>sub-doc findings recorded where they live: <code>034a</code> §9.5 (<strong>clean</strong>), <code>034b</code> §9 (<strong>R6-2</strong>, <strong>R6-3</strong>); <code>032ed</code> §8 Q1's line-82 attribution re-checked (RP-initiated interstitial deferral — correct)</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.6 Independent critic round 7</strong> (transaction-boundary/error-path audit + a fresh full read of the umbrella) — <strong>run 2026-11-24; verdict APPROVED WITH CHANGES → all findings applied.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>7</td><td>—</td><td>—</td><td>umbrella clean under the round-7 lens: every §2 pointer resolves to a real sub-doc section; SH-D3/D5/D6 re-verified against the sources (<code>session/store.go:706-707</code> + <code>opstorage/storage.go:142-143</code> populate <code>corr_id</code>/<code>op_id</code>, so SH-D5 holds for the new rows)</td></tr><tr><td>7</td><td>—</td><td>—</td><td>sub-doc findings recorded where they live: <code>034a</code> §9.6 (<strong>clean</strong>), <code>034b</code> §9 (<strong>R7-1</strong>)</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.7 Independent critic round 8</strong> (security/PII adversarial lens + DDL practicality) — <strong>run 2026-11-24; verdict APPROVED WITH CHANGES → all findings applied.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>8</td><td>—</td><td>—</td><td>umbrella clean under the round-8 lens (no DDL of its own; SH-D3 deny-set and SH-D5 envelope re-verified against the sub-docs)</td></tr><tr><td>8</td><td>—</td><td>—</td><td>sub-doc findings recorded where they live: <code>034a</code> §9.7 (<strong>clean</strong>), <code>034b</code> §9 (<strong>R8-1</strong>)</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.8 Independent critic round 9</strong> (cold read of <code>034a</code>'s previously-truncated lines + test-plan↔claim completeness across the set) — <strong>run 2026-11-24; verdict APPROVED WITH CHANGES → all findings applied.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>9</td><td>—</td><td>—</td><td>umbrella clean under the round-9 lens (index doc; §2/§4/§9 re-read rounds 7–8)</td></tr><tr><td>9</td><td>—</td><td>—</td><td>sub-doc findings recorded where they live: <code>034a</code> §9.8 (<strong>R9-1</strong>), <code>034b</code> §9 (<strong>clean</strong>)</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.9 Independent critic round 10</strong> (§8 question-readiness — options + recommendation on every open question — plus manifest ↔ body completeness) — <strong>run 2026-11-24; verdict APPROVED WITH CHANGES → the one finding applied.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>10</td><td>R10-1</td><td>low</td><td><strong>Q-U2 had no explicit option set</strong> — the cell read "<strong>A —</strong> per sub-doc §10 + pointer rows…" with the alternative (B: aggregate rows only in the umbrella) never stated, the only question in the whole 21-question set (Q-U1, Q-A1…A9, Q-B1…B10) missing spelled-out options, against AGENTS.md's "no single prescribed answer without the option set behind it" → rewritten as <strong>(A)</strong> per-sub-doc §10 + pointer rows vs <strong>(B)</strong> umbrella-only, with (A)'s trade-off reasoning (closeout fills the record where the work happened; (B) saves nothing and loses the per-doc evidence trail)</td></tr><tr><td>10</td><td>—</td><td>—</td><td>umbrella §10's existing pointer rows already match Q-U2 (A) ✓</td></tr><tr><td>10</td><td>—</td><td>—</td><td>sub-doc findings recorded where they live: <code>034a</code> §9.9 (<strong>clean</strong>), <code>034b</code> §9 (<strong>clean</strong>)</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.10 Independent critic round 11</strong> (quantitative/figure verification + build-order dependency audit + §5 same-change docs) — <strong>run 2026-11-24; verdict APPROVED WITH CHANGES → all findings applied.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>11</td><td>—</td><td>—</td><td>umbrella clean: §4 build order/grill-gate/verify wording accurate · §5's conditional <code>index.md</code> pointer matches <code>034a</code> §5's recorded decision (no entry now) · §6/§7 consistent with the sub-docs ✓</td></tr><tr><td>11</td><td>—</td><td>—</td><td>figures verified across the set: outer ladder <code>{30s,2m,10m,1h…}</code> ⇒ first three retries ≈12.5 min, Σ ≈ 6 h 12 m over the 10-attempt lifecycle ✓ · inner <code>{1s,4s,16s}</code> ⇒ ≤4 POSTs/attempt, 10×4 = 40 POSTs, +≤3.5 min ⇒ ≈ 6 h 16 m ✓ · E10's seven sites, E9's four sites, 14 ACR <code>.go</code> hits, 21 questions (2+9+10), C1–C15, SH-D1…D7 all recounted ✓</td></tr><tr><td>11</td><td>—</td><td>—</td><td>sub-doc findings recorded where they live: <code>034a</code> §9.10 (<strong>R11-1</strong>), <code>034b</code> §9 (<strong>R11-2</strong>)</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><strong>9.11 Independent critic rounds 12–13</strong> (round 12 = section-numbering integrity + link hygiene + status/table well-formedness; round 13 = cold linear read of <code>034b</code> §0–§2 + §3.1</li>
+<li><p>cross-doc payload/cite spot-checks) — <strong>run 2026-11-24; verdicts APPROVED — both clean, no findings. GATE MET: two consecutive clean rounds (12, 13) after eleven rounds that all found something (AGENTS.md).</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>12</td><td>—</td><td>—</td><td>umbrella clean: §0–§11 contiguous, §9.x sequence ordered, Status <code>DRAFT</code>, new §9 tables well-formed</td></tr><tr><td>12</td><td>—</td><td>—</td><td>set-wide: <code>make docs-links</code> green (485 links, exit 0) · finding-count cross-refs exact (<code>034a</code> §9.1 = A1–A12, <code>034b</code> §9 = B1–B17) · Python table sweep: 0 malformed tables across the three docs · all <code>Status</code> lines <code>DRAFT</code></td></tr><tr><td>13</td><td>—</td><td>—</td><td>umbrella clean (index doc re-checked against the sub-docs' final text)</td></tr><tr><td>13</td><td>—</td><td>—</td><td>sub-docs clean: <code>034b</code> §0–§2 why-preamble complete + Covers = 11 commitments matching the umbrella's split · §3.1 F1–F8 cites + seam signatures + R5-9/R6-2/R7-1 fixes all present · <code>signin.go:215-216</code> quote exact · E11's payload <code>{client_id, amr, aal, acr}</code> byte-matches <code>034b</code> §3.1 · the 8-arg <code>recordMutation</code> call matches <code>034a</code> §3.3</td></tr></tbody></table></div></li>
+</ul>
+</section>
+<section id="10-verify-record-aggregate-filled-at-m2-7-close">
+<h2>10. Verify record (aggregate — filled at M2.7 close)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Check</th><th>Result</th><th>When</th></tr></thead><tbody><tr><td><code>034a</code> §10 verify (build + tests + e2e one-tx proof)</td><td>_pending_</td><td></td></tr><tr><td><code>034b</code> §10 verify (taxonomy + canary + ACR proof)</td><td>_pending_</td><td></td></tr><tr><td><code>make check</code> / <code>make test-integration</code> / <code>make docs-links</code> at close</td><td>_pending_</td><td></td></tr><tr><td>§2 disposition table fully closed (C1–C15)</td><td>_pending_</td><td></td></tr></tbody></table></div>
+</section>
+<section id="11-file-manifest-umbrella">
+<h2>11. File manifest (umbrella)</h2>
+<ul>
+<li>Created: <code>docs/designs/M2-authentication/034-m27-authn-events.md</code> (+ <code>.html</code>), <code>034a-authn-outbox-events.md</code> (+ <code>.html</code>), <code>034b-login-taxonomy-pii-acr.md</code> (+ <code>.html</code>).</li>
+<li>Created (research, already landed): <code>docs/research/2026-11-21-technical-authn-events-taxonomy.md</code>.</li>
+<li>No code, no schema in the umbrella.</li>
+</ul>
+</section>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita · design 034 · generated 2026-11-25</span>
+    <span>Markdown source of truth: <code>docs/designs/M2-authentication/034-m27-authn-events.html</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
+})();
+</script>
+</body>
+</html>
+

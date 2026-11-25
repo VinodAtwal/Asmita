@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>034a — authN transactional outbox + the authn.v1. event contract (M2.7 slice 1) — Asmita design</title>
+<meta name="description" content="034a — authN transactional outbox + the authn.v1. event contract (M2.7 slice 1)" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section,.page{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="doc">
+  <div class="wrap">
+    <p class="eyebrow">Asmita · design 034a <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>034a — authN transactional outbox + the authn.v1. event contract (M2.7 slice 1)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why">0. Why</a></li>
+    <li><a href="#1-scope">1. Scope</a></li>
+    <li><a href="#2-constraints-inherited-not-re-litigated">2. Constraints (inherited, not re-litigated)</a></li>
+    <li><a href="#3-design">3. Design</a></li>
+    <li><a href="#4-test-plan-every-assertion-enumerated">4. Test plan (every assertion enumerated)</a></li>
+    <li><a href="#5-same-change-docs">5. Same-change docs</a></li>
+    <li><a href="#6-rollback">6. Rollback</a></li>
+    <li><a href="#7-build-order-dependencies">7. Build order &amp; dependencies</a></li>
+    <li><a href="#8-open-questions-user-decisions-one-at-a-time-recommended-answer-first">8. Open questions (user decisions; one at a time, recommended answer first)</a></li>
+    <li><a href="#9-grills">9. Grills</a></li>
+    <li><a href="#10-verify-record">10. Verify record</a></li>
+    <li><a href="#11-file-manifest-planned">11. File manifest (planned)</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+<ul>
+<li><strong>Status</strong>: <code>APPROVED</code> — user decision 2026-11-25 (grill gate: rounds 12–13 clean; §8 Q-A1…Q-A9 + Q-A6b answered)</li>
+<li><strong>Parent</strong>: <a href="034-m27-authn-events.md"><code>034-m27-authn-events.md</code></a> (umbrella: why, commitment inventory C1–C15, shared decisions SH-D1…D7) · <strong>Task</strong>: M2.7 (GH #84) · <strong>Date</strong>: 2026-11-21</li>
+<li><strong>Read-first</strong>: umbrella §0/§2/§3 → research <strong><code>2026-11-21-technical-authn-events-taxonomy.md</code></strong> (F1–F6, R1–R3) → outbox primaries <strong><code>2026-10-09-technical-directory-events-outbox.md</code></strong> + <strong><code>013-events-outbox.md</code></strong> (mechanics frozen there) → <code>023c</code> §7.1–§7.4 (today's back-channel fan-out) → <code>025</code> §4b (payload keys).</li>
+<li>Covers umbrella commitments <strong>C1, C3, C6 (events half), C7, C12, C13 (event-row half)</strong>; declares (but does not emit) <code>authn.v1.login.succeeded</code> <strong>and</strong> <code>authn.v1.login.failed</code> for <strong><code>034b</code></strong> (Q-A6=B).</li>
+</ul>
+<hr />
+<section id="0-why">
+<h2>0. Why</h2>
+<h3>0.1 Problem statement</h3>
+<p>Asmita's authN module writes in-tx audit rows but <strong>emits no domain events at all</strong>: <code>016</code> Q7 reserved <code>authn.v1.*</code> subjects without shipping them, <code>023</code> §5.5 "denominated" the <code>session.*</code>/<code>token.*</code> event taxonomy to M2.7, <code>032d</code> deferred MFA outbox events, and <code>023c</code> §8 #2 chose <strong>in-process, best-effort back-channel logout retries</strong> — explicitly <em>because</em> no authn outbox exists — to be reworked here. Without an outbox, (a) no downstream task (M4 provisioning, M5 webhooks, M6 export) can consume authN facts without scraping tables, (b) back-channel logout delivery <strong>dies on restart</strong> (the goroutine and its retry ladder live only in memory), and (c) the audit row and the event row cannot share one <code>event_id</code> in one tx as STRUCTURE rule 3 requires for a business write.</p>
+<h3>0.2 Value</h3>
+<p>An <code>authn.outbox</code> built to the <code>013</code> template makes authN a contract-driven event source with <strong>zero</strong> new mechanics (relay, dedupe, publisher seam all proven at M1.7) — the content work is the subject catalog, the emission sites, and the durable back-channel delivery. Restart-safe logout delivery converts a known durability hole into an at-least-once queue with bounded attempts, fresh <code>logout_token</code>s per attempt (OIDC Back-Channel Logout §2.5/§4.1 — research F4), and the existing audit trio as evidence.</p>
+<h3>0.3 Criticality &amp; priority</h3>
+<p>Blast radius if absent: silent event loss for every future consumer + logout intents lost on restart + a second contract invented ad-hoc later. Priority: M2.7 is the user-set active task (umbrella §0.3); <code>034a</code> <strong>builds before <code>034b</code></strong> (the login funnel event rides this substrate).</p>
+</section>
+<section id="1-scope">
+<h2>1. Scope</h2>
+<p><strong>In</strong>: migration <code>000015_authn_outbox</code> (table + RLS + grants + partial index); subject catalog</p>
+<ul>
+<li>payload specs; the in-tx emission helper + every emission site (§3.5); module relay with</li>
+</ul>
+<p>subject routing for logout delivery (§3.6); lag checker + <code>cmd</code> wiring (§3.7); tests (§4). <strong>Out</strong>: NATS/broker/consumers (M0.4); the <code>authn.login.*</code> <strong>audit</strong> family and ACR (<strong>034b</strong>); <code>authn.v1.login.succeeded</code> <strong>emission</strong> (site lives in <code>034b</code> §3.1 — subject is declared here); audit viewer/reader (M5.1); any event without a paired, already-shipping audit (options in §8).</p>
+</section>
+<section id="2-constraints-inherited-not-re-litigated">
+<h2>2. Constraints (inherited, not re-litigated)</h2>
+<ul>
+<li>STRUCTURE rules <strong>1/2/3/4/6/11</strong>: authn owns schema <code>authn</code>'s outbox; business write + outbox row + audit row in <strong>ONE</strong> <code>tenant_app</code> tx sharing one <code>event_id</code> (SH-D2); <code>tenant_id</code>+<code>region</code> on every row, RLS <code>FORCE</code>/<code>NOBYPASSRLS</code>, tenant context only from verified session/token; no new Go deps; every statement idempotent.</li>
+<li>SH-D1…D7 (umbrella): prefix <code>authn.v1.*</code>, metadata-only payloads (<code>025</code> §4b keys), <code>corr_id</code>/<code>op_id</code> from context, mechanics verbatim from <code>013</code>, <code>spi.Publisher</code> default = <code>audit.inbox</code>, no broker.</li>
+<li><code>013</code> is the <strong>template</strong>: store/relay/checker/wiring signatures below mirror <code>modules/directory/internal/outbox/{store,relay,checker}.go</code> line-for-line except where §3.6 routes logout delivery.</li>
+<li>Env-only config: <code>AUTHN_RELAY_POLL_MS</code>, <code>AUTHN_RELAY_BATCH</code> (defaults mirror directory's <code>AUDIT_RELAY_*</code> fallback chain).</li>
+</ul>
+</section>
+<section id="3-design">
+<h2>3. Design</h2>
+<h3>3.1 Subject catalog (<code>modules/authn/internal/outbox/subjects.go</code>)</h3>
+<pre><code class="language-go">package outbox
+
+// Source is the CloudEvents `source` value for authn events (mirrors
+// directory's Source = "directory"; libs/evbus/event_test.go convention).
+const Source = "authn"
+
+// Subject catalog shipped at M2.7 (034a §3.1; declared by 016 Q7).
+const (
+	SubjectSessionCreated   = "authn.v1.session.created"
+	SubjectSessionEnded     = "authn.v1.session.ended"
+	SubjectSessionRevoked   = "authn.v1.session.revoked"
+	SubjectGrantRevoked     = "authn.v1.grant.revoked"
+	SubjectTokenIssued      = "authn.v1.token.issued"
+	SubjectTokenRefreshed   = "authn.v1.token.refresh_rotated"
+	SubjectTokenReuse       = "authn.v1.token.reuse_detected"
+	SubjectTokenRevoked     = "authn.v1.token.revoked"
+	SubjectMFAEnrolled      = "authn.v1.mfa.enrolled"
+	SubjectMFAVerified      = "authn.v1.mfa.verified"
+	SubjectMFARemoved       = "authn.v1.mfa.removed"
+	SubjectLoginSucceeded   = "authn.v1.login.succeeded"    // emitted by 034b §3.1
+	SubjectLoginFailed      = "authn.v1.login.failed"       // emitted by 034b §3.1 (Q-A6=B)
+	SubjectLogoutDeliver    = "authn.v1.logout.deliver"     // work rows — never published
+)</code></pre>
+<p><strong>Emission table</strong> (every fact row pairs an existing audit row written in the <em>same</em> tx; payload keys ⊆ SH-D3 allowlist; <code>entity</code> = the audit row's entity):</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Subject</th><th>Emission site (file:approx-line, verified 2026-11-21)</th><th>Paired audit action</th><th>Payload</th></tr></thead><tbody><tr><td>E1</td><td><code>session.created</code></td><td><code>internal/session/store.go:253</code> (<code>Create</code> via <code>newEntry</code>)</td><td><code>authn.session.created</code></td><td><code>{client_id, amr, aal, acr}</code></td></tr><tr><td>E2</td><td><code>session.ended</code></td><td><code>internal/session/store.go:504</code> (<code>End</code> — the audit sits in <code>End</code>; <code>EndSession</code> at <code>:425</code> is only the self-tx wrapper that delegates to it)</td><td><code>authn.session.ended</code></td><td><code>{reason}</code></td></tr><tr><td>E3</td><td><code>session.revoked</code></td><td><code>internal/session/store.go:569</code> (<code>auditEnded</code>, bulk end)</td><td><code>authn.session.revoked</code></td><td><code>{count, reason}</code> (Q-A9a)</td></tr><tr><td>E4</td><td><code>grant.revoked</code></td><td><code>internal/session/grants.go:96</code></td><td><code>authn.grant.revoked</code></td><td><code>{}</code> (entity = client_id)</td></tr><tr><td>E5</td><td><code>token.issued</code></td><td><code>internal/opstorage/token.go:186</code></td><td><code>authn.token.issued</code></td><td><code>{scopes, amr, grant}</code> (<code>016</code> §7.11)</td></tr><tr><td>E6</td><td><code>token.refresh_rotated</code></td><td><code>internal/opstorage/rotate.go:500</code></td><td><code>authn.token.refresh_rotated</code></td><td>reuse the audit payload already built there</td></tr><tr><td>E7</td><td><code>token.reuse_detected</code></td><td><code>internal/opstorage/rotate.go:252</code></td><td><code>authn.token.reuse_detected</code></td><td>reuse audit payload</td></tr><tr><td>E8</td><td><code>token.revoked</code></td><td><code>internal/opstorage/token.go:419</code></td><td><code>authn.token.revoked</code></td><td><code>{}</code></td></tr><tr><td>E9</td><td><code>mfa.enrolled</code> / <code>mfa.verified</code> / <code>mfa.removed</code></td><td><strong>four</strong> sites, two helpers: <code>mfa/postgres.go:95</code> (<code>enrolled</code>) and <code>:239</code> (<code>removed</code>) via <code>s.recordPayload</code> (<code>postgres.go:191</code>); <code>mfa/postgres.go:182</code> (backup-code verify) and <code>mfa/service.go:310</code> (TOTP verify) — both funnel into <code>recordAuditPayload</code> (<code>service.go:348</code>, the single choke point that mints the id)</td><td>matching <code>authn.mfa.*</code></td><td><code>{method:"totp"}</code> for enrolled; <code>{}</code> otherwise</td></tr><tr><td>E10</td><td><code>logout.deliver</code></td><td><strong>seven sites</strong> — every tx that ends sessions, appended <strong>before <code>tx.Commit</code></strong> replacing the post-commit <code>notifySessionEnded</code> call: <code>opstorage/logout.go:173</code> (<code>TerminateSessionFromRequest</code>), <code>:207</code> (<code>TerminateSession</code>), <code>opstorage/rotate.go:437</code> (refresh-reuse eraser), <code>opstorage/sessionops.go:58/94/140/161</code> (<code>Revoke</code>/<code>RevokeAllOthers</code>/<code>RevokeGrant</code>/<code>RevokeAllForSubject</code>) — all via the new <code>appendLogoutDeliveries</code> helper (§3.6)</td><td>skip-leg audits <code>authn.logout.skipped</code> moved in-tx (§3.6)</td><td><code>{session_id, client_id, subject, tenant_slug}</code> (work-row payload — never published)</td></tr><tr><td>E11</td><td><code>login.succeeded</code></td><td><strong><code>034b</code> §3.1</strong> — funnel <code>SetAuthRequestAuthorized</code> (<code>opstorage/authrequest.go:287</code>)</td><td><code>authn.login.succeeded</code> (034b)</td><td><code>{client_id, amr, aal, acr}</code></td></tr><tr><td>E12</td><td><code>login.failed</code></td><td><strong><code>034b</code> §3.1</strong> — F1/F2 via <code>FailSignInAttempt</code> + F3/F4 via <code>RecordLoginFailure</code> (Q-A6=B, Q-A6b=A: the whole family, both seams)</td><td><code>authn.login.failed</code> (034b)</td><td><code>{reason, attempts?, identifier_fp?}</code> — byte-equal to the audit payload (SH-D3; <code>identifier_fp</code> per Q-B9=A, <code>""</code> ⇒ key omitted)</td></tr></tbody></table></div>
+<p><strong>E1–E3 payload footnote (GRILL #2 C2a-1 → Q-A9):</strong> those payloads are <strong>not yet in the rows</strong> — today <code>Create</code> (<code>store.go:253-258</code>) and <code>End</code> (<code>:504-511</code>) write <code>newEntry</code>'s default <code>{}</code> (<code>:708</code>, no enrichment) and <code>auditEnded</code> writes <code>{count}</code> (<code>:573</code>); §3.3's <code>appendEvent</code> copies <code>entry.Payload</code>, so without Q-A9(a) the events would carry <code>{}</code>/<code>{count}</code> instead of the keys above. Q-A9 recommends <strong>(a) enriching <code>entry.Payload</code> before <code>RecordAudit</code> at the three sites</strong> (E1 four keys · E2 <code>reason</code> · E3 keep <code>count</code> + pass <code>reason</code> through): additive, metadata-only, audit and event stay byte-identical per SH-D3, and no test asserts the current <code>{}</code> (grep 2026-11-22). E11 needs no such footnote — <code>authn.login.succeeded</code> is a <strong>new</strong> audit row whose payload <code>034b</code> §3.1's success hook defines.</p>
+<p><strong>Non-emissions (explicit):</strong> <code>authn.login.failed</code> <strong>does</strong> pair an outbox event as of Q-A6=B / Q-A6b=A (E12 — both seams, the whole F1–F4 family). Every <em>other</em> failure fact stays audit-only — their in-tx audit rows are written by <code>034b</code> F5–F7 (method twins: <code>authn.saml.*</code>, <code>authn.webauthn.*</code>, <code>authn.recovery.*</code>), <code>authn.token.policy_clamped</code>, <code>authn.session.step_up</code>, <strong><code>authn.session.{create_failed,revoke_denied,logout}</code>, <code>authn.consent.denied</code>, <code>authn.client.auth_failed</code>, <code>authn.account.*</code>, and the three non-event <code>authn.mfa.*</code> actions (<code>backup_codes_issued</code>, <code>remember_device_issued</code>, <code>remember_device_used</code> — E9's events cover only enrolled/verified/removed)</strong>, passkey credential actions, <code>authn.logout.*</code> <strong>outcome</strong> audits — audit-only, until a consumer needs them (§8 Q-A4/A5). Step transitions stay unaudited (<code>032c</code> D31 re-affirmed). <strong>Exhaustiveness pinned (GRILL #9 R9-1):</strong> the E-table ∪ this list now covers every action in <code>034b</code> §3.2's inventory (grep-verified 2026-11-24 — the eight bolded entries were missing before; an earlier draft's list was accurate but incomplete, so a reader reconciling the two docs found actions with no disposition).</p>
+<h3>3.2 Schema — migration <code>000015_authn_outbox</code> (verbatim; idempotent per rule 11)</h3>
+<p><code>modules/authn/migrations/000015_authn_outbox.up.sql</code>:</p>
+<pre><code class="language-sql">-- M2.7 (034a §3.2): authn-owned transactional outbox (034 §3 SH-D2/D6). The
+-- business row, this outbox row and the audit row commit in ONE tenant_app tx
+-- sharing one event_id; a module-internal relay drains it via libs/spi.Publisher
+-- (default: audit.inbox), routing authn.v1.logout.deliver rows to the
+-- back-channel executor instead (034a §3.6). Idempotent per rule 11.
+-- Mechanics mirror directory.outbox (013 §3.2); next_attempt_at is the one
+-- addition (per-row retry scheduling for logout delivery backoff).
+
+CREATE TABLE IF NOT EXISTS authn.outbox (
+    event_id        uuid PRIMARY KEY,
+    tenant_id       text NOT NULL,
+    region          text NOT NULL,
+    subject         text NOT NULL,
+    source          text NOT NULL,
+    corr_id         text NOT NULL,
+    op_id           text NOT NULL,
+    payload         jsonb NOT NULL DEFAULT '{}'::jsonb,
+    recorded_at     timestamptz NOT NULL DEFAULT now(),
+    next_attempt_at timestamptz NOT NULL DEFAULT now(),
+    attempts        integer NOT NULL DEFAULT 0,
+    published_at    timestamptz
+);
+
+ALTER TABLE authn.outbox ENABLE ROW LEVEL SECURITY;
+ALTER TABLE authn.outbox FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS outbox_tenant ON authn.outbox;
+CREATE POLICY outbox_tenant ON authn.outbox
+	FOR ALL
+	USING (tenant_id = current_setting('app.tenant_id', true))
+	WITH CHECK (tenant_id = current_setting('app.tenant_id', true));
+
+CREATE INDEX IF NOT EXISTS authn_outbox_pending_idx
+	ON authn.outbox (recorded_at, event_id)
+	WHERE published_at IS NULL;
+
+GRANT INSERT ON authn.outbox TO tenant_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON authn.outbox TO system_batch;</code></pre>
+<p>Down file: <code>DROP TABLE IF EXISTS authn.outbox;</code>.</p>
+<p><strong>Why RLS here but not on <code>audit_log</code></strong> (reconciles umbrella C9): this table is <em>written</em> per tenant on live request paths today (rule 4 applies immediately); <code>audit.audit_log</code>'s RLS question concerns the <em>read</em> side and carries the standing <code>012 §8 Q17</code> decision (<code>034b</code> §3.6/Q-B6).</p>
+<h3>3.3 Outbox store (<code>modules/authn/internal/outbox/store.go</code>) — mirrors directory's</h3>
+<pre><code class="language-go">// Store owns authn.outbox. Append runs on the caller's tenant_app tx (same tx
+// as the business + audit rows); drain/count methods use the system_batch pool
+// (instance job; BYPASSRLS).
+type Store struct{ system *pgxpool.Pool }
+
+func NewStore(system *pgxpool.Pool) *Store
+
+// Append writes one outbox row on the caller's tx; e.ID is the shared
+// event_id with the paired audit row (034 §3 SH-D2).
+func (s *Store) Append(ctx context.Context, tx pgx.Tx, e evbus.Event) error
+
+func (s *Store) PendingCount(ctx context.Context) (int, error)      // published_at IS NULL
+func (s *Store) DeadLetterCount(ctx context.Context) (int, error)   // attempts &gt;= maxAttempts</code></pre>
+<p><code>Append</code> INSERTs <code>(event_id, tenant_id, region, subject, source, corr_id, op_id, payload, recorded_at, next_attempt_at)</code> — <code>next_attempt_at = now()</code> for fact rows (claim ≈ immediate).</p>
+<p><strong>Emission helpers</strong> (minimal-diff evolution of the existing per-package audit helpers):</p>
+<pre><code class="language-go">// opstorage (storage.go) — recordAudit gains an eventSubject-aware sibling;
+// recordMutation mints ONE ids.New() event_id shared by the audit row and the
+// outbox row; when eventSubject == "" it degrades to audit-only:
+func (s *Storage) recordMutation(ctx context.Context, tx pgx.Tx, t tenancy.Tenant,
+	action, actor, entity, eventSubject string, payload []byte) error
+// existing recordAudit stays for audit-only sites (callers unchanged)
+
+// session — newEntry unchanged; sites E1–E3/E4 call after RecordAudit:
+func (s *Store) appendEvent(ctx context.Context, tx pgx.Tx, t tenancy.Tenant,
+	entry auditcontract.Entry, subject string) error // uses entry.EventID
+
+// mfa — no sibling: the existing shared helper recordAuditPayload
+// (mfa/service.go:348) gains an eventSubject string param; postgres.go's
+// recordPayload (postgres.go:191) delegates to it, so ALL FOUR E9 sites
+// (postgres.go:95/182/239 + service.go:310) are covered by one edit.
+// eventSubject == "" ⇒ audit-only (backup_codes_issued keeps its behavior).</code></pre>
+<p><strong>Dep plumbing</strong> (pinned — <code>OPRoutes</code> builds the appender itself; cmd stays directory-shaped, mirroring <code>directory.UserDeps</code> → <code>outbox.NewStore(d.SystemPool)</code> at <code>userwriter.go:39</code>):</p>
+<ul>
+<li><code>authn.Deps</code> (<code>modules/authn/authn.go:79</code>) gains one field <strong><code>SystemPool *pgxpool.Pool</code></strong>; <code>cmd/asmita/authn.go</code> passes the <code>systemPool</code> it already holds.</li>
+<li><code>OPRoutes</code> (<code>authn.go:136</code>) builds <code>appender := outbox.NewStore(deps.SystemPool)</code> (root may import <code>internal/*</code>) and threads it — as the <code>EventAppender</code> value — into <strong>all three</strong> constructors, whose signatures change exactly once:</li>
+</ul>
+<pre><code class="language-go">session.New(pool, audit, cfg, now, outbox EventAppender)                        // 5th param
+mfa.NewPostgresStore(pool, audit, log, outbox EventAppender)                    // 4th param
+opstorage.Deps.Outbox EventAppender                                             // new field</code></pre>
+<ul>
+<li><strong>Nil posture (pinned):</strong> a nil <code>EventAppender</code> ⇒ the event write is <strong>skipped, the audit row still written</strong> (mirrors the existing nil-audit no-op in <code>mfa/service.go</code>). Unit tests that construct stores directly pass <code>nil</code>; every path through <code>OPRoutes</code> passes a real store.</li>
+<li><code>EventAppender</code> is the 1-method interface declared by the <em>consumer</em> package (rule 5):</li>
+</ul>
+<pre><code class="language-go">type EventAppender interface {
+	Append(ctx context.Context, tx pgx.Tx, e evbus.Event) error
+}</code></pre>
+<h3>3.4 Relay (<code>modules/authn/internal/outbox/relay.go</code>) — mirror + subject routing</h3>
+<pre><code class="language-go">const maxAttempts = 10 // dead-letter; no replay UI at M2.7 (mirror 013)
+
+// LogoutDeliverer executes ONE logout-deliver row: resolve the member's target,
+// mint a FRESH logout_token, POST, audit (034a §3.6). Declared by outbox
+// (consumer, rule 5), implemented by the existing provider logoutFanout (023c
+// §7.4), obtained from OPRoutes and passed to NewRelay as a constructor value —
+// no package-global registry (multi-env tests build one OP per env; §8 Q-A8).
+type LogoutDeliverer interface {
+	DeliverLogout(ctx context.Context, e evbus.Event) error
+}
+
+type Relay struct {
+	store     *Store
+	publisher spi.Publisher // nil ⇒ fact rows wait (logged); deliveries still run
+	deliverer LogoutDeliverer
+	poll      time.Duration // default 500ms
+	batch     int           // default 100
+	log       *slog.Logger
+}
+
+func NewRelay(store *Store, publisher spi.Publisher, deliverer LogoutDeliverer,
+	poll time.Duration, batch int, log *slog.Logger) *Relay
+
+func (r *Relay) Run(ctx context.Context)  // pump-immediately loop, mirrors audit/directory Run
+func (r *Relay) Pump(ctx context.Context) error</code></pre>
+<p><strong>Claim</strong> (one queue, deterministic order, retry scheduling):</p>
+<pre><code class="language-sql">SELECT event_id, tenant_id, region, subject, source, corr_id, op_id, payload,
+       recorded_at, attempts
+FROM authn.outbox
+WHERE published_at IS NULL AND attempts &lt; $2 AND next_attempt_at &lt;= now()
+  AND ($4::boolean OR subject &lt;&gt; 'authn.v1.logout.deliver')  -- $4 = deliverer != nil
+ORDER BY recorded_at, event_id
+FOR UPDATE SKIP LOCKED
+LIMIT $1;
+-- claim tx also: UPDATE authn.outbox SET attempts = attempts + 1
+--                WHERE event_id = ANY($3);  (attempts bumped at claim, mirror 013)</code></pre>
+<p>The <code>$4</code> filter is the <strong>nil-deliverer guard</strong>: a relay built without a deliverer never claims deliver rows, so they can neither panic nor burn <code>attempts</code> (in production <code>wireAuthn</code> only starts the relay after <code>OPRoutes</code> returned the deliverer — §3.7 — so this is test-only defense).</p>
+<p><strong>Pump routing per row:</strong></p>
+<ul>
+<li><code>subject != authn.v1.logout.deliver</code> → <code>publisher.Publish(ctx, e)</code>; on error log + leave pending (attempts already bumped); on success <code>markPublished(e.ID)</code>.</li>
+<li><code>subject == authn.v1.logout.deliver</code> → <code>deliverer.DeliverLogout(ctx, e)</code>; on success <code>markPublished</code>; on error <code>UPDATE … SET next_attempt_at = now() + $backoff(attempts)</code> where backoff = <code>{30s, 2m, 10m, 1h, 1h…}</code> capped (research F4 practice ladder; fresh token per attempt happens inside <code>DeliverLogout</code> — the token is minted per call, never stored). <strong>Two ladders, both kept — pinned (GRILL #5 R5-7):</strong> the schedule above is the <em>outer</em> (relay) ladder; <code>deliver()</code> → <code>post()</code> keeps today's <em>inner</em> <code>{1s, 4s, 16s}</code> ladder (<code>logoutRetries = 3</code>, <code>logout.go:32/41-43</code>) — ≤4 POSTs per relay attempt on the same fresh token (21 s spread), so a transient blip resolves without waiting 30 s. Worst case total: 10 × 4 = <strong>40 POSTs</strong> over ≈ 6 h 16 m (the §3.6 Σ ≈ 6 h 12 m is the outer ladder alone; the inner spread adds ≤ 3.5 min). An implementer must not "simplify" by stripping one ladder without recording that decision. <strong>Audits stay per-attempt</strong> (the existing <code>authn.logout.delivery_failed</code> written by <code>deliver()</code> on each failed <code>post()</code> — same row shape/action as today; the <em>count</em> grows to ≤10 because the relay retries — no new audit behavior). <code>attempts &gt;= maxAttempts</code> ⇒ terminal: row stays unpublished (dead-letter ⇒ lag checker <strong>Fail</strong>) and the last <code>delivery_failed</code> row is the abandonment evidence.</li>
+<li><strong>Deliver rows are never published to the inbox</strong> (they are internal work items; the durable <em>fact</em> for consumers is <code>session.ended</code> E2). Documented so nobody later "fixes" the routing.</li>
+</ul>
+<h3>3.5 Emission sites (exact edits; every row = rule 3 + SH-D2)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Site</th><th>Edit</th></tr></thead><tbody><tr><td><code>session/store.go</code> E1–E3</td><td>in the same tx as the existing <code>RecordAudit(entry)</code> → <code>appendEvent(ctx, tx, t, entry, outbox.SubjectSession…)</code></td></tr><tr><td><code>session/grants.go</code> E4</td><td>same, <code>SubjectGrantRevoked</code></td></tr><tr><td><code>opstorage/token.go</code> E5/E8, <code>rotate.go</code> E6/E7</td><td>replace <code>s.recordAudit(...)</code> at those four calls with <code>s.recordMutation(..., outbox.SubjectToken…, payload)</code> (helper mints once, writes audit + outbox)</td></tr><tr><td><code>mfa/postgres.go</code> + <code>mfa/service.go</code> E9</td><td>one edit: <code>recordAuditPayload</code> (<code>service.go:348</code>) gains the <code>eventSubject</code> param — all four sites flow through it (<code>recordPayload</code> delegates; <code>service.go:310</code> calls directly)</td></tr><tr><td><code>opstorage/logout.go</code> + <code>sessionops.go</code> + <code>rotate.go</code> E10</td><td>§3.6 — <code>appendLogoutDeliveries</code> at all <strong>seven</strong> end sites, before <code>tx.Commit</code></td></tr><tr><td><code>034b</code> §3.1 E11/E12</td><td>slice-2 edits: the funnel hook and the F1–F4 failure seams call <code>s.recordMutation(..., outbox.SubjectLogin{Succeeded,Failed}, payload)</code> — both subjects declared in §3.1, exact call shapes in <code>034b</code> §3.1</td></tr><tr><td><code>authn.Deps</code> / <code>OPRoutes</code></td><td><code>Deps.SystemPool</code> + OPRoutes threads the appender into the three constructors (§3.3)</td></tr></tbody></table></div>
+<p>Guard rails: no emission on <strong>read</strong> paths; no emission where no paired audit exists (§3.1 non-emissions); payload builders get a unit test that rejects keys outside SH-D3.</p>
+<h3>3.6 Back-channel logout rework (umbrella C7; <code>023c</code> §8 #2)</h3>
+<p><strong>Today</strong>: the session-end <strong>tx</strong> writes its audits and commits, then (post-commit) <code>notifySessionEnded</code> (<code>opstorage/session.go:23</code>) fans out from <strong>seven call sites</strong> — <code>logout.go:173</code> (<code>TerminateSessionFromRequest</code>), <code>logout.go:207</code> (<code>TerminateSession</code>), <code>rotate.go:437</code> (refresh-reuse eraser), <code>sessionops.go:58/94/140/161</code> (<code>Revoke</code>, <code>RevokeAllOthers</code>, <code>RevokeGrant</code>, <code>RevokeAllForSubject</code>) — each spawning <code>provider.logoutFanout.SessionEnded</code>: list members → per-member <code>run</code> with <code>defaultLogoutBackoff()</code> retries + SSRF-guarded POST + trio audits. <strong>Durable intent = none</strong> (restart ⇒ goroutine, ladder and every undelivered intent are gone; <code>023c</code> chose in-process retries only because no outbox existed).</p>
+<p><strong>Rework (option A of §8 Q-A3 — recommended):</strong></p>
+<ol>
+<li><strong>In-tx member resolution</strong> — two new <code>opstorage</code> methods (all seven sites already hold <code>tx</code>, <code>tenant</code>, the session-id list and the subject <strong>before</strong> <code>tx.Commit</code>):</li>
+</ol>
+<pre><code class="language-go">// logoutTargetsTx mirrors LogoutTargets (logout.go:244) on the caller's tx —
+// the same session_clients ⋈ clients join, so in-tx resolution sees exactly
+// what the post-commit lookup sees today (incl. RevokeGrant's just-deleted
+// memberships: same rows, same semantics, same commit point).
+func (s *Storage) logoutTargetsTx(ctx context.Context, tx pgx.Tx, sessionID string) ([]LogoutTarget, error)
+
+// appendLogoutDeliveries replaces the post-commit notifySessionEnded call at
+// all seven sites; it runs BEFORE tx.Commit. slug == "" (no issuer in ctx)
+// ⇒ log + return nil — today's silent no-delivery, preserved.
+func (s *Storage) appendLogoutDeliveries(ctx context.Context, tx pgx.Tx, t tenancy.Tenant,
+	sessionIDs []string, subject string) error</code></pre>
+<p>Per member:</p>
+<ul>
+<li><strong>empty</strong> <code>back_channel_logout_uri</code> → the existing <code>authn.logout.skipped{reason:"no_endpoint"}</code> audit, now written <strong>in-tx</strong> (was post-commit — a <code>023c</code> deviation, §5); <strong>no</strong> deliver row. (The <code>insecure_uri</code> leg stays in <code>deliver()</code> — the SSRF guard runs at delivery time.)</li>
+<li><strong>non-empty</strong> → one <code>appendEvent</code>-style outbox row <code>SubjectLogoutDeliver</code> with payload <code>{session_id, client_id, subject, tenant_slug}</code> (E10). <code>subject</code> and <code>tenant_slug</code> are what the relay-time executor needs: the relay has no request context, <code>tenancy.Tenant</code> carries only <code>{ID, Region}</code> (no slug — <code>libs/tenancy/tenancy.go:25</code>), and <code>mint()</code> requires the subject. <code>tenant_slug</code> is a tenant identifier, not user PII (SH-D3 unaffected), and deliver rows are <strong>never published</strong> — they are work items, so they pair no audit row of their own; the session-end <em>fact</em>'s audit + <code>session.ended</code> outbox row (E2) are already in this tx (SH-D2 applies to facts; noted so the asymmetry is not "fixed" later).</li>
+<li><strong>Seam swap</strong> — the seven post-commit <code>notifySessionEnded</code> calls are <strong>removed</strong>; <code>SessionEndNotifier</code> + <code>Storage.SetNotifier</code> (<code>session.go:16-18</code>) and the <code>provider.go:75</code> <code>storage.SetNotifier(p.logout)</code> wiring are <strong>deleted</strong> — and so are <code>logoutFanout.SessionEnded</code> (<code>provider/logout.go:94</code>) and its <code>run</code> loop (<code>:113</code>): their only caller is <code>notifySessionEnded</code> (<code>opstorage/session.go:28</code>), so they become dead code that <code>golangci-lint</code>'s <code>unused</code> cannot flag (exported method). Their work is superseded — member listing by the in-tx <code>logoutTargetsTx</code>, per-member execution by <code>DeliverLogout</code> (GRILL #5 R5-6). The seam is replaced by <code>LogoutDeliverer</code> (§3.4): <code>Provider.LogoutDeliverer()</code> exposes the fan-out and <code>wireAuthn</code> passes it to the relay as a constructor value (§3.7) — no package-global registry, because <code>cmd/asmita</code> tests build several OPs in one process and a process-global deliverer would cross-wire envs (§8 Q-A8).</li>
+<li><strong><code>DeliverLogout</code></strong> = <code>logoutFanout</code> methods re-composed for single-member execution:</li>
+<li>unmarshal the payload and rebuild the context the request path used to provide: <code>ctx = issuer.WithTenant(ctx, tenancy.Tenant{ID: e.TenantID, Region: e.Region}, p.TenantSlug)</code> (<code>issuer.go:149</code>), then <code>iss := f.resolver.Issuer(p.TenantSlug)</code> — this also re-scopes <code>SigningKey(ctx)</code> (<code>keys.go:20</code> derives the tenant from ctx) and every audit write;</li>
+<li>re-resolve the target on the pool: <code>LogoutTargets(ctx, p.SessionID)</code> filtered to <code>p.ClientID</code> — <strong>not found</strong> ⇒ <code>authn.logout.skipped{reason:"client_gone"}</code> + return nil (self-healing: markPublished); found ⇒ the existing <code>deliver()</code> (its <code>allowedURI</code> guard, <code>guardedDial</code>, fresh-<code>mint</code>-per-call and trio audits all reused — no duplicated delivery logic);</li>
+<li><code>deliver</code> gains an <code>error</code> return: mint/POST failure propagates to the relay → backoff; skip paths return nil → markPublished.</li>
+<li><strong>Semantics</strong>: at-least-once; <code>published_at</code> = delivered-or-skipped-or-abandoned; the queue survives restart (the point of the rework). A failing RP retries on the §3.4 ladder — the first three retries land within ≈ 12.5 min, Σ ≈ 6 h 12 m over all 10 attempts before the row dead-letters (lag <strong>Fail</strong>) — <strong>not</strong> "≈ 15 min" as an earlier draft said; a dead row stays until a replay UI exists (M5.1).</li>
+</ul>
+<p><strong>Alternative shapes</strong> in §8 Q-A3: (B) facts-only outbox, inline retries kept (no code; needs <code>023c</code> wording waived); (C) dedicated <code>authn.logout_queue</code> table (cleanest separation of event-vs-work, second migration + second drain loop).</p>
+<h3>3.7 Wiring (<code>modules/authn/outbox.go</code> + <code>cmd/asmita/authn.go</code>)</h3>
+<pre><code class="language-go">// modules/authn/outbox.go (root wrapper — mirrors directory/outbox.go:19-25;
+// root may import internal/*, cmd may not)
+type OutboxRelay interface{ Run(ctx context.Context) }
+
+// LogoutDeliverer is outbox.LogoutDeliverer, re-exported so cmd never names an
+// internal package type (it only passes the value through).
+type LogoutDeliverer = outbox.LogoutDeliverer
+
+// NewOutboxRelay builds store + relay and returns the drain loop. The deliverer
+// comes from OPRoutes (the provider that implements it), so every env/test
+// process delivers through its own OP — no package-global registry (Q-A8).
+// pub == nil ⇒ fact rows wait (logged); deliveries still run (§3.4).
+func NewOutboxRelay(pool *pgxpool.Pool, pub spi.Publisher, deliverer LogoutDeliverer,
+	poll time.Duration, batch int, log *slog.Logger) OutboxRelay
+
+func NewOutboxLagChecker(pool *pgxpool.Pool) gwycontract.Checker // "authn.outbox.lag"</code></pre>
+<p><code>OPRoutes</code> gains one return value (3 call sites — <code>cmd/asmita/authn.go:39</code> and the two <code>cmd/asmita</code> integration tests — mechanical <code>_</code>):</p>
+<pre><code class="language-go">func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, LogoutDeliverer, error)
+// returns prov.LogoutDeliverer(); non-nil whenever err == nil (provider.New
+// runs on every OPRoutes success path).</code></pre>
+<p><code>cmd/asmita/authn.go</code> — the relay starts <strong>inside <code>wireAuthn</code>, immediately after <code>OPRoutes</code> succeeds</strong>. Ordering is the point: the provider (and therefore the deliverer) exists before the first claim, so deliver rows can never be claimed with a nil deliverer. This replaces the originally-planned <code>wireAuthnRelay</code> next to <code>wireDirectoryRelay</code> (main.go:246) — which would have run <strong>before</strong> <code>wireAuthn</code> (main.go:159) and burned deliver-row attempts against a not-yet constructed provider:</p>
+<pre><code class="language-go">routes, deliverer, err := authn.OPRoutes(*cfg, authn.Deps{…, SystemPool: systemPool})
+if err != nil { lookupPool.Close(); return nil, err }
+// authn outbox relay (034a §3.7) — same shape as wireDirectoryRelay, but it
+// must not precede OPRoutes: the deliverer comes from there.
+checks.Register(authn.NewOutboxLagChecker(systemPool))
+poll := time.Duration(envInt("AUTHN_RELAY_POLL_MS", envInt("AUDIT_RELAY_POLL_MS", 500))) * time.Millisecond
+batch := envInt("AUTHN_RELAY_BATCH", envInt("AUDIT_RELAY_BATCH", 100))
+pub, perr := spi.Default()
+if perr != nil {
+	log.Warn("no default publisher for authn relay; facts wait, deliveries run", "err", perr)
+	pub = nil // §3.4: nil publisher ⇒ fact rows wait; deliver rows still drain
+}
+go func() {
+	log.Info("authn relay started", "poll", poll.String(), "batch", batch)
+	authn.NewOutboxRelay(systemPool, pub, deliverer, poll, batch, log).Run(ctx)
+}()
+return routes, nil</code></pre>
+<p>When <code>cfg == nil</code> (authn disabled) <code>wireAuthn</code> returns before this block — no relay, no lag checker, and no sessions can be created ⇒ no <em>new</em> deliver rows. (Rows left over from a previously-enabled run linger undrained while disabled — documented; re-enabling resumes them and the lag checker sees them again.) The request-path <code>EventAppender</code> is built inside <code>OPRoutes</code> from the same <code>deps.SystemPool</code> (§3.3). <strong>No cross-module imports; no cmd reach into <code>internal/</code>.</strong></p>
+<h3>3.8 Data flow / transaction (one login, end to end)</h3>
+<ol>
+<li><code>POST /login</code> → <code>SetAuthRequestAuthorized</code> → tx: session row + device row + <code>audit(…session.created)</code> + <code>outbox(session.created)</code> — <strong>one tx, one shared <code>event_id</code></strong>.</li>
+</ol>
+<p>1b. A failed attempt (F1/F2) or throttle hit (F3/F4) → tx: attempt patch (when applicable) + <code>audit(authn.login.failed)</code> + <code>outbox(authn.v1.login.failed)</code> — <strong>one tx, one shared <code>event_id</code></strong> (E12, Q-A6=B). The 429 itself is written to the client first and stands regardless — an audit/event-write failure is logged, never promoted (<code>034b</code> §3.1).</p>
+<ol>
+<li>Token endpoint → tx: grant/token write + <code>audit(token.issued)</code> + <code>outbox(token.issued)</code>.</li>
+<li>Later <code>/logout</code> → tx: session end + trio/<code>skipped</code> audits + N × <code>outbox(logout.deliver)</code>.</li>
+<li>Relay (≤500 ms later): claims fact rows → <code>Publish</code> → <code>audit.inbox</code> (<code>event_id UNIQUE</code> = consumer dedupe; <code>Nats-Msg-Id</code> = <code>event_id</code> only if a broker is ever registered); claims deliver rows → fresh <code>logout_token</code> → POST → <code>markPublished</code> or backoff.</li>
+<li>Readiness: <code>authn.outbox.lag</code> → Fail on dead-letter, Degraded &gt; 1000 pending (mirror <code>013</code> §3.7).</li>
+</ol>
+</section>
+<section id="4-test-plan-every-assertion-enumerated">
+<h2>4. Test plan (every assertion enumerated)</h2>
+<p><strong>Unit (<code>modules/authn/internal/outbox</code>, no DB):</strong></p>
+<ul>
+<li><strong>U1</strong> every subject constant matches <code>^authn\.v1\.[a-z_]+\.[a-z_]+$</code> and is unique; deliver subject excluded from the publishable set.</li>
+<li><strong>U2</strong> payload builders for <strong>E1–E12 (incl. E10's <code>{session_id, client_id, subject, tenant_slug}</code> and E11/E12's <code>034b</code> §3.1 payloads <code>{client_id,amr,aal,acr}</code> / <code>{reason,attempts?,identifier_fp?}</code>)</strong> produce only SH-D3-allowlisted keys (table of expected key sets; fail on <code>token</code>, <code>code</code>, <code>secret</code>, <code>password</code>, raw UA/IP/email; <code>subject</code>/<code>tenant_slug</code> are the two declared exceptions — id and tenant identifier, SH-D3; <code>identifier_fp</code> is allowlisted by SH-D3's fingerprint clause).</li>
+<li><strong>U3</strong> <code>Pump</code> routing: fact row → <code>Publish</code> called once + <code>markPublished</code>; publish error → not marked, attempts already bumped; deliver row → <code>DeliverLogout</code> called, <strong>never</strong> <code>Publish</code>.</li>
+<li><strong>U4</strong> deliver failure sets <code>next_attempt_at</code> per the backoff schedule (30s → 2m → 10m → 1h cap) and increments attempts; <code>attempts &gt;= 10</code> excluded from claim.</li>
+<li><strong>U5</strong> <code>DeliverLogout</code> mints a <strong>fresh</strong> token per invocation (counting fake mint; asserts no cached/replayed token — research F4).</li>
+<li><strong>U6</strong> member with empty/gone target → <code>authn.logout.skipped</code> path (<code>no_endpoint</code> in-tx / <code>client_gone</code> at deliver), markPublished, no POST.</li>
+<li><strong>U7</strong> <code>NewRelay</code> defaults (<code>poll&lt;=0 → 500ms</code>, <code>batch&lt;=0 → 100</code>) + lag checker statuses (dead&gt;0 → Fail; pending&gt;1000 → Degraded; else Pass).</li>
+<li><strong>U8</strong> nil-deliverer guard: claim SQL with <code>$4=false</code> never selects <code>authn.v1.logout.deliver</code> rows (attempts untouched, no panic); with a fake deliverer the row routes to it. No registry exists to double-set (Q-A8 A).</li>
+</ul>
+<p><strong>Integration (<code>-tags=integration</code>, real Postgres):</strong></p>
+<ul>
+<li><strong>I1</strong> migration replay <code>000015</code> up → down → up (twice-through, rule 11) + <code>pg_policies</code> shows <code>outbox_tenant</code> + <code>relrowsecurity = t</code> + grants present.</li>
+<li><strong>I2</strong> shared-id proof: one mutation tx → <code>audit_log</code> row and <code>authn.outbox</code> row with the <strong>same <code>event_id</code></strong>; rollback drops both (no orphan).</li>
+<li><strong>I3</strong> RLS: <code>tenant_app</code> INSERT with foreign <code>app.tenant_id</code> denied (<code>WITH CHECK</code>); drain on <code>system_batch</code> succeeds (rule 4 — mirrors <code>013</code> §4.2).</li>
+<li><strong>I4</strong> claim concurrency: two concurrent <code>Pump</code>s over 50 rows → no double-claim (<code>FOR UPDATE SKIP LOCKED</code>), total published exactly 50.</li>
+<li><strong>I5</strong> publish → <code>audit.inbox</code> row with <code>event_id UNIQUE</code>; re-publish attempt rejected (consumer dedupe).</li>
+<li><strong>I6</strong> <code>appendLogoutDeliveries</code> in-tx (one session, two members — one with a URI, one empty): exactly one <code>authn.v1.logout.deliver</code> row + one <code>authn.logout.skipped{reason:"no_endpoint"}</code> audit + the session-end audit <strong>in one tx</strong> (rollback drops all three); a ctx without an issuer slug writes no deliver row; the seven-site conversion is proven by deletion itself — <code>notifySessionEnded</code>/<code>SetNotifier</code> are removed, so any missed caller fails <code>go build</code>.</li>
+</ul>
+<p><strong>End-to-end (<code>cmd/asmita/events_integration_test.go</code>, mirror <code>013</code> §4.4):</strong></p>
+<ul>
+<li><strong>E1</strong> password login via the <strong>flows</strong> <code>/login</code> path (<code>loginStub:false</code> — the production posture; the stub is a test shortcut) → outbox rows for <code>session.created</code> + <code>token.issued</code></li>
+<li>matching audit rows, shared ids, inbox delivery, second pump idempotent.</li>
+<li><strong>E2</strong> logout with a fake RP (loopback <code>httptest</code>, <code>AUTHN_LOGOUT_ALLOW_INSECURE=1</code> per <code>023c</code> D5): deliver row → POST received (fresh token verified: signature valid, <code>typ= logout+jwt</code>, <code>aud</code>=client) → <code>published_at</code> set; fake RP returning 500 → attempts≥1 → <code>next_attempt_at</code> in future → still unpublished (restart-persistence: row queryable across relay restart = new <code>Relay</code> instance claims it).</li>
+</ul>
+</section>
+<section id="5-same-change-docs">
+<h2>5. Same-change docs</h2>
+<ul>
+<li><code>modules/authn/README.md</code>: new <strong>Outbox</strong> subsection (table, subjects, relay, env keys, deliver-row semantics, lag checker) + update the back-channel row (§3.6 semantics).</li>
+<li>Forward-ref updates (status notes, no rewrites): <code>016</code> Q7 ("emitted from M2.7 — landed, 034a"), <code>023</code> §5.5 (taxonomy landed; prefix deviation to <code>authn.v1.*</code> per SH-D1), <code>023c</code> §8 #2 (rework landed — shape A + the two deviations: in-tx <code>skipped</code>, notifier seam replaced), <code>032d</code> out-of-scope (MFA events landed, E9).</li>
+<li><code>docs/research/2026-11-21-technical-authn-events-taxonomy.md</code> (already landed) linked from README.</li>
+<li><strong>No <code>docs/index.md</code> / <code>ARCHITECTURE.md</code> entry for the event contract</strong> (GRILL #5 R5-2 — the umbrella §5 pointed at a decision this section didn't contain): its authority stays this doc + the authn README, the same posture <code>013</code> has for directory events; revisit when a consumer lands (M5 webhooks) and the contract needs a discoverable entry point.</li>
+<li><code>MILESTONES.md</code> 2.7 note at close (umbrella §10 aggregate).</li>
+</ul>
+</section>
+<section id="6-rollback">
+<h2>6. Rollback</h2>
+<p>Migration <code>000015 … down</code> (drop table; the relay block in <code>wireAuthn</code> then errors per pump → logs an empty queue; safest order: stop the relay first — deploy note) + revert emission-site edits (audit rows unaffected — they are independent inserts) + re-enable the <code>provider.go</code> post-commit fan-out (one-line revert recorded in the §3.6 deviation note). No data-migration risk: the table only ever holds pending/terminal queue rows.</p>
+</section>
+<section id="7-build-order-dependencies">
+<h2>7. Build order &amp; dependencies</h2>
+<p><strong>First</strong> of the two M2.7 slices; <code>034b</code> §3.1 depends on <code>Store.Append</code> + <code>recordMutation</code> (declared subjects <code>SubjectLoginSucceeded</code> + <code>SubjectLoginFailed</code> — the latter under Q-A6=B). <code>034a</code> requires nothing from <code>034b</code> — the dependency runs one way only.</p>
+</section>
+<section id="8-open-questions-user-decisions-one-at-a-time-recommended-answer-first">
+<h2>8. Open questions (user decisions; one at a time, recommended answer first)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Q</th><th>Question</th><th>Options → recommendation</th><th>Basis</th></tr></thead><tbody><tr><td><strong>Q-A1</strong></td><td>Subject prefix — <code>023</code> §5.5 drafted <code>iam.v1.session.*</code>; <code>016</code> Q7 reserved <code>authn.v1.*</code>.</td><td><strong>(a) <code>authn.v1.*</code></strong> · (b) <code>iam.v1.*</code> for session/token facts. <strong>(a)</strong> — Q7 is the literal reservation; <code>iam.v1.*</code> = directory's live stream (11 subjects); one prefix per owning module. Records SH-D1 + the <code>023</code> spelling deviation. <strong>Answered: (a) — 2026-11-24 (user).</strong></td><td><code>016</code> Q7, research F2</td></tr><tr><td><strong>Q-A2</strong></td><td>Outbox location — <strong>(a)</strong> authn-owned <code>authn.outbox</code> (migration + relay, mirror <code>013</code>) · <strong>(b)</strong> write the audit module's existing <code>audit.outbox</code> via <code>auditcontract.Store.Record</code> (M0 business seam — currently <strong>zero callers</strong>), no new table/relay.</td><td><strong>(a)</strong> — <code>023</code> §5.5 says "any <strong>authn</strong> outbox"; directory already established per-module outbox (consistency); (b) puts logout <strong>delivery execution</strong> on the <em>audit</em> relay (wrong owner), folds authn traffic into the M0 proof table, and re-opens a dead seam instead of the proven <code>013</code> path. Cost of (a): one migration + one relay — mechanical. <strong>Answered: (a) — 2026-11-24 (user).</strong></td><td><code>023:244</code>, <code>013</code>, <code>modules/audit/README.md</code>, STRUCTURE rule 1/2</td></tr><tr><td><strong>Q-A3</strong></td><td>Back-channel rework shape (§3.6): <strong>(a)</strong> subject-routed outbox (one table; deliver rows → executor; backoff column) · <strong>(b)</strong> outbox facts only, inline retries kept · <strong>(c)</strong> dedicated <code>authn.logout_queue</code>.</td><td><strong>(a)</strong> — honors <code>023c</code> §8 #2 verbatim ("reuses them via the outbox"), restart-safe, one queue/one lag view, no second drain loop; cost = <code>next_attempt_at</code> column + routing branch. (b) waives the commitment; (c) is cleaner conceptually but is a second table + drain + migration against a promise that named <em>the outbox</em>. <strong>Answered: (a) — 2026-11-24 (user).</strong></td><td><code>023c:381</code>, research F4, <code>013</code></td></tr><tr><td><strong>Q-A4</strong></td><td>Catalog breadth beyond the promised set: candidates <code>session.step_up</code>, <code>token.policy_clamped</code>, <code>credential.registered/removed</code> (webauthn), <code>recovery.*</code>, <code>mfa.backup_codes_issued</code>/<code>remember_device_*</code>.</td><td><strong>(a) ship the promised set only</strong> (table §3.1) · (b) + <code>step_up</code> + <code>policy_clamped</code> (session/token compliance completeness) · (c) all candidates. <strong>(a)</strong> — STRUCTURE rule 6 (no speculative events; nothing downstream consumes them; adding a constant + one call site later needs no migration). (b) defensible if the user wants the session/token story "complete" now. <strong>Answered: (a) — 2026-11-24 (user).</strong></td><td>STRUCTURE rule 6, survey (no consumers exist)</td></tr><tr><td><strong>Q-A5</strong></td><td>Method-twin events — emit <code>authn.v1.saml.*</code> / <code>authn.v1.webauthn.*</code> / <code>authn.v1.recovery.*</code>?</td><td><strong>No (audit-only)</strong> — their <em>facts</em> are covered by <code>session.created</code> + <code>login.succeeded</code> (034b); twins stay audit rows. Options: (a) audit-only ✅ · (b) emit as events too. <strong>Answered: (a) — 2026-11-24 (user).</strong></td><td>F1 pairing lesson is satisfied at the family level; minimal diff</td></tr><tr><td><strong>Q-A6</strong></td><td><code>authn.v1.login.failed</code> — the attempt-patch tx (<code>signin.go</code> invalid-credentials branch) <em>could</em> carry an event.</td><td><strong>(a) audit-only</strong> · (b) also emit. ~~(a)~~ <strong>Answered: (b) — 2026-11-24 (user)</strong> — the failure stream ships as an event too (real-time lockout / credential-stuffing consumers). The (a)-rationale stands as the rejected alternative: attempt counters are transient (purged with <code>auth_requests</code>), so E12's payload stays <code>{reason, attempts?, identifier_fp?}</code> (Q-B9=A) with entity = auth-request id — joinable only while that row lives; consumers needing durable joins key on <code>corr_id</code> (and the fingerprint survives the entity's purge). Applied as E12 + <code>SubjectLoginFailed</code> + the F1–F4 seam rework (<code>034b</code> §3.1).</td><td>research F3/F6, <code>032c</code> D31 spirit</td></tr><tr><td><strong>Q-A6b</strong></td><td>(follow-up to Q-A6=b) Which <code>authn.login.failed</code> sites emit: <strong>(A)</strong> the whole family — F1/F2 attempt patches <strong>and</strong> F3/F4 throttles (both seams pair the event) · <strong>(B)</strong> attempt patches only (F1+F2), throttles audit-only.</td><td><strong>(A)</strong> — SH-D2's pairing then holds uniformly: every <code>authn.login.failed</code> audit row shares its <code>event_id</code> with an outbox row, and <code>rate_limited</code> is the highest-value real-time signal (credential-stuffing detection); cost = one <code>eventSubject</code> argument at <code>RecordLoginFailure</code>, identical mechanics to <code>FailSignInAttempt</code>. (B) would leave a hole the <code>034b</code> §3.2 taxonomy flags. <strong>Answered: (A) — 2026-11-24 (user).</strong></td><td>Q-A6=b; <code>034b</code> §3.1 F1–F4</td></tr><tr><td><strong>Q-A7</strong></td><td><code>next_attempt_at</code> column — divergence from directory's schema.</td><td><strong>(a) include</strong> ✅ (needed for F4-conformant backoff; harmless default <code>now()</code> for facts) · (b) omit (fixed 500 ms retry — too aggressive for a failing RP). <strong>Answered: (a) — 2026-11-24 (user).</strong></td><td>research F4</td></tr><tr><td><strong>Q-A8</strong></td><td>Deliverer flow: <strong>(a)</strong> <code>OPRoutes</code> returns the deliverer and <code>wireAuthn</code> starts the relay right after it (explicit constructor value, §3.7) · (b) process-global <code>outbox.SetDeliverer</code> registry with <code>wireAuthnRelay</code> as a separate main-level call.</td><td><strong>(a)</strong> — <code>cmd/asmita</code> tests build several OPs per process; a process-global deliverer would make one env's relay deliver through <em>another</em> env's provider (wrong signing key/resolver/storage) or fail on double-set; (a) also fixes the ordering (provider exists before the first claim) by construction. Cost: <code>OPRoutes</code> gains one return (3 call sites, mechanical). <strong>Answered: (a) — 2026-11-24 (user).</strong></td><td>§3.6/§3.7; <code>cmd/asmita/*_test.go</code> multi-env pattern; STRUCTURE rule 5</td></tr><tr><td><strong>Q-A9</strong></td><td>E1–E3 payload reconciliation (GRILL #2 C2a-1): the emission table's keys vs today's audit payloads <code>{}</code>/<code>{}</code>/<code>{count}</code>.</td><td><strong>(a) enrich <code>entry.Payload</code> before <code>RecordAudit</code> at the three sites</strong> (E1 <code>client_id</code>+<code>amr</code>+<code>aal</code>+<code>acr</code> · E2 <code>reason</code> · E3 keep <code>count</code>, pass <code>reason</code> through) so audit <strong>and</strong> event carry the table's keys · (b) events carry the keys, audits stay <code>{}</code> (breaks the E6/E7 "reuse the audit payload" pattern + SH-D3 byte-equality) · (c) events carry <code>{}</code>/<code>{count}</code> (consumers lose <code>reason</code>/<code>amr</code>; E1 stops matching E11). <strong>(a)</strong> — additive metadata-only keys (SH-D3), richer audit viewer rows for free, no schema change, no test asserts <code>{}</code> (grep 2026-11-22), and E1 then matches E11's <code>login.succeeded</code> keys. <strong>Answered: (a) — 2026-11-24 (user).</strong></td><td><code>session/store.go:708,253-258,504-511,573</code>; SH-D3; <code>025</code> §4b</td></tr></tbody></table></div>
+</section>
+<section id="9-grills">
+<h2>9. Grills</h2>
+<ul>
+<li><p><strong>9.1 Self-grill round 1</strong> (<code>design-grill</code> 1–17 + §2b failure probes) — <strong>run 2026-11-21 against the DRAFT; verdict REWORK → all findings applied in this round; re-read of every changed section clean.</strong> Findings (file:line evidence verified against the repo):</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>A1</td><td>major</td><td>§3.1 E9 cited <code>internal/mfa/service.go</code> helper at <code>:364</code> — wrong. Actual: <strong>four</strong> sites, two helpers: <code>mfa/postgres.go:95</code> (<code>enrolled</code>) and <code>:239</code> (<code>removed</code>) via <code>recordPayload</code> (<code>postgres.go:191</code>), <code>postgres.go:182</code> (backup-code verify), <code>service.go:310</code> (TOTP verify), both funneling into <code>recordAuditPayload</code> (<code>service.go:348</code>) → table row + §3.5 row rewritten</td></tr><tr><td>A2</td><td>major</td><td>§3.1/§3.6 E10 covered only <code>logout.go</code> — <code>notifySessionEnded</code> (<code>session.go:23</code>) has <strong>seven</strong> post-commit sites (<code>logout.go:173/207</code>, <code>rotate.go:437</code>, <code>sessionops.go:58/94/140/161</code>), all with <code>tx</code>+<code>tenant</code>+ids in scope before <code>Commit</code> → §3.6 rewritten: <code>logoutTargetsTx</code> + <code>appendLogoutDeliveries</code> at all seven, before <code>Commit</code></td></tr><tr><td>A3</td><td>major</td><td>Relay-time context gap: payload lacked <code>subject</code>/<code>tenant_slug</code>; <code>tenancy.Tenant</code> = <code>{ID, Region}</code> only (<code>libs/tenancy/tenancy.go:25</code>); <code>mint</code> needs subject; <code>SigningKey(ctx)</code> derives tenant from ctx → payload = <code>{session_id, client_id, subject, tenant_slug}</code>, <code>DeliverLogout</code> rebuilds ctx via <code>issuer.WithTenant</code> (<code>issuer.go:149</code>)</td></tr><tr><td>A4</td><td>major</td><td>Deliverer flow contradictory (§3.4 ctor param vs §3.7 registry) + wiring order defect: a <code>wireAuthnRelay</code> next to <code>wireDirectoryRelay</code> (main.go:246) would run <strong>before</strong> <code>wireAuthn</code> (main.go:159) and burn deliver-row attempts against a not-yet-built provider → relay folded <strong>inside <code>wireAuthn</code> after <code>OPRoutes</code></strong>, <code>OPRoutes</code> gains the deliverer return, nil-deliverer claim filter <code>$4</code>, and the choice is surfaced as <strong>Q-A8</strong></td></tr><tr><td>A5</td><td>major</td><td>Constructor signatures + nil posture unpinned → §3.3 pins <code>Deps.SystemPool</code>, <code>session.New</code> 5th param, <code>mfa.NewPostgresStore</code> 4th param, <code>opstorage.Deps.Outbox</code>, OPRoutes-built appender (mirrors <code>userwriter.go:39</code>), and <strong>nil appender ⇒ event skipped, audit still written</strong></td></tr><tr><td>A6</td><td>med</td><td>§3.6 said Σ backoff ≈ 15 min — the ladder <code>{30s,2m,10m,1h…}</code> sums to <strong>≈6 h 12 m</strong> over 10 attempts (first three retries ≈ 12.5 min) → wording fixed</td></tr><tr><td>A7</td><td>med</td><td>U2 payload table excluded E10 → now E1–E11 incl. <code>{session_id,client_id,subject,tenant_slug}</code> with the two SH-D3 exceptions named</td></tr><tr><td>A8</td><td>med</td><td>E1 said "stub path" — production posture is the <strong>flows</strong> <code>/login</code> (<code>loginStub:false</code>) → fixed</td></tr><tr><td>A9</td><td>med</td><td>"<code>authn.go:79</code> <code>Deps</code>" ambiguous (cmd vs module) → <code>modules/authn/authn.go:79</code> spelled out</td></tr><tr><td>A10</td><td>med</td><td>§6 rollback referenced the removed <code>wireAuthnRelay</code> → points at the <code>wireAuthn</code> relay block</td></tr><tr><td>A11</td><td>med</td><td>§11 manifest listed <code>registry.go</code> (no registry now), <code>mount.go</code> (deps thread lives in <code>OPRoutes</code>), <code>main.go</code> (relay folded into <code>wireAuthn</code>) and missed <code>authn.go</code>/<code>session</code>/<code>mfa</code>/<code>provider</code>/cmd-test call sites → manifest rewritten</td></tr><tr><td>A12</td><td>low</td><td>§3.3 <code>recordMutation</code> comment "both mint ONE id" ambiguous → reworded (recordMutation mints one id shared by audit + outbox)</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.2 Independent critic round 2</strong> (<code>design-critic</code>, in-session — sub-agents unavailable, precedent <code>033</code> §12) — <strong>run 2026-11-22 as a cold read of the whole doc after §9.1; verdict REWORK → all four findings applied in this round.</strong> Evidence verified in-repo:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>C2a-1</td><td>major</td><td>E1/E2/E3 declared payloads don't exist in the rows: <code>newEntry</code> defaults <code>Payload: []byte("{}")</code> (<code>session/store.go:708</code>) and neither <code>Create</code> (<code>:253-258</code>) nor <code>End</code> (<code>:504-511</code>) enriches, while <code>auditEnded</code> writes <code>{count}</code> (<code>:573</code>) — so §3.3's <code>appendEvent</code> (copies <code>entry.Payload</code>) would emit <code>{}</code>/<code>{}</code>/<code>{count}</code>, contradicting the table and SH-D3's "event payload = audit payload" → <strong>Q-A9</strong> added (recommend (a): enrich <code>entry.Payload</code> before <code>RecordAudit</code> at the three sites), E-table footnote added, E3 row corrected to <code>{count, reason}</code>; grep proved no test asserts the current <code>{}</code></td></tr><tr><td>C2a-2</td><td>med</td><td>§3.1 non-emissions parenthetical "<code>login.failed</code> on 429 — <code>signin.go:215</code> 'nothing is written'" becomes false once <code>034b</code> F3 lands (an audit row <em>is</em> written there) → reworded: failure facts get their in-tx audit rows from <code>034b</code> F1–F7 and <strong>no outbox event</strong> (Q-A6 still governs) — <em>superseded by the Q-A6=B decision 2026-11-24: <code>authn.login.failed</code> (F1–F4) now pairs an event (E12); F5–F7 method twins stay audit-only</em></td></tr><tr><td>C2a-3</td><td>low-med</td><td>§3.7 "<code>cfg == nil</code> … no sessions ⇒ no deliver rows can exist" ignores stale rows from a previously-enabled run (no relay + no lag checker ⇒ invisible while disabled) → half-sentence added: they linger undrained, re-enabling resumes them</td></tr><tr><td>C2a-4</td><td>low</td><td>§10's first row "<code>go build …</code> per module (until <code>make check</code> covers)" is legacy wording — <code>make check</code> (M0.1) exists and covers build+vet → merged into the <code>make check</code> row</td></tr></tbody></table></div>
+<p><strong>Verified clean this round (no finding):</strong> <code>authn.session.ended</code> has a single writer (<code>store.go:504</code>, <code>End</code> — <code>opstorage.endSessionTx</code> reaches it via <code>Sessions.End</code>) and <code>authn.session.revoked</code> a single writer (<code>:569</code> bulk <code>auditEnded</code>) so E2/E3 site lists are complete; E4's <code>{}</code> matches <code>grants.go:96</code> (<code>newEntry</code>, no enrichment); E6/E7 line cites exact (<code>rotate.go:500</code> / <code>:252</code>); E9's <code>{method:"totp"}</code> matches <code>mfa/postgres.go:95-97</code>.</p></li>
+</ul>
+<ul>
+<li><p><strong>9.3 Independent critic rounds 3–4</strong> (round 3 = implementation-readiness lens; round 4 = cross-doc consistency lens) — <strong>run 2026-11-22/23; verdict APPROVED WITH CHANGES → all findings applied.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>3</td><td>R3-1</td><td>low</td><td>E1's site cell named the method <code>CreateSession</code> — the method is <code>Store.Create</code> (<code>session/store.go:202</code> decl, audit at <code>:253</code>; no <code>CreateSession</code> identifier exists) → cell fixed</td></tr><tr><td>3</td><td>R3-2</td><td>low</td><td>The E1–E3 footnote said "those three keys" — E1 alone carries four → "those payloads"</td></tr><tr><td>3</td><td>R3-3</td><td>med</td><td>The footnote credited E11's payload to "<code>034b</code> <strong>F1</strong>" — F1 defines <code>authn.login.failed</code>; the success payload is <code>034b</code> §3.1's success hook → cite fixed</td></tr><tr><td>4</td><td>F-R4-1</td><td>med</td><td>(cross-doc, umbrella-owned — recorded in umbrella §9.3) this doc's "Covers" line gained <strong>C13 (event-row half)</strong></td></tr><tr><td>4</td><td>—</td><td>—</td><td>otherwise clean: every body option-letter cite matches its §8 row (Q-A3/A4/A5/A6/A8/A9), no stale <code>pending</code> markers, §4 test ids I1–I6/E1–E2 all defined</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.4 Independent critic round 5</strong> (cold full re-read + in-repo verification of every load-bearing cite) — <strong>run 2026-11-23; verdict APPROVED WITH CHANGES → all findings applied.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>5</td><td>R5-4</td><td>med</td><td>E2's site cell named the method <code>EndSession</code> — <code>:504</code> sits inside <strong><code>End</code></strong> (<code>store.go:488</code>; <code>EndSession</code> at <code>:425</code> is only the self-tx wrapper that delegates to it; <code>auditEnded</code> confirmed = <code>authn.session.revoked</code>, so E2/E3's writer split holds) — the twin of R3-1, missed then → cell fixed</td></tr><tr><td>5</td><td>R5-5</td><td>low</td><td>R3-1's own record cited <code>Create</code> at <code>:207</code> — the decl is <code>:202</code> (audit call at <code>:253</code>) → cite corrected</td></tr><tr><td>5</td><td>R5-6</td><td>med</td><td>§3.6 deleted the seam but not <code>logoutFanout.SessionEnded</code> (<code>provider/logout.go:94</code>) and its <code>run</code> (<code>:113</code>) — their <strong>only</strong> caller is <code>notifySessionEnded</code> (<code>opstorage/session.go:28</code>), so they'd survive as dead code the <code>unused</code> linter cannot flag (exported method) → explicit removal added to §3.6 step 2 + §11 manifest</td></tr><tr><td>5</td><td>R5-7</td><td>med</td><td>The relay's outer <code>{30s,2m,10m,1h…}</code> ladder (§3.4) and <code>post()</code>'s <strong>inner</strong> <code>{1s,4s,16s}</code> ladder (<code>logoutRetries=3</code>, <code>logout.go:32/41-43</code>) both existed, but §3.6's "Σ ≈ 6 h 12 m" and "audits per attempt" never said which survives — an implementer could strip one silently → dual-ladder pin added to §3.4: both kept, ≤4 POSTs per relay attempt on one fresh token, ≤40 POSTs total, inner spread adds ≤3.5 min to the Σ</td></tr><tr><td>5</td><td>—</td><td>—</td><td>otherwise clean: <code>OPRoutes</code> = exactly 3 callers ✓ · <code>checks</code>/<code>systemPool</code> already in <code>wireAuthn</code>'s signature (<code>cmd/asmita/authn.go:25</code>, <code>checks.Register</code> at <code>:34</code>) ✓ · E1 <code>:253</code>/E4 <code>:96</code>/E9 sites ✓ · migration SQL idempotent (rule 11) ✓ · manifest covers every <code>SetNotifier</code>/<code>notifySessionEnded</code> call site (grep — none in tests) ✓</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.5 Independent critic round 6</strong> (fresh pass after the round-5 fixes; lens: E-table ↔ §3.3/§3.5 emission-mechanics consistency + §3.7 wiring cites re-verified against <code>cmd/asmita</code>) — <strong>run 2026-11-23/24; verdict APPROVED — clean, no findings.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>6</td><td>—</td><td>—</td><td>clean: E1–E3+E4 <code>appendEvent</code> after <code>RecordAudit</code> (shared <code>entry.EventID</code>) vs E5–E8 <code>recordMutation</code> replacing <code>recordAudit</code> (mints one id) vs E9 <code>eventSubject</code> param vs E10 <code>appendLogoutDeliveries</code> (own <code>ids.New()</code>) — all three renderings (E-table, §3.3, §3.5) agree ✓ · work-row/audit asymmetry explicitly noted so it is not "fixed" later (§3.6) ✓ · <code>lookupPool</code> error path (<code>cmd/asmita/authn.go:64-67</code>), <code>spi.Default</code> (<code>main.go:231</code>), <code>envInt</code> ladder mirror (<code>main.go:253</code>) all exact ✓ · <code>wireAuthn</code> call at <code>main.go:159</code> ✓ · <code>SetAuthRequestAuthorized</code> (<code>authrequest.go:287</code>) contains <code>Sessions.Create</code> (<code>:322</code>) between the UPDATE (<code>:339-350</code>) and <code>Commit</code> (<code>:351</code>) ⇒ §3.8 step 1's one-tx claim holds ✓</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.6 Independent critic round 7</strong> (transaction-boundary/error-path audit + envelope audit for SH-D5) — <strong>run 2026-11-24; verdict APPROVED — clean, no findings.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>7</td><td>—</td><td>—</td><td>clean: every emission helper returns <code>error</code> and every site propagates — Postgres aborts the tx on the failed statement anyway, so SH-D2's pairing cannot silently split ✓ · nil appender ⇒ event skipped, audit written (pinned) ✓ · relay publish error ⇒ log + stay pending; <code>markPublished</code>/ladder mechanics inherited verbatim (SH-D6) ✓ · lag checker nil pool ⇒ no goroutine, deny-closed ✓ · stale deliver rows when disabled linger undrained (C2a-3) ✓ · SH-D5 envelope confirmed at source: <code>opstorage/storage.go:142-143</code> and <code>session/store.go:706-707</code> both fill <code>corr_id</code>/<code>op_id</code> from context, so E1's outbox row (copies <code>entry.CorrID</code>) and the F1/F3 rows carry it ✓</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.7 Independent critic round 8</strong> (security/PII adversarial lens + DDL practicality) — <strong>run 2026-11-24; verdict APPROVED — clean, no findings.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>8</td><td>—</td><td>—</td><td>clean: migration <code>000015</code> is on a <strong>new</strong> table (no lock concern), RLS FORCE + grants + partial index all idempotent (rule 11, re-verified) ✓ · every E1–E11 payload is metadata-only (SH-D3 deny-set: no identifier values, no UA/IP, no token material) ✓ · work rows' <code>subject</code>/<code>tenant_slug</code> stay unpublished (§3.6 carve-out) ✓ · non-concurrent <code>CREATE INDEX</code> in <code>034b</code> §3.6 noted as a <strong>runner constraint, not a choice</strong> (golang-migrate runs each migration in a tx; <code>CONCURRENTLY</code> cannot run in one — repo-wide pattern; dev-scale table at M2.7) — SQL is verbatim there, so no improvisation point</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.8 Independent critic round 9</strong> (cold read of the lines truncated in round 6 — §3.1 catalog + the full E-table + §3.2 prose/migration — plus non-emissions ↔ <code>034b</code> §3.2's action inventory) — <strong>run 2026-11-24; verdict APPROVED WITH CHANGES → the one finding applied.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>9</td><td>R9-1</td><td>low-med</td><td><strong>Non-emissions list incomplete.</strong> Eight shipped actions had neither an E-row nor a non-emission entry, so a reader reconciling <code>034b</code> §3.2's full action inventory against this doc's E-table ∪ non-emissions found actions with no disposition — <code>authn.client.auth_failed</code> (<code>opstorage/client.go:185</code>), <code>authn.session.create_failed</code> (<code>authrequest.go:366</code>), <code>authn.session.revoke_denied</code> (<code>sessionops.go:222</code>), <code>authn.session.logout</code> (<code>logout.go:166,201</code>), <code>authn.consent.denied</code> (<code>signin.go:255</code>), <code>authn.account.*</code> (<code>recovery/service.go:362,437,482</code>), <code>authn.mfa.backup_codes_issued</code> (<code>mfa/postgres.go:123</code>), <code>authn.mfa.remember_device_{issued,used}</code> (<code>remember.go:45,82</code>) → all eight added to the §3.1 non-emissions list (bolded), plus an exhaustiveness pin: E-table ∪ list now covers every action in <code>034b</code> §3.2 (grep-verified 2026-11-24)</td></tr><tr><td>9</td><td>—</td><td>—</td><td>otherwise clean: <strong>E11 = <code>login.succeeded</code> (034b §3.1)</strong> confirmed by the full E-table read (E1–E10 subjects all match the §3.1 catalog constants one-for-one) ✓ · policy without a <code>TO</code> clause = authn house style (<code>000001:150</code> builds every policy that way; <code>010:40</code> too) ⇒ not a divergence from <code>013</code> ✓ · <code>system_batch</code> = <code>NOLOGIN BYPASSRLS</code> (<code>000001:7</code>, <code>directory 000001:16</code>) ⇒ relay reads <code>authn.outbox</code> unfiltered ✓ · <code>CREATE POLICY</code> without <code>TO</code> still governs <code>tenant_app</code> under <code>FORCE ROW LEVEL SECURITY</code>, and <code>current_setting('app.tenant_id', true)</code> ⇒ NULL ⇒ fail-closed ✓</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.9 Independent critic round 10</strong> (§8 question-readiness + manifest ↔ body completeness) — <strong>run 2026-11-24; verdict APPROVED — clean, no findings.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>10</td><td>—</td><td>—</td><td>clean: <strong>Q-A1…Q-A9 all carry explicit options + recommendation + basis</strong> (Q-A1 (a)/(b) · Q-A2 (a)/(b) · Q-A3 (a)/(b)/(c) · Q-A4 (a)/(b)/(c) · Q-A5 (a)/(b) · Q-A6 (a)/(b) · Q-A7 (a)/(b) · Q-A8 (a)/(b) · Q-A9 (a)/(b)/(c)) ✓ · no two questions overlap (breadth vs twins vs failed-event are distinct axes) ✓ · §11 manifest accounts for every file the body touches — <code>cmd/asmita/authn.go</code> (relay block §3.7), <code>modules/authn/authn.go</code> (<code>Deps.SystemPool</code>, <code>OPRoutes</code> third return), the E1–E11 site files, compile-caught test call sites — and the <strong>Not touched</strong> list pre-empts the three tempting wrong turns (<code>registry.go</code>, <code>mount.go</code>, <code>main.go</code>) ✓</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.10 Independent critic round 11</strong> (quantitative/figure verification + build-order dependency audit + §5 same-change docs) — <strong>run 2026-11-24; verdict APPROVED WITH CHANGES → the one finding applied.</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>11</td><td>R11-1</td><td>low</td><td>§7's closing sentence read "<strong>Requires nothing new beyond <code>034b</code></strong>" immediately after "<code>034b</code> §3.1 depends on <code>Store.Append</code> + <code>recordMutation</code>" — read literally it inverts the dependency (claims <code>034a</code> requires <code>034b</code>), contradicting the paragraph's own first sentence and the umbrella's build order → rewritten: "<code>034a</code> requires nothing from <code>034b</code> — the dependency runs one way only"</td></tr><tr><td>11</td><td>—</td><td>—</td><td>otherwise clean: ladder figures verified (<code>{30s,2m,10m,1h…}</code> ⇒ ≈12.5 min first three, Σ ≈ 6 h 12 m over 10 attempts; inner <code>{1s,4s,16s}</code> ⇒ ≤40 POSTs ≈ 6 h 16 m) ✓ · §5 same-change docs all name existing files/sections (README outbox subsection, the four forward-ref status notes, R5-2's no-entry decision) ✓ · §6 rollback complete (migration <code>down</code> + relay stop + emission revert + fan-out one-liner) ✓</td></tr></tbody></table></div></li>
+</ul>
+<ul>
+<li><p><strong>9.11 Independent critic rounds 12–13</strong> (round 12 = numbering/link/status/table hygiene; round 13 = cross-doc payload + call-shape spot-checks against <code>034b</code>'s final text) — <strong>run 2026-11-24; verdicts APPROVED — both clean, no findings (gate rounds).</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>#</th><th>Sev</th><th>Finding → fix</th></tr></thead><tbody><tr><td>12</td><td>—</td><td>—</td><td>clean: §0–§11 contiguous (§3.1–§3.8 all present), Status <code>DRAFT</code>, <code>make docs-links</code> green (485 links, exit 0) · §9 sequence 9.1–9.10 ordered · new §9 tables well-formed (Python sweep: 0 issues)</td></tr><tr><td>13</td><td>—</td><td>—</td><td>clean: E11's row payload <code>{client_id, amr, aal, acr}</code> byte-matches <code>034b</code> §3.1's funnel payload ✓ · E11's site (<code>authrequest.go:287</code>) + subject (<code>authn.login.succeeded</code>) match ✓ · <code>034b</code> §3.1's 8-arg <code>recordMutation(...)</code> call matches §3.3's pinned signature ✓ · header Covers (6 commitments incl. both split halves) matches the umbrella's dispositions ✓</td></tr></tbody></table></div></li>
+</ul>
+</section>
+<section id="10-verify-record">
+<h2>10. Verify record</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Check</th><th>Result</th><th>When</th></tr></thead><tbody><tr><td><code>make check</code> (build + vet + lint + boundary + unit; exit status)</td><td>_pending_</td><td></td></tr><tr><td><code>make test-integration</code> (exit status; I1–I6, E1–E2 green)</td><td>_pending_</td><td></td></tr><tr><td><code>make docs-links</code> (exit status)</td><td>_pending_</td><td></td></tr><tr><td>Done-when half <em>"events audited in-tx"</em> — E1/E2 evidence (shared <code>event_id</code>, one tx)</td><td>_pending_</td><td></td></tr></tbody></table></div>
+</section>
+<section id="11-file-manifest-planned">
+<h2>11. File manifest (planned)</h2>
+<p><strong>New</strong>: <code>modules/authn/migrations/000015_authn_outbox.{up,down}.sql</code> · <code>modules/authn/internal/outbox/{subjects,store,relay,checker}.go</code> (+ <code>_test.go</code>, <code>store_integration_test.go</code>, <code>relay_integration_test.go</code>) · <code>modules/authn/outbox.go</code> · <code>cmd/asmita</code> events-login/logout integration test additions. <strong>Modified</strong>: <code>internal/session/{store,grants}.go</code> (E1–E4 + <code>session.New</code> 5th param) · <code>internal/opstorage/{storage,token,rotate,logout,session,sessionops}.go</code> (<code>recordMutation</code>, E5–E8, the seven E10 sites, <code>logoutTargetsTx</code>/<code>appendLogoutDeliveries</code>, <strong>removal</strong> of <code>SetNotifier</code>/<code>SessionEndNotifier</code>/<code>notifySessionEnded</code>) · <code>internal/mfa/{postgres,service}.go</code> (E9 choke point <code>recordAuditPayload</code> + <code>NewPostgresStore</code> 4th param) · <code>internal/provider/{provider,logout}.go</code> (seam swap §3.6: drop <code>SetNotifier</code> call, add <code>LogoutDeliverer()</code> accessor + <code>DeliverLogout</code>, <code>deliver</code> error return, <strong>remove <code>SessionEnded</code>/<code>run</code></strong> — dead once <code>notifySessionEnded</code> goes) · <code>modules/authn/authn.go</code> (<code>Deps.SystemPool</code>, <code>OPRoutes</code> third return, appender threading) · <code>cmd/asmita/authn.go</code> (<code>SystemPool</code> into <code>Deps</code> + the relay block §3.7) · <code>cmd/asmita/{authn_integration_test,confres_integration_test}.go</code> (OPRoutes call sites) · existing unit tests touching <code>session.New</code>/<code>mfa.NewPostgresStore</code>/<code>opstorage.Deps</code> (new arg, compile-caught) · <code>modules/authn/README.md</code> + forward-ref status notes (§5). <strong>Not touched</strong> (vs. an earlier draft): <code>internal/outbox/registry.go</code> (no registry — Q-A8 A) · <code>internal/mount/mount.go</code> (the deps thread lives in <code>OPRoutes</code>, not mount) · <code>cmd/asmita/main.go</code> (the relay folded into <code>wireAuthn</code>; main.go's <code>wireAuthn</code> call is unchanged).</p>
+</section>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita · design 034a · generated 2026-11-25</span>
+    <span>Markdown source of truth: <code>docs/designs/M2-authentication/034a-authn-outbox-events.html</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
+})();
+</script>
+</body>
+</html>
+
