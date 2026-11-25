@@ -9,7 +9,7 @@
 
 {{define "a-input"}}
 <div class="a-input-wrap{{if .Error}} is-invalid{{end}}">
-<input class="a-input" id="{{.ID}}" name="{{.Name}}" type="{{or .Type "text"}}"{{if .Value}} value="{{.Value}}"{{end}}{{if .Placeholder}} placeholder="{{.Placeholder}}"{{end}}{{if .Autocomplete}} autocomplete="{{.Autocomplete}}"{{end}}{{if .Required}} required{{end}}{{if .Invalid}} aria-invalid="true"{{end}}{{if .Disabled}} disabled{{end}}{{if .ReadOnly}} readonly{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.ID}}-hint {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}}>
+<input class="a-input" id="{{.ID}}" name="{{.Name}}" type="{{or .Type "text"}}"{{if .Value}} value="{{.Value}}"{{end}}{{if .Placeholder}} placeholder="{{.Placeholder}}"{{end}}{{if .Autocomplete}} autocomplete="{{.Autocomplete}}"{{end}}{{if .Required}} required{{end}}{{if .MaxLength}} maxlength="{{.MaxLength}}"{{end}}{{if .Invalid}} aria-invalid="true"{{end}}{{if .Disabled}} disabled{{end}}{{if .ReadOnly}} readonly{{end}}{{if or .Hint .Error}} aria-describedby="{{if .Hint}}{{.ID}}-hint {{end}}{{if .Error}}{{.ID}}-error{{end}}"{{end}}>
 {{if .Hint}}<p class="a-hint" id="{{.ID}}-hint">{{.Hint}}</p>{{end}}
 {{if .Error}}<p class="a-error" id="{{.ID}}-error">{{.Error}}</p>{{end}}
 </div>
@@ -89,8 +89,8 @@
 
 {{define "a-otp"}}
 <div class="a-otp">
-<label class="a-visually-hidden" for="{{.ID}}">One-time code</label>
-<input class="a-input a-input--otp" id="{{.ID}}" name="{{.Name}}" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="{{or .Pattern "[0-9]*"}}" maxlength="{{or .Length 6}}" value="{{.Value}}">
+<label class="a-visually-hidden" for="{{.ID}}">{{or .Label "One-time code"}}</label>
+<input class="a-input a-input--otp" id="{{.ID}}" name="{{.Name}}" type="text" inputmode="{{or .InputMode "numeric"}}" autocomplete="one-time-code" pattern="{{or .Pattern "[0-9]*"}}" maxlength="{{or .Length 6}}" value="{{.Value}}">
 </div>
 {{end}}
 

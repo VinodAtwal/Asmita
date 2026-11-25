@@ -12,7 +12,9 @@ import (
 	"github.com/zitadel/oidc/v3/pkg/op"
 
 	"github.com/VinodAtwal/Asmita/libs/spi"
+	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
+	"github.com/VinodAtwal/Asmita/modules/authn/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/token"
 )
@@ -213,3 +215,34 @@ func (s *Storage) AuthorizeClientIDSecret(ctx context.Context, clientID, clientS
 func (s *Storage) GetKeyByIDAndClientID(_ context.Context, keyID, clientID string) (*jose.JSONWebKey, error) {
 	return nil, notFoundError{msg: fmt.Sprintf("authn: client key %q for %q not found", keyID, clientID)}
 }
+
+// Client implements contract.ClientReader (032ed §4.2) with a NEW, narrow,
+// read-only SELECT — not by widening clientColumns, which the OP's own client
+// loading depends on. display_name is not in clientColumns; the column exists
+// (000009_authn_signin_steps) and SignInState already reads it for consent copy.
+func (s *Storage) Client(ctx context.Context, t tenancy.Tenant, clientID string) (contract.Client, error) {
+	if clientID == "" {
+		return contract.Client{}, contract.ErrClientNotFound
+	}
+	tx, err := tenancy.Begin(ctx, s.deps.Pool, t)
+	if err != nil {
+		return contract.Client{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var c contract.Client
+	err = tx.QueryRow(ctx, `
+SELECT client_id, COALESCE(display_name, ''), redirect_uris
+  FROM authn.clients
+ WHERE tenant_id = $1 AND client_id = $2`, t.ID, clientID).
+		Scan(&c.ClientID, &c.DisplayName, &c.RedirectURIs)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return contract.Client{}, contract.ErrClientNotFound
+	}
+	if err != nil {
+		return contract.Client{}, err
+	}
+	return c, nil
+}
+
+var _ contract.ClientReader = (*Storage)(nil)

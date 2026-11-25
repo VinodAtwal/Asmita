@@ -19,6 +19,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/store"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/tenantconfigstore"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/users"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -41,6 +42,11 @@ type Deps struct {
 	Audit  auditcontract.AuditRecorder
 	Outbox *outbox.Store
 	Log    *slog.Logger
+
+	// Spine is the shared user create/update sequence (032ea D-E3): the admin
+	// handler and contract.UserWriter run ONE implementation so the two paths
+	// cannot drift. It is built from the fields above by AdminRoutes.
+	Spine *users.Service
 
 	// Tenant config (D017/G1). Registry + profile lookup + store are wired by
 	// cmd/asmita; a nil set disables the config routes' writes (500, deny-closed).

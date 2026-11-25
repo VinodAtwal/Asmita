@@ -114,6 +114,15 @@ type oidcEnvOpts struct {
 	alg        string
 	loginStub  bool
 	logOut     io.Writer
+	// admin mounts the directory admin API on the same router (032ea §9: the
+	// registration proofs publish a real attribute schema through the real
+	// publish path instead of hand-writing schema rows).
+	admin bool
+	// notifier selects the recovery notification sink (032eb §8.1): "" is the
+	// log default (never the secret); "smtp" points at smtpAddr, which the I4
+	// round-trip serves from Mailpit.
+	notifier string
+	smtpAddr string
 }
 
 func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
@@ -184,6 +193,16 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 		// server speaking http; the production default (https-only) is unit
 		// tested in modules/authn/internal/provider/logout_test.go.
 		AllowInsecureLogout: true,
+		NotifierTransport:   o.notifier,
+		SMTPAddr:            o.smtpAddr,
+		SMTPFrom:            "asmita@id.test",
+		SMTPTimeout:         5 * time.Second,
+	}
+	// 032ea §4: the two self-service seams share one concrete implementation
+	// (the loginverify precedent), so the deps are built once.
+	userDeps := directory.UserDeps{
+		TenantPool: tenantPool, SystemPool: sys,
+		Audit: audit.NewStore(owner), Log: logFor(o),
 	}
 	deps := authn.Deps{
 		TenantPool: tenantPool,
@@ -193,6 +212,14 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 		// 032c: the sign-in flow verifies a real password (I3) — without this
 		// seam every action=verify would fail closed with a 500.
 		Credentials: directory.NewCredentialVerifier(tenantPool),
+		// 032ea §4: registration + self-service seams, wired exactly as
+		// cmd/asmita does so the proofs exercise the production spine.
+		Attrs:     directory.NewAttributeSchemaReader(tenantPool, logFor(o)),
+		SelfUsers: directory.NewUserWriter(userDeps),
+		Account:   directory.NewUserReader(userDeps),
+		// 032eb: A11 resolves the address to its owning subject through the
+		// same directory seam the sign-in path uses.
+		Identifiers: directory.NewIdentifierResolver(tenantPool),
 	}
 	if o.wireConfig {
 		reg := tenantconfig.NewRegistry()
@@ -215,6 +242,13 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 	if err != nil {
 		t.Fatalf("authn routes: %v", err)
 	}
+	if o.admin {
+		// 032ea §9: publish the attribute schema through the real admin API so
+		// the registration proofs never hand-write schema rows.
+		routes = append(routes, directory.AdminRoutes(directory.AdminConfig{
+			TenantID: tnt.ID, Region: tnt.Region,
+		}, tenantPool, sys, audit.NewStore(owner), logFor(o))...)
+	}
 	srv := gateway.NewRouter(testLog(), gwycontract.NewRegistry(), routes...)
 
 	t.Cleanup(func() {
@@ -231,6 +265,7 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 			`DELETE FROM authn.clients WHERE tenant_id = $1`,
 			`DELETE FROM authn.signing_keys WHERE tenant_id = $1`,
 			`DELETE FROM authn.tenant_token_policy WHERE tenant_id = $1`,
+			`DELETE FROM authn.recovery_codes WHERE tenant_id = $1`,
 			`DELETE FROM authn.backup_codes WHERE tenant_id = $1`,
 			`DELETE FROM authn.totp_secrets WHERE tenant_id = $1`,
 			`DELETE FROM directory.tenant_config WHERE tenant_id = $1`,
@@ -239,6 +274,11 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 			`DELETE FROM directory.credentials WHERE tenant_id = $1`,
 			`DELETE FROM directory.identifiers WHERE tenant_id = $1`,
 			`DELETE FROM directory.users WHERE tenant_id = $1`,
+			// 032ea §9: the registration proofs publish attribute schemas, and
+			// these two tables carry no FK to tenants (000003), so they must be
+			// cleared explicitly or every run leaks a version.
+			`DELETE FROM directory.schema_config WHERE tenant_id = $1`,
+			`DELETE FROM directory.schema_versions WHERE tenant_id = $1`,
 			`DELETE FROM directory.tenants WHERE id = $1`,
 		} {
 			if _, err := sys.Exec(c, q, tnt.ID); err != nil {

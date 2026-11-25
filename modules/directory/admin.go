@@ -15,6 +15,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/store"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/tenantconfigstore"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/users"
 	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
@@ -47,16 +48,28 @@ func AdminRoutes(cfg AdminConfig, tenantPool, systemPool *pgxpool.Pool, audit au
 	if profs == nil {
 		profs = profiles.Lookup
 	}
+	dirStore := store.New()
+	creds := credentials.New(tenantPool)
+	idents := identifiers.New(tenantPool)
+	schema := attributeschemastore.New(tenantPool)
+	outb := outbox.NewStore(systemPool)
+	// The spine is ONE implementation of the user create/update sequence shared
+	// by this admin handler and contract.UserWriter (032ea D-E3).
+	spine := users.New(users.Deps{
+		Pool: tenantPool, Store: dirStore, Schema: schema, Ids: idents,
+		Creds: creds, Outbox: outb, Audit: audit, Log: log,
+	})
 	deps := httpapi.Deps{
 		Pool:           tenantPool,
-		Store:          store.New(),
-		Creds:          credentials.New(tenantPool),
-		Idents:         identifiers.New(tenantPool),
-		Schema:         attributeschemastore.New(tenantPool),
+		Store:          dirStore,
+		Creds:          creds,
+		Idents:         idents,
+		Schema:         schema,
 		Idem:           idempotencystore.New(),
 		Audit:          audit,
-		Outbox:         outbox.NewStore(systemPool),
+		Outbox:         outb,
 		Log:            log,
+		Spine:          spine,
 		ConfigStore:    tenantconfigstore.New(),
 		Registry:       cfg.Registry,
 		Profiles:       profs,

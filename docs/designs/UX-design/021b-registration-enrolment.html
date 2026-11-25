@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>021b — Registration &amp; enrolment (UX.2) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.2 (sub-design b): the registration and enrolment wireframes (pages A6–A10) — registration start, attribute collection per the tenant attribute schema, passkey enrolment, TOTP enrolment, and one-time backup codes." />
+<title>021b — Registration &amp; enrolment wireframes (UX.2, pages A6–A10) — Asmita design</title>
+<meta name="description" content="021b — Registration &amp; enrolment wireframes (UX.2, pages A6–A10)" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -94,40 +94,24 @@ section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em
 h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
 h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
 p{max-width:var(--measure);}
-.lead-p{color:var(--text-muted);max-width:var(--measure);}
-.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
-.panel h3{margin-top:0;}
-.panel p{max-width:none;}
-.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-.kpi .n{font-size:var(--step-3);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
-.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
 code,pre,.mono{font-family:var(--font-mono);}
 code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
-pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
 pre code{background:none;padding:0;}
 .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
 table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
 table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
 table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
 table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
-table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
 td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
-.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
-.verdict h3{margin-top:0;}
-ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
-ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
-ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
-ol.q .rec b{color:var(--text);}
 .callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .callout p{max-width:none;}
 .note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
-.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
-.checklist li{padding-left:1.6rem;position:relative;}
-.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
 footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
@@ -135,81 +119,70 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
   .actions,nav.toc,.skip-link{display:none!important;}
   .layout{display:block;padding:0;}
-  main section{break-inside:avoid;}
+  main section,.page{break-inside:avoid;}
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task UX.2 · sub-design b</span>
-    </div>
-    <h1 class="title">021b — Registration &amp; enrolment wireframes</h1>
-    <p class="lede">Pages A6–A10 — registration start, attribute collection per the tenant attribute schema, passkey enrolment, TOTP enrolment, and one-time backup codes. Design-only.</p>
-    <div class="crumbs" aria-label="UX.2 design set">
-      <a href="021-auth-flow-wireframes.html">021 Umbrella</a>
-      <a href="021a-signin-consent.html">021a Sign-in &amp; consent</a>
-      <a href="021b-registration-enrolment.html" aria-current="page">021b Registration &amp; enrolment</a>
-      <a href="021c-recovery-lifecycle.html">021c Recovery &amp; lifecycle</a>
-    </div>
-    <div class="metaline">
-      <span>Part: <code>UX</code></span>
-      <span>Parent: <code>021</code></span>
-      <span>Pages: <code>A6</code>–<code>A10</code></span>
-      <span>Feeds: <code>M2.5</code> (<code>A6</code>–<code>A7</code>), <code>M2.3</code> (<code>A8</code>), <code>M2.4</code> (<code>A9</code>–<code>A10</code>)</span>
-      <span>Source: <code>docs/designs/UX-design/021b-registration-enrolment.md</code></span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 021b <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>021b — Registration &amp; enrolment wireframes (UX.2, pages A6–A10)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why-we-re-building-this">Why we're building this</a></li>
-      <li><a href="#a6-registration-start">A6 — Registration start</a></li>
-      <li><a href="#a7-attribute-collection-secondary-form">A7 — Attribute collection (secondary form)</a></li>
-      <li><a href="#a8-passkey-enrolment">A8 — Passkey enrolment</a></li>
-      <li><a href="#a9-totp-enrolment">A9 — TOTP enrolment</a></li>
-      <li><a href="#a10-backup-codes">A10 — Backup codes</a></li>
-      <li><a href="#a6-a10-cross-checks">A6–A10 cross-checks</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why-we-re-building-this">0. Why we&#x27;re building this</a></li>
+    <li><a href="#a6-registration-start">A6 — Registration start</a></li>
+    <li><a href="#a7-attribute-collection-secondary-form">A7 — Attribute collection (secondary form)</a></li>
+    <li><a href="#a8-passkey-enrolment">A8 — Passkey enrolment</a></li>
+    <li><a href="#a9-totp-enrolment">A9 — TOTP enrolment</a></li>
+    <li><a href="#a10-backup-codes">A10 — Backup codes</a></li>
+    <li><a href="#a6-a10-cross-checks">A6–A10 cross-checks</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <div class="note">
-<p><strong>Status</strong>: <code>APPROVED</code> (2026-10-17 — UX.2).</p>
-<p><strong>Parent</strong>: <a href="021-auth-flow-wireframes.html"><code>021-auth-flow-wireframes.md</code></a> — read §3–§6 first.</p>
-<p><strong>Pages</strong>: A6, A7, A8, A9, A10 · <strong>Feeds</strong>: <code>M2.5</code> (A6–A7), <code>M2.3</code> (A8), <code>M2.4</code> (A9–A10).</p>
-<p><strong>Research</strong>: <code>R</code> §3 (registration + attribute collection), §4 (passkey enrolment), §5 (TOTP/backup).</p>
-</div>
-
-    
-
-    <section id="why-we-re-building-this">
-      <h2><span class="num">01</span>Why we're building this</h2>
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (2026-10-17 — UX.2). <strong>Parent</strong>: <a href="021-auth-flow-wireframes.md"><code>021-auth-flow-wireframes.md</code></a> — read §3–§6 first. <strong>Pages</strong>: A6, A7, A8, A9, A10 · <strong>Feeds</strong>: <code>M2.5</code> (A6–A7), <code>M2.3</code> (A8), <code>M2.4</code> (A9–A10). <strong>Research</strong>: <code>R</code> §3 (registration + attribute collection), §4 (passkey enrolment), §5 (TOTP/backup).</p></blockquote>
+<section id="0-why-we-re-building-this">
+<h2>0. Why we're building this</h2>
 <h3>Problem statement</h3>
 <p>Registration and enrolment (A6–A10) has no wireframe. Attribute collection must honour the tenant attribute schema (<code>M1.3</code>), and the passkey/TOTP enrolment moments are the highest drop-off point in the whole auth family — so building them without a design means each engineer invents the moment, the copy and the skip affordance.</p>
 <h3>Value</h3>
 <p>Fixing the enrolment interaction once — attribute-driven forms from the <code>M1.3</code> compiled schema, dismissible passkey enrolment with a server-side re-ask schedule, TOTP with QR + manual + verify, display-once backup codes — lets <code>M2.3</code>/<code>M2.4</code>/<code>M2.5</code> build against a reviewed contract rather than improvising on the surface users abandon most.</p>
 <h3>Criticality &amp; priority</h3>
 <p><em>Product</em>, part of <code>UX.2</code>, <strong>now</strong> — it is the design gate for the <code>M2</code> authentication proof gate. Blast radius if wrong: enrolment drop-off plus a recovery-posture gap (no backup codes) that surfaces only in an incident. <strong>Task id + Depends → Done when:</strong> <code>UX.2</code> · <code>UX.0</code>, <code>UX.1</code> → <em>wireframes for each page approved; feeds 2.3, 2.4, 2.5</em>. Design-only; parallel-safe with <code>UX.3</code>/<code>UX.4</code>/<code>UX.5</code>.</p>
+<hr />
 <p>Registration is a <strong>staged</strong> flow (progressive disclosure): A6 collects the minimum to create the account, A7 collects the tenant's profile attributes from the <code>M1.3</code> attribute schema, then A8/A9/A10 are the enrolment steps offered per tenant policy. Each stage is a redirect (I1), each is re-enterable (I3).</p>
-    </section>
-    <section id="a6-registration-start">
-      <h2><span class="num">02</span>A6 — Registration start</h2>
+<hr />
+</section>
+<section id="a6-registration-start">
+<h2>A6 — Registration start</h2>
 <p><code>GET/POST /t/{tenant}/register</code> · owner <code>M2.5</code> · <code>019</code> §5.1 A6</p>
 <p><strong>Purpose.</strong> The minimum viable sign-up: an identifier and an auth-method choice. Deliberately <strong>not</strong> a long form — attribute collection is A7's job (progressive disclosure, <code>R</code> §3).</p>
 <pre><code>      +--------------------------------------------------+
@@ -244,19 +217,19 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>Conditional — username <code>@</code> rule (user decision 2026-10-22, <code>032a</code> §8 Q3).</strong> A6 collects <strong>email only</strong> today, so no hint is drawn here. <em>If</em> S4/<code>032e</code> ever renders a username input on this page (tenant enables <code>username</code> in <code>login_policy.enabled_identifier_types</code>), it must carry the same persistent helper text as console C4 — <em>"Can't contain @ — @ is reserved for email addresses (you can sign in with either your username or your email)"</em> — plus matching inline copy; the server rejects via <code>identifiers.ErrUsernameAtSign</code>. Recorded here so the rule is not lost when the registration form grows a field.</li>
 </ul>
 <p><strong>States (V2).</strong></p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>State</th><th>Drawing</th></tr></thead>
-<tbody>
-<tr><td>loading</td><td><code>Create account</code> busy; status "Creating your account…"</td></tr>
-<tr><td>empty</td><td>n/a</td></tr>
-<tr><td>error</td><td>duplicate identifier → <strong>does not reveal "already registered"</strong>; re-sends verification and shows a uniform "Check your email to finish setting up your account." Password policy failure → field-level reason from <code>M1.4</code> (length), <strong>not</strong> a composition nag</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-    <section id="a7-attribute-collection-secondary-form">
-      <h2><span class="num">03</span>A7 — Attribute collection (secondary form)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Drawing</th></tr></thead><tbody><tr><td>loading</td><td><code>Create account</code> busy; status "Creating your account…"</td></tr><tr><td>empty</td><td>n/a</td></tr><tr><td>error</td><td>duplicate identifier → <strong>does not reveal "already registered"</strong>; re-sends verification and shows a uniform "Check your email to finish setting up your account." Password policy failure → field-level reason from <code>M1.4</code> (length), <strong>not</strong> a composition nag</td></tr></tbody></table></div>
+<p><strong>Build deviations (<code>032ea</code>, built 2026-11-17).</strong></p>
+<ul>
+<li><strong>The duplicate branch's copy is not rendered at all.</strong> The drawing's uniform <em>"Check your email to finish setting up your account."</em> hedge assumed verify-before-activate; <code>032ea</code> D-E5/Q5=A activates immediately and lands identifiers at <code>verified=false</code>, so <strong>both</strong> branches leave A6 with the <em>identical</em> <code>303</code> + <code>Location: /register/profile</code> + empty body + a session cookie of the same shape (the only asymmetry is one unobservable decoy argon2). There is nothing to hedge, and rendering a "check your email" page would itself be the enumeration oracle the uniform response exists to prevent.</li>
+<li><strong><code>Full name</code> is added to A6</strong> (a required text row after the email): <code>name</code> is a reserved, column-backed field that A7's schema can never collect, and A7 may be skipped entirely for a tenant with no self-writable attributes. It is rendered as <em>"Full name"</em> and required.</li>
+<li><strong>The passkey radio is conditional</strong>: drawn only when the tenant can actually serve a ceremony (<code>Passkeys.Enabled</code>), i.e. never in issuer path mode. A passkey default with no ceremony route would produce a subject with no credential at all.</li>
+<li><strong><code>Sign in</code> sits under the form</strong> (<code>LoginPage.Alternate</code>) so an existing user can leave A6; the link preserves the authorize request's query string so an OIDC registration is not silently downgraded to a standalone one.</li>
+<li><strong>Errors render as a <code>422</code> re-render</strong> (buffered, explicit status) with the summary heading <em>"We couldn't create your account"</em> and control-level anchors: <code>/password</code> <em>"must not be empty"</em>, <code>/confirm</code> <em>"passwords do not match"</em>, <code>/method</code> <em>"choose how you would like to sign in"</em>. <code>email</code>/<code>name</code>/<code>method</code> are preserved; the two password fields never are.</li>
+</ul>
+<hr />
+</section>
+<section id="a7-attribute-collection-secondary-form">
+<h2>A7 — Attribute collection (secondary form)</h2>
 <p><code>GET/POST /t/{tenant}/register/profile</code> · owner <code>M2.5</code> (+ <code>M1.3</code> schema) · <code>019</code> §5.1 A7</p>
 <p><strong>Purpose.</strong> The <strong>secondary-forms surface</strong>: collect the tenant's declared profile attributes from the <code>M1.3</code> attribute schema, server-validated, after the account is created but before activation completes.</p>
 <pre><code>      +--------------------------------------------------+
@@ -296,19 +269,19 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>Email verified before final submit</strong> — activation is gated on A7 completing <em>and</em> the email being verified (ties back to A6's ordering).</li>
 </ul>
 <p><strong>States (V2).</strong></p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>State</th><th>Drawing</th></tr></thead>
-<tbody>
-<tr><td>loading</td><td><code>Continue</code> busy; status "Saving…"</td></tr>
-<tr><td>empty</td><td><strong>schema compiled to zero attributes → skip A7 entirely</strong> and redirect to the next policy step. An empty attribute form is never rendered</td></tr>
-<tr><td>error</td><td>per-field error rendered by <code>a-field</code> from the compiled schema's validators + page summary; submitted values preserved</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-    <section id="a8-passkey-enrolment">
-      <h2><span class="num">04</span>A8 — Passkey enrolment</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Drawing</th></tr></thead><tbody><tr><td>loading</td><td><code>Continue</code> busy; status "Saving…"</td></tr><tr><td>empty</td><td><strong>schema compiled to zero attributes → skip A7 entirely</strong> and redirect to the next policy step. An empty attribute form is never rendered</td></tr><tr><td>error</td><td>per-field error rendered by <code>a-field</code> from the compiled schema's validators + page summary; submitted values preserved</td></tr></tbody></table></div>
+<p><strong>Build deviations (<code>032ea</code>, built 2026-11-17).</strong></p>
+<ul>
+<li><strong>The drawn <code>* Full name ← required first</code> row is not rendered here.</strong> The name is collected once at A6 (<code>032ea</code> §8 Q3=A) because <code>name</code> is a reserved column-backed field that the attribute schema cannot declare, and A7 must keep its <em>"skip entirely when empty"</em> state true.</li>
+<li><strong>Zero attributes ⇒ <code>303</code> to the next step</strong>, exactly as drawn — implemented as <code>len(fields) == 0 ⇒ nextRegistrationStep</code> (so a tenant that publishes nothing still reaches A8, and an unpublished tenant is not an error: <code>contract.ErrNoActiveSchema</code> maps to an empty list; every other failure is a terminal 500).</li>
+<li><strong>Rendering is per-<code>Kind</code></strong>: string-ish → <code>a-input</code>; number/date → <code>a-input type=number|date</code>; boolean → <code>a-checkbox</code>; <code>enum</code> ≤4 → <code>a-radio-group</code>, &gt;4 → <code>a-select</code>; <code>array</code> → <code>a-textarea</code> (one value per line); read-only → static text, <strong>never a <code>disabled</code> input</strong>. Four of those rows self-wrap (no <code>a-field</code> label) so the attribute name is never printed twice.</li>
+<li><strong>Bucket order is required → optional → optional∩sensitive</strong> (required wins over sensitivity; declaration order stable inside each bucket). A sensitive row carries its visibility hint.</li>
+<li><strong>Errors render as a <code>422</code> re-render</strong> with the summary heading <em>"We couldn't save your details"</em>, every failing attribute named at its control, and the accepted values preserved. A blank input encodes as <code>null</code> (clearing), never <code>""</code> — so <code>required</code> actually fires and a cleared value actually disappears.</li>
+</ul>
+<hr />
+</section>
+<section id="a8-passkey-enrolment">
+<h2>A8 — Passkey enrolment</h2>
 <p><code>GET/POST /t/{tenant}/register/passkey</code> · owner <code>M2.3</code> · <code>019</code> §5.1 A8</p>
 <p><strong>Purpose.</strong> Offer (never force) passkey creation during registration. <strong>Post-login and account- creation nudges beat mandatory enrolment by a wide margin</strong> (Microsoft ~25% vs &lt;1%; Yahoo! JAPAN 97% from the prompt; FIDO found mid-sign-in prompts underperform) — <code>R</code> §4, Q6.</p>
 <pre><code>      +--------------------------------------------------+
@@ -340,19 +313,19 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>Cross-device:</strong> when the enrolment (or sign-in) happened via hybrid/QR, offer to save a passkey <strong>on this device too</strong> — the "you just used your phone, want one here?" follow-up.</li>
 </ul>
 <p><strong>States (V2).</strong></p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>State</th><th>Drawing</th></tr></thead>
-<tbody>
-<tr><td>loading</td><td><code>Create a passkey</code> busy while OS dialog open; status "Waiting for your device…"</td></tr>
-<tr><td>empty</td><td>n/a</td></tr>
-<tr><td>error</td><td><code>NotAllowedError</code> / user cancelled → <strong>fall back gracefully to the password path</strong>, never a dead-end and never a downgrade that skips a required factor. Unsupported browser → show the password path with an explanatory line, no error colour</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-    <section id="a9-totp-enrolment">
-      <h2><span class="num">05</span>A9 — TOTP enrolment</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>State</th><th>Drawing</th></tr></thead><tbody><tr><td>loading</td><td><code>Create a passkey</code> busy while OS dialog open; status "Waiting for your device…"</td></tr><tr><td>empty</td><td>n/a</td></tr><tr><td>error</td><td><code>NotAllowedError</code> / user cancelled → <strong>fall back gracefully to the password path</strong>, never a dead-end and never a downgrade that skips a required factor. Unsupported browser → show the password path with an explanatory line, no error colour</td></tr></tbody></table></div>
+<p><strong>Build deviations (<code>032ea</code>, built 2026-11-17 — this step moved from M2.3's header into S4).</strong></p>
+<ul>
+<li><strong><code>Skip for now</code> is unconditional</strong> (no server-side re-ask schedule + cooldown yet). The zero-credential window it leaves behind is accepted for v1 with <code>021b</code>'s A11 (the account centre's <em>add a passkey</em>) as the mitigation; the re-ask scheduler is not built.</li>
+<li><strong>The recovery-method guardrail (Q7) is not built.</strong> The step is offered whenever the tenant can serve a ceremony; it is never gated on a verified identifier or backup codes existing.</li>
+<li><strong><code>NotAllowedError</code>/cancel</strong> is announced in-page by the existing <code>ui.js</code> <code>announce()</code> machinery (the create hook posts to <code>/webauthn/registration/{begin,finish}</code>); the password path is one <code>Skip</code> away and never requires a second form.</li>
+<li><strong>Both <code>Skip</code> and <code>Continue</code> take the same exit</strong> (the post-registration step) — the step grants nothing, so its two buttons differ only in what they <em>say</em>. The confirmation state is reached with <code>?created=1</code> and is <strong>client-asserted</strong>: no privilege depends on it.</li>
+<li><strong>When the tenant cannot serve a ceremony the route is not part of the flow at all</strong> — a direct <code>GET</code>/<code>POST /register/passkey</code> takes the terminal exit rather than rendering a create button whose route is not mounted.</li>
+</ul>
+<hr />
+</section>
+<section id="a9-totp-enrolment">
+<h2>A9 — TOTP enrolment</h2>
 <p><code>GET/POST /t/{tenant}/register/mfa</code> · owner <code>M2.4</code> · <code>019</code> §5.1 A9</p>
 <p><strong>Purpose.</strong> Two screens: (A9a) the QR + manual secret, then (A9b) the live-code verify. Universal two-stage pattern (<code>R</code> §5).</p>
 <h3>A9a — Scan / enter the secret</h3>
@@ -394,6 +367,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       |                                                  │     pick another path (no hub pre-login)
       +--------------------------------------------------+</code></pre>
 <p><strong>Slots.</strong> <code>Title</code> "Set up your authenticator app" (A9a) / "Enter the code from your app" (A9b) · <code>Secret</code> region = <code>a-qr</code> + always-visible <code>a-secret</code> + <code>Copy</code> · <code>Form{submit:"Continue"}</code> (A9a) · <code>Form{otp, submit:"Verify"}</code> (A9b) · <code>Error</code> = clock-drift hint · <code>Alternate[]</code> = "Use a different method" (→ A1).</p>
+<blockquote><p><strong>S3 build note (<code>032d</code>, built 2026-11-03).</strong> (A9a) The <code>[Copy]</code> beside the setup key is built with the existing <code>data-a-copy</code>/<code>data-a-copy-text</code> hooks — no new JS (N5a, as the wireframe already drew it). (A9b) <code>[Use a different method]</code> is built as the verify view's alternate link → <code>/login?…&amp;reenter=1</code>, the A1 re-entry (N5b, as the wireframe already drew it); A9b carries no backup-code link — the codes don't exist until A10.</p></blockquote>
 <p><strong>Design decisions (research §5).</strong></p>
 <ul>
 <li><strong>Two screens, not one.</strong> QR + secret on one; live-code verify on the other. Merging them makes the "did it work?" state ambiguous.</li>
@@ -402,9 +376,10 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>Clock-drift guidance on first failure.</strong> The most common TOTP failure is device clock skew, and a generic "invalid code" sends users to reset rather than fix their clock. This is the Keycloak "look around a time step" guidance (<code>R</code> §5).</li>
 </ul>
 <p><strong>States (V2).</strong> Loading = <code>Verify</code> busy. Empty = <code>a-alert</code> "Open your authenticator app and scan the code" (never a blank QR area). Error = 1st-failure drift hint → subsequent generic → throttle.</p>
-    </section>
-    <section id="a10-backup-codes">
-      <h2><span class="num">06</span>A10 — Backup codes</h2>
+<hr />
+</section>
+<section id="a10-backup-codes">
+<h2>A10 — Backup codes</h2>
 <p><code>GET/POST /t/{tenant}/register/backup-codes</code> · owner <code>M2.4</code> · <code>019</code> §5.1 A10</p>
 <p><strong>Purpose.</strong> Generate and force-acknowledge a one-time recovery set.</p>
 <p><strong>Where A10 lives (resolved — see <code>021</code> §7.1 F1).</strong> During <strong>registration</strong> (A6–A10), A8/A9/A10 are <strong>sequential stages of the registration machine</strong>, not a shared hub: the user lands on A8 after A7 and advances through whatever the tenant policy offers. The persistent <strong>"your sign-in methods" hub</strong> — where a <em>signed-in</em> user manages passkeys/TOTP/backup codes together — is a <strong>self-service surface (Family B, pages B5/B6/B7, owned by <code>UX.3</code>)</strong>, not part of the A-family. A10's "Done" returns to the registration continuation (or to the destination), not to a hub.</p>
@@ -433,6 +408,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
       |   Need help?  Contact your admin                 │
       +--------------------------------------------------+</code></pre>
 <p><strong>Slots.</strong> <code>Title</code> "Save your backup codes" · guidance primer (<code>a-panel</code>) · <code>Codes</code> grid (<code>a-code</code>) · <code>Actions[]</code> = "Copy codes", "Download .txt" · <code>Acknowledge</code> checkbox "I have saved these codes" · <code>Form{submit:"Done"}</code> (disabled until acknowledged).</p>
+<blockquote><p><strong>S3 build note (<code>032d</code> D12/M4, built 2026-11-03).</strong> First visit shows a <strong><code>Generate codes</code> button</strong> before the grid — the display-once set exists only in the generate POST's 200 response, so the wireframe's grid state is reached by POST, never by a mutating GET (the no-mutating-GET doctrine's cost; the wireframe's own "Empty = Generate CTA" state is the GET). A re-GET after generation renders an issued placeholder (warning + <code>Regenerate</code> + the mandatory ack + <code>Done</code>). The client-side disabled-until-ticked <code>Done</code> (C5) is an <strong>enhancement only</strong> — the server is the authority: a missing <code>ack=on</code> re-renders with an error summary and never advances the step. Codes display <code>dddd-dddd</code> per O6=A, and <code>Copy</code>/<code>Download</code> use the <code>data-a-copy</code>/<code>data-a-download</code> hooks (the <code>.txt</code> filename is <code>asmita-recovery-codes.txt</code>).</p></blockquote>
 <p><strong>Regeneration</strong> of backup codes is a <strong>Family-B (B7, <code>UX.3</code>) surface</strong> — this doc covers first-generation during registration only. The security property carries over there: regenerating invalidates the old set (<code>R</code> §5).</p>
 <p><strong>Design decisions (research §5).</strong></p>
 <ul>
@@ -442,64 +418,47 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>The persistent methods hub is Family B, not here.</strong> During registration A8→A9→A10 run sequentially under tenant policy; the <em>signed-in</em> "Your sign-in methods" surface that groups all factors (passkey, TOTP, backup codes) in one place is self-service <strong>B5/B6/B7</strong> and is drawn in <code>UX.3</code>. Keeping the two distinct stops the A-family from growing a management surface it does not own.</li>
 </ul>
 <p><strong>States (V2).</strong> Loading = generation busy. Empty = "Generate backup codes" CTA (never an empty grid). Error = generation failure → <code>a-alert</code>, offer retry; <strong>never</strong> show a partially-generated set.</p>
-    </section>
-    <section id="a6-a10-cross-checks">
-      <h2><span class="num">07</span>A6–A10 cross-checks</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Check</th><th>A6</th><th>A7</th><th>A8</th><th>A9</th><th>A10</th></tr></thead>
-<tbody>
-<tr><td>V6 correct <code>autocomplete</code></td><td><code>new-password</code></td><td>—</td><td>—</td><td><code>one-time-code</code></td><td>—</td></tr>
-<tr><td>Server is only authority</td><td>✓</td><td><strong>✓ (schema)</strong></td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V3 only existing <code>a-*</code> components</td><td>✓</td><td>✓</td><td>✓</td><td><code>a-qr</code>/<code>a-secret</code></td><td><code>a-code</code></td></tr>
-<tr><td>Progressive / staged, not one big form</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>Draws loading / empty / error</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>No custom-CSS dependency</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-
-  </main>
+<hr />
+</section>
+<section id="a6-a10-cross-checks">
+<h2>A6–A10 cross-checks</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Check</th><th>A6</th><th>A7</th><th>A8</th><th>A9</th><th>A10</th></tr></thead><tbody><tr><td>V6 correct <code>autocomplete</code></td><td><code>new-password</code></td><td>—</td><td>—</td><td><code>one-time-code</code></td><td>—</td></tr><tr><td>Server is only authority</td><td>✓</td><td><strong>✓ (schema)</strong></td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V3 only existing <code>a-*</code> components</td><td>✓</td><td>✓</td><td>✓</td><td><code>a-qr</code>/<code>a-secret</code></td><td><code>a-code</code></td></tr><tr><td>Progressive / staged, not one big form</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>Draws loading / empty / error</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>No custom-CSS dependency</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr></tbody></table></div>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita — 021b Registration &amp; enrolment · task UX.2 · generated 2026-10-17</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/021b-registration-enrolment.md</code></span>
+    <span>Asmita · design 021b · generated 2026-11-17</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/021b-registration-enrolment.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var root=document.documentElement;
-  var btn=document.getElementById('themeBtn');
-  var saved=null;
-  try{saved=localStorage.getItem('asmita-theme');}catch(e){}
-  if(saved){root.setAttribute('data-theme',saved);}
-  if(btn){btn.addEventListener('click',function(){
-    var cur=root.getAttribute('data-theme');
-    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
-    var next = cur==='dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme',next);
-    try{localStorage.setItem('asmita-theme',next);}catch(e){}
-  });}
-
-  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
-  var map={};
-  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s){map[id]=a;} });
-  if('IntersectionObserver' in window){
-    var obs=new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if(en.isIntersecting && map[en.target.id]){
-          links.forEach(function(a){a.classList.remove('active');});
-          map[en.target.id].classList.add('active');
-        }
-      });
-    },{rootMargin:'-20% 0px -70% 0px',threshold:0});
-    Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
-  }
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
 })();
 </script>
 </body>
 </html>
+

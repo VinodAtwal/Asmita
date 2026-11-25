@@ -188,6 +188,57 @@ WHERE tenant_id=$1 AND subject=$2`, e.tenantID, authn.SeedSubject)
 	require.Contains(t, rec.Header().Get("Location"), "done=removed")
 }
 
+// I17 (032ed §13): the ActionTOTPSetup gate end to end (§18 Q5 = A) — a stale
+// AuthTime is challenged BEFORE ConfirmEnrolment, so a live code never enrolls
+// the factor on its own; the password re-auth unlocks it. Mirrors
+// TestAuthenticatorRemoveStepUp for the setup direction (032ed §18 Q5: the one
+// new test the gate requires).
+func TestAuthenticatorSetupStepUp(t *testing.T) {
+	e := newOIDCEnvOpts(t, oidcEnvOpts{wireConfig: true, loginStub: false})
+	cookie := accountSession(t, e)
+	page := accountURL(e, "/account/authenticator")
+	ctx := context.Background()
+
+	// Begin enrolment: the wizard GET creates the pending secret.
+	rec := e.do(http.MethodGet, page+"?setup=on", cookie, nil)
+	require.Equal(t, http.StatusOK, rec.Code, "setup status=%d body=%s", rec.Code, rec.Body.String())
+	m := manualKeyRe.FindStringSubmatch(rec.Body.String())
+	require.Len(t, m, 2, "manual key missing from the setup page")
+
+	// Stale AuthTime: this session authenticated 10 minutes ago.
+	_, err := e.sys.Exec(ctx, `
+UPDATE authn.sessions SET authenticated_at = now() - interval '10 minutes'
+WHERE tenant_id=$1 AND subject=$2`, e.tenantID, authn.SeedSubject)
+	require.NoError(t, err, "backdate the session")
+
+	// A live code is NOT enough: the gate answers first and nothing enrolls.
+	rec = e.do(http.MethodPost, page, withOrigin(cookie), url.Values{
+		"action": {"verify"}, "code": {totpCode(t, m[1], 0)},
+	})
+	require.Equal(t, http.StatusSeeOther, rec.Code, "verify status=%d body=%s", rec.Code, rec.Body.String())
+	require.Contains(t, rec.Header().Get("Location"), "stepup=totp_setup")
+	require.Equal(t, 0, e.countAuthn(t, `
+SELECT count(*) FROM authn.totp_secrets WHERE tenant_id=$1 AND verified_at IS NOT NULL`,
+		e.tenantID), "the factor must not be enrolled before the step-up")
+
+	// The password re-auth unlocks the pending action.
+	rec = e.do(http.MethodPost, accountURL(e, "/reauth"), withOrigin(cookie), url.Values{
+		"action": {"totp_setup"}, "resume": {"/account/authenticator"}, "password": {e.loginPassword},
+	})
+	require.Equal(t, http.StatusSeeOther, rec.Code, "reauth status=%d body=%s", rec.Code, rec.Body.String())
+	require.Contains(t, rec.Header().Get("Location"), "stepup=done")
+
+	// The same verify now completes the enrolment.
+	rec = e.do(http.MethodPost, page, withOrigin(cookie), url.Values{
+		"action": {"verify"}, "code": {totpCode(t, m[1], 0)},
+	})
+	require.Equal(t, http.StatusSeeOther, rec.Code, "verify status=%d body=%s", rec.Code, rec.Body.String())
+	require.Contains(t, rec.Header().Get("Location"), "done=enrolled")
+	require.Equal(t, 1, e.countAuthn(t, `
+SELECT count(*) FROM authn.totp_secrets WHERE tenant_id=$1 AND verified_at IS NOT NULL`,
+		e.tenantID), "the factor must be enrolled after the step-up")
+}
+
 // I11 (033 §6.2): the lock-out guard — a required tenant cannot remove its last
 // factor while no backup codes exist.
 func TestAuthenticatorRemoveLockOutGuard(t *testing.T) {

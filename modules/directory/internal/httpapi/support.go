@@ -6,9 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"net/mail"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/VinodAtwal/Asmita/libs/evbus"
@@ -17,7 +15,6 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/directory/contract"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/identifiers"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
-	"github.com/VinodAtwal/Asmita/modules/directory/internal/passwordpolicy"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/store"
 	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 	"github.com/google/uuid"
@@ -63,9 +60,6 @@ func pagination(r *http.Request) (int, int, *apiError) {
 	return limit, offset, nil
 }
 
-// normalizeEmail trims and lower-cases the canonical contact.
-func normalizeEmail(s string) string { return strings.ToLower(strings.TrimSpace(s)) }
-
 // pathUUID parses a UUID path parameter (400 when malformed).
 func pathUUID(r *http.Request, name string) (uuid.UUID, *apiError) {
 	id, err := uuid.Parse(gwycontract.PathVar(r, name))
@@ -73,15 +67,6 @@ func pathUUID(r *http.Request, name string) (uuid.UUID, *apiError) {
 		return uuid.Nil, badRequest("invalid " + name)
 	}
 	return id, nil
-}
-
-// validEmail reports whether s is a bare RFC 5322 address (no display name).
-func validEmail(s string) bool {
-	if s == "" {
-		return false
-	}
-	a, err := mail.ParseAddress(s)
-	return err == nil && a.Address == s
 }
 
 // recordMutation writes, on the caller's tenant_app tx: (1) a directory.outbox
@@ -136,22 +121,6 @@ func mapIdentifierErr(err error) error {
 		return unprocessable("invalid identifier")
 	case errors.Is(err, identifiers.ErrUsernameAtSign):
 		return unprocessable("username may not contain @ — @ is reserved for email addresses")
-	default:
-		return err
-	}
-}
-
-// mapPasswordErr maps the three password-policy validation failures to 422
-// (carrying the specific rule that failed). Every other credential-store error
-// — a missing tenants row (credentials.ErrNoTenant), a malformed policy
-// document (credentials.ErrInvalidPolicy), a hasher or DB failure — is a server
-// fault and falls through to the opaque 500 (writeErr/serverError).
-func mapPasswordErr(err error) error {
-	switch {
-	case errors.Is(err, passwordpolicy.ErrTooShort),
-		errors.Is(err, passwordpolicy.ErrTooLong),
-		errors.Is(err, passwordpolicy.ErrOnDenyList):
-		return unprocessable(err.Error())
 	default:
 		return err
 	}

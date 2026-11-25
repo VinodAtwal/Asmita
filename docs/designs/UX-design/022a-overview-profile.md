@@ -172,6 +172,19 @@ a success state that names the session side-effects.
 
 **States (V2).** loading = submit busy. empty = n/a. error = generic step-up failure + policy-category error for new password (§5.3).
 
+**Build deviations (`032ec`, built 2026-11-18).**
+
+- **The length hint is policy-sourced, not the drawing's 12.** The wireframe's *"At least 12
+  characters"* is illustrative; B3 renders the number from the tenant's `password_policy`
+  (`Minimum 15 characters. No other rules.` on the shipped default). The "no composition rules, no
+  rotation" wording is kept verbatim. `032ec` §14 **C2**.
+- **A rejected password never re-renders the submitted values.** The drawing's F19 note (value-
+  bearing inputs stay enabled/`readonly` so they serialize) is honoured *within* a submission, but
+  a `422` re-renders the form **empty**: a password is not re-emitted into HTML. The policy verdict
+  is delegated to the directory's `passwordpolicy` authority (`flows` keeps no second copy of the
+  rules) and the `/password` field error is re-anchored onto the `new_password` control so the
+  message lands inline. `032ec` §14 **C17**. Step-up still gates the page (A13) exactly as drawn.
+
 ---
 
 ## B4 — Identifiers (email / phone / username)
@@ -212,6 +225,34 @@ the old identifier still valid → apply → notify the old → invalidate other
 **Slots.** current identifiers filtered by `login_policy.enabled_identifier_types`, exactly-one-username; `IdentifierStore` (consumer-defined, design-level, N2) · step-up trigger (fresh-step-up carrier, F7) · add/change `Form` · **pending** region (new value awaiting confirmation, old still valid) · anti-enumeration copy · `LiveRegion`. **Verify-before-change completes before the write (outbox-audited, §6.3).**
 
 **States (V2).** loading = submit busy. empty = n/a (an account always has at least one identifier). error = non-enumerating conflict copy + pending-state explanation (§5.3).
+
+**Build deviations (`032ec`, built 2026-11-18).**
+
+- **The anti-enumeration hedge is not rendered.** The drawing's *"No account exists for that
+  address…"* pending-region line assumed a `200 + hedge` answer; `032ea` §8 Q5=A (2026-11-11)
+  makes **both** branches leave with the byte-identical `303 ?pending=<type>` — the truth travels
+  in the notification sent to whoever owns the address. `032ec` §14 **C6**.
+- **`exactly-one-username enforced` is replaced by a two-row pending change.** A username change
+  now behaves like an email change: the verified username stays valid through the pending window
+  and the confirm promotes the new one (directory `000011` swaps the single unique index for two
+  partial indexes, one per verified state). `032ec` §14 **C11** (user decision 2026-11-18,
+  option C).
+- **The confirmation code's destination is type-dependent.** An **email** change mails the code to
+  the **new** address; a **username** or **phone** change mails it to the subject's **current
+  email** (verified preferred, else the unverified registration identifier). A subject with no
+  email sees only the email form; username/phone are read-only with *"Add an email address
+  first."* `032ec` §14 **C12** (user decision 2026-11-18).
+- **The registration identifier is not a pending change.** The `032ea` Q5 row (unverified but
+  canonical) keeps its `pending` badge yet offers **no** code form and **no** "old stays valid"
+  note — no code was ever issued for it and it has no predecessor. `032ec` §14 **C13**.
+- **Current rows are filtered by `login_policy.enabled_identifier_types`**: a type the tenant
+  disabled renders neither a current row nor a change form. `032ec` §14 **C14**.
+- **The pending panel shows the pending value** and its copy reads *"We've sent a confirmation
+  code. Enter it below to finish the change."* — the drawn *"old stays valid"* claim is false for
+  a **first** identifier of a type. `032ec` §14 **C15**.
+- **A rejected value lands inline.** A directory `FieldError` on the value is re-anchored onto the
+  type's control so the summary links at a real anchor (`#<type>`), not a non-existent one.
+  `032ec` §14 **C16**.
 
 ---
 

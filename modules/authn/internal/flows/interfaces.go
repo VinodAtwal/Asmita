@@ -8,17 +8,14 @@ import (
 	"time"
 
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
+
+	directorycontract "github.com/VinodAtwal/Asmita/modules/directory/contract"
+
 	"github.com/VinodAtwal/Asmita/modules/authn/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/mfa"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
-
-// AttributeSchemaReader reads the active attribute schema for a tenant.
-type AttributeSchemaReader interface {
-	// GetActiveSchema returns the compiled schema JSON for the tenant, or nil if none.
-	GetActiveSchema(ctx context.Context, tenantID string) ([]byte, error)
-}
 
 // TenantConfigReader reads effective tenant configuration.
 type TenantConfigReader interface {
@@ -28,6 +25,52 @@ type TenantConfigReader interface {
 // PasskeyDeps holds passkey/WebAuthn dependencies.
 type PasskeyDeps struct {
 	Enabled bool
+}
+
+// Passkeys is the passkey management surface behind B5 (032ec §4.1). It is the
+// narrow slice of internal/webauthn.PasskeyStore the account pages need — the
+// ceremonies themselves stay behind the mounted /webauthn/* handler. A nil seam
+// is deny-closed: B5 renders its rows as unavailable and the create CTA
+// disabled, never a 500 and never a silent no-op.
+type Passkeys interface {
+	// ListCredentials returns the subject's credentials for the tenant, with
+	// Label populated (000013). An empty slice is a legitimate answer.
+	ListCredentials(ctx context.Context, t tenancy.Tenant, subject string) ([]contract.PasskeyCredential, error)
+	// RemoveCredential deletes one credential scoped to subject+rpID and
+	// returns whether a row existed and how many remain. Idempotent: absent
+	// row ⇒ (false, n, nil).
+	RemoveCredential(ctx context.Context, t tenancy.Tenant, rpID, subject, id string) (bool, int, error)
+	// RenameCredential sets the human label (000013). Idempotent: absent row
+	// ⇒ (false, nil).
+	RenameCredential(ctx context.Context, t tenancy.Tenant, subject, id, label string) (bool, error)
+}
+
+// IdentifierCodes is B4's confirmation-code engine (032ec §9.2/§9.3). It is
+// satisfied by *recovery.Service — the code table, the HMAC hashing and the
+// notifier are the ones A11/A12 use, so B4 reuses the storage and the delivery
+// seam instead of inventing a second one. Nil ⇒ B4's POST fails closed with a
+// terminal 500 (never a pending state that cannot be confirmed).
+type IdentifierCodes interface {
+	// IssueIdentifierChangeCode mints and delivers the confirmation code to
+	// `to` after the code row commits.
+	IssueIdentifierChangeCode(ctx context.Context, t tenancy.Tenant, subject, typ, to, confirmURL string) error
+	// NotifyIdentifierTaken is the taken branch: the same hashing work, no row,
+	// and the "already in use" notice instead of a code (D-E6).
+	NotifyIdentifierTaken(ctx context.Context, t tenancy.Tenant, typ, to string) error
+	// ApplyIdentifierChange consumes the code, applies the pending change
+	// through the directory's own transaction, audits it and notifies the
+	// removed value. recovery.ErrCodeInvalid is the uniform rejection.
+	ApplyIdentifierChange(ctx context.Context, t tenancy.Tenant, subject, typ, code string) (removed string, err error)
+}
+
+// AccountAuditor writes the account centre's authn-side audit rows (032ec §8).
+// The credential itself lives in the directory — whose own transaction already
+// records user.update — so the authn-side action is written AFTER that commit
+// by the one authn component in flows that owns a tenant transaction and an
+// audit recorder. A nil seam means the change still commits; the caller logs
+// the missing row rather than failing a user action over an audit write.
+type AccountAuditor interface {
+	PasswordChanged(ctx context.Context, t tenancy.Tenant, subject string) error
 }
 
 // StepUpChecker determines if re-authentication is required for an action.
@@ -107,6 +150,32 @@ type MFA interface {
 	RememberUsed(ctx context.Context, t tenancy.Tenant, subject, value string) bool
 }
 
+// Recovery is the password-recovery engine (032eb). Nil ⇒ A11/A12 fail closed
+// with a terminal 500 — never a form that cannot send, never a reset that did
+// not happen.
+type Recovery interface {
+	// Request handles A11. It returns nil for every user-triggerable outcome
+	// (known address, unknown address, dropped transport) so the handler can
+	// render ONE response; a non-nil error is an infrastructure fault. confirmURL
+	// is the tenant's absolute A12 URL — never derived from r.Host. equalize runs
+	// the duration floor on both branches.
+	Request(ctx context.Context, t tenancy.Tenant, email, confirmURL string, equalize func()) error
+	// Consume handles A12 and returns the subject whose password changed.
+	// recovery.ErrCodeInvalid is the uniform expired/used/wrong-code sentinel;
+	// a directorycontract.FieldErrors is a policy rejection to re-render.
+	Consume(ctx context.Context, t tenancy.Tenant, code, newPassword string) (string, error)
+	// Revoke ends every session and token for subject (E15/A post-reset
+	// containment) and audits it.
+	Revoke(ctx context.Context, t tenancy.Tenant, subject string) error
+	// RevokeEnvelope mints the action-bound authority for Revoke: it
+	// authorises exactly one action (end every session + token for that
+	// subject) inside a short TTL, so a replay is idempotent, not harmful.
+	RevokeEnvelope(t tenancy.Tenant, subject string) (string, error)
+	// CheckRevokeEnvelope reports whether value authorises Revoke for exactly
+	// this tenant + subject and has not expired.
+	CheckRevokeEnvelope(t tenancy.Tenant, subject, value string) bool
+}
+
 // Deps holds dependencies for the flows handler.
 type Deps struct {
 	Callback func(ctx context.Context, requestID string) string
@@ -115,11 +184,67 @@ type Deps struct {
 	}
 	Location          contract.LocationResolver
 	TrustedProxyCIDRs []*net.IPNet
-	AttrSchema        AttributeSchemaReader
-	TenantConfig      TenantConfigReader
-	Passkeys          PasskeyDeps
-	StepUp            StepUpChecker
-	Sessions          SessionResolver
+	// Attrs is the directory-owned attribute schema surface (032ea §4.1): what
+	// A6/A7 may render and the single authority that decides what a submission
+	// accepts. Nil ⇒ registration fails closed with a terminal 500 — never an
+	// empty form (§7: Fields failure is deny-closed).
+	Attrs directorycontract.AttributeSchema
+	// Users is the directory-owned self-service write surface (032ea §4.2).
+	// Nil ⇒ A6/A7 POSTs fail closed with a terminal 500 (D32) — never a
+	// half-created account.
+	Users directorycontract.UserWriter
+	// Accounts is the directory-owned self-service READ surface (032ea §4.3):
+	// A7's GET pre-fills from AccountProfile.UserMetadata, and nextAfterProfile
+	// reads the registrant's canonical email for the consent "Signed in as …"
+	// line (§8 Q13 = A). Nil ⇒ those paths fail closed with a terminal 500.
+	Accounts     directorycontract.UserReader
+	TenantConfig TenantConfigReader
+	// PasskeyGate is the deployment's WebAuthn capability (026c Q3): when it is
+	// not enabled A6's passkey option and A8 are unreachable (032ea §8 Q20=A).
+	PasskeyGate PasskeyDeps
+	// Passkeys is the passkey MANAGEMENT surface behind B5 (032ec §4.1) — the
+	// narrow slice of the ceremony store, not the ceremonies themselves. Nil ⇒
+	// B5 renders its rows as unavailable and the create CTA disabled.
+	Passkeys Passkeys
+	// RPID derives the tenant's relying-party ID from the issuer (032ec §10.3):
+	// never from the request. Nil ⇒ B5's remove fails closed.
+	RPID     func(ctx context.Context) (string, error)
+	StepUp   StepUpChecker
+	Sessions SessionResolver
+	// SessionRead is the sessions read model (contract.SessionReader) B1 counts
+	// and B8 lists. Nil ⇒ those rows render their gap alert, never a blank hub.
+	SessionRead contract.SessionReader
+	// Revoker is the session write surface (contract.SessionWriter): B3 and B4
+	// revoke the subject's OTHER sessions after a credential or identifier
+	// change (032ec B3/B4). Nil ⇒ the change still commits; B3 tells the user
+	// the other sessions could not be signed out, B4 logs the gap (its notice
+	// copy is fixed so the taken/free branches stay indistinguishable).
+	Revoker contract.SessionWriter
+	// GlobalRevoker is A14's "Sign out everywhere" and B10's containment
+	// (023c §7.6) — RevokeAllForSubject, subject-wide. Nil ⇒ those two actions
+	// fail closed with a terminal 500 (never a partial sign-out).
+	GlobalRevoker contract.GlobalRevoker
+	// Clients resolves the RP for A15's attributable mode (032ed §10). It MUST
+	// return the client's REGISTERED redirect_uris so the "Return to …" href is
+	// an exact allow-list match, never a request value. Nil ⇒ A15 always
+	// renders its unattributable branch (terminal, no outbound link).
+	Clients contract.ClientReader
+	// IdentifierCodes is B4's confirmation-code engine (032ec §9.2/§9.3).
+	// Nil ⇒ B4's POST and confirm fail closed with a terminal 500 — never a
+	// pending state that cannot be confirmed.
+	IdentifierCodes IdentifierCodes
+	// AccountAudit records B3's authn-side action (032ec §8). Nil ⇒ the
+	// password still changes; the missing row is logged.
+	AccountAudit AccountAuditor
+	// AccountIdentifiersURL is the tenant's absolute B4 confirm URL for the
+	// identifier-change mail (032ec §9.2). It MUST come from the issuer, never
+	// from r.Host — the same reason RecoverURL exists. Nil ⇒ B4's POST fails
+	// closed with a terminal 500.
+	AccountIdentifiersURL func(ctx context.Context) string
+	// SessionCreate mints the auto sign-in session at A6 (032ea §8 Q6=A).
+	// Nil ⇒ terminal 500 after the user row committed (§8 Q7) — never a
+	// session row without a subject.
+	SessionCreate SessionCreator
 	// SAML is the SAML Service Provider surface (D031 M2.6). Nil ⇒ the
 	// /saml/* routes are not served (404, deny-closed).
 	SAML http.Handler
@@ -151,6 +276,26 @@ type Deps struct {
 	// a separate limiter instance from LoginLimiter (own key space + window).
 	// Handler() initialises it when nil.
 	MFALimiter limiter
+	// RegisterLimiter bounds registration attempts per tenant‖identifier (032ea
+	// E7). It is a separate instance from LoginLimiter so a registration burst
+	// cannot exhaust the sign-in budget. Handler() initialises it when nil.
+	RegisterLimiter limiter
+	// Recovery is the password-recovery engine (032eb). Nil ⇒ A11/A12 fail
+	// closed with a terminal 500.
+	Recovery Recovery
+	// RecoverURL is the tenant's absolute A12 URL for the recovery mail
+	// (032eb §6.3). It MUST come from the issuer, never from r.Host — a
+	// spoofed Host header would mail the victim a link to the attacker's
+	// domain. Nil ⇒ A11 fails closed with a terminal 500.
+	RecoverURL func(ctx context.Context) string
+	// RecoveryRequestLimiter bounds A11 attempts per tenant‖email; it is its own
+	// instance so a recovery burst cannot exhaust the sign-in budget. Handler()
+	// initialises it when nil.
+	RecoveryRequestLimiter limiter
+	// RecoveryConfirmLimiter bounds A12 attempts per tenant‖client-IP — the
+	// bound on guessing a 40-bit code (032eb §6.2). Handler() initialises it
+	// when nil.
+	RecoveryConfirmLimiter limiter
 }
 
 // limiter is the narrow slice of internal/ratelimit.RateLimiter the login flow
@@ -165,6 +310,15 @@ type SessionResolver interface {
 	Resolve(r *http.Request) (*session.Session, error)
 	Reauthenticate(ctx context.Context, id, action string) error
 	EndSession(ctx context.Context, id, reason string) error
+}
+
+// SessionCreator mints a session for a flow that has no auth request to
+// complete (032ea §8 Q6=A — registration auto sign-in). It is self-opening:
+// *session.Store.Start runs its own transaction, because directory.users and
+// authn.sessions are different data owners (STRUCTURE rule 2). Nil ⇒ a
+// registration that reaches the session step fails closed with a terminal 500.
+type SessionCreator interface {
+	Start(ctx context.Context, in session.NewSession) (session.Session, error)
 }
 
 // DenyAllSessions is the deny-closed default wired by Handler() when no

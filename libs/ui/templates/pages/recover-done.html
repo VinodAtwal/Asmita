@@ -1,0 +1,11 @@
+{{define "recover-done"}}
+{{template "a-alert" .Data.Success}}
+{{if .Data.Token}}
+<form class="a-form" method="post" action="{{.Data.Action}}">
+<input type="hidden" name="subject" value="{{.Data.Subject}}">
+<input type="hidden" name="token" value="{{.Data.Token}}">
+{{template "a-button" .Data.Revoke}}
+</form>
+{{end}}
+<p>{{template "a-button" .Data.NotNow}}</p>
+{{end}}

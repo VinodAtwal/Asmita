@@ -244,6 +244,28 @@ module's `go.mod`+`go.sum` in the same change.
 > its name — `033` D1/D2. Its one in-repo edge is the same `modules/authn` → `libs/ui` edge S2
 > recorded, plus `modules/authn` → `modules/directory/contract` for the widened
 > `VerifyPasswordForSubject` seam (consumer-defined interface, already the pattern).
+>
+> **S4 (`032ea` registration & self-service seams) adds no Go dependency and no env var.** The
+> whole slice is stdlib + already-chosen deps: email syntax is `net/mail`, JSON encoding is
+> `encoding/json`, the 422 buffered re-render is `bytes.Buffer`, and the passkey create hook is
+> vanilla JS in the existing `libs/ui/static/ui.js`. In-repo edges it records: `modules/authn` →
+> `modules/directory/contract` gains three **consumer-defined** seams (`AttributeSchema`,
+> `UserWriter`, `UserReader` — the directory implements them in `internal/users`, authn never sees
+> the schema or a `pgx` handle), and `libs/ui` gains three page structs + templates it already
+> owned the render path for. No new module, no new service, no new config key: the registration
+> rate limiter is the existing stdlib fixed-window `internal/ratelimit`, and the A6 session reuses
+> the shipped `authn.sessions` table (no migration in this sub-design).
+>
+> **S4b (`032eb` password recovery) adds no Go dependency, six env rows, and one dev service.**
+> The notifier is `net/smtp` + `crypto/tls` (stdlib) in `modules/authn/internal/notify` — the
+> `Notifier` seam with a structured-log default; no mail library. The code is minted from
+> `crypto/rand` over Crockford base32 and stored as an HMAC-SHA256 of itself under the **existing**
+> `AUTHN_SIGNING_KEY_MASTER` (E13/A — no new secret). Env: `NOTIFIER_TRANSPORT`, `SMTP_ADDR`,
+> `SMTP_FROM`, `SMTP_USERNAME`/`SMTP_PASSWORD`, `SMTP_TIMEOUT` (§7 table). Dev infra:
+> `axllent/mailpit:v1.33` — dev-only mail catcher, no volume, always-on in `make dev` (§9 Q4),
+> replaced MailHog (archived + unfixed stored XSS). In-repo edges: `modules/authn` →
+> `modules/directory/contract` (`IdentifierResolver`, and `UserWriter.SetPassword`, both already
+> declared in S4a) — no new seam, no new module.
 
 ## 6. Conventions
 
@@ -292,6 +314,11 @@ module's `go.mod`+`go.sum` in the same change.
 | `TENANT_CONFIG_CACHE_URL` | provider DSN, e.g. `redis://localhost:6379/0` (only read by the `redis` provider) | — |
 | `TENANT_CONFIG_CACHE_TTL` | Effective cache TTL (Go duration); invalidation is delete-on-write, TTL is the backstop | `60s` |
 | `REDIS_PORT` | dev-only host port for the compose Redis service (018) | `6379` |
+| `NOTIFIER_TRANSPORT` | M2.5 (032eb §8.1): recovery notification sink — `log` (structured Warn, never the secret) or `smtp`; unknown value is a boot error | `log` |
+| `SMTP_ADDR` / `SMTP_FROM` | M2.5 (032eb §8.1): SMTP `host:port` + envelope sender; **both required** when `NOTIFIER_TRANSPORT=smtp` (never a silent fallback) | — |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` | M2.5 (032eb §8.1): optional SMTP AUTH credentials; `SMTP_PASSWORD` is a **secret, env-only** (rule 7) | — |
+| `SMTP_TIMEOUT` | M2.5 (032eb §8.1): per-send dial/deadline budget (Go duration) | `5s` |
+| `SMTP_PORT` / `MAILPIT_UI_PORT` | dev-only host ports for the compose Mailpit service (032eb); always started by `make dev` (§9 Q4) | `1025` / `8025` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP exporter target (no-op stub otherwise) | — |
 
 ## 7. Checklists

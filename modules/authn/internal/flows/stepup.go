@@ -24,6 +24,9 @@ const (
 	ActionConnectedAppsRevoke = "connected_apps_revoke"
 	ActionAccountDeactivate   = "account_deactivate"
 	ActionAccountDelete       = "account_delete"
+	// ActionSessionsRevokeAll is B8's bulk revoke (032ed §12): the per-row
+	// revoke needs no step-up, the all-others sweep does.
+	ActionSessionsRevokeAll = "sessions_revoke_all"
 )
 
 // stepUpFreshness is how recent the last authentication must be before a
@@ -35,8 +38,17 @@ const stepUpFreshness = 5 * time.Minute
 // action). An unknown/absent key ⇒ no modal — never reflected input. 032e
 // appends rows for the actions it wires (A13's full set).
 var stepUpTitles = map[string]string{
-	ActionTOTPDisable:      "before removing your authenticator app",
-	ActionBackupCodesRegen: "before regenerating your backup codes",
+	ActionTOTPDisable:         "before removing your authenticator app",
+	ActionTOTPSetup:           "before adding your authenticator app",
+	ActionBackupCodesRegen:    "before regenerating your backup codes",
+	ActionPasswordChange:      "before changing your password",
+	ActionEmailPhoneChange:    "before changing your sign-in identifiers",
+	ActionPasskeyAdd:          "before adding a passkey",
+	ActionPasskeyRemove:       "before removing a passkey",
+	ActionSessionsRevokeAll:   "before signing out your other sessions",
+	ActionConnectedAppsRevoke: "before revoking an app's access",
+	ActionAccountDeactivate:   "before deactivating your account",
+	ActionAccountDelete:       "before deleting your account",
 }
 
 // DefaultStepUpChecker implements the freshness-based step-up check (033 D12).
@@ -59,7 +71,7 @@ func (DefaultStepUpChecker) Check(ctx context.Context, t tenancy.Tenant, s *sess
 	case ActionPasswordChange, ActionEmailPhoneChange, ActionPasskeyAdd,
 		ActionPasskeyRemove, ActionTOTPSetup, ActionTOTPDisable,
 		ActionBackupCodesRegen, ActionConnectedAppsRevoke,
-		ActionAccountDeactivate, ActionAccountDelete:
+		ActionAccountDeactivate, ActionAccountDelete, ActionSessionsRevokeAll:
 		return time.Since(s.AuthTime) > stepUpFreshness, nil
 	default:
 		return true, nil // unknown ⇒ require step-up

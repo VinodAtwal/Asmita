@@ -1,0 +1,52 @@
+{{define "account-identifiers"}}
+<h1>Sign-in identifiers</h1>
+{{if .Data.Notice}}
+<div class="a-alert a-alert--success" role="status">
+<p class="a-alert__body">{{.Data.Notice}}</p>
+</div>
+{{end}}
+{{if .Data.Alert.Body}}
+<div class="a-alert a-alert--{{or .Data.Alert.Variant "warning"}}" role="alert">
+{{if .Data.Alert.Title}}<p class="a-alert__title">{{.Data.Alert.Title}}</p>{{end}}
+<p class="a-alert__body">{{.Data.Alert.Body}}</p>
+</div>
+{{end}}
+{{if .Data.StepUp}}{{template "a-modal" .Data.StepUp}}{{end}}
+<section class="a-panel">
+<h2 class="a-panel__heading">Current</h2>
+<div class="a-panel__body">
+<dl class="a-attrs">
+{{range .Data.Current}}<div class="a-attr"><dt class="a-attr__name">{{.Type}}</dt><dd class="a-attr__value">{{.Value}} {{template "a-badge" .Badge}}{{if .Note}} <span class="a-hint">{{.Note}}</span>{{end}}</dd></div>
+{{end}}
+</dl>
+</div>
+</section>
+{{range .Data.Pending}}
+<section class="a-panel">
+<h2 class="a-panel__heading">Pending {{.Type}} change</h2>
+<div class="a-panel__body">
+<p class="a-attr__value">{{.Value}}</p>
+<p>We've sent a confirmation code. Enter it below to finish the change.</p>
+<form class="a-form" method="post" action="{{.Action}}">
+<input type="hidden" name="type" value="{{.Type}}">
+{{if .Summary.Errors}}{{template "a-form-summary" .Summary}}{{end}}
+{{template "a-field" .Code}}
+<div class="a-button-group">
+{{template "a-button" .Submit}}
+{{template "a-link" .Cancel}}
+</div>
+</form>
+</div>
+</section>
+{{end}}
+{{range .Data.Forms}}
+<form class="a-form" method="post" action="{{.Action}}">
+<h2>{{.Heading}}</h2>
+<input type="hidden" name="type" value="{{.Type}}">
+{{if .Summary.Errors}}{{template "a-form-summary" .Summary}}{{end}}
+{{template "a-field" .Field}}
+<p class="a-hint">{{.Hint}}</p>
+{{template "a-button" .Submit}}
+</form>
+{{end}}
+{{end}}

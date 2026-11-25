@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>032e — Registration, attribute collection &amp; the self-service account centre (S4) — Asmita design</title>
+<meta name="description" content="032e — Registration, attribute collection &amp; the self-service account centre (S4)" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section,.page{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="doc">
+  <div class="wrap">
+    <p class="eyebrow">Asmita · design 032e <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>032e — Registration, attribute collection &amp; the self-service account centre (S4)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#sub-designs-read-the-index-first-shared-decisions-live-here">Sub-designs (read the index first — shared decisions live here)</a></li>
+    <li><a href="#0-why-we-re-building-this">0. Why we&#x27;re building this</a></li>
+    <li><a href="#1-scope">1. Scope</a></li>
+    <li><a href="#2-shared-decisions-binding-on-all-four-sub-designs">2. Shared decisions (binding on all four sub-designs)</a></li>
+    <li><a href="#3-what-each-sub-design-owes-the-others">3. What each sub-design owes the others</a></li>
+    <li><a href="#8-open-questions-user-decisions">8. Open questions &amp; user decisions</a></li>
+    <li><a href="#10-verify-record">10. Verify record</a></li>
+    <li><a href="#11-corrections-deviations">11. Corrections &amp; deviations</a></li>
+    <li><a href="#12-independent-critic-record">12. Independent critic record</a></li>
+    <li><a href="#13-same-change-docs">13. Same-change docs</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>DRAFT</code> — no code may exist until the user flips this to <code>APPROVED</code>. <strong>Parent</strong>: <a href="032-authn-flows-rework.md"><code>032-authn-flows-rework.md</code></a> — slice <strong>S4</strong>, row 60 of §2. <strong>Type</strong>: implementation design · <strong>Part</strong>: 3 (<code>M2</code>), reopened M2.4/M2.5 · <strong>Owner</strong>: <code>M2.5</code> <strong>Research</strong>: <a href="../../research/2026-11-10-technical-registration-selfservice.md"><code>2026-11-10-technical-registration-selfservice.md</code></a> (4 axes; F1.1–F4.7 / R1.1–R4.4) — the cited authority for every non-obvious claim below. <strong>Predecessors</strong>: <code>032a</code> (identity seams) · <code>032b</code> (<code>libs/ui</code>) · <code>032c</code> (sign-in) · <code>032d</code> (TOTP) · <code>033</code> (session bootstrap) — all <code>APPROVED</code>/built.</p></blockquote>
+<section id="sub-designs-read-the-index-first-shared-decisions-live-here">
+<h2>Sub-designs (read the index first — shared decisions live here)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Doc</th><th>Bounded concern</th><th>Deliverable</th></tr></thead><tbody><tr><td><a href="032ea-seams-registration.md"><code>032ea-seams-registration.md</code></a></td><td>Cross-module seams + registration + attribute collection</td><td><code>directory/contract</code> <code>AttributeSchema</code> + <code>UserWriter</code>, the shared create/update spine, <code>GET/POST /register</code> + <code>/register/profile</code> (A6/A7) with auto sign-in at A6, the schema→form mapping (composed from <strong>existing</strong> <code>libs/ui</code> parts — no new component, no <code>020b</code> amendment)</td></tr><tr><td><a href="032eb-recovery.md"><code>032eb-recovery.md</code></a></td><td>Account recovery (A11/A12)</td><td><code>Notifier</code> SPI (log-sink default + SMTP), <code>authn.recovery_codes</code>, <code>/recover</code> request + verify/reset, Mailpit dev container</td></tr><tr><td><a href="032ec-account-centre.md"><code>032ec-account-centre.md</code></a></td><td>The <strong>identity</strong> surfaces of <code>/account</code> — B1–B5</td><td>B1 identity line + profile card, B2 profile (schema form), B3 password, B4 identifiers (verify-before-change), B5 passkeys</td></tr><tr><td><a href="032ed-sessions-danger.md"><code>032ed-sessions-danger.md</code></a></td><td>The <strong>session &amp; lifecycle</strong> surfaces — B8–B10, A13–A16</td><td>B8 sessions, B9 connected apps, B10 Deactivate, the A13 step-up titles, full A14 logout, A15/A16 error + session-expired, the nav append</td></tr></tbody></table></div>
+<p><strong>Build order</strong>: <code>032ea</code> → (<code>032eb</code> ∥ <code>032ec</code>) → <code>032ed</code>. Both first-wave successors consume <code>032ea</code>'s <code>UserWriter.SetPassword</code>; <code>032eb</code> and <code>032ec</code> are otherwise independent. <code>032ed</code> consumes <code>032ec</code> only for the nav list it appends to (it can be built in parallel if the nav row is merged first). Split decided by the user 2026-11-11 — twice: Q7 (index + three sub-designs), then Q10 (the third was too large at ~12 surfaces across two dependency clusters, so it became <code>032ec</code> + <code>032ed</code>). AGENTS.md 2026-10-16 directive: decide the split <em>before</em> grilling.</p>
+<hr />
+</section>
+<section id="0-why-we-re-building-this">
+<h2>0. Why we're building this</h2>
+<h3>Problem statement</h3>
+<p>M2.5's own <em>Done when</em> — <strong>"flows collect profile attributes per schema; validation rejections are server-side and safe"</strong> — is unmet, and nothing in the repo can currently meet it. <code>registerSubmit</code> answers <code>501 not_implemented</code> (<code>modules/authn/internal/flows/handler.go:153-161</code>) and the GET handler discards the schema bytes it fetched — <code>_ = schemaBytes</code> beside its own <code>TODO: parse schema for form rendering</code> (<code>handler.go:131-139</code>); <code>handleRecover</code> is a terminal error page (<code>handler.go:163-167</code>); the <code>AttributeSchemaReader</code> behind the registration form is an interface with <strong>no implementation anywhere</strong> (<code>modules/authn/internal/flows/interfaces.go:17-19</code>); and <code>directory/contract</code> exposes <strong>no writer seam at all</strong> — only <code>CreateUserRequest</code> as a DTO (<code>modules/directory/contract/dto.go:23-30</code>) — so authn cannot create a user across the module boundary at all. The account centre <code>033</code> opened (<code>/account</code>, <code>/account/authenticator</code>, <code>/account/backup-codes</code>) has no profile, password, identifier, session, grant or danger-zone pages behind it, and <code>accountNavItems()</code>'s caller carries an explicit <em>"032e appends"</em> comment (<code>modules/authn/internal/flows/account.go:45</code>; the list itself is <code>account.go:59-65</code>). Ten sensitive-action constants already exist for step-up with two titles filled in and the rest annotated <em>"032e appends"</em> (<code>modules/authn/internal/flows/stepup.go:34-40</code>; the ten constants are <code>stepup.go:17-26</code>). The pieces are staged and waiting; the slice that finishes them does not exist.</p>
+<h3>Value</h3>
+<p>This is the slice that <strong>delivers M2.5</strong>. It converts five separate stubs into working surfaces — registration that collects the tenant's declared attributes with the server as the only authority, recovery a user can actually complete, and an account centre where a user can see and change their own profile, password, identifiers, sessions and connected apps — which is the user story Part 3's proof gate names ("registration collects attributes per schema"). It also retires four carry-forwards in one change: the <code>032a</code> §8 Q1 verified-identifier key, the <code>033</code> §1.2 <code>WithCurrentSessionID</code> wiring, the A13 step-up set extension, and the <code>032c</code> §8 Q7 <code>A-err</code>/<code>next</code> surface. M2.5 → <code>[x]</code> unblocks the user-set reopen order <strong>M2.7 → M2.8</strong>.</p>
+<h3>Criticality &amp; priority</h3>
+<p>Blast radius if built wrong: a <code>UserWriter</code> that does not create user + identifiers + credentials + attributes + outbox + audit in <strong>one</strong> directory transaction produces partial identities and breaks STRUCTURE rules 2/3; a profile editor that could reach <code>app_metadata</code> would let a self-service user write their own authorization data, defeating the M1.3 trust split; a recovery flow that echoed per-account state would be an enumeration oracle on the front door; and a seam that returned the compiled schema would push <code>*regexp.Regexp</code> and the spec document across a module boundary M1.3 forbids (<code>attributeschema/types.go:84-97</code>). <strong>Priority: this is the last slice of the blocking spine for Part 3.</strong></p>
+<p><strong>Task id + Depends → Done when</strong> (restated from <code>MILESTONES.md</code>):</p>
+<blockquote><p><strong><code>M2.5</code></strong> · <em>Depends</em> <code>UX.6</code>, <code>1.3</code>, <code>2.2</code> → <em>Done when</em> <strong>"flows collect profile attributes per schema; validation rejections are server-side and safe."</strong></p></blockquote>
+<p>Its sibling row <strong><code>M2.4</code></strong> (<em>Depends</em> <code>2.1</code> → <em>Done when</em> "policy enforced; TOTP verify + backup codes") is <code>[~]</code> because <code>032d</code> closed the TOTP mechanics but the policy key set and the challenge wiring land across <code>032d</code>/<code>033</code>/<code>032e</code>; both rows close together when this slice verifies. The reopened order was set by the user 2026-10-22: <strong>finish M2.4 + M2.5 → M2.7 → M2.8</strong>.</p>
+<hr />
+</section>
+<section id="1-scope">
+<h2>1. Scope</h2>
+<h3>In scope (the whole of <code>032e</code>, delivered as four sub-designs)</h3>
+<ol>
+<li>Two <code>directory/contract</code> seams — <code>AttributeSchema</code> (render + validate) and <code>UserWriter</code> (create/profile/password) — plus the shared directory-internal spine they hang off.</li>
+<li><strong>A6</strong> <code>GET/POST /register</code>, <strong>A7</strong> <code>GET/POST /register/profile</code> and <strong>A8</strong> <code>GET/POST /register/passkey</code>: staged registration, schema-driven attribute collection, server-side validation as the only authority, uniform non-enumerating responses, and the passkey stage <strong>A8 — added to scope by §8 Q2's follow-up answer (2026-11-11)</strong>. A8 was absent from this list and <code>021b</code>'s header assigns it to M2.3 (closed without it); it is the missing sibling of the already-built <code>/register/mfa</code> and <code>/register/backup-codes</code> (<code>flows/signin.go:319-329</code>) and the only wireframe-faithful home for the passkey ceremony (<code>021b:316</code> places it after A7).</li>
+<li><strong>A11</strong> <code>GET/POST /recover</code> and <strong>A12</strong> the verify/reset screen: the <code>Notifier</code> SPI with a log-sink default and an SMTP implementation, the <code>authn.recovery_codes</code> store, rate limiting, one-time HMAC'd codes.</li>
+<li><strong>B1–B5</strong> — the <code>/account</code> identity surfaces: the overview identity line, <strong>B2</strong> profile, <strong>B3</strong> password, <strong>B4</strong> identifiers (verify-before-change), <strong>B5</strong> passkeys.</li>
+<li><strong>B8–B10</strong> — sessions, connected apps, <strong>B10 Deactivate</strong>.</li>
+<li><strong>A13</strong>'s remaining step-up moments, <strong>A14</strong> full logout (three escalating actions), <strong>A15/A16</strong> error + session-expired.</li>
+<li>The <code>libs/ui</code> schema-driven form composition (no new component, no <code>020b</code> amendment).</li>
+<li>Dev-env mail container + the <code>STRUCTURE.md</code> §5 env rows for the notifier.</li>
+</ol>
+<h3>Out of scope (explicitly, with where each belongs)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Deferred</th><th>Where it belongs</th><th>Why not here</th></tr></thead><tbody><tr><td><strong>B10 Delete</strong> — pending-deletion state, <code>restore_until</code>, grace key, purge job</td><td>its own design + milestone</td><td>user decision 2026-11-11; touches <code>M1.2</code>/<code>D017</code> territory recorded as unmet in <code>spec.md</code> §7. See §8 Q4.</td></tr><tr><td><strong>Email verification gate</strong> on activation</td><td>the transport follow-on</td><td>user decision 2026-11-11 (Q5) — activation is immediate with <code>verified=false</code>. See §8 Q5. <code>032eb</code> builds the transport this gate will need, but gates nothing on it.</td></tr><tr><td><strong>M3.4</strong> attribute-visibility policy</td><td>Part 4</td><td>the schema's own <code>writable_by</code>/<code>readable_by</code> already authorises B2 (research F3.2).</td></tr><tr><td><strong>D017 per-action step-up policy key</strong></td><td><code>D017</code>'s own config slice</td><td>one consumer's worth of value = speculative config (priority/scope check §2).</td></tr><tr><td><strong>Admin-initiated reset</strong> (ASVS V6.4.6)</td><td>M5.1 console</td><td>the admin API already sets passwords; the <em>flow</em> is <code>032e</code>'s, the console button is not.</td></tr><tr><td><strong>Username input on A6</strong></td><td>when a tenant enables it</td><td><code>021b</code> §A6 draws email only today; the <code>@</code> guard already exists (<code>032a</code> §8 Q3).</td></tr><tr><td><strong>Self-restore after Deactivate</strong> (<code>022c</code> N7)</td><td>its own lifecycle slice (with <code>Delete</code>/<code>restore_until</code>)</td><td><strong>user decision 2026-11-11 — <code>032ed</code> §18 Q2 = A.</strong> A deactivated account has no sign-in, so restoring it needs an authentication path for exactly the thing Deactivate removes; an emailed link would trust a <code>verified=false</code> identifier (D-E5) to resurrect a disabled account — a harder risk class than recovery mail. Admin re-enable ships at M5.1; <code>032ed</code> §8's copy states it plainly.</td></tr><tr><td><strong>RP-initiated logout interstitial</strong> (<code>033</code> §7.2 L2, <code>021c</code> §A14 full)</td><td>its own slice (no milestone row owns it yet)</td><td><strong>user decision 2026-11-11 — <code>032ed</code> §18 Q1 = A.</strong> Deferring costs only hygiene: <code>zitadel/oidc</code> already terminates the session, so the stale cookie is rejected server-side and swept at the next <code>/logout</code> (<code>033</code> D19). Building it here would mean either duplicating the engine's <code>post_logout_redirect_uri</code> allow-list (an open-redirect control in two places) or adding a seam <em>and</em> intercepting an engine-mounted endpoint. <strong>The safe shape when it ships: seam reuse only, never a second implementation.</strong></td></tr><tr><td><strong>Enforcement of <code>authn.login.require_verified_identifier</code></strong> — the login gate that <em>consumes</em> the key <code>032ea</code> §7 registers</td><td>a follow-up login-gate slice (no milestone row owns it yet)</td><td>Registering the key retires the <code>032a</code> §8 Q1 carry-forward ("lands with <code>032e</code>"), but the <em>gate</em> that reads it does not exist in this set — <code>032ec</code> only records why it was not built here (§14 C5). Default <code>false</code>, so nothing behaves differently today. Recorded here so the key is never mistaken for a shipped control.</td></tr></tbody></table></div>
+<h3>Priority &amp; scope check (AGENTS.md, run before starting)</h3>
+<p>Class: <strong>product</strong> — it delivers domain capability a user consumes, and it is required by the current part's proof gate (<em>Done when</em> above) ⇒ <strong>now</strong>. Infra touched is only the dev mail container, which is <em>required</em> to demonstrate <code>A-recovery</code>'s round-trip ⇒ <strong>now, slim</strong> (one service, <code>redis</code>-style dev-only posture). The purge job is infra <strong>not</strong> required here ⇒ <strong>defer</strong> to the milestone that owns <code>M1.2</code>/<code>D017</code>. Overlap check: no later milestone owns registration or the account centre.</p>
+<hr />
+</section>
+<section id="2-shared-decisions-binding-on-all-four-sub-designs">
+<h2>2. Shared decisions (binding on all four sub-designs)</h2>
+<p>These are decided once here; the sub-designs cite them rather than re-argue them.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Decision</th><th>Evidence / origin</th></tr></thead><tbody><tr><td><strong>D-E1</strong></td><td><strong>The directory owns every self-service write.</strong> Profile, password, identifier, lifecycle and attribute operations reach the data only through a <code>directory/contract</code> seam. authn never opens a directory store.</td><td>Extends D-S1 (user 2026-10-22); STRUCTURE rules 2/5</td></tr><tr><td><strong>D-E2</strong></td><td><strong>The compiled schema never crosses the boundary.</strong> <code>AttributeSchema.Fields</code> returns a <em>rendering projection</em> (<code>FieldDescriptor</code> — plain data, pattern as display text only); <code>AttributeSchema.Validate</code> is the <strong>only</strong> validation authority and runs directory-side. The spec document and <code>*regexp.Regexp</code> stay internal.</td><td>research F2.3 (<code>attributeschema/types.go:84-97</code>), sharpens R4.4</td></tr><tr><td><strong>D-E3</strong></td><td><strong>One shared create/update spine.</strong> <code>httpapi.createUser</code> and <code>contract.UserWriter</code> call the same directory-internal sequence; they differ only in which fields are accepted, what <code>verified</code> is passed, and the audit actor.</td><td>research F2.5 (<code>httpapi/users.go:23-99</code> already runs the full one-tx sequence)</td></tr><tr><td><strong>D-E4</strong></td><td><strong>Self-service structurally cannot write <code>app_metadata</code>.</strong> No self-service request type carries the field. The M1.3 trust split is enforced by the signature, not by filtering in a handler.</td><td>research F2.6; kratos <code>MetadataAdmin</code> precedent (<code>identity.go:134</code>)</td></tr><tr><td><strong>D-E5</strong></td><td><strong>Registration activates immediately; identifiers insert <code>verified=false</code>.</strong> The <code>021b</code> §A6/§A7 verify-before-activate gate is <strong>deferred</strong> (§8 Q1). The <code>032a</code> §8 Q1 tenant key (<code>require_verified_identifier</code>, default <code>false</code>) registers in <code>032ea</code> so an unverified identifier still logs in by default.</td><td>user 2026-11-11; <code>032a</code> §8 Q1</td></tr><tr><td><strong>D-E6</strong></td><td><strong>Uniform non-enumerating registration.</strong> On the self-service path a duplicate address returns the same copy, status and timing as a new one — no 409. The admin API keeps <code>mapIdentifierErr</code>'s 409 (research F2.8/F2.5).</td><td>user 2026-11-11 (§8 Q2); OWASP Forgot Password; <code>021b</code> §A6 states row</td></tr><tr><td><strong>D-E7</strong></td><td><strong>Staged A6→A7 with the browser session as the hand-off.</strong> A6 validates, creates the account (active, <code>verified=false</code>) <strong>and establishes the session in the same request</strong>, then 303s to <code>/register/profile</code>, which is session-gated like every other <code>/account</code> page. <strong>No <code>authn.registration_flows</code> table and no migration</strong> — the password cannot be staged server-side, so the account must be created at A6 anyway, and a session already answers "which user". Never a cookie-borne step state, never a hidden password field. Zero-attribute schema ⇒ <strong>skip A7 entirely</strong>, never render an empty form.</td><td>user 2026-11-11 (§8 Q3 <strong>revised</strong>, Q8); D-S3; <code>021b</code> §A7 states row</td></tr><tr><td><strong>D-E8</strong></td><td><strong><code>Notifier</code> SPI: log-sink default, SMTP opt-in.</strong> Two implementations, selected by env. The default sink <strong>never prints the code or the link</strong>. SMTP uses stdlib <code>net/smtp</code> — zero new Go dependencies.</td><td>user 2026-11-11 (§8 Q5); research F1.2/F1.3, R1.1</td></tr><tr><td><strong>D-E9</strong></td><td><strong>B10 ships Deactivate only.</strong> <code>active → disabled</code>, reversible, ends live sessions. Delete/grace/purge is out of <code>032e</code> (§8 Q4).</td><td>user 2026-11-11</td></tr><tr><td><strong>D-E10</strong></td><td><strong>The step-up action set is fixed in v1</strong> — the ten constants already in <code>stepup.go</code> — with <code>stepUpFreshness</code> as the single primitive. No per-action tenant-config key yet.</td><td>research Axis 3 Q3; <code>033</code> D12</td></tr><tr><td><strong>D-E11</strong></td><td><strong>Every policy decision reads <code>tenantconfig.Effective</code></strong> (D-S4). New keys register in <code>libs/tenantconfig</code>'s registry in the same change that consumes them.</td><td>D-S4, G1/D4-A</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="3-what-each-sub-design-owes-the-others">
+<h2>3. What each sub-design owes the others</h2>
+<ul>
+<li><strong><code>032ea</code></strong> defines <code>directory/contract.{AttributeSchema,UserWriter}</code> and the shared spine, and therefore lands first. It also registers the <code>authn.login.require_verified_identifier</code> key (<code>032a</code> §8 Q1) because D-E5 makes this slice its first producer.</li>
+<li><strong><code>032eb</code></strong> consumes <code>UserWriter.SetPassword</code> (from <code>032ea</code>) for A12 and owns <code>Notifier</code> + the recovery store + the dev mail container.</li>
+<li><strong><code>032ec</code></strong> consumes <code>UserWriter.{UpdateProfile,SetPassword}</code> and <code>AttributeSchema</code> (from <code>032ea</code>), defines B1–B5, and adds two <code>directory/contract</code> methods the seam does not yet carry (<code>UserWriter.AddIdentifier</code> / <code>ApplyIdentifierChange</code> for B4) plus <code>flows.Passkeys</code> and the <code>000013</code> label migration. It also consumes <code>PasskeyReader</code> + <code>RemoveCredential</code> (shipped by <code>026</code>) for B5.</li>
+<li><strong><code>032ed</code></strong> consumes <code>SessionReader</code>/<code>SessionWriter</code>/<code>GlobalRevoker</code> (already shipped by <code>023</code>) and a new read-only <code>ClientReader</code> (A15); it <strong>defines</strong> <code>directory/contract.UserWriter.Deactivate</code> itself (B10) and owns the A13 title rows, full A14, A15/A16 and the final nav order. It ships no migration.</li>
+</ul>
+<hr />
+</section>
+<section id="8-open-questions-user-decisions">
+<h2>8. Open questions &amp; user decisions</h2>
+<h3>8.1 Decisions taken (user, 2026-11-11 — one at a time, each with a recommendation)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Question</th><th>Answer</th><th>Consequence recorded</th></tr></thead><tbody><tr><td><strong>Q1</strong></td><td>Does <code>032e</code> ship A11/A12 with no mailer?</td><td><strong>A — seam + log sink</strong> → <strong>then revised</strong>: <em>"you can use mailhog container for dev env"</em> ⇒ <strong>build SMTP now, mail container in dev</strong></td><td><code>Notifier</code> ships log-sink default <strong>and</strong> <code>net/smtp</code> impl; Mailpit in compose; <code>STRUCTURE</code> §5 env rows. <strong>A6 activation is NOT reopened</strong> — stays immediate + <code>verified=false</code>.</td></tr><tr><td><strong>Q2</strong></td><td>Duplicate email on registration: 409 or uniform?</td><td><strong>uniform non-enumerating</strong> (D-E6)</td><td>409/<code>mapIdentifierErr</code> stays admin-only; <code>021b</code> §A6's no-hedge rationale is invalidated by Q3 ⇒ a <code>021b</code> amendment, not a silent change.</td></tr><tr><td><strong>Q3</strong></td><td>Standalone <code>/register</code> or OIDC-only?</td><td><strong>both</strong></td><td>~~new <code>authn.registration_flows</code> table~~ — <strong>superseded by Q8</strong>: the hand-off rides the browser session, so no table and no migration. OIDC keeps D-S3 state on <code>authn.auth_requests</code> until finalize.</td></tr><tr><td><strong>Q4</strong></td><td>How does B10 Delete land?</td><td><strong>D — Deactivate only; defer Delete</strong></td><td><code>spec.md</code> §5.1 <code>B-danger</code> stays <strong>unmet</strong>; <code>022c</code> §87/§144–150 grace+Restore moves to the deferred design; recorded as an <code>021b</code>/<code>022c</code> deviation in §12.</td></tr><tr><td><strong>Q5</strong></td><td>A6 verify-before-activate vs immediate?</td><td><strong>activate now, <code>verified=false</code>, defer the gate</strong></td><td>enumeration safety falls back to the uniform hedge (Q2); <code>email_verified</code> stays false in claims until the gate lands.</td></tr><tr><td><strong>Q6</strong></td><td>Which mail container?</td><td><strong>Mailpit</strong></td><td>MailHog rejected on evidence: archived (last release 2020-08, last commit 2022-08) + unfixed stored XSS, Exploit-DB 50971, in the UI that renders captured HTML. Mailpit = same ports, maintained, <code>GET /api/v1/messages</code> is the test surface.</td></tr><tr><td><strong>Q7</strong></td><td>Split <code>032e</code> into sub-designs?</td><td><strong>index + <code>032ea</code>/<code>032eb</code>/<code>032ec</code></strong></td><td>this doc is the index; grilling runs per sub-design.</td></tr><tr><td><strong>Q8</strong></td><td>Does A6→A7 need the <code>authn.registration_flows</code> table from Q3?</td><td><strong>No — auto sign-in at A6</strong></td><td>A6 creates the account <strong>and</strong> the session in one request; A7 is session-gated. <strong>No table, no migration in <code>032ea</code>.</strong> Supersedes Q3's table framing.</td></tr><tr><td><strong>Q9</strong></td><td>How does <strong>B4</strong> verify-before-change land?</td><td><strong>Hold both identifier rows — no pending table, no directory migration</strong></td><td><code>AddIdentifier</code> inserts the new value as <code>verified=false</code> and <strong>keeps the old row</strong>; <code>ApplyIdentifierChange</code> marks the new verified, deletes the old, notifies the old address, <code>RevokeAllOthers</code>. Verification reuses <code>032eb</code>'s <code>Notifier</code> + a second <code>purpose</code> on <code>authn.recovery_codes</code>. <code>022a</code> §B4 renders as drawn. Alternative (full <code>identifier_changes</code> table, <code>000011</code>) rejected as unnecessary.</td></tr><tr><td><strong>Q10</strong></td><td>Is the third sub-design (<code>032ec</code>) too large?</td><td><strong>Split it → <code>032ec</code> (B1–B5) + <code>032ed</code> (B8–B10, A13–A16)</strong></td><td>The enumeration found ~12 surfaces across two dependency clusters (<code>AttributeSchema</code>/<code>UserWriter</code> vs <code>SessionReader</code>/<code>GlobalRevoker</code>). Supersedes Q7's three-doc shape.</td></tr></tbody></table></div>
+<h3>8.2 Open for the user at review (each carries a recommendation; resolved in the sub-designs)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Question</th><th>Recommended</th><th>Sub-design</th></tr></thead><tbody><tr><td><strong>O1</strong></td><td>Does a changed login identifier (B4) invalidate the current session?</td><td><strong>No</strong> — keep it; offer the ASVS V7.4.3 "sign out other devices" option. The user just proved themselves.</td><td><code>032ec</code></td></tr><tr><td><strong>O2</strong></td><td>Does B3 password change rotate the <em>current</em> session id?</td><td><strong>Yes</strong> (ASVS V7.2.4); revoke others only when the box is ticked.</td><td><code>032ec</code></td></tr><tr><td><strong>O3</strong></td><td>Does B10 Deactivate end live sessions?</td><td><strong>Yes</strong> — otherwise a disabled account keeps working for its access-token TTL, defeating the control.</td><td><code>032ed</code></td></tr><tr><td><strong>O4</strong> ✅ <strong>answered 2026-11-11</strong></td><td>Render <code>writable_by=admin</code> attributes on A7/B2 (greyed) or omit?</td><td><strong>Both, configurational</strong> — <code>032ea</code> §8 Q1 rule A: <code>readable_by=self</code>+<code>writable_by=self</code> ⇒ editable; <code>readable_by=self</code>+<code>writable_by=admin\|none</code> ⇒ <strong>readonly</strong>; <code>readable_by=admin\|none</code> ⇒ <strong>hidden</strong> (value too). Derived from the two axes the schema already has; no new key. Supersedes research F3.2.</td><td><code>032ea</code> §4.1/§4.3 · <code>032ec</code> §9.1</td></tr><tr><td><strong>O5</strong></td><td>May a user remove a now-required attribute in B2?</td><td><strong>No</strong> — re-validate the merged result; reject with the field named.</td><td><code>032ec</code></td></tr><tr><td><strong>O6</strong> ✅ <strong>answered 2026-11-11</strong></td><td>Mailpit in <code>make dev</code> unconditionally, or behind a profile like <code>jaeger</code>?</td><td><strong>Unconditional — always-on, like <code>redis</code></strong> <em>(user's choice; supersedes this row's draft recommendation of profile <code>mail</code>)</em>. <code>mailpit</code> carries no <code>profiles:</code> key, <code>make dev</code> starts it, <code>make dev-down</code> stops it, and <strong>no <code>make dev-mail</code> target is added</strong>. The <code>otel</code> pair (<code>compose.yaml:34-36</code>, <code>Makefile:67-68</code>) remains the precedent for genuinely optional collectors, but the deciding input is research Q6/Q1 — "<code>make dev</code> should give a working mailbox". Full reasoning and the superseded evidence: <code>032eb</code> §9 Q4 + E16.</td><td><code>032eb</code> §9 Q4</td></tr><tr><td><strong>O7</strong></td><td>Post-recovery "sign out other devices": default checked or unchecked?</td><td><strong>Checked</strong> — compromise is why the user is there.</td><td><code>032eb</code></td></tr></tbody></table></div>
+<p>All seven are answered inside the sub-designs. The questions still open <strong>at review</strong> live with the doc that owns them (one at a time, each with a recommendation):</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Sub-design</th><th>Questions — status (all answered 2026-11-11)</th></tr></thead><tbody><tr><td><code>032ea</code></td><td>§8 <strong>Q1–Q5 ✅</strong> — <code>Fields</code> projection → <strong>A</strong> (two axes of the schema, no new key) · A6's passkey radio → <strong>A, two parts</strong> (both radios; <strong>A8 <code>/register/passkey</code> built</strong>, zero-credential window accepted) · A6's fields → <strong>A</strong> (<code>Name</code> collected at A6; <code>021b</code> A6/A7 amended) · duplicate-email session row → <strong>none</strong> (corollary of Q5) · <strong>D-E6 vs D-E7 uniformity → A</strong> (uniform <code>303</code>, decoy-equalised)</td></tr><tr><td><code>032eb</code></td><td>§9 <strong>Q1–Q5 ✅</strong> — 750 ms floor → <strong>A</strong> (constant, not env) · passkey-only recovery → <strong>A</strong> (<code>SetPassword</code> creates the credential) · <code>/recover/revoke</code> → <strong>A</strong> (signed one-time envelope) · Mailpit profile → <strong>B</strong> <em>(chosen against the recommendation — always-on, <code>Makefile</code> unchanged)</em> · <code>Expire</code> purge ticker → <strong>A</strong> (<code>AUTHN_SESSION_PURGE_INTERVAL</code>)</td></tr><tr><td><code>032ec</code></td><td><strong>none open</strong> — its one carry-forward (<code>ActionTOTPSetup</code>) was posed as <code>032ed</code> §18 Q5 and is <strong>answered A</strong> (gated, <code>032ed</code> §12)</td></tr><tr><td><code>032ed</code></td><td>§18 <strong>Q1–Q6 ✅</strong> — RP-initiated logout interstitial → <strong>A</strong> (deferred, seam-reuse-only if ever built) · self-restore after Deactivate → <strong>A</strong> (admin-only re-enable) · A15's <code>Return to …</code> → <strong>A′</strong> (renders; never forwards <code>error_description</code>) · location policy key → <strong>A</strong> <em>(corrected mid-question: the key already existed and was already wired — nothing built)</em> · <code>ActionTOTPSetup</code> → <strong>A</strong> (gated) · A15's unfed attributable branch → <strong>A</strong> (built, reachable only by crafted URL)</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="10-verify-record">
+<h2>10. Verify record</h2>
+<p><em>Filled at close by each sub-design's own verify section; the umbrella closes when all four are green.</em></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Check</th><th>Command</th><th>Result</th><th>When</th></tr></thead><tbody><tr><td>build + vet + lint + boundary + unit</td><td><code>PATH="$PATH:$(go env GOPATH)/bin" make check</code></td><td>_pending_</td><td></td></tr><tr><td>integration</td><td><code>make test-integration</code> (DSN trio)</td><td>_pending_</td><td></td></tr><tr><td>docs links</td><td><code>make docs-links</code></td><td>_pending_</td><td></td></tr></tbody></table></div>
+</section>
+<section id="11-corrections-deviations">
+<h2>11. Corrections &amp; deviations</h2>
+<p><em>Recorded at build time; none yet.</em></p>
+</section>
+<section id="12-independent-critic-record">
+<h2>12. Independent critic record</h2>
+<h3>Round 1 — self-grill (<code>design-grill</code>), 2026-11-11 — recorded per sub-design</h3>
+<p>The self-grill ran <strong>per sub-design</strong> and is written into each doc's own record section: <code>032ea</code> §12 · <code>032eb</code> §13 · <code>032ec</code> §15 · <code>032ed</code> §16 (answers 1–17 + probes P1–P6 each). Set-level result: <strong>APPROVED WITH CHANGES in all four</strong> — no open BLOCKER at that point; the two structural findings (D-E6 vs immediate activation) were posed as <code>032ea</code> §8 Q5 rather than guessed.</p>
+<h3>Round 2 — independent critic (<code>design-critic</code> agent), 2026-11-11</h3>
+<p><strong>Verdict: REWORK — 11 findings (2 BLOCKER, 2 MAJOR, 6 MINOR, 1 NIT), every one applied.</strong> Findings and dispositions are recorded in each sub-design's own §12/§13/§15/§16; this table is the set-level roll-up.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Sev</th><th>Doc</th><th>Finding</th><th>Disposition</th></tr></thead><tbody><tr><td><strong>F1</strong></td><td><strong>BLOCKER</strong></td><td><code>032ea</code></td><td>§5 named a partial unique index on <code>directory.users (tenant_id, email)</code> as the race arbiter. <strong>It does not exist</strong> — <code>000002:6</code>/<code>:53</code> make email uniqueness <em>code-enforced</em> with <em>no DB index</em> (M1.5 decision A), so the race loser's error was unmapped and would have been a 500, breaking D-E6 and making I8 unprovable.</td><td>Fixed: the arbiter is <code>identifiers_unique</code> (<code>directory/migrations/000004_credentials.up.sql:50</code>, step 5); constraint+type → error mapping, <code>pgconn</code> detection rule, diagram branch, I8 restated. <strong>C7.</strong></td></tr><tr><td><strong>F2</strong></td><td><strong>BLOCKER</strong></td><td><code>032eb</code></td><td><code>Service.Consume</code> claimed claim + password + audit in <strong>ONE tx</strong>, but <code>contract.UserWriter.SetPassword</code> opens its own — two commits ⇒ a committed password change can coexist with a <strong>live one-time code</strong>, the exact property A12 exists to prevent.</td><td>Fixed: a single tx across both module schemas is unavailable under STRUCTURE rule 2 (the tx-taking contract method is the same violation by another name). Replaced with <strong>claim → password → release-on-failure</strong>, whose invariant is stronger. <strong>C1</strong>, I7 re-specified as four assertions, new append-only <code>authn.recovery.reset_abandoned</code> (<strong>C3</strong>).</td></tr><tr><td><strong>F3</strong></td><td><strong>MAJOR</strong></td><td><code>032ed</code></td><td><code>ClientReader</code> returned <code>flows.Client</code> while <code>opstorage</code> was named its implementer — <code>flows</code> imports <code>opstorage</code> in four non-test files, so the cycle <strong>does not compile</strong>. <code>clientColumns</code> also does not select <code>display_name</code>.</td><td>Fixed: seam moved to <code>modules/authn/contract</code>; <code>opstorage</code> uses a new narrow SELECT. <strong>C10.</strong></td></tr><tr><td><strong>F4</strong></td><td><strong>MAJOR</strong></td><td><code>032ea</code></td><td>§8 Q4 (<em>"no session"</em>) and Q5-A (<em>"both branches set the cookie"</em>) recommended opposite rules, and U10 encoded Q4's side — approving both would hand the implementer a contradiction.</td><td>Fixed: Q4 re-scoped to <em>"no session <strong>row</strong>"</em> and marked superseded by Q5; U10 marked contingent with both variants.</td></tr><tr><td><strong>F5</strong></td><td>MINOR</td><td><code>032ed</code></td><td><em>"118 <code>terminalError*</code> call sites"</em> is <strong>108</strong> (96 + 12 non-test) at four sites + U21 — contradicting round 1's own <em>"re-verified against HEAD"</em> claim.</td><td>Corrected at all five places. <strong>C11.</strong></td></tr><tr><td><strong>F6</strong></td><td>MINOR</td><td><code>032ec</code></td><td>Three sentinels asserted by tests were never declared verbatim.</td><td>Declared in §4.2.</td></tr><tr><td><strong>F7</strong></td><td>MINOR</td><td>index</td><td><code>authn.login.require_verified_identifier</code> had no named consumer anywhere in the set.</td><td>New <em>Out of scope</em> row naming a follow-up login-gate slice; <code>032ea</code> §7 points at it.</td></tr><tr><td><strong>F8</strong></td><td>MINOR</td><td>index</td><td>The open-question table still read <em>"<code>032ea</code> §8 Q1–Q4"</em> after Q5 was added — the artefact that hid F4.</td><td>Corrected to Q1–Q5.</td></tr><tr><td><strong>F9</strong></td><td>MINOR</td><td>all four</td><td>No <code>outbox.Subject*</code> was pinned for any new <code>recordMutation</code> call site (zero <code>iam.v1.</code> hits).</td><td>Pinned per call site in <code>032ea</code> §5, <code>032ec</code> §4.2, <code>032ed</code> §8 — <strong>no new subject added</strong> (the catalog already carries <code>SubjectUserStatus</code>). <strong>C8</strong>, <strong>C13</strong>.</td></tr><tr><td><strong>F10</strong></td><td>MINOR</td><td><code>032ed</code></td><td>The <code>authn.account.deactivated</code> audit was <em>"in-tx"</em> at a point where no tx was open.</td><td>Row dropped; directory's audit rides directory's tx, <code>023c</code>'s rides authn's. <strong>C12.</strong></td></tr><tr><td><strong>F11</strong></td><td>NIT</td><td>4 docs</td><td>11 line citations drifted.</td><td>All corrected against HEAD. <strong>C2</strong> (<code>032eb</code>), <strong>C14</strong> (<code>032ed</code>), plus the <code>032ea</code> four and the index's three.</td></tr></tbody></table></div>
+<p><strong>Checked and found correct</strong> (so the sweep is provably real): why-preamble in all five docs · options set for every decision (E1–E32, D-E1–D-E11) · implementation-ready with verbatim idempotent DDL for <code>000012</code>/<code>000013</code> · migration numbering (<code>000012</code>/<code>000013</code> free, <code>000014</code> untouched) · <code>directory/contract</code> ownership consistent across the five docs · build order · every wireframe quote verbatim · P1/P5 probes green in all four · no new Go dependency · no cross-schema read · PII metadata-only · nav order single-sourced.</p>
+<p><strong>Re-grill required on F1 and F2 only</strong> (the two BLOCKERs); both are corrected above and the re-grill is recorded in <code>032ea</code> §12 and <code>032eb</code> §13 respectively.</p>
+</section>
+<section id="13-same-change-docs">
+<h2>13. Same-change docs</h2>
+<ul>
+<li><code>modules/directory/README.md</code>, <code>modules/authn/README.md</code> — new seams, routes, env.</li>
+<li><code>libs/tenantconfig</code> registry keys (D-E5's <code>require_verified_identifier</code>).</li>
+<li><code>docs/STRUCTURE.md</code> §5 — env rows for the notifier + §7 dev-infra note for the mail container.</li>
+<li><code>deployments/compose/compose.yaml</code> — Mailpit service.</li>
+<li><code>021b</code> §A6/§A7 deviation note (Q5/Q2 — activation + enumeration hedge). <strong>No <code>020b</code> amendment</strong>: every part A6/A7 needs (<code>Field</code>, <code>Input</code>, <code>PasswordInput</code>, <code>Select</code>, <code>RadioGroup</code>, <code>FormSummary</code>, <code>Progress</code>, <code>Option</code>) already exists in <code>libs/ui/components.go</code>.</li>
+<li><code>spec.md</code> §5.1 — <code>B-danger</code> re-scope note (Q4).</li>
+<li>HTML companions for all five docs (<code>032e</code>, <code>032ea</code>, <code>032eb</code>, <code>032ec</code>, <code>032ed</code>).</li>
+</ul>
+</section>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita · design 032e · generated 2026-11-12</span>
+    <span>Markdown source of truth: <code>docs/designs/M2-authentication/032e-registration-selfservice.html</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
+})();
+</script>
+</body>
+</html>
+

@@ -29,7 +29,10 @@ var sessionTables = []string{
 	"sessions", "session_devices", "session_clients", "grants", "jwt_denylist",
 }
 
-var authnTables = append(append([]string{}, opTables...), sessionTables...)
+// recoveryTables are created by 000012_authn_recovery (032eb §5).
+var recoveryTables = []string{"recovery_codes"}
+
+var authnTables = append(append(append([]string{}, opTables...), sessionTables...), recoveryTables...)
 
 // accessTokenType is tenant_token_policy.access_token_format's storage type: the
 // registry projects a set (`text[]`) since 000002 (023 §5.3, D017 §5.6).
@@ -180,6 +183,12 @@ func TestAuthnMigrationUpDownUp(t *testing.T) {
 		if tableExists("saml_idps") {
 			t.Fatal("authn.saml_idps survived full down")
 		}
+		if tableExists("recovery_codes") {
+			t.Fatal("authn.recovery_codes survived full down")
+		}
+		if tableExistsCol("webauthn_credentials", "label") {
+			t.Fatal("webauthn_credentials.label survived full down (000013)")
+		}
 	}
 	walkDown()
 
@@ -191,6 +200,22 @@ func TestAuthnMigrationUpDownUp(t *testing.T) {
 	assertTables()
 	if got := accessTokenType(t, conn); got != "ARRAY" {
 		t.Errorf("access_token_format type after replay = %q, want ARRAY (text[])", got)
+	}
+
+	// 000013/000014 land on the replay: the credential label column returns and
+	// the purpose CHECK admits B4's second purpose (032ec §9.2).
+	if !tableExistsCol("webauthn_credentials", "label") {
+		t.Fatal("webauthn_credentials.label absent after the 000013 replay")
+	}
+	var purposeDef string
+	if err := conn.QueryRow(ctx, `
+		SELECT pg_get_constraintdef(oid) FROM pg_constraint
+		WHERE conrelid = 'authn.recovery_codes'::regclass
+		  AND conname = 'recovery_codes_purpose_check'`).Scan(&purposeDef); err != nil {
+		t.Fatalf("read recovery_codes purpose check: %v", err)
+	}
+	if !strings.Contains(purposeDef, "password_reset") || !strings.Contains(purposeDef, "identifier_change") {
+		t.Fatalf("recovery_codes purpose check = %q, want both purposes after 000014", purposeDef)
 	}
 }
 
@@ -745,9 +770,14 @@ func TestAuthnSessionBootstrapMigrationReplay(t *testing.T) {
 		t.Errorf("acknowledged_at shape = (%q, %q), want nullable timestamptz", n, typ)
 	}
 
-	// The single down removes exactly the two columns; the tables survive.
-	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down 000011: %v", err)
+	// Down to 000011's predecessor. The runner only ever steps down the HEAD, so
+	// this walks back over every later migration (today just 000012) to reach the
+	// version this proof is about — that keeps the test independent of how many
+	// migrations land after 000011.
+	for version() >= 11 {
+		if err := migrate.Down(ctx, dsn, s); err != nil {
+			t.Fatalf("down to 000010 (at %d): %v", version(), err)
+		}
 	}
 	if version() != 10 {
 		t.Fatalf("version after down = %d, want 10", version())

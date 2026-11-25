@@ -1,0 +1,27 @@
+{{define "account-apps"}}
+<h1>Connected apps</h1>
+{{if .Data.Notice}}<div class="a-alert a-alert--success" role="status"><p class="a-alert__body">{{.Data.Notice}}</p></div>{{end}}
+{{if .Data.Alert.Body}}<div class="a-alert a-alert--{{or .Data.Alert.Variant "danger"}}" role="alert"><p class="a-alert__body">{{.Data.Alert.Body}}</p></div>{{end}}
+{{if .Data.Empty}}{{template "a-empty-state" .Data.Empty}}{{end}}
+{{if .Data.Rows}}
+<ul class="a-panels">
+{{range .Data.Rows}}
+<li class="a-panel">
+<h2 class="a-panel__heading">{{.Name}}</h2>
+<div class="a-panel__body">
+<p class="a-hint">Authorized {{.AuthorizedAt}} &middot; Last used {{.LastUsed}}</p>
+{{template "a-consent-scopes" .Scopes}}
+<form id="{{.FormID}}" class="a-form" method="post" action="{{$.Data.Action}}">
+<input type="hidden" name="action" value="revoke">
+<input type="hidden" name="client_id" value="{{.ClientID}}">
+<button type="submit" class="a-button a-button--danger" data-a-confirm="{{.Confirm.ID}}">Revoke access</button>
+</form>
+{{template "a-confirm-dialog" .Confirm}}
+</div>
+</li>
+{{end}}
+</ul>
+{{end}}
+<p class="a-hint">Need help? Contact your admin</p>
+{{if .Data.StepUp}}{{template "a-modal" .Data.StepUp}}{{end}}
+{{end}}

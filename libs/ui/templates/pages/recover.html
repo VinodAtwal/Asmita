@@ -1,0 +1,13 @@
+{{define "recover"}}
+{{if .Data.Sent}}
+{{template "a-alert" .Data.SentAlert}}
+{{else}}
+{{if .Data.Alert.Body}}{{template "a-alert" .Data.Alert}}{{end}}
+<p class="a-hint">Enter your email and we&rsquo;ll send you a link to set a new password.</p>
+<form class="a-form" method="post" action="{{.Data.Action}}">
+{{template "a-field" .Data.EmailField}}
+{{template "a-button" .Data.Submit}}
+{{if .Data.Summary.Errors}}{{template "a-form-summary" .Data.Summary}}{{end}}
+</form>
+{{end}}
+{{end}}

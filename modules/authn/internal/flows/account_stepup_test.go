@@ -68,19 +68,29 @@ func TestDefaultStepUpChecker(t *testing.T) {
 
 // --- 033 U8 -----------------------------------------------------------------
 
-// stepUpTitles covers exactly the two wired actions; an unknown key reads as
-// no-modal-data, and readStepUp never maps unknown query input onto modal
+// stepUpTitles covers exactly the actions wired so far (033 B6/B7, 032ec
+// B3/B4/B5, 032ed's A14/B8/B9/B10 + the TOTP-setup gate); an unknown key reads
+// as no-modal-data, and readStepUp never maps unknown query input onto modal
 // state (never reflected).
 func TestStepUpTitlesAndReadStepUp(t *testing.T) {
-	if len(stepUpTitles) != 2 {
-		t.Fatalf("stepUpTitles has %d entries, want exactly 2", len(stepUpTitles))
+	if len(stepUpTitles) != 11 {
+		t.Fatalf("stepUpTitles has %d entries, want exactly 11", len(stepUpTitles))
 	}
-	for _, a := range []string{ActionTOTPDisable, ActionBackupCodesRegen} {
+	for _, a := range []string{ActionTOTPDisable, ActionTOTPSetup, ActionBackupCodesRegen,
+		ActionPasswordChange, ActionEmailPhoneChange, ActionPasskeyAdd, ActionPasskeyRemove,
+		ActionSessionsRevokeAll, ActionConnectedAppsRevoke, ActionAccountDeactivate,
+		ActionAccountDelete} {
 		if stepUpTitles[a] == "" {
 			t.Errorf("stepUpTitles[%q] = \"\", want the fixed header copy", a)
 		}
 	}
-	if got := stepUpTitles["account_delete"]; got != "" {
+	// U25: the TOTP-setup gate is only usable because its title exists —
+	// readStepUp renders no modal for an empty title, which would turn the new
+	// gate into a redirect loop.
+	if got := stepUpTitles[ActionTOTPSetup]; got != "before adding your authenticator app" {
+		t.Errorf("stepUpTitles[ActionTOTPSetup] = %q, want the fixed copy", got)
+	}
+	if got := stepUpTitles["not_a_real_action"]; got != "" {
 		t.Errorf("stepUpTitles[unknown] = %q, want \"\"", got)
 	}
 
@@ -139,17 +149,22 @@ func TestMFARemembered(t *testing.T) {
 
 // --- 033 U13 ----------------------------------------------------------------
 
-// The shipped nav is exactly the three pages that exist, and every Path maps
-// onto a dispatch case in handleAccount — a nav link without a route fails
-// here (the dead-link guard, D11).
+// The shipped nav is exactly the pages that exist, and every Path maps onto a
+// dispatch case in handleAccount — a nav link without a route fails here (the
+// dead-link guard, D11).
 func TestAccountNavItemsMatchDispatch(t *testing.T) {
 	items := accountNavItems()
-	wantLabels := []string{"Overview", "Authenticator app", "Backup codes"}
+	wantLabels := []string{"Overview", "Profile", "Password", "Identifiers", "Passkeys",
+		"Authenticator app", "Backup codes", "Sessions", "Connected apps", "Danger zone"}
 	if len(items) != len(wantLabels) {
 		t.Fatalf("accountNavItems = %d items, want %d", len(items), len(wantLabels))
 	}
 	// The rest switch handleAccount dispatches on (TrimPrefix /account, TrimSuffix /).
-	dispatched := map[string]bool{"": true, "/authenticator": true, "/backup-codes": true}
+	dispatched := map[string]bool{
+		"": true, "/profile": true, "/password": true, "/identifiers": true,
+		"/passkeys": true, "/authenticator": true, "/backup-codes": true,
+		"/sessions": true, "/apps": true, "/danger": true,
+	}
 	for i, it := range items {
 		if it.Label != wantLabels[i] {
 			t.Errorf("items[%d].Label = %q, want %q", i, it.Label, wantLabels[i])
@@ -422,5 +437,22 @@ func TestAccountWithoutSessionResolverDenies(t *testing.T) {
 		if !strings.Contains(loc, "/error?error=login_required") {
 			t.Errorf("%s: Location = %q, want the login_required error page", target, loc)
 		}
+	}
+}
+
+// --- U27 --------------------------------------------------------------------
+
+// D14 (033): the resume GET after a successful re-auth (?stepup=done) renders
+// the fixed confirmation notice, never the modal — on every page this slice
+// gates. All three were missing it until the live walk caught it (§15 C37).
+func TestStepUpDoneNoticeRendersOnSlicePages(t *testing.T) {
+	t.Parallel()
+	env := newCentreEnv(t, liveSession())
+
+	for _, route := range []string{"/danger", "/sessions", "/apps"} {
+		rec := env.do(t, http.MethodGet, accountURL(route)+"?stepup=done", nil, nil)
+		requireStatus(t, rec, http.StatusOK)
+		requireBody(t, rec, "Confirmed. Continue your action.")
+		requireNoBody(t, rec, "reauth-form") // done ⇒ notice, no modal
 	}
 }

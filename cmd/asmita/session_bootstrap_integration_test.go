@@ -290,7 +290,7 @@ func TestLogoutEndsSessionAndSweepsCookies(t *testing.T) {
 	r := e.do(http.MethodGet, logout, cookie, nil)
 	require.Equal(t, http.StatusOK, r.Code, "confirm status=%d body=%s", r.Code, r.Body.String())
 	require.Contains(t, r.Body.String(), "<h1>Sign out?</h1>")
-	require.Contains(t, r.Body.String(), "This will sign you out on this device only.")
+	require.Contains(t, r.Body.String(), "You&#39;re signed in on 1 device.")
 
 	// GET without a session ⇒ the signed-out state directly.
 	r = e.do(http.MethodGet, logout, nil, nil)

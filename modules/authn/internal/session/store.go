@@ -438,6 +438,31 @@ func (s *Store) EndSession(ctx context.Context, id, reason string) error {
 	return tx.Commit(ctx)
 }
 
+// Start mints a session for a flow that has no auth request to complete
+// (032ea §8 Q6=A — registration's auto sign-in). It opens its own transaction,
+// so the session row, its device row and the authn.session.created audit row
+// commit together, mirroring EndSession's self-opening posture: the caller
+// cannot join two data owners' writes in one tx (STRUCTURE rule 2).
+func (s *Store) Start(ctx context.Context, in NewSession) (Session, error) {
+	t, ok := issuer.TenantFromContext(ctx)
+	if !ok {
+		return Session{}, errors.New("session: tenant not in context")
+	}
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return Session{}, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	sess, err := s.Create(ctx, tx, in)
+	if err != nil {
+		return Session{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return Session{}, err
+	}
+	return sess, nil
+}
+
 // Touch is one atomic UPDATE: last_active_at=now, idle_expires_at=now+idle_ttl
 // (or expires_at when idle is disabled), version increments (§7.6). Called from
 // the 023b rotation in the same tx as the successor insert.
@@ -751,8 +776,10 @@ ON CONFLICT (tenant_id, session_id, client_id) DO UPDATE SET last_seen_at=now()`
 	return err
 }
 
-// ListSessions is the SessionReader adapter (§7.2): the B8 list includes ended
-// rows within the history window.
+// ListSessions is the SessionReader adapter (§7.2). Active-only (032ed §15
+// C16): contract.SessionSummary carries no ended marker, so history rows would
+// render as live sessions with no way to say otherwise — B8's table and B1's
+// "Active sessions" count are both about sessions that exist now.
 func (s *Store) ListSessions(ctx context.Context, subject string) ([]contract.SessionSummary, error) {
-	return s.List(ctx, subject, true)
+	return s.List(ctx, subject, false)
 }

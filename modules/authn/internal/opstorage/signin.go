@@ -72,6 +72,11 @@ type SignInProof struct {
 	AAL      int
 	AuthTime time.Time
 	NextStep string
+	// Identifier renames the row's display identifier when a registration
+	// hands off to consent (032ea §8 Q13 = A), so A5's "Signed in as …" names
+	// the account's own email instead of whatever A1 was typed with. nil or ""
+	// ⇒ untouched, mirroring SignInStep.Identifier.
+	Identifier *string
 }
 
 // SignInState reads the pending request the login/consent page renders from.
@@ -189,12 +194,17 @@ func (s *Storage) SetSignInProof(ctx context.Context, t tenancy.Tenant, id strin
 	if p.AMR == nil {
 		p.AMR = []string{}
 	}
+	ident := ""
+	if p.Identifier != nil {
+		ident = *p.Identifier
+	}
 	tag, err := tx.Exec(ctx, `
 		UPDATE authn.auth_requests
 		   SET subject = $3, amr = $4, aal = $5, auth_time = $6,
-		       step = $7, last_error_code = NULL, attempts = 0
+		       step = $7, identifier = COALESCE(NULLIF($8, ''), identifier),
+		       last_error_code = NULL, attempts = 0
 		 WHERE tenant_id = $1 AND id = $2 AND NOT done AND expires_at > now()`,
-		t.ID, id, p.Subject, p.AMR, p.AAL, p.AuthTime, p.NextStep)
+		t.ID, id, p.Subject, p.AMR, p.AAL, p.AuthTime, p.NextStep, ident)
 	if err != nil {
 		return err
 	}

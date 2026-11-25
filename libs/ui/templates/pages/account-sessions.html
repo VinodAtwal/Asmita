@@ -1,0 +1,43 @@
+{{define "account-sessions"}}
+<h1>Sessions</h1>
+{{if .Data.Notice}}<div class="a-alert a-alert--success" role="status"><p class="a-alert__body">{{.Data.Notice}}</p></div>{{end}}
+{{if .Data.Alert.Body}}<div class="a-alert a-alert--{{or .Data.Alert.Variant "danger"}}" role="alert"><p class="a-alert__body">{{.Data.Alert.Body}}</p></div>{{end}}
+{{if .Data.Rows}}
+<div class="a-table-wrap" role="region" aria-label="Your sessions" tabindex="0">
+<table class="a-table">
+<caption class="a-table__caption">Your sessions</caption>
+<thead>
+<tr><th scope="col" class="a-table__th">Device</th><th scope="col" class="a-table__th">Location</th><th scope="col" class="a-table__th">Last seen</th><th scope="col" class="a-table__th"><span class="a-visually-hidden">Actions</span></th></tr>
+</thead>
+<tbody>
+{{range .Data.Rows}}
+<tr class="a-table__row">
+<td class="a-table__td">{{.Device}}{{if .Current}} <span class="a-badge a-badge--neutral">This device ●</span>{{end}}</td>
+<td class="a-table__td">{{.Location}}</td>
+<td class="a-table__td">{{.LastSeen}}</td>
+<td class="a-table__td">
+<form id="{{.FormID}}" class="a-form" method="post" action="{{$.Data.Action}}">
+<input type="hidden" name="action" value="{{.Action}}">
+<input type="hidden" name="session_id" value="{{.ID}}">
+<button type="submit" class="a-button a-button--secondary a-button--sm" data-a-confirm="{{.Confirm.ID}}">{{.Label}}</button>
+</form>
+{{template "a-confirm-dialog" .Confirm}}
+</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+</div>
+{{end}}
+{{if .Data.RevokeAll}}
+<form id="{{.Data.RevokeAllFormID}}" class="a-form" method="post" action="{{.Data.Action}}">
+<input type="hidden" name="action" value="revoke_all">
+<button type="submit" class="a-button a-button--danger" data-a-confirm="{{.Data.RevokeAllConfirm.ID}}">{{.Data.RevokeAll.Label}}</button>
+</form>
+{{template "a-confirm-dialog" .Data.RevokeAllConfirm}}
+{{end}}
+<p class="a-hint">Revoking this device signs you out immediately.</p>
+<p class="a-hint">Location is approximate (from IP).</p>
+<p class="a-hint">Need help? Contact your admin</p>
+{{if .Data.StepUp}}{{template "a-modal" .Data.StepUp}}{{end}}
+{{end}}

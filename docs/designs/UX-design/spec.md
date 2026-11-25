@@ -226,8 +226,8 @@ page** (`M5.5`).
 | B-profile | Profile (B2) view/edit per schema; sensitive attrs per `M3.4` policy | [`022a`](022a-overview-profile.md) §B2 | schema-driven render + redaction test |
 | B-cred | Password change (B3) + identifiers (B4) with verify-before-change | [`022a`](022a-overview-profile.md) §B3–§B4 · [`022` §6.3](022-auth-self-service-wireframes.md) | change round-trip |
 | B-factors | Passkeys/authenticator/backup codes (B5–B7) list/add/remove per `022b` | [`022b`](022b-factors-sessions.md) §B5–§B7 | factor management round-trip |
-| B-sessions | Sessions (B8) list/revoke/revoke-all; connected apps (B9) show grants | [`022b`](022b-factors-sessions.md) §B8–§B9 | revoke test; grant list |
-| B-danger | Danger zone (B10) uses the confirmation ladder + grace/restore | [`022c`](022c-danger-zone.md) §B10 | delete/deactivate flow; §7 pending-deletion prerequisite |
+| B-sessions | Sessions (B8) list/revoke/revoke-all; connected apps (B9) show grants | [`022b`](022b-factors-sessions.md) §B8–§B9 | revoke test; grant list — **demonstrated** (`032ed` I1–I6 + I16, S4d 2026-11-19) |
+| B-danger | Danger zone (B10) uses the confirmation ladder + grace/restore | [`022c`](022c-danger-zone.md) §B10 | delete/deactivate flow; §7 pending-deletion prerequisite — **unmet**: v1 ships Deactivate only (`032ed` I7–I9, `032e` §8 Q4 = D); Delete/`restore_until`/grace stay blocked on §7 |
 
 ### 5.2 `M5.1` — admin console
 

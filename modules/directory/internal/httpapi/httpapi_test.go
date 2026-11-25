@@ -8,6 +8,7 @@ import (
 
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/attributeschema"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/identifiers"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/users"
 )
 
 func TestRequestHashStable(t *testing.T) {
@@ -85,7 +86,7 @@ func TestFieldErrorsMapping(t *testing.T) {
 		&attributeschema.Error{Bag: "user_metadata", Attr: "email", Message: "must be a string"},
 		&attributeschema.Error{Bag: "user_metadata", Attr: "", Message: "unknown attribute"},
 	}
-	fields := fieldErrors(errs)
+	fields := users.FieldErrors(errs)
 	if len(fields) != 2 {
 		t.Fatalf("fields=%d, want 2", len(fields))
 	}

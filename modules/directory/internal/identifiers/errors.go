@@ -34,3 +34,8 @@ var ErrUsernameAlreadySet = errors.New("identifiers: user already has a differen
 // are closed; NormalizeUsername stays permissive so pre-existing rows keep
 // resolving at login and via the SAML subject resolver (031).
 var ErrUsernameAtSign = errors.New("identifiers: username may not contain @")
+
+// ErrNoPending is returned by PromoteTx when the user has no unverified row of
+// the requested type — a caller-visible state (032ec B4), so a double submit
+// cannot delete a second identifier.
+var ErrNoPending = errors.New("identifiers: no pending identifier change")

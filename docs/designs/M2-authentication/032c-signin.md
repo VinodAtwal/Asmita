@@ -1902,6 +1902,15 @@ applied in this revision):*
    login entry lands later (a link from `/error` would loop the same way) — noted here so the
    absence is a decision, not a regression.
 
+> **Reopened narrowly by `032ed` (S4d, 2026-11-19).** A15's `Return to …` and A16's `Cancel`
+> (`032ed` §10/§11, §18 Q3 = A′) are two exit controls rendered **on** `/error` — each pointing at
+> the **stored row's** exact registered `redirect_uri` (byte-matched against the client's
+> `redirect_uris`, never a query value) with `error` + `state` and **without** `error_description`.
+> Q7's objection (*"any authRequestID in the query is untrusted here"*) does not apply to a
+> destination read from server state and allow-listed, so `032c` Q7's answer **stands unchanged for
+> every other error branch** — all of them keep `terminalErrorNoExit` (no exit link). One branch,
+> one rule: destination from stored state + exact match.
+
 ---
 
 ## 9. Self-grill (round 1 — `design-grill` answers 1–17 + §2b failure-mode probes)

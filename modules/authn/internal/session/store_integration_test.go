@@ -550,7 +550,13 @@ func TestGrantUpsertRevoke(t *testing.T) {
 	}
 
 	// The read model must surface the granted scopes (023a §7.2 GrantSummary) —
-	// the grant list is what the M2.5 "connected apps" page renders.
+	// the grant list is what the M2.5 "connected apps" page renders — and the
+	// app NAME rides with the row (022b §B9's "app name" slot, 032ed §7 step 2).
+	if _, err := f.sys.Exec(ctx, `
+		UPDATE authn.clients SET display_name='Acme Session App'
+		WHERE tenant_id=$1 AND client_id='sess-client'`, tenant.ID); err != nil {
+		t.Fatalf("set display_name: %v", err)
+	}
 	grants, err := f.store.ListGrants(ctx, "user-6")
 	if err != nil {
 		t.Fatalf("ListGrants: %v", err)
@@ -565,6 +571,9 @@ func TestGrantUpsertRevoke(t *testing.T) {
 		if !want[s] {
 			t.Errorf("unexpected GrantSummary scope %q", s)
 		}
+	}
+	if grants[0].ClientName != "Acme Session App" {
+		t.Errorf("GrantSummary.ClientName = %q, want the client's display_name", grants[0].ClientName)
 	}
 
 	tx, err := f.begin(ctx, tenant)

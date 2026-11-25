@@ -91,12 +91,14 @@ func TestMigrateUpDownUp(t *testing.T) {
 // up → down → … → up inside make test-integration. The directory module cannot
 // import this internal package, so the replay runs here.
 //
-// With 000009 as the newest migration, migrate.Down steps exactly one version
-// per call, so the sequence is: down #1 → 000009 (tenant slug + lookup grant
-// gone), down #2 → 000008 (login roles gone), down #3 → 000007 (composite FKs
-// gone, single-column FKs back), down #4 → 000006 (outbox gone), down #5 →
-// 000005 (idempotency_keys gone); then a full up replays all.
-// Between down #2 and down #3 the §3.1 preflight-negative case runs (014 §4.4
+// With 000011 as the newest migration, migrate.Down steps exactly one version
+// per call, so the sequence is: down #1 → 000011 (partial username indexes
+// gone, one-row invariant back), down #2 → 000010 (tenant config gone), down #3
+// → 000009 (tenant slug + lookup grant gone), down #4 → 000008 (login roles
+// gone), down #5 → 000007 (composite FKs gone, single-column FKs back), down #6
+// → 000006 (outbox gone), down #7 → 000005 (idempotency_keys gone); then a full
+// up replays all.
+// Between down #5 and down #6 the §3.1 preflight-negative case runs (014 §4.4
 // #22): a cross-tenant child row is injected while 000007 is down and 000007 up
 // must abort. The schema is left UP so sibling tests see the populated schema.
 func TestDirectoryMigrationUpDownUp(t *testing.T) {
@@ -238,19 +240,32 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 		t.Fatalf("initial up: %v", err)
 	}
 
-	// down #1 reverts 000010 (tenant config): both config tables are gone.
+	// down #1 reverts 000011 (pending username): the two partial indexes are gone
+	// and the one-row-per-user username invariant is back (032ec §9.4).
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #1 (000010): %v", err)
+		t.Fatalf("down #1 (000011): %v", err)
+	}
+	if indexCount("ux_identifiers_one_verified_username") != 0 ||
+		indexCount("ux_identifiers_one_pending_username") != 0 {
+		t.Fatal("000011 down must drop both partial username indexes")
+	}
+	if indexCount("ux_identifiers_one_username") != 1 {
+		t.Fatal("000011 down must restore ux_identifiers_one_username")
+	}
+
+	// down #2 reverts 000010 (tenant config): both config tables are gone.
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down #2 (000010): %v", err)
 	}
 	if tableExists("tenant_config") || tableExists("tenant_config_history") {
 		t.Fatal("000010 down must drop directory.tenant_config*")
 	}
 
-	// down #2 reverts 000009 (tenant slug): the slug column, its unique index and
+	// down #3 reverts 000009 (tenant slug): the slug column, its unique index and
 	// the lookup policy are gone. The tenant_lookup role itself is cluster-level
 	// and intentionally retained (mirrors 000001's roles).
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #2 (000009): %v", err)
+		t.Fatalf("down #3 (000009): %v", err)
 	}
 	if columnExists("tenants", "slug") {
 		t.Fatal("000009 down must drop directory.tenants.slug")
@@ -262,18 +277,18 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 		t.Fatal("000009 down must drop the tenants_lookup policy")
 	}
 
-	// down #3 reverts 000008 (login roles).
+	// down #4 reverts 000008 (login roles).
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #3 (000008): %v", err)
+		t.Fatalf("down #4 (000008): %v", err)
 	}
 	if roleExists("tenant_login") || roleExists("system_login") {
 		t.Fatal("000008 down must drop tenant_login/system_login")
 	}
 
-	// down #4 reverts 000007: composite FKs gone, single-column FKs back, and the
+	// down #5 reverts 000007: composite FKs gone, single-column FKs back, and the
 	// 000006/000005 objects untouched.
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #4 (000007): %v", err)
+		t.Fatalf("down #5 (000007): %v", err)
 	}
 	if constraintExists("memberships_user_tenant_fkey") {
 		t.Fatal("000007 down must drop composite FK memberships_user_tenant_fkey")
@@ -346,9 +361,9 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 	cleanupSeeds()
 	clearDirty(6)
 
-	// down #5 reverts 000006 (outbox); 000005/000004 stay.
+	// down #6 reverts 000006 (outbox); 000005/000004 stay.
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #5 (000006): %v", err)
+		t.Fatalf("down #6 (000006): %v", err)
 	}
 	if tableExists("outbox") {
 		t.Fatal("000006 down must drop directory.outbox")
@@ -357,9 +372,9 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 		t.Fatal("000006 down must NOT revert 000005/000004")
 	}
 
-	// down #6 reverts 000005 (idempotency_keys).
+	// down #7 reverts 000005 (idempotency_keys).
 	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down #6 (000005): %v", err)
+		t.Fatalf("down #7 (000005): %v", err)
 	}
 	if tableExists("idempotency_keys") {
 		t.Fatal("000005 down must drop directory.idempotency_keys")
@@ -368,13 +383,13 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 		t.Fatal("000005 down must NOT revert 000004: credentials/identifiers gone")
 	}
 
-	// Up replays 000005..000010; rule-11 idempotency: every object exists once and
+	// Up replays 000005..000011; rule-11 idempotency: every object exists once and
 	// the login roles + tenant slug + tenant config tables return.
 	if err := migrate.Up(ctx, dsn, s); err != nil {
 		t.Fatalf("up: %v", err)
 	}
-	if v, dirty := version(); v != 10 || dirty {
-		t.Fatalf("final version=%d dirty=%v, want 10/false", v, dirty)
+	if v, dirty := version(); v != 11 || dirty {
+		t.Fatalf("final version=%d dirty=%v, want 11/false", v, dirty)
 	}
 	if !dataTables() || !schemaTables() || !credTables() || !policyColumns() {
 		t.Fatal("objects absent after re-up (000001..000004)")
@@ -434,6 +449,13 @@ func TestDirectoryMigrationUpDownUp(t *testing.T) {
 	}
 	if !policyExists("tenant_config_history", "tenant_config_history_tenant") {
 		t.Fatal("tenant_config_history_tenant policy absent after 000010 up")
+	}
+	if indexCount("ux_identifiers_one_verified_username") != 1 ||
+		indexCount("ux_identifiers_one_pending_username") != 1 {
+		t.Fatal("000011 up must create both partial username indexes")
+	}
+	if indexCount("ux_identifiers_one_username") != 0 {
+		t.Fatal("000011 up must drop the one-row-per-user username index")
 	}
 	// 000008 up recreated the login roles passwordless (the migration carries no
 	// secret). Restore the env-provided passwords so later test packages can

@@ -23,4 +23,10 @@ var (
 	// ErrCredentialLimit is returned when a subject already holds the maximum
 	// number of credentials (026d §7.1 enrolment abuse guard).
 	ErrCredentialLimit = errors.New("authn/webauthn: credential limit reached")
+	// ErrLabelTooLong is returned when a credential label exceeds
+	// LabelMaxRunes (032ec §9 U20). The store rejects rather than truncating:
+	// a silently shortened name is a lie about what the user typed. A sentinel
+	// (not directory/contract.FieldErrors) keeps the authn store free of the
+	// directory's error vocabulary; the form maps it to a 422 field error.
+	ErrLabelTooLong = errors.New("authn/webauthn: credential label too long")
 )

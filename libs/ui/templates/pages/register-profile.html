@@ -1,0 +1,9 @@
+{{define "register-profile"}}
+<form class="a-form" method="post" action="{{.Data.Action}}">
+{{template "a-progress" .Data.Step}}
+<p class="a-hint">{{.Data.Step.Label}}</p>
+{{range .Data.Fields}}{{if .Label}}{{template "a-field" .}}{{else}}{{.Body}}{{end}}{{end}}
+{{template "a-button" .Data.Submit}}
+{{if .Data.Summary.Errors}}{{template "a-form-summary" .Data.Summary}}{{end}}
+</form>
+{{end}}

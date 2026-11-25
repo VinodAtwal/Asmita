@@ -162,6 +162,19 @@ func (h *handler) authenticatorGET(w http.ResponseWriter, r *http.Request, sess 
 // wizard with the fixed first-attempt copy — never a rendered POST response.
 func (h *handler) authenticatorVerifyPOST(w http.ResponseWriter, r *http.Request, sess *session.Session) {
 	tenant, _ := issuer.TenantFromContext(r.Context())
+	// 032ed §12 / §18 Q5 = A: the escalating action is gated exactly like its
+	// sibling remove (033 D12). err ⇒ log + 500 — never "step-up not required".
+	need, err := h.deps.StepUp.Check(r.Context(), tenant, sess, ActionTOTPSetup)
+	if err != nil {
+		h.deps.Log.ErrorContext(r.Context(), "flows: step-up check failed", "error", err)
+		h.terminalError(w, r, http.StatusInternalServerError, "server_error", tryAgain)
+		return
+	}
+	if need {
+		http.Redirect(w, r, publicPath(r, "/account/authenticator", "stepup=totp_setup"),
+			http.StatusSeeOther)
+		return
+	}
 	if err := h.deps.MFA.ConfirmEnrolment(r.Context(), tenant, sess.Subject, r.PostFormValue("code")); err != nil {
 		if errors.Is(err, mfa.ErrFactorRejected) {
 			http.Redirect(w, r, publicPath(r, "/account/authenticator", "setup=on&error=invalid_code"),

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>032a — Cross-module identity seams (M2.5 S1a) — Asmita design review</title>
-<meta name="description" content="Design review for Asmita M2.5 slice S1a: directory-owned CredentialVerifier and IdentifierResolver contract seams with a uniform error and timing equalization inside the directory (no user-enumeration oracle)." />
+<title>032a — Cross-module identity seams for auth flows (M2.4/M2.5 slice S1a) — Asmita design</title>
+<meta name="description" content="032a — Cross-module identity seams for auth flows (M2.4/M2.5 slice S1a)" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -23,11 +23,12 @@
   --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
   --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
   --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
-  --leading:1.62; --measure:74ch;
-  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem;
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
   --radius:12px; --radius-sm:7px;
   --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
   --ring:2px solid var(--accent);
+  --dur:160ms;
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -55,366 +56,683 @@ body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--tex
 :where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
 :where(p,li){text-wrap:pretty;}
 a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
 :focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
 .skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
 .skip-link:focus{left:0;}
-.wrap{max-width:1120px;margin:0 auto;padding:var(--s-5) var(--s-4) var(--s-8);}
-header.doc{border-bottom:1px solid var(--border);padding-bottom:var(--s-5);margin-bottom:var(--s-6);}
-.eyebrow{font:600 var(--step--1)/1 var(--font-sans);letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin:0 0 var(--s-3);}
-h1{font-size:var(--step-3);margin:0 0 var(--s-3);}
-.sub{color:var(--text-muted);max-width:var(--measure);margin:0;}
-.badges{display:flex;flex-wrap:wrap;gap:var(--s-2);margin-top:var(--s-4);}
-.badge{font:600 var(--step--1)/1 var(--font-sans);padding:.4em .75em;border-radius:99px;border:1px solid var(--border);background:var(--surface);}
-.badge.draft{color:var(--warn);border-color:color-mix(in oklab,var(--warn) 45%,transparent);background:color-mix(in oklab,var(--warn) 10%,var(--surface));}
-.badge.task{color:var(--accent);border-color:color-mix(in oklab,var(--accent) 40%,transparent);background:var(--accent-soft);}
-.badge.ok{color:var(--ok);border-color:color-mix(in oklab,var(--ok) 45%,transparent);background:color-mix(in oklab,var(--ok) 10%,var(--surface));}
-nav.toc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin-bottom:var(--s-6);}
-nav.toc h2{font-size:var(--step--1);text-transform:uppercase;letter-spacing:.08em;margin:0 0 var(--s-3);border:0;padding:0;color:var(--text-muted);}
-nav.toc ol{columns:2;column-gap:var(--s-6);margin:0;padding-left:1.2em;font-size:var(--step--1);}
-@media (max-width:640px){nav.toc ol{columns:1;}}
-section{margin-bottom:var(--s-7);}
-h2{font-size:var(--step-2);margin:0 0 var(--s-4);padding-bottom:var(--s-2);border-bottom:1px solid var(--border);}
-h3{font-size:var(--step-1);margin:var(--s-5) 0 var(--s-3);}
-p,ul,ol{max-width:var(--measure);}
-ul,ol{padding-left:1.3em;}
-li{margin-bottom:var(--s-2);}
-code{font:.9em var(--font-mono);background:var(--surface-2);padding:.12em .38em;border-radius:5px;}
-pre{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--s-4);overflow-x:auto;font:var(--step--1)/1.55 var(--font-mono);max-width:100%;}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
 pre code{background:none;padding:0;}
-table{width:100%;border-collapse:collapse;font:var(--step--1)/1.5 var(--font-sans);margin:var(--s-3) 0;}
-th,td{text-align:left;vertical-align:top;padding:.55em .7em;border-bottom:1px solid var(--border);}
-th{font-weight:650;background:var(--surface-2);}
-tbody tr:hover{background:var(--surface);}
-.decision{border-left:3px solid var(--accent);background:var(--surface);padding:var(--s-3) var(--s-4);border-radius:0 var(--radius-sm) var(--radius-sm) 0;margin-bottom:var(--s-3);max-width:var(--measure);}
-.decision strong{color:var(--accent);}
-.callout{border:1px solid color-mix(in oklab,var(--warn) 40%,var(--border));background:color-mix(in oklab,var(--warn) 7%,var(--surface));border-radius:var(--radius-sm);padding:var(--s-3) var(--s-4);max-width:var(--measure);margin-bottom:var(--s-4);}
-.q{border:1px solid var(--border);background:var(--surface);border-radius:var(--radius-sm);padding:var(--s-4);margin-bottom:var(--s-4);max-width:var(--measure);}
-.q .rec{display:inline-block;font:600 var(--step--1)/1 var(--font-sans);color:var(--ok);background:color-mix(in oklab,var(--ok) 12%,var(--surface));border:1px solid color-mix(in oklab,var(--ok) 40%,transparent);border-radius:99px;padding:.35em .8em;margin-bottom:var(--s-2);}
-.sev{font:650 var(--step--1)/1 var(--font-sans);padding:.25em .6em;border-radius:5px;white-space:nowrap;}
-.sev.blocker{color:#fff;background:var(--danger);}
-.sev.major{color:var(--danger);border:1px solid color-mix(in oklab,var(--danger) 45%,transparent);}
-.sev.minor{color:var(--warn);border:1px solid color-mix(in oklab,var(--warn) 45%,transparent);}
-.sev.nit{color:var(--text-muted);border:1px solid var(--border);}
-.toolbar{position:fixed;right:var(--s-4);bottom:var(--s-4);display:flex;gap:var(--s-2);z-index:40;}
-.toolbar button{font:600 var(--step--1)/1 var(--font-sans);color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:.55em 1em;cursor:pointer;box-shadow:var(--shadow);}
-.toolbar button:hover{border-color:var(--accent);}
-footer{border-top:1px solid var(--border);padding-top:var(--s-4);color:var(--text-muted);font:var(--step--1) var(--font-sans);}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto;}}
-@media print{.toolbar,.skip-link{display:none;}body{background:#fff;}section{break-inside:avoid-page;}pre{white-space:pre-wrap;}}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section,.page{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<div class="wrap">
+
 <header class="doc">
-  <p class="eyebrow">Asmita · design 032a · slice S1a of the 032 rework</p>
-  <h1>Cross-module identity seams for auth flows</h1>
-  <p class="sub">Two directory-owned contract seams — <code>CredentialVerifier</code> and <code>IdentifierResolver</code> — that let authn check a password and resolve an identifier across the module boundary with one uniform error and timing equalization inside the directory: no user-enumeration oracle.</p>
-  <div class="badges">
-    <span class="badge ok">Status: APPROVED 2026-10-22 (user)</span>
-    <span class="badge task">Task: M2.5 [~] · reopen slice S1a</span>
-    <span class="badge">Owner: modules/directory</span>
-    <span class="badge ok">Self-grill: APPROVED W/ CHANGES (applied)</span>
-    <span class="badge ok">Critic: REWORK → 10/10 applied → APPROVED W/ CHANGES</span>
-    <span class="badge ok">Impl. critic: REWORK → BLOCKER + 9/9 applied (§10.2)</span>
-    <span class="badge ok">Verify: make check 0 · make test-integration 0 (§11)</span>
+  <div class="wrap">
+    <p class="eyebrow">Asmita · design 032a <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>032a — Cross-module identity seams for auth flows (M2.4/M2.5 slice S1a)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
+<div class="layout">
 <nav class="toc" aria-label="Contents">
-  <h2>Contents</h2>
+  <p class="toc-title">Contents</p>
   <ol>
-    <li><a href="#why">Why (preamble)</a></li>
-    <li><a href="#scope">Scope &amp; contract impact</a></li>
-    <li><a href="#constraints">Constraints inherited</a></li>
-    <li><a href="#options">Options considered</a></li>
-    <li><a href="#decisions">Shared decisions</a></li>
-    <li><a href="#walkthrough">Implementation walkthrough</a></li>
-    <li><a href="#edges">Edge cases</a></li>
-    <li><a href="#tests">Test plan</a></li>
-    <li><a href="#risks">Consequences, risks &amp; rollback</a></li>
-    <li><a href="#questions">Counter-questions (for you)</a></li>
-    <li><a href="#grill">Self-grill (round 1)</a></li>
-    <li><a href="#critic">Independent critic (round 2)</a></li>
-    <li><a href="#impl-critic">Implementation critic (post-build)</a></li>
-    <li><a href="#verify">Verify record</a></li>
+    <li><a href="#0-why-we-re-building-this-preamble-required">0. Why we&#x27;re building this (preamble — required)</a></li>
+    <li><a href="#1-scope">1. Scope</a></li>
+    <li><a href="#2-constraints-inherited-not-re-litigated">2. Constraints (inherited — not re-litigated)</a></li>
+    <li><a href="#3-options-considered">3. Options considered</a></li>
+    <li><a href="#4-shared-decisions-normative-for-this-slice">4. Shared decisions (normative for this slice)</a></li>
+    <li><a href="#5-implementation-walkthrough">5. Implementation walkthrough</a></li>
+    <li><a href="#6-test-plan-enumerated-assertions">6. Test plan (enumerated assertions)</a></li>
+    <li><a href="#7-consequences-risks-rollback">7. Consequences, risks &amp; rollback</a></li>
+    <li><a href="#8-counter-questions-for-the-user-one-at-a-time">8. Counter-questions (for the user, one at a time)</a></li>
+    <li><a href="#9-self-grill-round-1-design-grill-answers-1-17">9. Self-grill (round 1 — design-grill answers 1–17)</a></li>
+    <li><a href="#10-independent-critic-round-2-design-critic-agent">10. Independent critic (round 2 — design-critic agent)</a></li>
+    <li><a href="#10-2-implementation-critic-post-build-implementation-critic-agent">10.2 Implementation critic (post-build — implementation-critic agent)</a></li>
+    <li><a href="#11-verify-record">11. Verify record</a></li>
   </ol>
 </nav>
 
 <main id="main">
-<section id="why">
-  <h2>0 · Why we're building this</h2>
-  <p><strong>Problem.</strong> Authn cannot check a password. Its flow handler authorizes a fixed seed subject (<code>flows/handler.go:131</code>), and the two things a real login needs — "map this identifier to a user" and "does this password match?" — live in the directory's <code>internal/</code> packages, which no other module may import (STRUCTURE rule 2; the boundary test blesses only <code>/contract</code> imports).</p>
-  <p><strong>Value.</strong> Delivers the security-critical core of login as a directory-owned capability: a password check whose every failure is one uniform outcome with equalized timing, plus an identifier→subject lookup authn can reach. Foundation of the whole <code>032</code> rework and of Part 3's proof gate.</p>
-  <p><strong>Criticality &amp; priority.</strong> Highest-criticality slice of the rework — it defines the authN trust boundary's contract shape; a wrong error taxonomy or timing profile ships an enumeration vulnerability into every tenant. First in slice order (parallel-safe with S1b, blocking S2). Task <strong>M2.5</strong>: <em>Depends</em> UX.6, 1.3, 2.2 → <em>Done when</em> "flows collect profile attributes per schema; validation rejections are server-side and safe".</p>
+<blockquote><p><strong>Part:</strong> 3 — AuthN engines (M2) <strong>Task:</strong> M2.5 <code>[~]</code> (reopen slice S1a; serves M2.4 indirectly) <strong>Depends:</strong> M1.2 <code>[x]</code>, M1.3 <code>[x]</code>, M1.4 <code>[x]</code> (all done) <strong>Status:</strong> <code>APPROVED</code> (2026-10-22 — user approval in chat; grill rounds §9/§10 + §10.1 addendum recorded) <strong>Owner module:</strong> <code>modules/directory</code> (seam + implementation); consumed later by <code>modules/authn</code> (S2) <strong>Parent:</strong> <a href="032-authn-flows-rework.md"><code>032-authn-flows-rework.md</code></a> — shared decisions D-S1…D-S6 <strong>Related:</strong> <code>031</code> §11.6 (subject resolver precedent), <code>spec.md</code> §5.1, <code>021a</code> (A1/A2), research axis 1 <strong>Research:</strong> <code>docs/research/2026-10-22-technical-authn-credential-mfa-seams.md</code> §1 (F1.1–F1.3, R1.1–R1.4) <strong>HTML companion:</strong> <code>032a-identity-seams.html</code></p></blockquote>
+<section id="0-why-we-re-building-this-preamble-required">
+<h2>0. Why we're building this (preamble — required)</h2>
+<p><strong>Problem statement.</strong> Authn cannot check a password. Its flow handler authorizes a fixed seed subject (<code>modules/authn/internal/flows/handler.go:131</code>), and the two things a real login needs — "map this identifier to a user" and "does this password match?" — live in the directory's <code>internal/</code> packages (<code>internal/identifiers/store.go:165</code> <code>Lookup</code>, <code>internal/credentials/store.go:95</code> <code>Verify</code>), which no other module may import (STRUCTURE rule 2; <code>scripts/check-boundaries.sh:77-78</code> blesses only <code>/contract</code> imports). The <code>internal/mfa</code> package cannot fill the gap either: it is unimported and its policy decoder is a stub. Without a seam, S2 (sign-in) has nothing to call and would be forced to either break the boundary or keep authorizing an impostor.</p>
+<p><strong>Value.</strong> This slice delivers the security-critical core of login as a directory-owned capability: a password check whose every failure is one uniform outcome with equalized timing (no user-enumeration oracle), and an identifier→subject lookup that authn can reach across the boundary. It is the foundation the whole <code>032</code> rework (S2 sign-in → S3 MFA → S4 registration) stands on, and the piece Part 3's proof gate ("OIDC login round-trip with passkey + MFA") cannot demo without.</p>
+<p><strong>Criticality &amp; priority.</strong> Highest-criticality slice of the rework: it defines the authN trust boundary's contract shape; getting the error taxonomy or timing wrong ships an enumeration vulnerability into every tenant. Priority: <strong>first</strong> in the <code>032</code> slice order (parallel-safe with S1b <code>libs/ui</code>, blocking S2). Task id <strong>M2.5</strong> (<em>Depends</em> UX.6, 1.3, 2.2 → <em>Done when</em> "flows collect profile attributes per schema; validation rejections are server-side and safe") — this slice is the "server-side authority" half of that sentence's credential check.</p>
 </section>
-
-<section id="scope">
-  <h2>1 · Scope</h2>
-  <p><strong>In:</strong> two interfaces in <code>directory/contract</code>; one internal package <code>internal/loginverify</code>; root constructors mirroring <code>NewSubjectResolver</code>; the <code>@</code> username write-guard (§8 Q3 work item 5); the no-credential timing fix (§8 Q4 work item 6); unit + integration tests.</p>
-  <p><strong>Out (named owners):</strong> wiring into <code>authn.Deps</code>/<code>flows.Deps</code> and flipping <code>loginSubmit</code> → <strong>S2 (032c)</strong> — no dead Deps fields (rule 10); rate-limit/lockout keys → S2 open question; <code>AttributeSchemaReader</code>/<code>UserWriter</code> → <strong>S4 (032e)</strong>; verified-identifier enforcement → §8 Q1.</p>
-  <div class="callout"><strong>Contract impact:</strong> events none · OpenAPI none (in-process seam) · <strong>db none</strong> — reads existing tables; no migration, no DDL.</div>
+<section id="1-scope">
+<h2>1. Scope</h2>
+<p><strong>In scope</strong></p>
+<ol>
+<li>Two new consumer-facing interfaces in <code>modules/directory/contract</code>: <code>CredentialVerifier</code>, <code>IdentifierResolver</code> (+ the shared uniform-error sentinel).</li>
+<li>One directory-internal implementation package <code>internal/loginverify</code> (lookup + status check + argon2 verify + equalization), implementing both interfaces.</li>
+<li>Root-package constructors (<code>directory.NewCredentialVerifier</code>, <code>directory.NewIdentifierResolver</code>) following the <code>NewSubjectResolver</code> precedent (<code>modules/directory/subject.go</code>).</li>
+<li>Directory integration + unit tests (enumerated in §6).</li>
+<li><strong>Username <code>@</code> write-guard</strong> (§8 Q3, user decision 2026-10-22): sentinel <code>identifiers.ErrUsernameAtSign</code>, rejected in <code>Store.EnsureTx</code> after normalization (the single insert path — admin user-create, B4, and S4 registration all funnel through it); one <code>mapIdentifierErr</code> case → 422. <strong>Writes only</strong> — <code>NormalizeUsername</code> stays permissive so pre-existing rows remain resolvable at login and by 031's subject resolver.</li>
+<li><strong>No-credential timing equalization</strong> (§8 Q4, user decision 2026-10-22, option A): sentinel <code>credentials.ErrNoCredential</code> returned by <code>credentials.Store.Verify</code> on the missing-row branch, so <code>loginverify</code> can run one decoy verify there — the branch previously cost <strong>zero</strong> argon2 while a miss cost one (partial enumeration oracle, implementation-critic BLOCKER #1). The sentinel is equalized away and never surfaces; every other <code>Verify</code> error stays infrastructure.</li>
+</ol>
+<p><strong>Out of scope</strong> (named owners, nothing dropped)</p>
+<ul>
+<li>Wiring into <code>authn.Deps</code>/<code>flows.Deps</code> and flipping <code>loginSubmit</code> — <strong>S2</strong> (<code>032c</code>). This slice adds <strong>no dead Deps fields</strong> (rule 10); the seam ships with its own tests as the proof.</li>
+<li>Rate limiting / lockout policy keys — S2 open question (research §5 Q1).</li>
+<li><code>AttributeSchemaReader</code> / <code>UserWriter</code> seams — <strong>S4</strong> (<code>032e</code>), when registration consumes them.</li>
+<li>Verified-identifier enforcement at login — open question §8 Q1.</li>
+</ul>
+<p><strong>Contract impact</strong>: events: <strong>none</strong> · openapi: <strong>none</strong> (in-process seam only) · db: <strong>none</strong> (reads existing <code>directory.identifiers</code> / <code>directory.credentials</code> / <code>directory.users</code>; no migration, no DDL).</p>
 </section>
-
-<section id="constraints">
-  <h2>2 · Constraints inherited (not re-litigated)</h2>
-  <ul>
-    <li><strong>D-S1 / D-S2</strong> (umbrella 032 §3): directory owns credentials + identifiers; uniform credential outcome; equalization inside the directory.</li>
-    <li>STRUCTURE rule 2: cross-module = <code>/contract</code> only. Rule 4: tenant context only from the verified request path; every query runs under RLS.</li>
-    <li><strong>No existence oracle</strong> (research F1.2): unknown identifier and wrong password are the same error value after the same class of work.</li>
-    <li>Reused, not reimplemented: <code>credentials.Store.Verify</code> (its missing-credential branch now signals <code>credentials.ErrNoCredential</code> so the login seam can timing-equalize it — §8 Q4; the sentinel is never surfaced), identifiers PRECIS normalization.</li>
-  </ul>
+<section id="2-constraints-inherited-not-re-litigated">
+<h2>2. Constraints (inherited — not re-litigated)</h2>
+<ul>
+<li><strong>D-S1/D-S2</strong> (parent <code>032</code> §3): directory owns credentials + identifiers; uniform credential outcome; equalization inside the directory.</li>
+<li>STRUCTURE rule 2: one owner per store; cross-module = <code>/contract</code> only.</li>
+<li>STRUCTURE rule 4: tenant context only from the verified session/token/request path — here, the tenant id is supplied by the caller (authn's issuer middleware resolved it from the path slug via <code>directory.NewResolver</code>, <code>modules/authn/internal/mount/mount.go:61-67</code>), never from raw body input the directory trusts on its own; every query runs under <code>tenancy.Begin</code> → <code>SET LOCAL app.tenant_id</code> with RLS (<code>libs/tenancy/tenancy.go:34-49</code>).</li>
+<li><strong>No existence oracle</strong> (research F1.2): unknown identifier and wrong password are the <em>same</em> error value returned after the <em>same</em> class of work.</li>
+<li>Existing behaviours preserved: <code>credentials.Store.Verify</code> is reused, not reimplemented — its missing-credential branch now signals <code>credentials.ErrNoCredential</code> instead of <code>(false, nil)</code> so the login seam can timing-equalize it (§8 Q4; the sentinel is equalized away and never surfaces), and the identifiers PRECIS normalization (<code>internal/identifiers/normalize.go:67+</code>) is reused as-is.</li>
+</ul>
 </section>
-
-<section id="options">
-  <h2>3 · Options considered</h2>
-  <h3>O1 — Seam shape (central decision)</h3>
-  <table>
-    <thead><tr><th>Option</th><th>Summary</th><th>Verdict</th></tr></thead>
-    <tbody>
-      <tr><td><strong>A</strong></td><td>One method that resolves AND verifies: <code>VerifyPassword(ctx, tenantID, identifier, password) (subject, error)</code> — mirrors zitadel's single <code>HumanCheckPassword</code> command.</td><td><strong>Chosen</strong> — a two-step split forces every caller to sequence it, reopening the oracles.</td></tr>
-      <tr><td>B</td><td>Two interfaces (<code>Lookup</code> + <code>Verify(subject, password)</code>).</td><td>Rejected — pushes normalization/branch-order/equalization into every consumer.</td></tr>
-      <tr><td>C</td><td>Loopback HTTP to the directory admin API.</td><td rejected>Rejected — architecture requires an in-process seam; adds latency + a second auth surface.</td></tr>
-    </tbody>
-  </table>
-  <h3>O2 — Equalization mechanism</h3>
-  <table>
-    <thead><tr><th>Option</th><th>Summary</th><th>Verdict</th></tr></thead>
-    <tbody>
-      <tr><td><strong>A</strong></td><td>Dummy argon2 verify against a lazily generated decoy PHC hash (regenerated on hasher change) — the argon2 cost <em>is</em> the delay.</td><td><strong>Chosen</strong></td></tr>
-      <tr><td>B</td><td>Fixed / kratos-style <code>RandomDelay</code> sleep.</td><td>Rejected — sleep ≠ argon2 profile; a tunable constant to get wrong.</td></tr>
-      <tr><td>C</td><td>Equalization in authn.</td><td>Rejected — authn would have to know the branch; that knowledge is the oracle.</td></tr>
-    </tbody>
-  </table>
-  <h3>O3 — <code>IdentifierResolver</code> method set</h3>
-  <p><strong>A (chosen): subject-only <code>ResolveSubject</code></strong> — the A1 method list is tenant-config-driven, never per-user (a per-user method answer is an existence oracle). <strong>B (rejected): <code>Route(...) (methods, err)</code></strong> — bakes per-user pre-auth disclosure into the contract.</p>
+<section id="3-options-considered">
+<h2>3. Options considered</h2>
+<p><strong>O1 — Seam shape (the central decision).</strong></p>
+<ul>
+<li><strong>A (chosen): one method that resolves AND verifies</strong> — <code>CredentialVerifier.VerifyPassword(ctx, tenantID, identifier, password) (subject, error)</code>. Rationale: kratos's two-step (resolve, then compare, <code>.refs/kratos/selfservice/strategy/password/login.go:120-131</code>) works only because both steps live in one package; splitting them across a module boundary forces <em>every</em> caller to sequence them correctly, and each mis-sequenced caller reopens the enumeration and timing oracles. It also mirrors zitadel's single command <code>HumanCheckPassword</code> (<code>.refs/zitadel/internal/command/user_human_password.go:359-384</code>), which loads policy, checks existence and compares in one call with a tarpit hook. Cost of the rejected two-interface split: N callers × oracle-mitigation code.</li>
+<li><strong>B: two interfaces (<code>IdentifierResolver.Lookup</code> + <code>CredentialVerifier.Verify(subject, password)</code>).</strong> Reads symmetric with <code>contract.UserResolver</code>, but pushes normalization, branch-ordering and equalization into authn (consumer) — rejected for F1.2 (research R1.1 rejects it explicitly).</li>
+<li><strong>C: authn calls the directory's admin HTTP API over loopback.</strong> Rejected: an in-process contract seam is what the architecture requires (boundary test blesses <code>/contract</code> only); a loopback HTTP hop adds latency and a second auth surface to the hottest authN path.</li>
+</ul>
+<p><strong>O2 — Equalization mechanism.</strong></p>
+<ul>
+<li><strong>A (chosen): dummy argon2 verify against a lazily generated decoy PHC hash on the unknown-identifier path.</strong> The decoy is generated once (<code>sync.Once</code>) with the <em>current</em> default hasher (<code>spi.DefaultHasher</code>), so the work on a miss equals the work on a real compare under any operator KDF override (D011 §3.3). This subsumes kratos's separate <code>RandomDelay</code> (<code>.refs/kratos/x/time.go:35-42</code>): the argon2 cost <em>is</em> the delay, so no tunable sleep constant exists to get wrong.</li>
+<li><strong>B: fixed/<code>RandomDelay</code> sleep.</strong> Costlier to tune, weaker (sleep ≠ argon2 CPU+memory profile), rejected.</li>
+<li><strong>C: equalization in authn.</strong> Rejected — authn would have to know which branch happened to decide whether to delay; that knowledge <em>is</em> the oracle (research R1.2).</li>
+</ul>
+<p><strong>O3 — <code>IdentifierResolver</code> method set.</strong></p>
+<ul>
+<li><strong>A (chosen): <code>ResolveSubject(ctx, tenantID, identifier) (subject, error)</code> — subject only.</strong> The A1 method list (password / passkey / federated) is <strong>tenant-config driven</strong> (rendered from <code>tenantconfig.Effective</code> in S2), not per-user — a per-user method answer is an existence oracle with no offsetting UX gain (research open question 5 leaned this way). The real consumer of identifier→subject is the WebAuthn <strong>allow-list</strong> path (S2) and post-first-factor contexts (MFA target, "not you?" re-entry).</li>
+<li><strong>B: <code>Route(...) (methods []string, err)</code></strong> as sketched in research R1.1. Rejected: it bakes a per-user pre-auth disclosure into the contract; the tenant already knows which methods it enables.</li>
+</ul>
 </section>
-
-<section id="decisions">
-  <h2>4 · Shared decisions (normative)</h2>
-  <div class="decision"><strong>S-a1 — one uniform sentinel.</strong> <code>contract.ErrInvalidCredentials</code> for every authentication failure (empty input, unknown identifier, disabled/deleted, no password credential, mismatch). Other errors are infrastructure → caller 500s, deny-closed.</div>
-  <div class="decision"><strong>S-a2 — <code>ResolveSubject</code> equalizes on BOTH branches.</strong> Found path also runs one decoy verify — equalize-on-miss-only would make not-found ~100 ms <em>slower</em> (a timing oracle; critic finding 2). Returns <code>contract.ErrUserNotFound</code>. Consumer posture (§8 Q2, answered: Option A): the S2 passkey challenge never withholds the challenge on a miss — it renders 026c's dummy-credential branch, so shape + error value + timing are uniform and no existence signal remains (only allow-list <em>length</em> differs — accepted as negligible).</div>
-  <div class="decision"><strong>S-a3 — deterministic candidate classification.</strong> <code>@</code> → [email, username]; phone-shaped → [phone, username]; else [username]. First hit wins; <strong>no fall-through on password mismatch</strong> (compare-count oracle). Cross-type collision lockout is a documented risk (R-a2), closed at the source by the <code>@</code> write-guard (§8 Q3, work item 5 — only pre-existing rows remain).</div>
-  <div class="decision"><strong>S-a4 — <code>verified</code> NOT enforced at login</strong> (§8 Q1): S4 doesn't produce verified identifiers yet; enforcing now would lock out every self-registered user.</div>
-  <div class="decision"><strong>S-a5 — <code>status &lt;&gt; 'active'</code> fails uniformly</strong> (disabled/deleted indistinguishable from wrong password; both get the decoy verify).</div>
-  <div class="decision"><strong>S-a6 — PII boundary.</strong> Errors carry no identifier/subject/password; this slice adds no logging call sites — equalization degradation is made observable by test (I17) instead.</div>
+<section id="4-shared-decisions-normative-for-this-slice">
+<h2>4. Shared decisions (normative for this slice)</h2>
+<ul>
+<li><strong>S-a1 — One uniform sentinel.</strong> <code>contract.ErrInvalidCredentials</code> (a package-level <code>errors.New</code>) is returned for <em>every</em> authentication failure: empty identifier, empty password, identifier not found, user <code>disabled</code>/<code>deleted</code>, no <code>password</code> credential row, password mismatch. Callers must branch only on <code>errors.Is(err, contract.ErrInvalidCredentials)</code> → uniform user response; any other error is infrastructure → 500, deny-closed (never "verified").</li>
+<li><strong>S-a2 — <code>ResolveSubject</code> returns <code>contract.ErrUserNotFound</code></strong> (already declared, <code>modules/directory/contract/resolver.go:9</code>) for unknown/non-active subjects, and equalizes on <strong>BOTH branches</strong>: the found path also runs one decoy verify before returning the subject, so found and not-found cost one argon2 each (an equalize-on-miss-only design would make <em>not-found</em> ~100 ms <em>slower</em> than found — a timing oracle on the pre-auth surface; round-2 finding 2). <strong>Consumer posture (§8 Q2, answered by user: Option A):</strong> the S2 passkey challenge never withholds the challenge on a miss — it renders the dummy-credential branch (the 026c anti-oracle pattern, <code>internal/webauthn/flows.go:267-271</code>), so response shape + error value + timing are all uniform and no existence signal remains; a dummy-assertion failure maps to the uniform credential error. The only residual under Option A is allow-list <em>length</em> (k real credentials vs. one dummy), accepted as negligible (§8 Q2).</li>
+<li><strong>S-a3 — Identifier candidates are classified deterministically from the raw string</strong>, tried in a fixed order, first hit wins (see §5.3). No per-tenant configuration in this slice.</li>
+<li><strong>S-a4 — <code>verified</code> is NOT enforced at login</strong> in this slice (§8 Q1 <strong>answered by the user: enforcement is tenant-configurable, default = allow non-verified users</strong> — so this slice ships the default posture only; the seam never reads <code>verified</code>, and the config key + gate arrive with <code>032e</code> alongside the verification flow that sets the flag): registration (S4) does not yet produce verified identifiers, so enforcing it now would lock out every self-registered user.</li>
+<li><strong>S-a5 — Users with <code>status &lt;&gt; 'active'</code> fail uniformly</strong> (disabled and deleted are indistinguishable from wrong-password to the caller; both get the decoy verify).</li>
+<li><strong>S-a6 — PII boundary</strong>: error values carry no identifier, no subject, no password (feeds M2.7). This slice adds <strong>no logging call sites</strong> (the implementation is logging-free; authN-path log discipline is S2's concern when the caller exists). Equalization degradation is made observable by <em>test</em> instead of log: the decoy generator retries until it succeeds (never consumes its once-per-process attempt on failure), and I9/I17 assert the counter moves — a wiring-order bug fails CI rather than silently disabling the defense in production.</li>
+</ul>
 </section>
+<section id="5-implementation-walkthrough">
+<h2>5. Implementation walkthrough</h2>
+<h3>5.1 Files created/modified</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>File</th><th>Action</th></tr></thead><tbody><tr><td><code>modules/directory/contract/credentials.go</code></td><td><strong>create</strong> — <code>CredentialVerifier</code> + <code>ErrInvalidCredentials</code></td></tr><tr><td><code>modules/directory/contract/identifiers.go</code></td><td><strong>create</strong> — <code>IdentifierResolver</code></td></tr><tr><td><code>modules/directory/internal/loginverify/verify.go</code></td><td><strong>create</strong> — implementation</td></tr><tr><td><code>modules/directory/internal/loginverify/verify_test.go</code></td><td><strong>create</strong> — unit tests (classification table)</td></tr><tr><td><code>modules/directory/internal/loginverify/verify_integration_test.go</code></td><td><strong>create</strong> — integration tests (<code>//go:build integration</code>)</td></tr><tr><td><code>modules/directory/login.go</code></td><td><strong>create</strong> — root constructors (mirrors <code>subject.go</code>)</td></tr><tr><td><code>modules/directory/internal/identifiers/errors.go</code></td><td><strong>modify</strong> — add <code>ErrUsernameAtSign</code> (§8 Q3 work item 5)</td></tr><tr><td><code>modules/directory/internal/identifiers/store.go</code></td><td><strong>modify</strong> — <code>EnsureTx</code> rejects <code>@</code>-usernames after normalize (write-only guard)</td></tr><tr><td><code>modules/directory/internal/httpapi/support.go</code></td><td><strong>modify</strong> — <code>mapIdentifierErr</code> case → 422 with the explanatory message</td></tr><tr><td><code>modules/directory/internal/httpapi/httpapi_test.go</code></td><td><strong>modify</strong> — <code>mapIdentifierErr</code> 422 unit case (§6 I19)</td></tr><tr><td><code>modules/directory/internal/credentials/errors.go</code></td><td><strong>modify</strong> — add <code>ErrNoCredential</code> (§8 Q4 option A)</td></tr><tr><td><code>modules/directory/internal/credentials/store.go</code></td><td><strong>modify</strong> — <code>Verify</code> returns <code>ErrNoCredential</code> on the missing-row branch</td></tr><tr><td><code>modules/directory/internal/credentials/credentials_integration_test.go</code></td><td><strong>modify</strong> — the two missing-row assertions (<code>Remove</code>, <code>isolation</code>) now expect <code>ErrNoCredential</code></td></tr><tr><td><code>modules/directory/README.md</code></td><td><strong>modify</strong> — add the two seams to the contract surface table</td></tr><tr><td><code>docs/STRUCTURE.md</code></td><td><strong>no change</strong> (no new lib, no new dep)</td></tr></tbody></table></div>
+<p>No migration. The <code>internal/credentials</code> change (§8 Q4, post-build BLOCKER fix) is one sentinel</p>
+<ul>
+<li>one return value: <code>Verify</code>'s only production caller is <code>loginverify</code>, so nothing else moves;</li>
+</ul>
+<p>the authn module is untouched. Pre-existing directory files otherwise touched are the three guard files above (§8 Q3 work item 5): a sentinel in <code>internal/identifiers/errors.go</code>, a write-only check in <code>EnsureTx</code>, and one <code>mapIdentifierErr</code> case in <code>internal/httpapi</code> — <code>NormalizeUsername</code> itself is deliberately untouched so pre-existing rows stay resolvable.</p>
+<h3>5.2 Exact signatures</h3>
+<pre><code class="language-go">// modules/directory/contract/credentials.go
+package contract
 
-<section id="walkthrough">
-  <h2>5 · Implementation walkthrough</h2>
-  <h3>5.1 Files</h3>
-  <table>
-    <thead><tr><th>File</th><th>Action</th></tr></thead>
-    <tbody>
-      <tr><td><code>modules/directory/contract/credentials.go</code></td><td>create — <code>CredentialVerifier</code> + <code>ErrInvalidCredentials</code></td></tr>
-      <tr><td><code>modules/directory/contract/identifiers.go</code></td><td>create — <code>IdentifierResolver</code></td></tr>
-      <tr><td><code>modules/directory/internal/loginverify/verify.go</code></td><td>create — implementation</td></tr>
-      <tr><td><code>modules/directory/internal/loginverify/verify_test.go</code></td><td>create — unit tests</td></tr>
-      <tr><td><code>modules/directory/internal/loginverify/verify_integration_test.go</code></td><td>create — integration tests</td></tr>
-      <tr><td><code>modules/directory/login.go</code></td><td>create — root constructors (mirrors <code>subject.go</code>)</td></tr>
-      <tr><td><code>modules/directory/internal/identifiers/errors.go</code></td><td>modify — add <code>ErrUsernameAtSign</code> (§8 Q3 work item 5)</td></tr>
-      <tr><td><code>modules/directory/internal/identifiers/store.go</code></td><td>modify — <code>EnsureTx</code> rejects <code>@</code>-usernames after normalize (write-only guard)</td></tr>
-      <tr><td><code>modules/directory/internal/httpapi/support.go</code></td><td>modify — <code>mapIdentifierErr</code> case → 422 with the explanatory message</td></tr>
-      <tr><td><code>modules/directory/internal/httpapi/httpapi_test.go</code></td><td>modify — <code>mapIdentifierErr</code> 422 unit case (I19)</td></tr>
-      <tr><td><code>modules/directory/internal/credentials/errors.go</code></td><td>modify — add <code>ErrNoCredential</code> (§8 Q4 option A)</td></tr>
-      <tr><td><code>modules/directory/internal/credentials/store.go</code></td><td>modify — <code>Verify</code> returns <code>ErrNoCredential</code> on the missing-row branch</td></tr>
-      <tr><td><code>modules/directory/internal/credentials/credentials_integration_test.go</code></td><td>modify — the two missing-row assertions (<code>Remove</code>, <code>isolation</code>) now expect <code>ErrNoCredential</code></td></tr>
-      <tr><td><code>modules/directory/README.md</code></td><td>modify — contract surface table</td></tr>
-    </tbody>
-  </table>
-  <p>No migration. The <code>internal/credentials</code> change (§8 Q4, post-build BLOCKER fix) is one sentinel + one return value: <code>Verify</code>'s only production caller is <code>loginverify</code>, so nothing else moves; the authn module is untouched. The other pre-existing directory files touched are the three guard files (§8 Q3 work item 5): a sentinel in <code>internal/identifiers</code>, a write-only check in <code>EnsureTx</code>, and one error-mapping case in <code>internal/httpapi</code> — <code>NormalizeUsername</code> itself is deliberately untouched so pre-existing rows stay resolvable.</p>
+import (
+	"context"
+	"errors"
+)
 
-  <h3>5.2 Exact signatures (excerpt — full code in the Markdown source)</h3>
-<pre><code>// contract/credentials.go
+// ErrInvalidCredentials is the single, uniform failure of a password check.
+// Every authentication failure the directory can produce — unknown identifier,
+// disabled or deleted user, no password credential, mismatched password, empty
+// input — returns this same error value after the same class of work, so a
+// caller cannot distinguish the branches (no user-enumeration oracle; 032a S-a1,
+// research F1.2). Callers must map it to one user-facing outcome; every other
+// error is an infrastructure failure and must be treated deny-closed.
 var ErrInvalidCredentials = errors.New("directory: invalid credentials")
 
+// CredentialVerifier is the directory-owned password check that authn's login
+// flows consume across the module boundary (M2.5 S2). The directory owns
+// credentials (user decision 2026-10-22), so verification lives here — not in
+// the caller — and the caller never sees which branch failed.
 type CredentialVerifier interface {
-    // Returns the subject on success; ErrInvalidCredentials for EVERY
-    // authentication failure; any other error is infrastructure (deny-closed).
-    VerifyPassword(ctx context.Context, tenantID, identifier, password string) (subject string, err error)
-}
+	// VerifyPassword resolves identifier (raw user input: username, email or
+	// phone — classified and PRECIS-normalized internally) to the tenant's
+	// ACTIVE user and compares password to the stored PHC hash. It returns the
+	// subject (the directory user's opaque id) on success.
+	//
+	// Failures: ErrInvalidCredentials for every authentication failure (S-a1);
+	// any other error is infrastructure (deny-closed — never "verified").
+	// No identifier, subject or password appears in any returned error.
+	VerifyPassword(ctx context.Context, tenantID, identifier, password string) (subject string, err error)
+}</code></pre>
+<pre><code class="language-go">// modules/directory/contract/identifiers.go
+package contract
 
-// contract/identifiers.go
+import "context"
+
+// IdentifierResolver resolves a login identifier to its owning directory
+// subject across the module boundary (M2.5 S2: the WebAuthn allow-list path and
+// post-first-factor contexts). It is deliberately subject-only: which credential
+// methods a tenant offers is tenant configuration (tenantconfig.Effective), never
+// a per-user answer (032a O3-A, research open question 5).
 type IdentifierResolver interface {
-    // ErrUserNotFound for unknown/non-active; timing equalized on both branches.
-    ResolveSubject(ctx context.Context, tenantID, identifier string) (subject string, err error)
+	// ResolveSubject returns the subject of the tenant's ACTIVE user whose
+	// login identifier equals value (any type; classified and normalized
+	// internally). It returns ErrUserNotFound when no active user matches, with
+	// timing equalized against the found case (032a S-a2).
+	ResolveSubject(ctx context.Context, tenantID, identifier string) (subject string, err error)
+}</code></pre>
+<pre><code class="language-go">// modules/directory/login.go  (package directory — root wiring, mirrors subject.go)
+package directory
+
+import (
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/VinodAtwal/Asmita/modules/directory/contract"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/loginverify"
+)
+
+// NewCredentialVerifier returns the directory-owned password check (032a). The
+// composition root injects it into authn's flows (S2) without importing
+// directory internals.
+func NewCredentialVerifier(pool *pgxpool.Pool) contract.CredentialVerifier {
+	return loginverify.New(pool)
 }
 
-// login.go (package directory)
-func NewCredentialVerifier(pool *pgxpool.Pool) contract.CredentialVerifier { return loginverify.New(pool) }
-func NewIdentifierResolver(pool *pgxpool.Pool) contract.IdentifierResolver { return loginverify.New(pool) }</code></pre>
+// NewIdentifierResolver returns the directory-owned identifier→subject lookup
+// (032a), same wiring pattern as NewSubjectResolver.
+func NewIdentifierResolver(pool *pgxpool.Pool) contract.IdentifierResolver {
+	return loginverify.New(pool)
+}</code></pre>
+<pre><code class="language-go">// modules/directory/internal/loginverify/verify.go
+package loginverify
 
-  <h3>Key implementation facts</h3>
-  <ul>
-    <li><strong>Status read runs inside its own <code>tenancy.Begin</code> tx</strong> — <code>directory.users</code> is RLS-protected and only <code>SET LOCAL</code> sets <code>app.tenant_id</code>; a bare pool query returns zero rows for every user (critic BLOCKER C1).</li>
-    <li><strong><code>equalize()</code> calls <code>decoyHash()</code></strong> (the decoy can never be a dead field — C3), increments a test-visible <code>dummyRuns atomic.Int64</code>, and uses the decoy hash returned.</li>
-    <li><strong>Decoy generation retries on failure</strong> (never caches a failure — C4), and <strong>regenerates when the default hasher instance changes</strong> (KDF-switch drift detection).</li>
-    <li><strong><code>ResolveSubject</code> found path also equalizes</strong> (S-a2 / C2).</li>
-    <li><strong>The no-credential branch is equalized too (§8 Q4):</strong> <code>VerifyPassword</code> switches on <code>credentials.ErrNoCredential</code> → one decoy verify → uniform sentinel. The missing-row branch does zero argon2 inside <code>credentials.Verify</code>, so without the equalize a passkey-only user would answer ~100 ms faster than an unknown identifier — a partial enumeration oracle (implementation-critic BLOCKER #1, closed by user decision: option A).</li>
-    <li>No logging calls anywhere in the package (S-a6). <code>subject</code> is the user uuid as text — the opaque subject format webauthn already uses.</li>
-  </ul>
+import (
+	"context"
+	"crypto/rand"
+	"errors"
+	"fmt"
+	"strings"
+	"sync"
+	"sync/atomic"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/VinodAtwal/Asmita/libs/spi"
+	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	"github.com/VinodAtwal/Asmita/modules/directory/contract"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/credentials"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/identifiers"
+)
+
+// Verifier implements contract.CredentialVerifier and contract.IdentifierResolver
+// over the directory's own stores (032a). One concrete type, two interfaces:
+// both paths share identifier classification, the ACTIVE-status gate and the
+// decoy-verify equalization.
+type Verifier struct {
+	ids   *identifiers.Store
+	creds *credentials.Store
+	pool  *pgxpool.Pool
+
+	decoyMu     sync.Mutex
+	decoy       string // PHC hash used for the equalization dummy verify ("" = not generated yet)
+	decoyHasher spi.PasswordHasher // hasher the decoy was generated with (drift detection)
+
+	dummyRuns atomic.Int64 // test-visible count of equalization verifies (I9/I10/I14/I17)
+}
+
+func New(pool *pgxpool.Pool) *Verifier {
+	return &amp;Verifier{ids: identifiers.New(pool), creds: credentials.New(pool), pool: pool}
+}
+
+// decoyHash returns the decoy PHC hash, generating (or RE-generating) it when
+// needed. Two properties matter (round-2 findings 3–4):
+//   - it is the only caller that populates v.decoy, and equalize() calls it —
+//     the decoy can never be a permanently dead field;
+//   - a failed generation is NOT cached: the next call retries, so a transient
+//     wiring-order bug (hasher registered after first use) self-heals instead of
+//     disabling equalization for the process lifetime;
+//   - the decoy is regenerated whenever the current default hasher differs from
+//     the one it was generated with, so an operator KDF default switch
+//     (spi.SetDefaultHasher) is matched on the next miss — no stale constant.
+func (v *Verifier) decoyHash() string {
+	h, err := spi.DefaultHasher()
+	if err != nil {
+		return "" // no hasher registered: equalize degrades to a no-op (verified by I17)
+	}
+	v.decoyMu.Lock()
+	defer v.decoyMu.Unlock()
+	if v.decoy != "" &amp;&amp; v.decoyHasher == h {
+		return v.decoy
+	}
+	buf := make([]byte, 32)
+	if _, err := rand.Read(buf); err != nil {
+		return "" // transient: not cached, retried on the next call
+	}
+	s, err := h.HashPassword(buf)
+	if err != nil {
+		return "" // transient: not cached, retried on the next call
+	}
+	v.decoy, v.decoyHasher = s, h
+	return s
+}
+
+// equalize runs one argon2 verify against the decoy hash, ignoring the result,
+// and counts itself in dummyRuns. It is the ONLY thing that makes a miss (or a
+// found, for ResolveSubject — S-a2) cost the same class of work as a real
+// compare (032a O2-A).
+func (v *Verifier) equalize(password string) {
+	d := v.decoyHash()
+	if d == "" {
+		return
+	}
+	h, err := spi.DefaultHasher()
+	if err != nil {
+		return
+	}
+	v.dummyRuns.Add(1)
+	_, _ = h.VerifyPassword(d, []byte(password))
+}</code></pre>
+<p><code>VerifyPassword</code> / <code>ResolveSubject</code> bodies (data flow, in order):</p>
+<pre><code class="language-go">func (v *Verifier) VerifyPassword(ctx context.Context, tenantID, identifier, password string) (string, error) {
+	if identifier == "" || password == "" {
+		v.equalize(password)
+		return "", contract.ErrInvalidCredentials
+	}
+	subject, found, err := v.resolveActive(ctx, tenantID, identifier)
+	if err != nil {
+		return "", err // infrastructure only — deny-closed 500 (never the sentinel)
+	}
+	if !found {
+		v.equalize(password)
+		return "", contract.ErrInvalidCredentials
+	}
+	ok, err := v.creds.Verify(ctx, tenantID, subject, []byte(password))
+	switch {
+	case errors.Is(err, credentials.ErrNoCredential):
+		// §8 Q4 (option A): the no-row branch does ZERO argon2 inside Verify —
+		// without this equalize, "exists but has no password" would answer
+		// faster than "unknown identifier": a partial enumeration oracle.
+		// One decoy verify makes miss, no-credential and mismatch all cost
+		// one argon2. ErrNoCredential must never surface.
+		v.equalize(password)
+		return "", contract.ErrInvalidCredentials
+	case err != nil:
+		return "", fmt.Errorf("loginverify: password verify: %w", err) // deny-closed 500
+	}
+	if !ok {
+		return "", contract.ErrInvalidCredentials // real argon2 already ran inside Verify
+	}
+	return subject, nil
+}
+
+func (v *Verifier) ResolveSubject(ctx context.Context, tenantID, identifier string) (string, error) {
+	if identifier == "" {
+		v.equalize("")
+		return "", contract.ErrUserNotFound
+	}
+	subject, found, err := v.resolveActive(ctx, tenantID, identifier)
+	if err != nil {
+		return "", err
+	}
+	if !found {
+		v.equalize("")
+		return "", contract.ErrUserNotFound
+	}
+	// S-a2 (round-2 finding 2): the found path must ALSO pay one argon2, else
+	// not-found is ~100 ms SLOWER than found — a timing oracle. The empty
+	// password is fine: argon2 cost is length-invariant at our params.
+	v.equalize("")
+	return subject, nil
+}</code></pre>
+<pre><code class="language-go">// resolveActive resolves the identifier against the ACTIVE users only. It
+// returns (subject, true, nil) on the first candidate type that matches;
+// ( "", false, nil ) when no candidate matches. Normalization failures remove a
+// candidate (an unnormalizable input is a miss, not an error).
+func (v *Verifier) resolveActive(ctx context.Context, tenantID, identifier string) (string, bool, error) {
+	for _, typ := range candidateTypes(identifier) {
+		if _, err := identifiers.NormalizeIdentifier(typ, identifier); err != nil {
+			continue
+		}
+		userID, ok, err := v.ids.Lookup(ctx, tenantID, typ, identifier)
+		if err != nil {
+			return "", false, fmt.Errorf("loginverify: lookup: %w", err)
+		}
+		if !ok {
+			continue
+		}
+		// The status read MUST run under tenancy.Begin: directory.users is
+		// RLS-protected (users_tenant policy on current_setting('app.tenant_id')),
+		// and only SET LOCAL sets it (libs/tenancy doc comment: a missing tenant
+		// id yields NULL =&gt; 0 rows). A bare pool query would return no rows for
+		// EVERY user (round-2 finding 1).
+		tx, err := tenancy.Begin(ctx, v.pool, tenancy.Tenant{ID: tenantID})
+		if err != nil {
+			return "", false, fmt.Errorf("loginverify: begin: %w", err)
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		var status string
+		err = tx.QueryRow(ctx,
+			`SELECT status FROM directory.users WHERE tenant_id = $1 AND id = $2::uuid`,
+			tenantID, userID).Scan(&amp;status)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			return "", false, nil // identifier row without a user: treat as miss
+		case err != nil:
+			return "", false, fmt.Errorf("loginverify: status: %w", err)
+		}
+		if status != "active" {
+			return "", false, nil // S-a5: disabled/deleted are indistinguishable from unknown
+		}
+		return userID, true, nil
+	}
+	return "", false, nil
+}
+
+// candidateTypes classifies the raw input deterministically (032a S-a3). Order
+// is significant: the most specific form first, username last (a username may
+// legitimately contain '@' or digits — the §8 Q3 write-guard stops NEW
+// '@' usernames at EnsureTx, but pre-existing rows must still resolve, so the
+// read path stays permissive). NOTE the cross-type collision lockout
+// (S-a3, §7 risk R-a2): first hit wins, and a password mismatch does NOT fall
+// through to the next candidate — trying remaining types on mismatch would make
+// the number of argon2 compares branch-dependent (a timing/work oracle).
+func candidateTypes(raw string) []string {
+	switch {
+	case strings.Contains(raw, "@"):
+		return []string{"email", "username"}
+	case isPhoneish(raw):
+		return []string{"phone", "username"}
+	default:
+		return []string{"username"}
+	}
+}
+
+// isPhoneish is a cheap pre-filter only: it decides whether to TRY the phone
+// candidate. The authoritative gate is NormalizePhone's E.164 check
+// (^\+[1-9][0-9]{6,14}$, internal/identifiers/normalize.go:120-122), so
+// human-formatted input like "+1 555 0100" tries phone, fails normalization and
+// falls through to username (edge 4). Login accepts E.164 only.
+func isPhoneish(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if r != '+' &amp;&amp; r != ' ' &amp;&amp; (r &lt; '0' || r &gt; '9') {
+			return false
+		}
+	}
+	return strings.ContainsAny(s, "0123456789")
+}</code></pre>
+<pre><code class="language-go">// modules/directory/internal/identifiers/errors.go — new sentinel (§8 Q3, work item 5)
+
+// ErrUsernameAtSign is returned by Ensure(username) when the raw value contains
+// '@': usernames and the email identifier share the login candidate space, and
+// an '@'-shaped username collides with the email class (032a §7 R-a2). Writes
+// are closed; NormalizeUsername stays permissive so pre-existing rows keep
+// resolving at login and via the SAML subject resolver (031).
+var ErrUsernameAtSign = errors.New("identifiers: username may not contain @")</code></pre>
+<pre><code class="language-go">// modules/directory/internal/identifiers/store.go — EnsureTx gains the write-only
+// guard immediately after normalization (single insert path; admin user-create,
+// B4 identifier change and S4 registration all reach it):
+
+func (s *Store) EnsureTx(ctx context.Context, tx pgx.Tx, tenantID, region, userID, typ, raw string, verified bool) error {
+	normalized, err := NormalizeIdentifier(typ, raw)
+	if err != nil {
+		return err
+	}
+	if typ == "username" &amp;&amp; strings.ContainsRune(normalized, '@') {
+		return ErrUsernameAtSign // §8 Q3: writes only — reads of existing rows stay permissive
+	}
+	// … unchanged: pre-check value, username one-per-user, insert …
+}</code></pre>
+<pre><code class="language-go">// modules/directory/internal/httpapi/support.go — mapIdentifierErr gains one case:
+
+	case errors.Is(err, identifiers.ErrUsernameAtSign):
+		return unprocessable("username may not contain @ — @ is reserved for email addresses")</code></pre>
+<p>Notes for the implementer:</p>
+<ul>
+<li>The status query opens its <strong>own</strong> <code>tenancy.Begin</code> tx (same pattern <code>credentials.Store.Verify</code> uses at <code>internal/credentials/store.go:96-99</code>); <code>identifiers.Lookup</code> opens its own as well (<code>internal/identifiers/store.go:170</code>). Each store call is one short self-contained tx — do not try to share a tx across them in this slice.</li>
+<li><code>credentials.Store.Verify</code> already opens its own <code>tenancy.Begin</code> tx — do not wrap it in another.</li>
+<li>The <code>identifiers.Store.Lookup</code> "already normalized" note is respected: <code>resolveActive</code> normalizes only to <em>validate</em> the candidate, then passes the raw string (Lookup normalizes internally, <code>internal/identifiers/store.go:166</code>).</li>
+<li>Concurrency: <code>Verifier</code> is immutable after <code>New</code> except the mutex-guarded decoy and the atomic counter; safe for concurrent use. First-miss generation storms are serialized by <code>decoyMu</code> and succeed once.</li>
+<li><code>subject</code> is the directory user id as <code>text</code> (uuid string) — the same opaque subject format <code>SetAuthRequestAuthorized</code> and <code>webauthn</code> already use (<code>internal/webauthn/handler.go:25-26</code>).</li>
+<li>Logging: this package deliberately contains <strong>no</strong> log calls (S-a6).</li>
+</ul>
+<h3>5.3 Edge cases (enumerated)</h3>
+<ol>
+<li>Empty identifier → uniform failure (equalized). 2. Empty password → uniform failure (equalized; no <code>Verify</code> call — argon2 cost is length-invariant at our params, so the equalize path matches).</li>
+<li>Identifier with <code>@</code> that is also a valid username but no email row → falls through to the <code>username</code> candidate. 4. Phone input: <strong>login accepts raw E.164 only</strong> (<code>+15550100</code>); a human-formatted number like <code>+1 555 0100</code> passes <code>isPhoneish</code>, fails <code>NormalizePhone</code>'s E.164 check and falls through to the <code>username</code> candidate (which then misses). Documented behaviour, tested (I3b). 5. Identifier normalizing to an empty/oversized string (<code>identifiers</code> <code>ErrTooLong</code>) → candidate skipped → miss. 6. User <code>status='disabled'</code> or <code>'deleted'</code> → miss (uniform). 7. Identifier row exists, user row missing (data race with deletion) → miss. 8. User exists but no <code>kind='password'</code> credential → <code>credentials.Verify</code> returns <code>(false, credentials.ErrNoCredential)</code> → <strong>one decoy equalize, then</strong> uniform failure (§8 Q4: the branch does zero argon2 internally — without the equalize, a passkey-only or passwordless admin-created user answers ~100 ms faster than an unknown identifier, a partial existence oracle; pinned by the I11 delta assertion). 9. <strong>Cross-type collision (lockout, risk R-a2)</strong>: user A holds email <code>bob@corp.com</code>, user B holds username <code>bob@corp.com</code> (legal — uniqueness is per <code>(tenant, type, normalized_value)</code>, <code>000004_credentials.up.sql:50</code>). Attempts resolve to A (email is tried first); B's password never matches, and there is <strong>no fall-through on mismatch</strong> (that would make the compare count branch-dependent — a work/timing oracle). B is locked out of <em>this</em> identifier by design; the mitigations are (a) the <strong><code>@</code> write-guard</strong> (work item 5, §8 Q3) — no <em>new</em> <code>@</code>-username can be created, so this collision is only reachable by <strong>pre-existing</strong> rows, and (b) B retains any other identifier. Tested (I18, seeded by direct SQL to simulate a pre-guard row; I19 pins the guard) so the posture is pinned, not accidental. 10. DB error at any point → wrapped non-sentinel error → caller 500s, deny-closed. 11. No hasher registered (mis-wired composition root) → <code>decoyHash</code> returns "" and <code>equalize</code> degrades to a no-op; verification stays deny-closed-correct (never falsely positive); the failure is <strong>not cached</strong> — the next call retries generation, so registering the hasher later self-heals (tested I17). 12. Cross-tenant: same identifier in tenant B never resolves under tenant A's <code>tenantID</code> (RLS + explicit predicate; proven by test I8).</li>
+</ol>
 </section>
-
-<section id="edges">
-  <h2>6 · Edge cases (enumerated)</h2>
-  <ol>
-    <li>Empty identifier → uniform failure (equalized). 2. Empty password → uniform failure (equalized).</li>
-    <li><code>@</code> input that is also a username with no email row → falls through to username.</li>
-    <li><strong>Phone: login accepts raw E.164 only</strong> (<code>+15550100</code>); <code>+1 555 0100</code> fails <code>NormalizePhone</code> and falls through to username (tested I3b).</li>
-    <li>Identifier normalizing to empty/oversized → candidate skipped → miss. 6. Disabled/deleted → miss. 7. Identifier row without user row → miss. 8. No password credential → <code>credentials.ErrNoCredential</code> → <strong>one decoy equalize, then</strong> uniform failure (§8 Q4: the branch does zero argon2 internally — without the equalize, a passkey-only user answers ~100 ms faster than an unknown identifier; pinned by the I11 delta assertion).</li>
-    <li><strong>Cross-type collision lockout (R-a2):</strong> user A holds email <code>bob@corp.com</code>, user B holds username <code>bob@corp.com</code> — attempts resolve to A; B is locked out of that identifier by design (no fall-through = no compare-count oracle). Mitigation: the <strong><code>@</code> write-guard</strong> (§8 Q3, work item 5) closes the class at the source — only <em>pre-existing</em> rows can still exhibit the collision; B keeps other identifiers. Pinned by I18 (legacy row, direct-SQL seed) + I19 (guard).</li>
-    <li>DB error → wrapped non-sentinel → deny-closed 500. 11. No hasher registered → decoy "" → <code>equalize</code> no-op, retried on next call (self-heals; tested I17). 12. Cross-tenant isolation via RLS + predicate (I8).</li>
-  </ol>
+<section id="6-test-plan-enumerated-assertions">
+<h2>6. Test plan (enumerated assertions)</h2>
+<p><strong>Unit — <code>internal/loginverify/verify_test.go</code></strong> (no DB):</p>
+<ul>
+<li>U1 <code>candidateTypes("a@b.co") == ["email","username"]</code>; U2 <code>candidateTypes("+1 555 0100") == ["phone","username"]</code>; U3 <code>candidateTypes("jsmith") == ["username"]</code>; U4 <code>candidateTypes("") == ["username"]</code>; U5 <code>isPhoneish("123")</code> true, <code>isPhoneish("12a")</code> false, <code>isPhoneish("+")</code> false.</li>
+</ul>
+<p><strong>Integration — <code>internal/loginverify/verify_integration_test.go</code></strong> (<code>//go:build integration</code>; <code>DATABASE_URL</code>/<code>CI</code> gating and the <code>storeDSN</code>/<code>seedTenant</code>/<code>seedUser</code> helpers replicated from <code>internal/identifiers/identifiers_integration_test.go:24-60</code>; password seeding uses <code>credentials.Store.SetPassword</code> (<code>internal/credentials/store.go:26</code> — which also enforces the tenant password policy, so <code>seedTenant</code> must insert a tenants row whose <code>password_policy</code> parses, per <code>000004_credentials.up.sql:11-12</code>); hashers registered via <code>hasher.Register(hasher.ConfigDefault())</code> as in that test's <code>init()</code>. <strong>I9/I10/I14/I17 use ONE shared <code>Verifier</code> instance with non-parallel subtests</strong> (<code>t.Parallel()</code> is forbidden in those subtests) because <code>dummyRuns</code> is per-instance):</p>
+<ul>
+<li>I1 email identifier (<code>u@example.com</code>) + correct password → <code>(subject, nil)</code>, subject equals the seeded user id. I2 username identifier + correct password → subject.</li>
+<li>I3 phone identifier seeded in <strong>raw E.164</strong> (<code>+15550100</code>) + correct password → subject. <strong>I3b</strong> the human-formatted variant <code>+1 555 0100</code> → <code>ErrInvalidCredentials</code> (edge 4 posture).</li>
+<li>I4 correct identifier + wrong password → <code>errors.Is(err, contract.ErrInvalidCredentials)</code>, subject "".</li>
+<li>I5 unknown identifier → <code>errors.Is(err, contract.ErrInvalidCredentials)</code> — <strong>the same sentinel value as I4</strong> (assert <code>errors.Is</code> on the identical package var).</li>
+<li>I6 <code>status='disabled'</code> user, correct password → <code>ErrInvalidCredentials</code>. I7 <code>status='deleted'</code> → same.</li>
+<li>I8 cross-tenant: user seeded in tenant B, <code>VerifyPassword(ctx, tenantA, …)</code> → <code>ErrInvalidCredentials</code>.</li>
+<li>I9 equalization proof (white-box): <code>Verifier.dummyRuns</code> (the <code>atomic.Int64</code> field declared in §5.2) after I5 (miss) is <code>1</code> greater than before; after I4 (wrong password) it is <strong>unchanged</strong> (the real argon2 inside <code>credentials.Verify</code> is the equalizer there).</li>
+<li>I10 empty identifier / empty password (two cases) → <code>ErrInvalidCredentials</code>, <code>dummyRuns</code> incremented.</li>
+<li>I11 user with no password credential + correct identifier → <code>ErrInvalidCredentials</code>, <strong><code>dummyRuns</code> incremented by 1</strong> (§8 Q4 option A: the no-row branch does zero argon2 internally, so the decoy verify is what equalizes it against I5's miss — delta 0 here would be the oracle).</li>
+<li>I12 no-PII: every error returned across I4–I11 has <code>!strings.Contains(err.Error(), identifier)</code> and <code>!strings.Contains(err.Error(), subject)</code>.</li>
+<li>I13 <code>ResolveSubject</code> known → subject; <strong>I13b</strong> <code>dummyRuns</code> incremented on the FOUND path (S-a2: both branches pay one argon2 — pins round-2 finding 2's fix).</li>
+<li>I14 unknown → <code>errors.Is(err, contract.ErrUserNotFound)</code>, <code>dummyRuns</code> incremented; I14b asserts the <code>dummyRuns</code> delta of I13 (found) <strong>equals</strong> the delta of I14 (miss) — the timing-equality contract in test form.</li>
+<li>I15 disabled user → <code>ErrUserNotFound</code>.</li>
+<li>I16 closed/invalid pool → non-sentinel error (deny-closed, never <code>ErrInvalidCredentials</code>).</li>
+<li>I17 late hasher registration (edge 11): on a <code>Verifier</code> whose first <code>equalize</code> runs <strong>before</strong> <code>hasher.Register</code>, <code>dummyRuns</code> stays 0 and no panic; after <code>hasher.Register(hasher.ConfigDefault())</code> the next <code>equalize</code> populates the decoy and increments <code>dummyRuns</code> (proves failure is retried, not cached). Runs in its own test process scope to avoid poisoning the shared registry for other tests — construct the pre-registration state via a fresh <code>Verifier</code> and <code>spi</code> ordering, or (failing registry isolation) assert the retry property directly against <code>decoyHash()</code>'s return ("" → then non-"" after registration).</li>
+<li>I18 cross-type collision posture (edge 9): user A email <code>bob@corp.com</code>, user B username <code>bob@corp.com</code> — <strong>seeded by direct SQL INSERT</strong> (the <code>@</code> write-guard, work item 5, makes the row un-creatable through <code>Ensure</code>; the test simulates a pre-guard/legacy row); <code>VerifyPassword(ctx, t, "bob@corp.com", bPassword)</code> → <code>ErrInvalidCredentials</code> (resolves to A, no fall-through) — pins the documented lockout as intentional.</li>
+<li>I19 <code>@</code> write-guard (§8 Q3): <code>Ensure(ctx, …, "username", "bob@corp.com", true)</code> → <code>ErrUsernameAtSign</code>; a follow-up <code>Lookup(ctx, …, "username", "bob@corp.com")</code> finds <strong>no row</strong>; a <code>mapIdentifierErr</code> unit case maps it to 422 with the explanatory message. Reads of a pre-guard row still resolve (<code>NormalizeUsername</code> stays permissive — the deliberate write/read asymmetry).</li>
+</ul>
+<p><strong>Boundary/regression</strong>: existing <code>make check</code> boundary test proves authn may import <code>modules/directory/contract</code> (it already does, <code>modules/authn/internal/mount/mount.go:16</code>); this slice adds no new cross-module import at all.</p>
+<p><strong>Verify commands</strong> (recorded in §11 at build time): <code>PATH="$PATH:$(go env GOPATH)/bin" make check</code> and <code>DATABASE_URL="postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable" make test-integration</code>.</p>
+<p><strong>Done-when proof</strong>: I4/I5 returning the identical sentinel + I9 and I13b/I14b equalization counters (found == miss cost) + I8 cross-tenant isolation — the enumeration-oracle contract is demonstrable, which is what S2 builds on.</p>
 </section>
-
-<section id="tests">
-  <h2>7 · Test plan (enumerated assertions)</h2>
-  <h3>Unit (no DB)</h3>
-  <p>U1–U5: <code>candidateTypes</code> table for <code>@</code>, phone-shaped, plain and empty inputs; <code>isPhoneish</code> true/false cases.</p>
-  <h3>Integration (<code>//go:build integration</code>)</h3>
-  <table>
-    <thead><tr><th>Test</th><th>Assertion</th></tr></thead>
-    <tbody>
-      <tr><td>I1–I3</td><td>email / username / raw-E.164-phone identifier + correct password → subject; <strong>I3b</strong> spaced phone → uniform failure</td></tr>
-      <tr><td>I4 / I5</td><td>wrong password and unknown identifier return the <strong>identical sentinel</strong> (<code>errors.Is</code> on the same package var)</td></tr>
-      <tr><td>I6 / I7</td><td>disabled / deleted user → <code>ErrInvalidCredentials</code></td></tr>
-      <tr><td>I8</td><td>cross-tenant identifier never resolves under another tenant</td></tr>
-      <tr><td>I9</td><td>miss increments <code>dummyRuns</code>; wrong-password does not (real argon2 is the equalizer)</td></tr>
-      <tr><td>I10–I12</td><td>empty inputs equalized; missing credential uniform <strong>and <code>dummyRuns</code> delta = 1</strong> (§8 Q4 timing fix); <strong>no PII in any error string</strong></td></tr>
-      <tr><td>I13 / I13b / I14 / I14b</td><td><code>ResolveSubject</code> found → subject + equalized; unknown → <code>ErrUserNotFound</code> + equalized; <strong>found and miss deltas equal</strong></td></tr>
-      <tr><td>I15–I17</td><td>disabled → not-found; closed pool → non-sentinel; late hasher registration retried, not cached</td></tr>
-      <tr><td>I18</td><td>cross-type collision resolves to the email user (lockout pinned as intentional; legacy row seeded by direct SQL — the write-guard makes it un-creatable via <code>Ensure</code>)</td></tr>
-      <tr><td>I19</td><td><code>@</code> write-guard: <code>Ensure("username", "bob@corp.com")</code> → <code>ErrUsernameAtSign</code>, no row written; <code>mapIdentifierErr</code> unit case asserts the 422 message; reads of a pre-guard row still resolve</td></tr>
-    </tbody>
-  </table>
-  <p><strong>Verify:</strong> <code>make check</code> + <code>make test-integration</code> (recorded in §11). <strong>Done-when proof:</strong> identical sentinel (I4/I5) + equalized counters (I9, I11, I13b/I14b) + cross-tenant isolation (I8).</p>
+<section id="7-consequences-risks-rollback">
+<h2>7. Consequences, risks &amp; rollback</h2>
+<ul>
+<li><strong>Risk — candidate misclassification</strong> (an email-shaped username never logging in): mitigated by trying <code>username</code> as the second candidate for every shape (S-a3) and by I1–I3 covering all three types. Residual risk accepted; S4's registration writes identifiers with explicit types.</li>
+<li><strong>Risk — decoy drift (corrected, round-2 finding 4)</strong>: the decoy's cost follows the default hasher <strong>at generation time</strong>, not at verification time. Mitigation: <code>decoyHash</code> regenerates whenever <code>spi.DefaultHasher()</code> returns a different instance than the one the decoy was made with, so a mid-life <code>SetDefaultHasher</code> switch is matched on the next miss; a failed generation is retried, never cached, and is asserted by I17. Residual: a miss under a <em>very slow</em> operator override costs that override's full price by design (that is the point).</li>
+<li><strong>Risk R-a2 — cross-type collision lockout</strong> (edge 9): a tenant where one user holds an email equal to another user's username locks the username-holder out of that identifier, by design (no fall-through on mismatch — a compare-count oracle would otherwise leak). Mitigations: the <strong><code>@</code> write-guard</strong> closes the class at the source — <code>EnsureTx</code> rejects <code>@</code>-containing usernames (§8 Q3, work item 5), so only <strong>pre-existing</strong> rows can still exhibit the collision; the locked-out user retains other identifier types; I18 (legacy-row posture) + I19 (guard) pin it. Residual accepted: pre-guard rows are not rewritten (no data migration — pre-production).</li>
+<li><strong>Risk — status query cost</strong>: one extra single-row PK lookup per candidate hit, inside its own short <code>tenancy.Begin</code> tx (the same pattern <code>credentials.Verify</code> already pays).</li>
+<li><strong>Rollback</strong>: pure additive slice — revert the commit; no schema, no data, no config, no consumer. Nothing outside <code>modules/directory</code> changes, so no other module can regress.</li>
+</ul>
 </section>
-
-<section id="risks">
-  <h2>8 · Consequences, risks &amp; rollback</h2>
-  <ul>
-    <li><strong>Candidate misclassification:</strong> every shape falls back to <code>username</code>; I1–I3 cover all three types.</li>
-    <li><strong>Decoy drift (corrected per critic C4):</strong> cost follows the hasher at generation time; regenerated on hasher-instance change; failed generation retried, never cached (I17).</li>
-    <li><strong>R-a2 cross-type collision lockout:</strong> documented; closed at the source by the <code>@</code> write-guard (§8 Q3 work item 5 — only pre-existing rows remain), pinned by I18 + I19.</li>
-    <li><strong>Status query cost:</strong> one extra PK lookup per candidate hit in its own short tx (same pattern <code>credentials.Verify</code> already pays).</li>
-    <li><strong>Rollback:</strong> purely additive — revert the commit; nothing outside <code>modules/directory</code> changes.</li>
-  </ul>
+<section id="8-counter-questions-for-the-user-one-at-a-time">
+<h2>8. Counter-questions (for the user, one at a time)</h2>
+<ul>
+<li><p><strong>Q1 — Should login require a <em>verified</em> identifier?</strong> Recommended: <strong>no for now</strong> (S-a4). Registration (S4) does not yet produce verified identifiers, so enforcing <code>verified</code> today would reject every self-registered user; the flag exists (<code>directory.identifiers.verified</code>) and enforcing it becomes a tenant-config key in S4 when verification flows exist. Evidence: <code>internal/identifiers/store.go:31</code> (<code>verified</code> column), <code>032e</code> scope.</p>
+<p><strong>ANSWERED by the user (2026-10-22): no hard requirement — verified-identifier enforcement is a <em>tenant-configurable</em> setting, and the DEFAULT is to allow non-verified users to log in.</strong> Resulting change to this design: <strong>S-a4 amended</strong> — enforcement (when some tenants turn it on) is a tenant-config key with default <code>false</code>, registered alongside the other authn policy keys (the <code>token.RegisterConfig</code> pattern, per D-S4); this slice implements only the default posture, so <strong>no code changes here</strong> — <code>loginverify</code> stays config-free and the seam never reads <code>verified</code>. The key registration + the <code>verified</code> gate inside <code>VerifyPassword</code> (reading <code>tenantconfig.Effective</code>) land with the child that first registers the key (planned: <code>032e</code> / S4, together with the verification flow that sets the flag). Recorded so the default-off posture is not lost.</p>
+<p><strong>LANDED 2026-11-17 (<code>032ea</code>, S4 first slice): the key is registered.</strong> <code>authn.login.require_verified_identifier</code> now exists in the <code>libs/tenantconfig</code> registry with default <code>false</code>, so nothing behaves differently. <strong>Enforcement is not built</strong> — no login gate reads it yet: S4 activates accounts immediately and writes identifiers at <code>verified=false</code> (<code>032ea</code> §8 Q5=A), so a gate would reject every self-registered user. The gate is carried forward as its own follow-up (index <em>Out of scope</em>, <code>032ec</code> §14 C5), with the <code>verified</code> flag and the key both already in place.</p></li>
+<li><p><strong>Q2 — The WebAuthn allow-list existence trade-off?</strong> Options considered: <strong>A (recommended → CHOSEN): dummy-challenge on miss</strong> — extend 026c's existing anti-oracle pattern (<code>modules/authn/internal/webauthn/flows.go:267-271</code>: a resolved subject with no passkey still gets a well-formed challenge carrying a random, never-matching credential) up one layer, so an <strong>identifier that fails to resolve also gets a well-formed challenge with a random handle + dummy credential</strong> instead of an error; timing is already equalized on both branches of <code>ResolveSubject</code> (S-a2); a failed assertion against the dummy must map to the <strong>uniform</strong> credential error (carried into <code>032c</code> as an implementation note). With shape, error value and timing all uniform, <strong>there is no existence signal left to accept</strong>, and <code>authn.webauthn.allow_list_login</code> keeps its current default (<code>true</code>) — no change to the approved <code>026d</code> policy registry. <strong>B: accept as-is</strong> (kratos status quo: uniform error + timing only, no challenge on miss) — rejected; weaker than our own built pattern. <strong>C: disable allow-list login</strong> (discoverable only) — rejected; regresses 026c's shipped security-key capability. <strong>Honest residual accepted under A:</strong> allow-list <em>length</em> differs (k real credentials vs. one dummy) — a weak signal, closeable later by fixed-count padding if ever observed in practice.</p>
+<p><strong>ANSWERED by the user (2026-10-22): "go with recommended" → Option A.</strong> Resulting changes: (1) §4 S-a2 note sharpened — <code>ResolveSubject</code>'s consumer posture is the dummy-challenge (no challenge withheld on miss); (2) implementation note added for <code>032c</code>: the S2 passkey challenge resolves the identifier internally and renders the dummy branch on miss, and a dummy-assertion failure maps to <code>contract.ErrInvalidCredentials</code>-class uniform response; (3) no <code>026d</code>/<code>026c</code> change — this slice's code is untouched.</p></li>
+<li><p><strong>Q3 — Should S4 registration reject <code>@</code>-containing usernames?</strong> Recommended: <strong>yes</strong> (mitigates R-a2 at the source). A username containing <code>@</code> collides with the email candidate class and can permanently lock a user out of that identifier (edge 9). Rejecting <code>@</code> in usernames at registration (and at admin user-create) closes the class without any login-time oracle. Alternative: allow them and document the lockout (cost: a support burden with a security smell).</p>
+<p><strong>ANSWERED by the user (2026-10-22): "yes and add note in ui label why we are doing so."</strong> Two directives: (a) reject <code>@</code>-containing usernames on every username <strong>write</strong> path, and (b) the username input's <strong>UI label/helper text must explain the restriction</strong> (not just fail the user at submit). Resulting changes:</p></li>
+<li><strong>Guard added to this slice (work item 5)</strong> — new sentinel <code>identifiers.ErrUsernameAtSign</code>, rejected inside <code>Store.EnsureTx</code> immediately after <code>NormalizeIdentifier</code> (<code>store.go:70</code>), i.e. the <strong>single insert path</strong> every writer funnels through (admin user-create <code>internal/httpapi/users.go:81</code> → <code>EnsureTx</code>; B4 identifier change; S4 registration via the same store). <code>mapIdentifierErr</code> (<code>support.go:131</code>) gains a case → 422 <code>username may not contain @ — @ is reserved for email addresses</code>.</li>
+<li><strong>Write-path only, deliberately — not in <code>NormalizeUsername</code></strong> (rejected alternative). The normalizer is shared with <strong>reads</strong>: <code>Lookup</code> (<code>store.go:165</code>), the login candidate validation in this slice (<code>resolveActive</code>), and 031's <code>subjectresolver</code> (SAML NameID, <code>resolver.go:74</code>). Guarding the normalizer would make any <strong>pre-existing</strong> <code>@</code>-username (dev/legacy rows) unresolvable at login and would turn a valid SAML NameID into a miss — read/write validation asymmetry: validate what you write, keep reading what exists. Reads stay permissive; only new writes are closed. Edge 3 / the <code>candidateTypes</code> comment ("a username may legitimately contain '@'") therefore stand unchanged for legacy rows.</li>
+<li><strong>I18 reworked, not deleted</strong> — with the guard, a fresh collision can no longer be <em>created</em> through <code>Ensure</code>; the test seeds user B's <code>@</code>-username by <strong>direct SQL INSERT</strong> (a pre-guard/legacy row) and still pins the login posture (email wins, no fall-through, <code>ErrInvalidCredentials</code>). New <strong>I19</strong>: <code>Ensure("username", "bob@corp.com")</code> → <code>ErrUsernameAtSign</code>, no row written; plus a <code>mapIdentifierErr</code> unit case asserting the 422 message.</li>
+<li><strong>UI label note (user directive b)</strong> — <code>024a</code> C4 create-user: the <code>Username</code> field gains helper text <em>"Can't contain @ — @ is reserved for email addresses (you can sign in with either your username or your email)."</em> applied to md + HTML companions; and <code>021b</code> A6 carries the same helper <strong>if</strong> S4 registration ever renders a username input (A6 today collects email only — recorded as a conditional prerequisite for <code>032e</code>). B4 needs no hint: its username is read-only (always-on, never overwritten — 009 G3).</li>
+<li><strong>Forward note for M4 (not dropped)</strong> — legacy importers (Keycloak/ZITADEL/Kratos) often carry <strong>email-shaped usernames</strong>; with the guard, an importer must place such a value in the <strong>email</strong> identifier and <strong>synthesize</strong> a non-<code>@</code> username. Carried to the M4/SCIM mapping design as a required mapping rule; SCIM <code>userName</code> obeying the same guard via <code>Ensure</code>.</li>
+<li><p><strong>Q4 — The no-credential timing hole (implementation-critic BLOCKER #1, 2026-10-22).</strong> Found at build: <code>VerifyPassword</code>'s no-<code>password</code>-credential branch (passkey-only users, admin-created without a password — both reachable today) returned the uniform sentinel after <strong>zero argon2</strong>, while an unknown identifier paid one decoy verify (<code>credentials.Verify</code> returned <code>(false, nil)</code> on the missing row before touching a hasher) — measured I11 0.01s vs I5 0.06s, a partial user-enumeration oracle contradicting the design's own "same class of work" promise (<code>contract/credentials.go</code>). The design's edge 8/I11 pinned only the error value, never the timing. Options: <strong>A (recommended): close it</strong> — <code>credentials.Store.Verify</code> signals the no-row branch with a <code>ErrNoCredential</code> sentinel, <code>loginverify</code> runs <code>equalize</code> on that branch only, I11 gains the delta assertion; costs the §5.1 "no change to <code>internal/credentials</code>" line (amended) + ~15 lines. Rejected alternative inside A: equalizing blindly on every <code>!ok</code> would make wrong-password cost 2× argon2 (an oracle in the other direction). <strong>B: accept the residual</strong> — document "exists-without-password is timing-visible", zero code, leaves a real pre-auth signal for a user class that exists now.</p>
+<p><strong>ANSWERED by the user (2026-10-22): "go with A".</strong> Resulting changes (all applied): (1) <code>credentials.ErrNoCredential</code> sentinel + <code>Verify</code> returns it on the missing row (never surfaced — equalized away in <code>loginverify</code>); (2) §5.1 file table gains the three <code>internal/credentials</code> rows, the "no change" note replaced; (3) §5.2 <code>VerifyPassword</code> gains the <code>switch</code> branch; (4) edge 8 + §6 I11 rewritten (delta = 1); (5) the two <code>credentials</code> integration assertions (<code>Remove</code>, <code>isolation</code>) now expect the sentinel; (6) timing proof recorded — after the fix I5 0.06s / I11 0.06s (equal).</p></li>
+</ul>
 </section>
-
-<section id="questions">
-  <h2>9 · Counter-questions (for you, one at a time)</h2>
-  <div class="q">
-    <span class="rec">ANSWERED 2026-10-22 — tenant-configurable, default = allow non-verified</span>
-    <p><strong>Q1 — Should login require a <em>verified</em> identifier?</strong> User decision: no hard requirement — enforcement is a tenant-configurable setting and the <strong>default allows non-verified users</strong> to log in. This slice ships only the default posture (the seam never reads <code>verified</code>); the config key (default <code>false</code>) + the gate inside <code>VerifyPassword</code> land with <code>032e</code>, together with the verification flow that sets the flag.</p>
-  </div>
-  <div class="q">
-    <span class="rec">ANSWERED 2026-10-22 — Option A: dummy-challenge on miss</span>
-    <p><strong>Q2 — The WebAuthn allow-list existence trade-off?</strong> User decision: <strong>go with recommended (Option A)</strong> — extend 026c's existing anti-oracle pattern up one layer: an identifier that fails to resolve still gets a well-formed challenge carrying a random handle + dummy credential (never an error), timing is already equalized on both branches of <code>ResolveSubject</code>, and a dummy-assertion failure maps to the uniform credential error (note carried into <code>032c</code>). Shape, error value and timing are all uniform → <strong>no existence signal left to accept</strong>; <code>authn.webauthn.allow_list_login</code> keeps its default and the approved <code>026d</code> registry is untouched. Rejected: B (kratos status quo — weaker than our own built pattern), C (disabling allow-list — regresses 026c's shipped capability). Residual accepted: allow-list <em>length</em> (k real credentials vs. one dummy).</p>
-  </div>
-  <div class="q">
-    <span class="rec">Recommended: YES</span>
-    <p><strong>Q3 — Should S4 registration reject <code>@</code>-containing usernames?</strong> Closes the cross-type collision lockout (R-a2) at the source without any login-time oracle. Alternative: allow them and document the lockout.</p>
-    <span class="rec">ANSWERED 2026-10-22 — YES + UI label note</span>
-    <p>User decision: <strong>reject them, and explain the restriction in the UI label</strong> ("add note in ui label why we are doing so"). Resulting changes: (1) <em>new work item 5 in this slice</em> — sentinel <code>identifiers.ErrUsernameAtSign</code>, rejected in <code>Store.EnsureTx</code> right after normalization (the single insert path: admin user-create, B4, and S4 registration all funnel through it), one <code>mapIdentifierErr</code> case → 422 <em>"username may not contain @ — @ is reserved for email addresses"</em>; (2) <strong>write-path only, deliberately not in <code>NormalizeUsername</code></strong> — the normalizer is shared with reads (<code>Lookup</code>, the login candidate validation, and 031's SAML subject resolver), so guarding it would break login for pre-existing <code>@</code>-usernames and turn valid SAML NameIDs into misses: validate what you write, keep reading what exists; (3) I18 reworked to seed the legacy row by direct SQL + new I19 pins the guard; (4) UI helper text on <code>024a</code> C4's Username field — <em>"Can't contain @ — @ is reserved for email addresses (you can sign in with either your username or your email)"</em> (md + HTML), same hint on <code>021b</code> A6 if S4 ever renders a username input; (5) forward note for M4 — legacy importers carrying email-shaped usernames must map them to the email identifier and synthesize a username.</p>
-  </div>
-  <div class="q">
-    <span class="rec">Recommended: A (close the hole)</span>
-    <p><strong>Q4 — The no-credential timing hole (implementation-critic BLOCKER #1).</strong> Found at build: <code>VerifyPassword</code>'s no-<code>password</code>-credential branch (passkey-only users, admin-created without a password — both reachable today) returned the uniform sentinel after <strong>zero argon2</strong>, while an unknown identifier paid one decoy verify (<code>credentials.Verify</code> returned <code>(false, nil)</code> on the missing row before touching a hasher) — measured I11 0.01s vs I5 0.06s, a partial user-enumeration oracle contradicting the design's own "same class of work" promise (<code>contract/credentials.go</code>). The design's edge 8/I11 pinned only the error value, never the timing. <strong>Option A (recommended): close it</strong> — <code>credentials.Store.Verify</code> signals the no-row branch with an <code>ErrNoCredential</code> sentinel, <code>loginverify</code> runs <code>equalize</code> on that branch only, I11 gains the delta assertion; costs the §5.1 "no change to <code>internal/credentials</code>" line (amended) + ~15 lines. Rejected inside A: equalizing blindly on every <code>!ok</code> would make wrong-password cost 2× argon2 (an oracle in the other direction). <strong>Option B: accept the residual</strong> — zero code, but leaves a real pre-auth signal for a user class that exists now.</p>
-    <span class="rec">ANSWERED 2026-10-22 — "go with A"</span>
-    <p>User decision: <strong>option A.</strong> Resulting changes (all applied): (1) <code>credentials.ErrNoCredential</code> sentinel + <code>Verify</code> returns it on the missing row (never surfaced — equalized away in <code>loginverify</code>); (2) §5.1 file table gains the three <code>internal/credentials</code> rows + <code>httpapi_test.go</code>, the "no change" note replaced; (3) edge 8 + I11 rewritten (delta = 1); (4) the two <code>credentials</code> integration assertions (<code>Remove</code>, <code>isolation</code>) now expect the sentinel; (5) timing proof recorded — after the fix I5 0.06s / I11 0.06s, equal (was 0.06s vs 0.01s).</p>
-  </div>
+<section id="9-self-grill-round-1-design-grill-answers-1-17">
+<h2>9. Self-grill (round 1 — design-grill answers 1–17)</h2>
+<ol>
+<li><strong>Simplest version</strong>: one interface pair + one internal package; deletable? The <code>phone</code> candidate could go (S4 has no phone-verified flow yet) — kept because the column exists and I3 is cheap.</li>
+<li><strong>Alternatives</strong>: §3 O1/O2/O3 — chosen options state the rejected cost.</li>
+<li><strong>10×</strong>: 10× logins ⇒ 2–3 indexed single-row reads + one argon2 per attempt, same as any password IdP; the seam adds no per-tenant scans. Bottleneck if any: the extra status lookup (indexed by PK).</li>
+<li><strong>Contracts</strong>: no event subject, no OpenAPI, no envelope — nothing versioned (in-process seam; the interface itself is the versioned surface and is new).</li>
+<li><strong>Immutability</strong>: nothing recorded; read-only against existing tables.</li>
+<li><strong>tenant_id + region</strong>: no new rows; every query is tenant-scoped (<code>tenancy.Begin</code> / explicit predicate on the tenant pool).</li>
+<li><strong>PEP/deny-closed</strong>: the directory <em>is</em> the authority here; any infrastructure error returns a non-sentinel error and the caller must 500 (never "verified") — stated in the interface doc.</li>
+<li><strong>Secrets/PII</strong>: passwords only ever enter <code>credentials.Store.Verify</code> (never stored/logged); errors carry no PII (I12); the decoy is random bytes, not a secret.</li>
+<li><strong>Other service's DB</strong>: none — all tables are directory-owned.</li>
+<li><strong>Tx + outbox</strong>: no writes ⇒ no outbox obligation.</li>
+<li><strong>Layout</strong>: new internal package inside the owning module; root constructor mirrors <code>subject.go</code>; no new <code>go.mod</code>.</li>
+<li><strong>SPI seam</strong>: the two interfaces are the consumer-defined contract seam (the architecture's chosen pattern for cross-module); the <em>hasher</em> remains the <code>libs/spi</code> seam and the implementation uses it via <code>spi.DefaultHasher</code>/PHC demux, so an org swaps KDFs without touching this code. Equalization strategy is <strong>sealed</strong> (not pluggable) because a pluggable delay would let an deployment silently weaken the uniform-outcome guarantee.</li>
+<li><strong>Dependencies</strong>: none added (stdlib + existing pgx/spi).</li>
+<li><strong>Minimal diff</strong>: ~250 lines of production Go + tests; preferred deleting nothing (nothing duplicated — <code>Lookup</code>/<code>Verify</code> are reused, not copied).</li>
+<li><strong>Demo/verify</strong>: §6 commands + the I4/I5/I9/I14 oracle proofs; rollback §7.</li>
+<li><strong>Milestone</strong>: M2.5 reopen slice S1a (parent <code>032</code> §2); feeds the Part 3 proof gate.</li>
+<li><strong>Extensiveness</strong>: everything a fresh implementer needs is in §5 (signatures verbatim, SQL exact, edge cases enumerated, test assertions listed). Nothing left to improvise.</li>
+</ol>
+<p><strong>Round-1 verdict: APPROVED WITH CHANGES</strong> — two corrections were applied before the independent round; <strong>correction c1 was subsequently shown WRONG by round 2 and reverted</strong> (see §10 C1): (c1) §5.2 <code>resolveActive</code> originally opened its own <code>tenancy.Begin</code> tx <em>and</em> the status query ran on the same tx with <code>SET LOCAL</code>; this was "simplified" to a bare pool query with an explicit <code>tenant_id</code> predicate — round 2 proved that is a BLOCKER (RLS yields zero rows for every call), so the doc now runs the status query inside its own <code>tenancy.Begin</code> tx. (c2) edge case 11 (hasher not registered) originally panicked on <code>spi.DefaultHasher()</code> error; the decoy path now degrades to a no-op, retries on the next call, and verification stays deny-closed-correct.</p>
 </section>
-
-<section id="grill">
-  <h2>10 · Self-grill (round 1)</h2>
-  <p>design-grill answers 1–17 recorded in the Markdown (§9): simplest version, alternatives with rejected cost, 10× behaviour, no contract versioning, no immutability break, tenant scoping, deny-closed, PII, no cross-module DB, no writes, layout, SPI seam check (equalization <em>sealed</em> on purpose — a pluggable delay would let a deployment silently weaken the guarantee), no new deps, minimal diff (~250 lines + tests), verify/rollback, milestone tie, extensiveness.</p>
-  <p><strong>Verdict: APPROVED WITH CHANGES</strong> — two corrections applied; correction c1 (bare-pool status query) was later proven wrong by round 2 and reverted (see below).</p>
+<section id="10-independent-critic-round-2-design-critic-agent">
+<h2>10. Independent critic (round 2 — design-critic agent)</h2>
+<p>Independent <code>design-critic</code> round (read-only; quote-backed findings against the doc and the repo). <strong>Initial verdict: REWORK</strong> — 10 findings (2 BLOCKER, 3 MAJOR, 4 MINOR, 1 NIT). All applied; the doc now reflects the corrected design. Dispositions:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Sev</th><th>Finding (quoted)</th><th>Disposition</th></tr></thead><tbody><tr><td>C1</td><td>BLOCKER</td><td>status query "runs on <code>v.pool</code> <strong>outside</strong> <code>tenancy.Begin</code> … a bare pool query hits RLS with <code>current_setting('app.tenant_id', true)</code> = NULL → no rows … <strong>every</strong> call fails" (verified: <code>000002:69-71</code> policy, <code>tenancy.go:33-34</code>)</td><td><strong>Applied.</strong> §5.2 <code>resolveActive</code> now opens its own <code>tenancy.Begin</code> tx for the status read; the false "bare-pool precedent" note is replaced with the tx pattern + rationale comment; §9 c1 retracted.</td></tr><tr><td>C2</td><td>BLOCKER</td><td>"<code>ResolveSubject</code> equalizes the miss path but not the found path, creating a ~100 ms existence oracle" — equalize-on-miss-only makes not-found <em>slower</em> than found</td><td><strong>Applied.</strong> S-a2 rewritten: both branches run one decoy verify; <code>ResolveSubject</code> found path calls <code>equalize("")</code> before returning; tests I13b/I14b assert equal <code>dummyRuns</code> deltas.</td></tr><tr><td>C3</td><td>MAJOR</td><td>"<code>decoyHash()</code> has no call site … <code>v.decoy</code> stays <code>\"\"</code> forever and every equalize call returns" — the decoy was a dead field</td><td><strong>Applied.</strong> <code>equalize</code> now calls <code>v.decoyHash()</code> and uses its return; <code>dummyRuns</code> incremented there.</td></tr><tr><td>C4</td><td>MAJOR</td><td>"<code>sync.Once</code> swallows its error … a transient failure consumes the Once and disables equalization for the entire process lifetime"; decoy-drift claim false for Once</td><td><strong>Applied.</strong> Mutex-guarded generation with retry-on-failure (never cached), regeneration on hasher-instance change (drift detection), I17 tests late registration; §7 risk text corrected.</td></tr><tr><td>C5</td><td>MAJOR</td><td>cross-type collision is "a permanent lockout for a legitimate user, mislabeled as 'data corruption'"</td><td><strong>Applied.</strong> Edge 9 rewritten as the lockout it is (risk R-a2), no-fall-through rationale stated (compare-count oracle), mitigation pushed to S4 registration (new §8 <strong>Q3</strong>), I18 pins the posture.</td></tr><tr><td>C6</td><td>MINOR</td><td><code>isPhoneish</code> accepts spaced input <code>NormalizePhone</code> (E.164) rejects — phone candidate always falls through for formatted numbers</td><td><strong>Applied.</strong> Doc comment on <code>isPhoneish</code> states E.164-only login; edge 4 rewritten; I3 pinned to raw E.164 + new I3b for the spaced variant.</td></tr><tr><td>C7</td><td>MINOR</td><td><code>I9</code> requires a <code>dummyRuns atomic.Int64</code> field absent from the §5.2 struct</td><td><strong>Applied.</strong> Field added to the struct; shared-instance + non-parallel requirement stated for I9/I10/I14/I17.</td></tr><tr><td>C8</td><td>MINOR</td><td>test seeding names <code>credentials.Store.Set</code> — method is <code>SetPassword</code>, and it enforces the tenant password policy</td><td><strong>Applied.</strong> §6 corrected to <code>SetPassword</code> (<code>credentials/store.go:26</code>) with the <code>password_policy</code> seeding caveat and the <code>identifiers_integration_test.go:24-60</code> helper citation.</td></tr><tr><td>C9</td><td>MINOR</td><td>edges 9/11 untested; S-a6 promised logging with no call sites</td><td><strong>Applied.</strong> I17 (decoy retry/late registration) and I18 (collision) added; S-a6 reworded — this slice is logging-free by design, equalization degradation is made observable by test instead.</td></tr><tr><td>C10</td><td>NIT</td><td>stale inline comment in <code>VerifyPassword</code> ("normalization input errors → treated as miss below")</td><td><strong>Applied.</strong> Comment removed.</td></tr></tbody></table></div>
+<p>Re-grill of the changed parts: C1–C10 each map to a localized edit (§4 S-a2/S-a6, §5.2 code, §5.3 edges 4/9/11, §6 I3b/I9/I13b/I14b/I17/I18, §7 risk text, §8 Q3, §9 retraction). No new open design questions beyond the three §8 items.</p>
+<p><strong>Round-2 verdict after fixes: APPROVED WITH CHANGES (all applied).</strong></p>
+<h3>10.1 Addendum — post-round-2 amendment (§8 Q3 answer, 2026-10-22)</h3>
+<p>The Q3 answer added <strong>work item 5</strong> (the <code>@</code> write-guard + UI hint) after round 2, so the critic did not see it. Self-check of the amendment against design-grill criteria:</p>
+<ol>
+<li><strong>Alternative placement rejected with reason</strong>: guarding inside <code>NormalizeUsername</code> (one line, catches all paths) was weighed against the <code>EnsureTx</code> write-guard and <strong>rejected</strong> — the normalizer is on the read path too (<code>Lookup</code>, <code>resolveActive</code>, 031 <code>subjectresolver</code>), so it would break login and SAML NameID resolution for pre-existing rows; read/write validation asymmetry is the standard fix.</li>
+<li><strong>Minimal</strong>: ~8 production lines (sentinel + guard + one error-mapping case), no migration, no new file beyond what §5.1 already lists.</li>
+<li><strong>No oracle added</strong>: the guard runs only on writes (admin/console/registration), never in a login-timing-relevant path; the 422 message states a public format rule, not an existence fact.</li>
+<li><strong>Nothing dropped</strong>: I18 reworked (not deleted), UI hint recorded in <code>024a</code> C4 + <code>021b</code> A6 (conditional), M4 importer consequence carried to the M4 mapping design.</li>
+<li><strong>Residual accepted</strong>: pre-guard rows are not migrated (pre-production; only dev data can hold an <code>@</code>-username).</li>
+</ol>
+<p><strong>Offered to the user at review</strong>: if desired, a third <code>design-critic</code> round can be run over just this amendment (§1 §5.1 §5.3 edge 9 §5.2 guard code §6 I18/I19 §7 R-a2 §10.1) before approval. <strong>User waived it — approved 2026-10-22.</strong></p>
 </section>
-
-<section id="critic">
-  <h2>11 · Independent critic (round 2)</h2>
-  <p>Read-only <code>design-critic</code> round, quote-backed against the doc and the repo. Initial verdict <strong>REWORK</strong>; all 10 findings applied.</p>
-  <table>
-    <thead><tr><th>#</th><th>Severity</th><th>Finding</th><th>Disposition</th></tr></thead>
-    <tbody>
-      <tr><td>C1</td><td><span class="sev blocker">BLOCKER</span></td><td>Status query ran outside <code>tenancy.Begin</code> → RLS yields zero rows for <em>every</em> call; every login fails</td><td>Status read now opens its own <code>tenancy.Begin</code> tx; false "bare-pool precedent" note replaced; §9 c1 retracted</td></tr>
-      <tr><td>C2</td><td><span class="sev blocker">BLOCKER</span></td><td><code>ResolveSubject</code> equalized the miss path only → ~100 ms timing oracle (not-found <em>slower</em>)</td><td>Both branches equalize; I13b/I14b assert equal deltas</td></tr>
-      <tr><td>C3</td><td><span class="sev major">MAJOR</span></td><td><code>decoyHash()</code> had no call site — the decoy was a dead field, equalization a permanent no-op</td><td><code>equalize</code> calls it and counts <code>dummyRuns</code></td></tr>
-      <tr><td>C4</td><td><span class="sev major">MAJOR</span></td><td><code>sync.Once</code> swallowed errors (permanent degradation) and the decoy-drift claim was false</td><td>Retry-on-failure, hasher-change regeneration, I17; §7 corrected</td></tr>
-      <tr><td>C5</td><td><span class="sev major">MAJOR</span></td><td>Cross-type collision is a permanent lockout, mislabeled "data corruption"</td><td>Edge 9 rewritten (risk R-a2), S4 mitigation → new §8 Q3, I18 pins posture</td></tr>
-      <tr><td>C6</td><td><span class="sev minor">MINOR</span></td><td><code>isPhoneish</code> accepted spaced input <code>NormalizePhone</code> rejects</td><td>E.164-only documented; I3 pinned + I3b added</td></tr>
-      <tr><td>C7</td><td><span class="sev minor">MINOR</span></td><td><code>I9</code> referenced a <code>dummyRuns</code> field absent from the struct</td><td>Field added; shared-instance/non-parallel requirement stated</td></tr>
-      <tr><td>C8</td><td><span class="sev minor">MINOR</span></td><td>Seeding named <code>credentials.Store.Set</code> — it's <code>SetPassword</code>, and it enforces the tenant password policy</td><td>§6 corrected with the <code>password_policy</code> caveat + helper citations</td></tr>
-      <tr><td>C9</td><td><span class="sev minor">MINOR</span></td><td>Edges 9/11 untested; S-a6 promised logging with no call sites</td><td>I17 + I18 added; S-a6 reworded (logging-free by design, observable by test)</td></tr>
-      <tr><td>C10</td><td><span class="sev nit">NIT</span></td><td>Stale inline comment in <code>VerifyPassword</code></td><td>Removed</td></tr>
-    </tbody>
-  </table>
-  <div class="callout"><strong>Round-2 verdict after fixes: APPROVED WITH CHANGES (all applied).</strong> Approved by the user 2026-10-22 — build of slice S1a may start.</div>
-
-  <h3>10.1 Addendum — post-round-2 amendment (§8 Q3 answer, 2026-10-22)</h3>
-  <p>The Q3 answer added <strong>work item 5</strong> (the <code>@</code> write-guard + UI hint) after round 2, so the critic did not see it. Self-check of the amendment against design-grill criteria:</p>
-  <ol>
-    <li><strong>Alternative placement rejected with reason:</strong> guarding inside <code>NormalizeUsername</code> (one line, catches all paths) was weighed against the <code>EnsureTx</code> write-guard and <strong>rejected</strong> — the normalizer is on the read path too (<code>Lookup</code>, <code>resolveActive</code>, 031 <code>subjectresolver</code>), so it would break login and SAML NameID resolution for pre-existing rows; read/write validation asymmetry is the standard fix.</li>
-    <li><strong>Minimal:</strong> ~8 production lines (sentinel + guard + one error-mapping case), no migration, no new file beyond what §5.1 already lists.</li>
-    <li><strong>No oracle added:</strong> the guard runs only on writes (admin/console/registration), never in a login-timing-relevant path; the 422 message states a public format rule, not an existence fact.</li>
-    <li><strong>Nothing dropped:</strong> I18 reworked (not deleted), UI hint recorded in <code>024a</code> C4 + <code>021b</code> A6 (conditional), M4 importer consequence carried to the M4 mapping design.</li>
-    <li><strong>Residual accepted:</strong> pre-guard rows are not migrated (pre-production; only dev data can hold an <code>@</code>-username).</li>
-  </ol>
-  <p><strong>Offered at review:</strong> if desired, a third <code>design-critic</code> round can be run over just this amendment (§1 §5.1 §5.3 edge 9 §5.2 guard code §6 I18/I19 §7 R-a2 §10.1) before approval. <strong>User waived it — approved 2026-10-22.</strong></p>
-
-  <h3 id="impl-critic">10.2 Implementation critic (post-build — <code>implementation-critic</code> agent)</h3>
-  <p>Read-only review of the built diff (generator ≠ evaluator): verdict <strong>REWORK → 1 BLOCKER + 2 MINOR + 7 NIT, all dispositions applied.</strong></p>
-  <table>
-    <thead><tr><th>#</th><th>Severity</th><th>Finding</th><th>Disposition</th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td><span class="sev blocker">BLOCKER</span></td><td>no-credential branch "costs <strong>zero argon2</strong> while an unknown identifier costs one decoy argon2 … a partial user-enumeration oracle" (verified <code>store.go:106-107</code>, measured I11 0.01s vs I5 0.06s)</td><td><strong>→ §8 Q4 (user chose A).</strong> <code>credentials.ErrNoCredential</code> + equalize branch in <code>loginverify</code>; I11 delta = 1; §5.1/§5.2/edge 8/I11 amended; timing re-measured equal (0.06s/0.06s)</td></tr>
-      <tr><td>2</td><td><span class="sev minor">MINOR</span></td><td>I12 no-PII "not applied to I7/I8"</td><td>Applied — <code>assertNoPII</code> added to both</td></tr>
-      <tr><td>3</td><td><span class="sev minor">MINOR</span></td><td>"§11 verify record still empty"</td><td>Applied — filled in §11 below</td></tr>
-      <tr><td>4</td><td><span class="sev nit">NIT</span></td><td><code>login.go</code> import grouping deviates from <code>subject.go</code> precedent</td><td>Applied — regrouped</td></tr>
-      <tr><td>5</td><td><span class="sev nit">NIT</span></td><td><code>defer</code> in the <code>for</code> loop of <code>resolveActive</code> — safe today, fragile under a future <code>continue</code></td><td>Applied — invariant comment added</td></tr>
-      <tr><td>6</td><td><span class="sev nit">NIT</span></td><td>I17 mutates the global hasher default with no restore on <code>Fatalf</code></td><td>Applied — <code>t.Cleanup</code> restores <code>spi.DefaultPasswordHasher</code></td></tr>
-      <tr><td>7</td><td><span class="sev nit">NIT</span></td><td>I8 "has no positive control"</td><td>Applied — same-tenant <code>VerifyPassword</code> → <code>(ub, nil)</code> asserted first</td></tr>
-      <tr><td>8</td><td><span class="sev nit">NIT</span></td><td><code>Ensure</code> idempotency narrowed for legacy <code>@</code>-usernames (guard before the no-op)</td><td>Applied — documented exception in the doc comments (no writer hits it)</td></tr>
-      <tr><td>9</td><td><span class="sev nit">NIT</span></td><td>equalize re-read the default hasher after <code>decoyHash</code> (mid-flight switch window) + interface <code>==</code> could panic for a future non-comparable hasher type</td><td>Applied — one hasher read passed through to <code>decoyHashWith</code>; <code>sameHasher</code> guards with <code>reflect.Type.Comparable()</code></td></tr>
-      <tr><td>10</td><td><span class="sev nit">NIT</span></td><td>§5.1 table omits <code>internal/httpapi/httpapi_test.go</code></td><td>Applied — row added</td></tr>
-    </tbody>
-  </table>
-  <p><strong>Integration axis:</strong> no contract/event touched, no duplication (reuses <code>Lookup</code>/<code>Normalize*</code>/<code>credentials.Verify</code>), no file outside <code>modules/directory</code>, README documents both seams, verify green, the <code>@</code> guard breaks no existing caller (sole writer rolls back the create tx on error — no orphan row).</p>
+<section id="10-2-implementation-critic-post-build-implementation-critic-agent">
+<h2>10.2 Implementation critic (post-build — <code>implementation-critic</code> agent)</h2>
+<p>Read-only review of the built diff (generator ≠ evaluator): verdict <strong>REWORK → 1 BLOCKER + 2 MINOR + 7 NIT, all dispositions applied</strong>.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Sev</th><th>Finding (quoted)</th><th>Disposition</th></tr></thead><tbody><tr><td>1</td><td>BLOCKER</td><td>no-credential branch "costs <strong>zero argon2</strong> while an unknown identifier costs one decoy argon2 … a partial user-enumeration oracle" (verified <code>store.go:106-107</code>, measured I11 0.01s vs I5 0.06s)</td><td><strong>→ §8 Q4 (user chose A).</strong> <code>credentials.ErrNoCredential</code> + equalize branch in <code>loginverify</code>; I11 delta = 1; §5.1/§5.2/edge 8/§6 amended; timing re-measured equal (0.06s/0.06s).</td></tr><tr><td>2</td><td>MINOR</td><td>I12 no-PII "not applied to I7/I8"</td><td><strong>Applied</strong> — <code>assertNoPII</code> added to both subtests.</td></tr><tr><td>3</td><td>MINOR</td><td>"§11 verify record still empty"</td><td><strong>Applied</strong> — filled below at VERIFY.</td></tr><tr><td>4</td><td>NIT</td><td><code>login.go</code> import grouping deviates from <code>subject.go</code> precedent</td><td><strong>Applied</strong> — regrouped (third-party group first).</td></tr><tr><td>5</td><td>NIT</td><td><code>defer</code> in the <code>for</code> loop of <code>resolveActive</code> — safe today, fragile under a future <code>continue</code></td><td><strong>Applied</strong> — invariant comment added (all paths after <code>Begin</code> return; do not <code>continue</code>).</td></tr><tr><td>6</td><td>NIT</td><td>I17 mutates the global hasher default with no restore on <code>Fatalf</code></td><td><strong>Applied</strong> — <code>t.Cleanup</code> restores <code>spi.DefaultPasswordHasher</code>.</td></tr><tr><td>7</td><td>NIT</td><td>I8 "has no positive control"</td><td><strong>Applied</strong> — same-tenant <code>VerifyPassword</code> → <code>(ub, nil)</code> asserted first.</td></tr><tr><td>8</td><td>NIT</td><td><code>Ensure</code> idempotency narrowed for legacy <code>@</code>-usernames (guard before the no-op)</td><td><strong>Applied</strong> — documented exception in the <code>Ensure</code>/<code>EnsureTx</code> doc comments (no writer hits it).</td></tr><tr><td>9</td><td>NIT</td><td>equalize re-read the default hasher after <code>decoyHash</code> (mid-flight switch window) + interface <code>==</code> could panic for a future non-comparable hasher type</td><td><strong>Applied</strong> — <code>equalize</code> reads the hasher once and passes it to <code>decoyHashWith</code>; <code>sameHasher</code> guards the comparison with <code>reflect.Type.Comparable()</code>.</td></tr><tr><td>10</td><td>NIT</td><td>§5.1 table omits <code>internal/httpapi/httpapi_test.go</code></td><td><strong>Applied</strong> — row added.</td></tr></tbody></table></div>
+<p>Integration axis: no contract/event touched, no duplication (reuses <code>Lookup</code>/<code>Normalize*</code>/ <code>credentials.Verify</code>), no file outside <code>modules/directory</code>, README documents both seams, <code>make check</code> + <code>make test-integration</code> green, the <code>@</code> guard breaks no existing caller (sole writer <code>httpapi/users.go:81</code> rolls back the create tx on error — no orphan row).</p>
 </section>
-
-<section id="verify">
-  <h2>12 · Verify record</h2>
-  <table>
-    <thead><tr><th>Command</th><th>Result</th></tr></thead>
-    <tbody>
-      <tr><td><code>PATH="$PATH:$(go env GOPATH)/bin" make check</code></td><td><strong>exit 0</strong> (build, vet, lint, boundary, docs-links, unit tests)</td></tr>
-      <tr><td><code>DATABASE_URL="…" make test-integration</code></td><td><strong>exit 0</strong> (39 packages ok, no FAIL)</td></tr>
-      <tr><td><code>go test -tags integration -count=1 ./modules/directory/internal/loginverify/</code></td><td><strong>ok</strong> — U1–U5 + I1–I19 PASS (fresh run), twice consecutively, 0 leftover tenant rows</td></tr>
-      <tr><td>Timing proof (§8 Q4, after the fix)</td><td>I5 unknown-identifier <strong>0.06s</strong> · I11 no-credential <strong>0.06s</strong> — equal (pre-fix: 0.06s vs 0.01s)</td></tr>
-    </tbody>
-  </table>
-  <p><strong>Done-when proof:</strong> I4/I5 return the identical <code>contract.ErrInvalidCredentials</code>; I9 (miss delta 1, mismatch delta 0) and I13b/I14b (found delta == miss delta) pin equalization; I11 delta 1 pins the §8 Q4 no-credential fix; I8 cross-tenant isolation (with positive control); I19 pins the <code>@</code> write-guard with reads staying permissive. <strong>Boundary:</strong> green — this slice adds no new cross-module import (authn already imported <code>directory/contract</code> at <code>mount.go:16</code>). <strong>Corrections applied post-build:</strong> see §10.2 — BLOCKER #1 fixed via §8 Q4 (user: option A); MINOR/NIT #2–#10 applied in the same change.</p>
+<section id="11-verify-record">
+<h2>11. Verify record</h2>
+<p><strong>Build + verify (2026-10-22, slice S1a):</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Command</th><th>Result</th></tr></thead><tbody><tr><td><code>PATH="$PATH:$(go env GOPATH)/bin" make check</code></td><td><strong>exit 0</strong> (build, vet, lint, boundary, docs-links, unit tests)</td></tr><tr><td><code>DATABASE_URL="postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable" make test-integration</code></td><td><strong>exit 0</strong> (39 packages ok, no FAIL)</td></tr><tr><td><code>go test -tags integration -count=1 ./modules/directory/internal/loginverify/</code></td><td><strong>ok</strong> — all U1–U5 + I1–I19 PASS (fresh run, <code>-count=1</code>), twice consecutively with 0 leftover tenant rows (cleanup verified in SQL)</td></tr><tr><td>Timing proof (§8 Q4, after the fix)</td><td><code>I5 unknown-identifier 0.06s</code> · <code>I11 no-credential 0.06s</code> — equal (pre-fix: 0.06s vs 0.01s)</td></tr></tbody></table></div>
+<p><strong>Done-when proof</strong>: I4/I5 return the identical <code>contract.ErrInvalidCredentials</code>; I9 (miss delta 1, mismatch delta 0) and I13b/I14b (found delta == miss delta) pin equalization; I11 delta 1 pins the §8 Q4 no-credential fix; I8 cross-tenant isolation (with positive control); I19 pins the <code>@</code> write-guard with reads staying permissive.</p>
+<p><strong>Boundary</strong>: <code>make check</code>'s boundary test green — this slice adds <strong>no</strong> new cross-module import (authn already imported <code>directory/contract</code> at <code>mount.go:16</code>).</p>
+<p><strong>Corrections applied post-build</strong> (implementation critic): see §10.2 — BLOCKER #1 fixed via §8 Q4 (user: option A); MINOR/NIT #2–#10 applied in the same change.</p>
 </section>
 </main>
-
-<footer>Asmita design review · 032a · generated view — Markdown source of truth is <code>docs/designs/M2-authentication/032a-identity-seams.md</code> · no tenant/PII data.</footer>
 </div>
 
-<div class="toolbar" role="group" aria-label="Theme">
-  <button type="button" id="theme-toggle" aria-live="polite">Auto theme</button>
-</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita · design 032a · generated 2026-11-17</span>
+    <span>Markdown source of truth: <code>docs/designs/M2-authentication/032a-identity-seams.html</code></span>
+  </div>
+</footer>
+
 <script>
 (function(){
-  var btn=document.getElementById('theme-toggle');
-  var modes=['auto','light','dark'];var labels={auto:'Auto theme',light:'Light theme',dark:'Dark theme'};
-  var i=0;
-  btn.addEventListener('click',function(){
-    i=(i+1)%modes.length;var m=modes[i];
-    if(m==='auto'){document.documentElement.removeAttribute('data-theme');}
-    else{document.documentElement.setAttribute('data-theme',m);}
-    btn.textContent=labels[m];
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
   });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
 })();
 </script>
 </body>
 </html>
+

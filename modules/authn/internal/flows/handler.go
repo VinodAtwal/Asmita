@@ -1,19 +1,13 @@
 package flows
 
 import (
-	"embed"
-	"html/template"
 	"net/http"
 	"strings"
 
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/httperr"
-	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/ratelimit"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
-
-//go:embed templates/*.html
-var templatesFS embed.FS
 
 const (
 	amrPassword = "pwd"
@@ -29,7 +23,6 @@ const (
 
 type handler struct {
 	deps Deps
-	tmpl *template.Template
 }
 
 func Handler(deps Deps) http.Handler {
@@ -48,11 +41,19 @@ func Handler(deps Deps) http.Handler {
 	if deps.ReauthLimiter == nil {
 		deps.ReauthLimiter = ratelimit.NewRateLimiter(loginRateLimit, loginRateWindow)
 	}
+	if deps.RegisterLimiter == nil {
+		deps.RegisterLimiter = ratelimit.NewRateLimiter(registerRateLimit, registerRateWindow)
+	}
+	if deps.RecoveryRequestLimiter == nil {
+		deps.RecoveryRequestLimiter = ratelimit.NewRateLimiter(recoveryRequestRateLimit, recoveryRequestRateWindow)
+	}
+	if deps.RecoveryConfirmLimiter == nil {
+		deps.RecoveryConfirmLimiter = ratelimit.NewRateLimiter(recoveryConfirmRateLimit, recoveryConfirmRateWindow)
+	}
 
-	// Load templates
-	tmpl := template.Must(template.New("").ParseFS(templatesFS, "templates/*.html"))
-
-	return &handler{deps: deps, tmpl: tmpl}
+	// Templates are libs/ui's page set (032ed §10): flows no longer owns any
+	// template of its own, so there is nothing to parse here.
+	return &handler{deps: deps}
 }
 
 func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -80,6 +81,10 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.handleEnrolTOTP(w, r)
 	case strings.HasSuffix(path, "/register/backup-codes") || path == "/register/backup-codes":
 		h.handleEnrolCodes(w, r)
+	case strings.HasSuffix(path, "/register/profile") || path == "/register/profile":
+		h.handleProfile(w, r)
+	case strings.HasSuffix(path, "/register/passkey") || path == "/register/passkey":
+		h.handlePasskey(w, r)
 	case strings.HasSuffix(path, "/mfa") || path == "/mfa":
 		h.handleMFA(w, r)
 	case strings.HasSuffix(path, "/login") || path == "/login":
@@ -88,6 +93,10 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.handleRegister(w, r)
 	case strings.HasSuffix(path, "/consent") || path == "/consent":
 		h.handleConsent(w, r)
+	case strings.HasSuffix(path, "/recover/confirm") || path == "/recover/confirm":
+		h.handleConfirm(w, r)
+	case strings.HasSuffix(path, "/recover/revoke") || path == "/recover/revoke":
+		h.handleRevoke(w, r)
 	case strings.HasSuffix(path, "/recover") || path == "/recover":
 		h.handleRecover(w, r)
 	case strings.HasSuffix(path, "/reauth") || path == "/reauth":
@@ -113,57 +122,42 @@ func (h *handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// handleRegister dispatches A6 (021b §A6 / 032ea §6.1). The two new routes
+// above it — /register/profile and /register/passkey — are separate cases so
+// they never fall through to /register's suffix match.
 func (h *handler) handleRegister(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
-		h.registerForm(w, r)
+		h.registerGET(w, r)
 	case http.MethodPost:
-		h.registerSubmit(w, r)
+		h.registerPOST(w, r)
 	default:
 		httperr.Write(w, http.StatusMethodNotAllowed, "invalid_request", "method not allowed")
 	}
 }
 
-func (h *handler) registerForm(w http.ResponseWriter, r *http.Request) {
-	id := r.URL.Query().Get(queryParam)
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-
-	// Load attribute schema if available
-	var schema map[string]interface{}
-	if h.deps.AttrSchema != nil {
-		tenant, ok := issuer.TenantFromContext(r.Context())
-		if ok {
-			if schemaBytes, err := h.deps.AttrSchema.GetActiveSchema(r.Context(), tenant.ID); err == nil && schemaBytes != nil {
-				// TODO: parse schema for form rendering
-				_ = schemaBytes
-			}
-		}
-	}
-
-	if err := h.tmpl.ExecuteTemplate(w, "register.html", map[string]interface{}{
-		"AuthRequestID": id,
-		"Schema":        schema,
-		"Tenant":        r.Context().Value("tenant"),
-	}); err != nil {
-		h.deps.Log.ErrorContext(r.Context(), "flows: register form render failed", "error", err)
-		httperr.Write(w, http.StatusInternalServerError, "server_error", "register form render failed")
+// handleProfile dispatches A7. It lives in register.go beside its handlers.
+func (h *handler) handleProfile(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		h.profileGET(w, r)
+	case http.MethodPost:
+		h.profilePOST(w, r)
+	default:
+		httperr.Write(w, http.StatusMethodNotAllowed, "invalid_request", "method not allowed")
 	}
 }
 
-func (h *handler) registerSubmit(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		httperr.Write(w, http.StatusBadRequest, "invalid_request", "malformed form")
-		return
+// handlePasskey dispatches A8 (register_passkey.go).
+func (h *handler) handlePasskey(w http.ResponseWriter, r *http.Request) {
+	switch r.Method {
+	case http.MethodGet:
+		h.passkeyGET(w, r)
+	case http.MethodPost:
+		h.passkeyPOST(w, r)
+	default:
+		httperr.Write(w, http.StatusMethodNotAllowed, "invalid_request", "method not allowed")
 	}
-	// Server-side validation only for attributes (A7)
-	// TODO: validate against attribute schema
-	httperr.Write(w, http.StatusNotImplemented, "not_implemented", "registration flow in progress")
-}
-
-func (h *handler) handleRecover(w http.ResponseWriter, r *http.Request) {
-	// D14: the recovery link is a real page with an exit, not a JSON dead end.
-	h.terminalError(w, r, http.StatusNotImplemented, "recovery_unavailable",
-		"Password recovery is not available yet — contact your administrator.")
 }
 
 // handleError answers with an explicit status (R9): an error document is never
@@ -173,18 +167,10 @@ func (h *handler) handleRecover(w http.ResponseWriter, r *http.Request) {
 // return to, and any authRequestID in the query is untrusted here. code/desc
 // come from the query (the engine's redirect), never reflected into another
 // surface.
-func (h *handler) handleError(w http.ResponseWriter, r *http.Request) {
-	code := r.URL.Query().Get("error")
-	desc := r.URL.Query().Get("error_description")
-	status := http.StatusBadRequest
-	if code == "login_required" {
-		status = http.StatusUnauthorized
-	}
-	h.terminalErrorNoExit(w, r, status, code, desc)
-}
+// handleError (A15/A16) lives in errorpage.go.
 
 // handleAccount (D22) lives in account.go: the session gate, the /account
-// dispatch, the landing and the A14-lite logout tree.
+// dispatch, the landing and the A14 logout tree.
 
 func (h *handler) deviceInput(r *http.Request) session.SessionInput {
 	return session.DeviceInputFrom(r, h.deps.TrustedProxyCIDRs, h.deps.Location)

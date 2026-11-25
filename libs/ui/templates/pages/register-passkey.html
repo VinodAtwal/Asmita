@@ -1,0 +1,23 @@
+{{define "register-passkey"}}
+{{if .Data.Confirm}}
+<div class="a-alert a-alert--success">
+<h2 class="a-alert__title">Passkey created</h2>
+<p class="a-alert__body">You can add another one in Settings.</p>
+</div>
+<form class="a-form" method="post" action="{{.Data.Action}}">
+{{template "a-button" .Data.Continue}}
+</form>
+{{else}}
+<section class="a-panel">
+<h2 class="a-panel__heading">Why a passkey?</h2>
+<div class="a-panel__body">A passkey lets you sign in with your face, fingerprint or device PIN — no password to remember or leak.</div>
+</section>
+<form class="a-form" method="post" action="{{.Data.Action}}">
+{{/* Raw on purpose (enrol-totp.html's a-copy precedent): a-button has no
+     data-attribute slot and adding one would be an 020b amendment, which
+     032ea §2 E8 forbids. The label still comes from the page data. */}}
+<button class="a-button a-button--primary a-button--md" type="button" data-a-passkey-create data-a-next="{{.Data.CreatedURL}}">{{.Data.Create.Label}}</button>
+{{template "a-button" .Data.Skip}}
+</form>
+{{end}}
+{{end}}

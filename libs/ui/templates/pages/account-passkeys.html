@@ -1,0 +1,53 @@
+{{define "account-passkeys"}}
+<h1>Passkeys</h1>
+{{if .Data.Notice}}
+<div class="a-alert a-alert--success" role="status">
+<p class="a-alert__body">{{.Data.Notice}}</p>
+</div>
+{{end}}
+{{if .Data.Alert.Body}}
+<div class="a-alert a-alert--{{or .Data.Alert.Variant "warning"}}" role="alert">
+{{if .Data.Alert.Title}}<p class="a-alert__title">{{.Data.Alert.Title}}</p>{{end}}
+<p class="a-alert__body">{{.Data.Alert.Body}}</p>
+</div>
+{{end}}
+{{if .Data.Lockout}}
+<div class="a-alert a-alert--warning" role="alert">
+<p class="a-alert__body">{{.Data.Lockout}}{{if .Data.LockoutLink.Href}} {{template "a-link" .Data.LockoutLink}}{{end}}</p>
+</div>
+{{end}}
+{{if .Data.StepUp}}{{template "a-modal" .Data.StepUp}}{{end}}
+{{if .Data.Unavailable}}
+<p class="a-hint">{{.Data.Unavailable}}</p>
+{{else if .Data.CreateHref}}
+<p><a class="a-button a-button--primary" href="{{.Data.CreateHref}}">{{.Data.Create.Label}}</a></p>
+{{else}}
+{{/* Raw on purpose (register-passkey.html's precedent): a-button has no
+     data-attribute slot and adding one would be an 020b amendment. The base is
+     explicit because B5 is not mounted under /register/passkey. */}}
+<button class="a-button a-button--primary" type="button" data-a-passkey-create data-a-next="{{.Data.CreateNext}}" data-a-passkey-base="{{.Data.CreateBase}}"{{if .Data.Create.Disabled}} disabled{{end}}>{{.Data.Create.Label}}</button>
+{{end}}
+{{if .Data.CreateNote}}<p class="a-hint">{{.Data.CreateNote}}</p>{{end}}
+{{if .Data.Empty}}{{template "a-empty-state" .Data.Empty}}{{else}}
+{{range .Data.Rows}}
+<section class="a-panel">
+<h2 class="a-panel__heading">{{.Label}}</h2>
+<div class="a-panel__body">
+<p class="a-hint">{{.Source}} · added {{.Created}}{{if .LastUsed}} · last used {{.LastUsed}}{{end}}</p>
+{{if .RenameAction}}
+<form class="a-form" method="post" action="{{.RenameAction}}">
+<input type="hidden" name="id" value="{{.ID}}">
+{{template "a-field" .RenameField}}
+{{template "a-button" .RenameSubmit}}
+</form>
+<form id="{{.RemoveFormID}}" class="a-form" method="post" action="{{.RemoveAction}}">
+<input type="hidden" name="id" value="{{.ID}}">
+<button type="submit" class="a-button a-button--danger" data-a-confirm="{{.RemoveConfirm.ID}}">Remove</button>
+</form>
+{{if .RemoveConfirm.ID}}{{template "a-confirm-dialog" .RemoveConfirm}}{{end}}
+{{end}}
+</div>
+</section>
+{{end}}
+{{end}}
+{{end}}

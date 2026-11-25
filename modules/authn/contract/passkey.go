@@ -22,8 +22,12 @@ type PasskeyCredential struct {
 	UserVerified   bool
 	SignCount      int64
 	CloneWarning   bool
-	CreatedAt      time.Time
-	LastUsedAt     *time.Time
+	// Label is the human name the user gave the credential ("MacBook Pro",
+	// 032ec B5 / 000013). Empty when none was set — the page falls back to
+	// AAGUIDName.
+	Label      string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
 }
 
 // PasskeyReader lists a subject's credentials for a tenant. Implemented by

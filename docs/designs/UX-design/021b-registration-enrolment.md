@@ -100,6 +100,29 @@ submit:"Create account"}` · `Alternate[]` = "Sign in" (→ A1).
 | empty | n/a |
 | error | duplicate identifier → **does not reveal "already registered"**; re-sends verification and shows a uniform "Check your email to finish setting up your account." Password policy failure → field-level reason from `M1.4` (length), **not** a composition nag |
 
+**Build deviations (`032ea`, built 2026-11-17).**
+
+- **The duplicate branch's copy is not rendered at all.** The drawing's uniform *"Check your email
+  to finish setting up your account."* hedge assumed verify-before-activate; `032ea` D-E5/Q5=A
+  activates immediately and lands identifiers at `verified=false`, so **both** branches leave A6
+  with the *identical* `303` + `Location: /register/profile` + empty body + a session cookie of the
+  same shape (the only asymmetry is one unobservable decoy argon2). There is nothing to hedge, and
+  rendering a "check your email" page would itself be the enumeration oracle the uniform response
+  exists to prevent.
+- **`Full name` is added to A6** (a required text row after the email): `name` is a
+  reserved, column-backed field that A7's schema can never collect, and A7 may be skipped entirely
+  for a tenant with no self-writable attributes. It is rendered as *"Full name"* and required.
+- **The passkey radio is conditional**: drawn only when the tenant can actually serve a ceremony
+  (`Passkeys.Enabled`), i.e. never in issuer path mode. A passkey default with no ceremony route
+  would produce a subject with no credential at all.
+- **`Sign in` sits under the form** (`LoginPage.Alternate`) so an existing user can leave A6; the
+  link preserves the authorize request's query string so an OIDC registration is not silently
+  downgraded to a standalone one.
+- **Errors render as a `422` re-render** (buffered, explicit status) with the summary heading
+  *"We couldn't create your account"* and control-level anchors: `/password` *"must not be empty"*,
+  `/confirm` *"passwords do not match"*, `/method` *"choose how you would like to sign in"*.
+  `email`/`name`/`method` are preserved; the two password fields never are.
+
 ---
 
 ## A7 — Attribute collection (secondary form)
@@ -167,6 +190,26 @@ per compiled attribute, honouring `requiredness`, `sensitivity`, `read-only`, an
 | empty | **schema compiled to zero attributes → skip A7 entirely** and redirect to the next policy step. An empty attribute form is never rendered |
 | error | per-field error rendered by `a-field` from the compiled schema's validators + page summary; submitted values preserved |
 
+**Build deviations (`032ea`, built 2026-11-17).**
+
+- **The drawn `* Full name ← required first` row is not rendered here.** The name is collected once
+  at A6 (`032ea` §8 Q3=A) because `name` is a reserved column-backed field that the attribute
+  schema cannot declare, and A7 must keep its *"skip entirely when empty"* state true.
+- **Zero attributes ⇒ `303` to the next step**, exactly as drawn — implemented as
+  `len(fields) == 0 ⇒ nextRegistrationStep` (so a tenant that publishes nothing still reaches A8,
+  and an unpublished tenant is not an error: `contract.ErrNoActiveSchema` maps to an empty list;
+  every other failure is a terminal 500).
+- **Rendering is per-`Kind`**: string-ish → `a-input`; number/date → `a-input type=number|date`;
+  boolean → `a-checkbox`; `enum` ≤4 → `a-radio-group`, >4 → `a-select`; `array` → `a-textarea`
+  (one value per line); read-only → static text, **never a `disabled` input**. Four of those rows
+  self-wrap (no `a-field` label) so the attribute name is never printed twice.
+- **Bucket order is required → optional → optional∩sensitive** (required wins over sensitivity;
+  declaration order stable inside each bucket). A sensitive row carries its visibility hint.
+- **Errors render as a `422` re-render** with the summary heading *"We couldn't save your details"*,
+  every failing attribute named at its control, and the accepted values preserved. A blank input
+  encodes as `null` (clearing), never `""` — so `required` actually fires and a cleared value
+  actually disappears.
+
 ---
 
 ## A8 — Passkey enrolment
@@ -223,6 +266,23 @@ from the prompt; FIDO found mid-sign-in prompts underperform) — `R` §4, Q6.
 | loading | `Create a passkey` busy while OS dialog open; status "Waiting for your device…" |
 | empty | n/a |
 | error | `NotAllowedError` / user cancelled → **fall back gracefully to the password path**, never a dead-end and never a downgrade that skips a required factor. Unsupported browser → show the password path with an explanatory line, no error colour |
+
+**Build deviations (`032ea`, built 2026-11-17 — this step moved from M2.3's header into S4).**
+
+- **`Skip for now` is unconditional** (no server-side re-ask schedule + cooldown yet). The
+  zero-credential window it leaves behind is accepted for v1 with `021b`'s A11 (the account
+  centre's *add a passkey*) as the mitigation; the re-ask scheduler is not built.
+- **The recovery-method guardrail (Q7) is not built.** The step is offered whenever the tenant can
+  serve a ceremony; it is never gated on a verified identifier or backup codes existing.
+- **`NotAllowedError`/cancel** is announced in-page by the existing `ui.js` `announce()` machinery
+  (the create hook posts to `/webauthn/registration/{begin,finish}`); the password path is one
+  `Skip` away and never requires a second form.
+- **Both `Skip` and `Continue` take the same exit** (the post-registration step) — the step grants
+  nothing, so its two buttons differ only in what they *say*. The confirmation state is reached
+  with `?created=1` and is **client-asserted**: no privilege depends on it.
+- **When the tenant cannot serve a ceremony the route is not part of the flow at all** — a direct
+  `GET`/`POST /register/passkey` takes the terminal exit rather than rendering a create button
+  whose route is not mounted.
 
 ---
 

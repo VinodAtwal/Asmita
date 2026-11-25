@@ -1,8 +1,25 @@
 {{define "logout-confirm"}}
 <h1>Sign out?</h1>
-<p>This will sign you out on this device only.</p>
-<form class="a-form" method="post" action="{{.Nav.Base}}/logout">
+<p>{{.Data.Count}}</p>
+<form class="a-form" method="post" action="{{.Data.Action}}">
+<input type="hidden" name="action" value="sign_out">
 <button type="submit" class="a-button a-button--primary">Sign out</button>
 </form>
+{{if .Data.SignOutOthers}}
+<form id="{{.Data.OthersFormID}}" class="a-form" method="post" action="{{.Data.Action}}">
+<input type="hidden" name="action" value="sign_out_others">
+<button type="submit" class="a-button a-button--secondary">{{.Data.SignOutOthers.Label}}</button>
+</form>
+{{end}}
+{{if .Data.Everywhere}}
+<div class="a-alert a-alert--warning" role="note">
+<p class="a-alert__body">{{.Data.EverywhereAlert.Body}}</p>
+<form id="{{.Data.EverywhereFormID}}" class="a-form" method="post" action="{{.Data.Action}}">
+<input type="hidden" name="action" value="sign_out_everywhere">
+<button type="submit" class="a-button a-button--danger">{{.Data.Everywhere.Label}}</button>
+</form>
+</div>
+{{end}}
 <p><a class="a-link" href="{{.Nav.Base}}/account">Cancel</a></p>
+<p class="a-hint">Need help? Contact your admin</p>
 {{end}}

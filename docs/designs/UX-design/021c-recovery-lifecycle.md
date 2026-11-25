@@ -268,10 +268,17 @@ latency copy).
 > `?state=signed_out` — idempotent and cookie-independent (CVE-2025-12390). A resolve **fault** is
 > a 500 with **no sweep**: a fault must never look like a successful sign-out.
 >
-> **Not yet built (stays `M2.5`/`032e`):** the session-count summary (`a-session-row`, needs the
-> M2.2 session list), `[ Sign out of other sessions ]`, `[ Sign out everywhere ]` with its latency
-> honesty, and the RP-initiated interstitial (`033` §7.2 **L2** — `/end_session` still does not
-> clear the cookie; it is denied server-side and swept at the next `/logout`).
+> **`032ed` build note (A14 full, built 2026-11-19).** The three items above now ship as **A14 full**
+> in S4d (`032ed` §9): `GET /t/{tenant}/logout` renders the session-count summary (`a-session-row`
+> over `SessionReader.ListSessions`), `[ Sign out of other sessions ]` and
+> `[ Sign out everywhere ]` with the latency-honesty copy over the same confirm. **Count line:**
+> *"You're signed in on N devices."* with **N=1 ⇒ *"You're signed in on 1 device."*** — this
+> supersedes `033`'s *"This will sign you out on this device only."* for **every** N (`032ed` §15
+> C36, `033` §15 Round 3 F3; that sentence survives **only** as the seam-absent/read-fault
+> fallback), and `session_bootstrap_integration_test.go` was touched accordingly (the N=1 assertion
+> now expects the count). **Still not built:** the RP-initiated logout interstitial
+> (`033` §7.2 **L2**, `032ed` §18 Q1 = deferred — `/end_session` still does not clear the cookie; it
+> is denied server-side and swept at the next `/logout`).
 
 **States (V2).** Loading = action busy + "Signing out…". Empty = n/a. Error = revocation failure →
 `a-alert`, offer retry + "your local session was cleared anyway" honesty.
@@ -338,6 +345,19 @@ latency copy).
 **States (V2).** Loading = n/a (this is a terminal render). Empty = n/a. Error = the *page is* the
 error; two modes above.
 
+> **`032ed` build note (both error modes, built 2026-11-19).** A15 ships at
+> `GET /t/{tenant}/error` (`032ed` §10) in **both** drawn modes. Unattributable is the default: a
+> fixed title-table headline (never the raw code), generic copy, collapsed `<details>` and the help
+> slot — **no** outbound link. Attributable builds `[ Return to … ]` from the **stored row's**
+> exact `redirect_uri` + `error` + `state` and **never** carries `error_description` in the href
+> (§18 **Q3 = A′** — the `desc` query value was the one caller-controlled string that could put
+> attacker prose onto a real RP's callback). **Deviation (§18 Q6 = A):** nothing feeds a live
+> `authRequestID` to `/error` in v1, so the attributable mode is **built but reachable only by a
+> crafted URL** — `contract.ClientReader` ships as a real, tested seam for wireframe fidelity (this
+> section draws two modes), **not** because an engine error-redirect is wired (`zitadel/oidc`'s
+> `TryErrorRedirect` goes straight to the RP or answers 400; `provider.go` configures no error
+> endpoint). `access_denied` renders the amber variant.
+
 ---
 
 ## A16 — Session expired / continue
@@ -391,6 +411,17 @@ load) · pending-action region (read from stored state) · primary "Sign in and 
 **States (V2).** Loading = `Sign in and continue` busy → resumes A1→A2→destination. Empty = n/a
 (only reachable with a stored pending action; no stored action → plain A1). Error = invalid/absent
 stored state → A15 attributable mode.
+
+> **`032ed` build note (A16, built 2026-11-19).** A16 ships as its own template
+> (`session-expired.html`, `032ed` §11) — alert banner, pending-action label, primary
+> `Sign in and continue`, `[ Cancel ]` and the help slot — **deviation (C9):** it renders from
+> **`/error?error=login_required`** (the `handleError` route, not the login route the drawing
+> heads), because no live id exists to resume a flow with in v1. A live stored row renders the
+> primary button linking that row's id; without one the page shows banner + help slot and no
+> outbound control. `[ Cancel ]` carries `error=access_denied` + the row's `state` and, like A15,
+> **never** `error_description` (§18 Q3 = A′); both controls are byte-exact matched against the
+> registered `redirect_uris`. Statuses (`032ed` §10): the gate answers 302 with a code-only
+> `Location`, the render answers **401**, an injected `error_description` answers 400.
 
 ---
 

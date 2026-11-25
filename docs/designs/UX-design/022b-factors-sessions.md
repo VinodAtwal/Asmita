@@ -85,6 +85,20 @@ when the removed key is the last factor · soft prompt to add a second key (Q4).
 
 **States (V2).** loading = list `a-skeleton`. empty = `a-empty-state` "No passkeys yet" + "Create a passkey". error = non-hybrid/browser error handled per `021` A8 fallback; remove failure restores row.
 
+**Build deviations (`032ec`, built 2026-11-18).**
+
+- **The lock-out guard renders only when a passkey exists.** The drawing gates it on "removing the
+  last factor", which also matched a page with **zero** passkeys — where the copy *"Removing your
+  last passkey could lock you out"* is meaningless. The strip now requires `count > 0`
+  (`032ec` §14 **C18**, found by the live walk; the Remove button still stays enabled when one
+  method remains, E22/A).
+- **Rename ships as drawn** (Q10/E21/A): the `label` column lands in authn migration `000013`, the
+  row's `Rename` opens an inline form (no step-up — a label-only write), and the input carries
+  `maxlength=64` (`020b` **amendment A8**) so an over-long name is blocked before the round trip
+  while the server still rejects it with a field error.
+- **The passkey cap is the `D017` key** (`authn.webauthn.credential_max`, default 10, fail-closed);
+  the cap guard disables `Create a passkey` exactly as drawn.
+
 ---
 
 ## B6 — Authenticator app (TOTP setup / replace)
@@ -239,6 +253,17 @@ marker) · per-row Revoke (confirmation for revoke-all-others or explicit revoke
 **Slots.** `Sessions` (`a-table` of `a-session-row`: device, approximate location, last active, current marker) · per-row `Revoke` (**single other session → confirmation only, no step-up in v1; current session → sign-out confirmation**, NEW-3) · `Revoke all other sessions` (step-up + `a-confirm-dialog`; hidden until another session exists) · signed-out row state · **device + approximate location + last-active by default; location on by default for the user's own sessions, tenant policy can disable (Q5, overrides F12)** · `LiveRegion`.
 
 **States (V2).** loading = table `a-skeleton`. empty = only current session → revoke per-row doubles as sign-out; bulk action hidden. error = revoke failure restores row + `a-alert`. No PII in notices.
+
+> **`032ed` build note (S4d, 2026-11-19) — not a deviation.** B8 is built at
+> `GET/POST /t/{tenant}/account/sessions` (`032ed` §6): the `a-table` with the `This device ●` current
+> marker, per-row `Revoke` (other session → confirmation; current session → the sign-out
+> confirmation), `[ Revoke all other sessions ]` behind `ActionSessionsRevokeAll` step-up +
+> `a-confirm-dialog` (hidden until a second session exists), the signed-out row state and both footer
+> notes. The *"tenant policy can disable"* location slot is satisfied by the **existing**
+> `authn.session.location.enabled` key (default `true`, registered at `token/policy.go:44`/`:177`,
+> read in `session.Store.List` — inherited from `023a`/`023` §8 Q4; B8 only renders a `nil` location
+> as `Unknown`), so **nothing was deferred** and this is a build note, not a deviation — `032ed`
+> §15 C6's original "key deferred" premise is retracted (§18 Q4 = A). Tests: `032ed` I1–I10/I14.
 
 ---
 

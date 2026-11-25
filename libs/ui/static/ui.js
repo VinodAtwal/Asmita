@@ -337,6 +337,105 @@
     });
   }
 
+  /* 11. Passkey creation — A8 (032ea §8 Q9 A). Progressive: "Skip for now" is
+        a plain submit, so a browser without WebAuthn still finishes
+        registration; the create button is simply withdrawn. The ceremony runs
+        against the EXISTING /webauthn/registration/{begin,finish} pair, whose
+        base is derived from location.pathname so the subdomain mode
+        (/register/passkey) and path mode (/t/{slug}/register/passkey) agree.
+        Contract: [data-a-passkey-create] + data-a-next (the confirmation URL).
+        Encoding (go-webauthn v0.18.2): challenge/user.id/excludeCredentials[].id
+        arrive base64url no-pad, except user.id, which the library renders from
+        []byte with the STANDARD alphabet — so the decoder is lenient to both.
+        The finish body is the PublicKeyCredential JSON shape. */
+  function decodeBase64(value) {
+    var s = String(value).replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = window.atob(s);
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+
+  function encodeBase64(buffer) {
+    var bytes = new Uint8Array(buffer);
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return window.btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function postJSON(url, body) {
+    return fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(body)
+    }).then(function (res) {
+      if (!res.ok) throw new Error('passkey request failed');
+      return res.json();
+    });
+  }
+
+  function initPasskeyCreate() {
+    var button = document.querySelector('[data-a-passkey-create]');
+    if (!button) return;
+    if (!window.PublicKeyCredential || !navigator.credentials) {
+      button.hidden = true;
+      return;
+    }
+    var base = button.getAttribute('data-a-passkey-base');
+    if (base) {
+      base = base.replace(/\/?$/, '/');
+    } else {
+      var cut = window.location.pathname.lastIndexOf('/register/passkey');
+      if (cut < 0) {
+        button.hidden = true;
+        return;
+      }
+      base = window.location.pathname.slice(0, cut) + '/webauthn/registration/';
+    }
+
+    button.addEventListener('click', function () {
+      button.disabled = true;
+      postJSON(base + 'begin', {})
+        .then(function (creation) {
+          var opts = creation.publicKey;
+          opts.challenge = decodeBase64(opts.challenge);
+          opts.user.id = decodeBase64(opts.user.id);
+          (opts.excludeCredentials || []).forEach(function (cred) {
+            cred.id = decodeBase64(cred.id);
+          });
+          return navigator.credentials.create({ publicKey: opts });
+        })
+        .then(function (cred) {
+          return postJSON(base + 'finish', {
+            id: cred.id,
+            rawId: encodeBase64(cred.rawId),
+            type: cred.type,
+            clientExtensionResults:
+              typeof cred.getClientExtensionResults === 'function'
+                ? cred.getClientExtensionResults()
+                : {},
+            response: {
+              clientDataJSON: encodeBase64(cred.response.clientDataJSON),
+              attestationObject: encodeBase64(cred.response.attestationObject),
+              transports:
+                typeof cred.response.getTransports === 'function'
+                  ? cred.response.getTransports()
+                  : []
+            }
+          });
+        })
+        .then(function () {
+          window.location.assign(button.getAttribute('data-a-next'));
+        })
+        .catch(function () {
+          button.disabled = false;
+          announce("We couldn't create a passkey. Try again, or skip for now.");
+        });
+    });
+  }
+
   function boot() {
     initMenus();
     initTabs();
@@ -348,6 +447,7 @@
     initTooltips();
     initSwapFocus();
     initNavToggle();
+    initPasskeyCreate();
   }
 
   if (document.readyState === 'loading') {

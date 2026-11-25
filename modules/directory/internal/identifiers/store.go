@@ -54,7 +54,7 @@ func (s *Store) Ensure(ctx context.Context, tenantID, region, userID, typ, raw s
 				if attempt == 0 {
 					continue // true race on the normalized value: retry once
 				}
-			case "ux_identifiers_one_username":
+			case "ux_identifiers_one_verified_username", "ux_identifiers_one_pending_username":
 				return ErrUsernameAlreadySet // invariant, not a value race
 			}
 		}
@@ -122,6 +122,95 @@ func (s *Store) EnsureTx(ctx context.Context, tx pgx.Tx, tenantID, region, userI
 	return nil
 }
 
+// AddPendingTx inserts a NEW unverified identifier for userID on the CALLER's
+// tx, replacing any existing unverified row of the same type (032ec B4: one
+// pending change per type, the same shape email already had). The verified row
+// of that type is left alone — it stays the live login identifier until the
+// change is confirmed. A value held by ANY user (including this one) is
+// ErrIdentifierTaken: re-adding the value you already have is not a change.
+func (s *Store) AddPendingTx(ctx context.Context, tx pgx.Tx, tenantID, region, userID, typ, raw string) error {
+	normalized, err := NormalizeIdentifier(typ, raw)
+	if err != nil {
+		return err
+	}
+	if typ == "username" && strings.ContainsRune(normalized, '@') {
+		return ErrUsernameAtSign
+	}
+
+	var existingUser string
+	err = tx.QueryRow(ctx, `SELECT user_id::text FROM directory.identifiers
+		WHERE tenant_id = $1 AND type = $2 AND normalized_value = $3`,
+		tenantID, typ, normalized).Scan(&existingUser)
+	switch {
+	case err == nil:
+		return ErrIdentifierTaken
+	case !errors.Is(err, pgx.ErrNoRows):
+		return fmt.Errorf("identifiers: pre-check value: %w", err)
+	}
+
+	if _, err := tx.Exec(ctx, `DELETE FROM directory.identifiers
+		WHERE tenant_id = $1 AND user_id = $2 AND type = $3 AND NOT verified`,
+		tenantID, userID, typ); err != nil {
+		return fmt.Errorf("identifiers: clear pending: %w", err)
+	}
+
+	id, err := ids.New()
+	if err != nil {
+		return fmt.Errorf("identifiers: mint id: %w", err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO directory.identifiers
+		(id, tenant_id, region, user_id, type, value, normalized_value, verified)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, false)`,
+		id, tenantID, region, userID, typ, raw, normalized); err != nil {
+		return fmt.Errorf("identifiers: insert pending: %w", err)
+	}
+	return nil
+}
+
+// PromoteTx applies the pending change for userID on the CALLER's tx: the
+// unverified row becomes verified and the previously verified row of the same
+// type is deleted. It returns the newly promoted value and the value that was
+// removed ("" when the type had none — a first email, say). ErrNoPending means
+// there is no unverified row of that type, so a double submit cannot delete a
+// second identifier.
+func (s *Store) PromoteTx(ctx context.Context, tx pgx.Tx, tenantID, userID, typ string) (promoted, removed string, err error) {
+	var pendingID string
+	err = tx.QueryRow(ctx, `SELECT id::text FROM directory.identifiers
+		WHERE tenant_id = $1 AND user_id = $2 AND type = $3 AND NOT verified
+		FOR UPDATE`, tenantID, userID, typ).Scan(&pendingID)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return "", "", ErrNoPending
+	case err != nil:
+		return "", "", fmt.Errorf("identifiers: pending lookup: %w", err)
+	}
+
+	err = tx.QueryRow(ctx, `SELECT value FROM directory.identifiers
+		WHERE tenant_id = $1 AND user_id = $2 AND type = $3 AND verified
+		FOR UPDATE`, tenantID, userID, typ).Scan(&removed)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		removed = ""
+	case err != nil:
+		return "", "", fmt.Errorf("identifiers: verified lookup: %w", err)
+	}
+
+	if removed != "" {
+		if _, err := tx.Exec(ctx, `DELETE FROM directory.identifiers
+			WHERE tenant_id = $1 AND user_id = $2 AND type = $3 AND verified`,
+			tenantID, userID, typ); err != nil {
+			return "", "", fmt.Errorf("identifiers: delete verified: %w", err)
+		}
+	}
+
+	if err := tx.QueryRow(ctx, `UPDATE directory.identifiers SET verified = true
+		WHERE tenant_id = $1 AND id = $2 RETURNING value`,
+		tenantID, pendingID).Scan(&promoted); err != nil {
+		return "", "", fmt.Errorf("identifiers: promote: %w", err)
+	}
+	return promoted, removed, nil
+}
+
 // Remove deletes the identifier row for userID (un-set email-as-identifier; not
 // wired to an M1.5 endpoint). It rejects typ='username': the username is
 // always-on and non-removable (G3).
@@ -167,6 +256,36 @@ func (s *Store) RemoveAll(ctx context.Context, tenantID, userID string) error {
 	return nil
 }
 
+// Row is one identifier as the self-service account page renders it (032ea §4.3).
+type Row struct {
+	Type     string
+	Value    string
+	Verified bool
+}
+
+// ListTx returns the subject's identifier rows on the CALLER's transaction,
+// ordered so the account page is stable across reloads.
+func (s *Store) ListTx(ctx context.Context, tx pgx.Tx, tenantID, userID string) ([]Row, error) {
+	rows, err := tx.Query(ctx, `SELECT type, value, verified FROM directory.identifiers
+		WHERE tenant_id = $1 AND user_id = $2 ORDER BY type, value`, tenantID, userID)
+	if err != nil {
+		return nil, fmt.Errorf("identifiers: list: %w", err)
+	}
+	defer rows.Close()
+	var out []Row
+	for rows.Next() {
+		var r Row
+		if err := rows.Scan(&r.Type, &r.Value, &r.Verified); err != nil {
+			return nil, fmt.Errorf("identifiers: scan: %w", err)
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("identifiers: list: %w", err)
+	}
+	return out, nil
+}
+
 // Lookup maps a raw identifier to a user ID (M2 login), exact-matching on the
 // NORMALIZED value. It returns (_, false, nil) when no row exists.
 func (s *Store) Lookup(ctx context.Context, tenantID, typ, raw string) (string, bool, error) {
@@ -191,6 +310,18 @@ func (s *Store) Lookup(ctx context.Context, tenantID, typ, raw string) (string, 
 		return "", false, fmt.Errorf("identifiers: lookup: %w", err)
 	}
 	return userID, true, nil
+}
+
+// EnabledTypesTx reads tenants.login_policy on the CALLER's transaction and
+// resolves the enabled identifier types (deny-closed defaults, same rules as
+// EnabledTypes).
+func (s *Store) EnabledTypesTx(ctx context.Context, tx pgx.Tx, tenantID string) (map[string]bool, error) {
+	var raw json.RawMessage
+	if err := tx.QueryRow(ctx,
+		`SELECT login_policy FROM directory.tenants WHERE id = $1`, tenantID).Scan(&raw); err != nil {
+		return nil, fmt.Errorf("identifiers: login policy: %w", err)
+	}
+	return EnabledTypes(raw)
 }
 
 // EnabledTypes reads the tenants.login_policy document (deny-closed): a missing

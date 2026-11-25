@@ -1,0 +1,13 @@
+{{define "session-expired"}}
+<div class="a-alert a-alert--warning" role="alert" tabindex="-1" autofocus>
+<p class="a-alert__body">Sign in again to continue where you left off.</p>
+</div>
+{{if .Data.Action}}
+<p>You were about to: {{.Data.Action}}</p>
+{{end}}
+{{if .Data.Continue}}
+<p>{{template "a-button" .Data.Continue}}{{if .Data.Cancel}} {{template "a-button" .Data.Cancel}}{{end}}</p>
+{{else}}
+<p>{{.Data.Fallback}}</p>
+{{end}}
+{{end}}

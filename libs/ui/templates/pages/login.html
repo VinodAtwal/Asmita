@@ -10,4 +10,5 @@
 {{template "a-button" .Data.Submit}}
 {{if .Data.Summary.Errors}}{{template "a-form-summary" .Data.Summary}}{{end}}
 </form>
+{{if .Data.Alternate.Href}}<p class="a-identity">{{template "a-link" .Data.Alternate}}</p>{{end}}
 {{end}}

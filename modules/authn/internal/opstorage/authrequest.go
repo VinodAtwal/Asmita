@@ -373,9 +373,12 @@ func (s *Storage) recordCreateFailed(ctx context.Context, tenant tenancy.Tenant,
 }
 
 // primaryAMR is the session's auth-method discriminator: the first method.
+// An EMPTY amr stays empty (032ea §8 Q12 = A) — a registration that proved no
+// factor must never be stamped "pwd", and the column accepts ” (it is NOT
+// NULL, migrations/000002_authn_sessions.up.sql:18).
 func primaryAMR(amr []string) string {
 	if len(amr) == 0 {
-		return "pwd"
+		return ""
 	}
 	return amr[0]
 }

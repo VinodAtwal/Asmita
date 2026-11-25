@@ -31,8 +31,10 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/loginstub"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/mfa"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/mount"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/notify"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/provider"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/recovery"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/saml"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/token"
@@ -51,6 +53,9 @@ func RegisterConfig(reg *tenantconfig.Registry, d SessionDefaults) error {
 		return err
 	}
 	if err := webauthn.RegisterConfig(reg); err != nil {
+		return err
+	}
+	if err := flows.RegisterConfig(reg); err != nil {
 		return err
 	}
 	return mfa.RegisterConfig(reg)
@@ -105,6 +110,25 @@ type Deps struct {
 	// consumes (032a seam). Optional: nil ⇒ every credential POST fails
 	// closed with a terminal 500 (032c D32) — never "verified".
 	Credentials directorycontract.CredentialVerifier
+
+	// Attrs is the directory-owned attribute schema (032ea §4.1): the only
+	// authority over what a registration form renders and what it accepts.
+	// Optional: nil ⇒ A6/A7 fail closed with a terminal 500.
+	Attrs directorycontract.AttributeSchema
+
+	// SelfUsers is the directory-owned self-service write surface (032ea
+	// §4.2). `Users` above is the SAML read resolver, so the writer keeps its
+	// own name (032ea §11 C30). Optional: nil ⇒ A6/A7 POSTs fail closed.
+	SelfUsers directorycontract.UserWriter
+
+	// Account is the directory-owned self-service read model (032ea §4.3).
+	// Optional: nil ⇒ A7's pre-fill and the consent identity line fail closed.
+	Account directorycontract.UserReader
+
+	// Identifiers is the directory-owned identifier→subject lookup A11 needs
+	// (032eb). Optional: nil ⇒ password recovery fails closed with a terminal
+	// 500 — never a code for a subject nobody resolved.
+	Identifiers directorycontract.IdentifierResolver
 }
 
 // OPRoutes returns the tenant-scoped OP + login routes. It fails rather than
@@ -219,35 +243,105 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		return nil, err
 	}
 	mfaSvc := mfa.NewService(mfaStore, deps.TenantPool, keystore.MasterKey(cfg.SigningKeyMaster), hasher, deps.Audit, deps.Log)
+
+	// Passkey factor (026c §7.6): wired only when the deployment can scope an RP
+	// ID per tenant (subdomain mode; Q3 deny-closed). Path mode derives an error
+	// for every tenant, so we do not mount a handler at all. Derivation runs
+	// BEFORE the flows handler because A6's passkey option and A8 both read
+	// Passkeys.Enabled (032ea §8 Q20=A).
+	deriver, err := webauthn.NewDeriver(cfg.IssuerMode, cfg.IssuerBase, cfg.WebAuthnDevRPID, cfg.Insecure)
+	if err != nil {
+		return nil, err
+	}
+
+	// Password recovery (032eb). The notifier is deny-closed from env
+	// (NOTIFIER_TRANSPORT); the engine owns authn.recovery_codes and calls the
+	// directory's SetPassword for the one write it needs. A nil Identifiers
+	// seam leaves A11 failing closed with a terminal 500.
+	notifier, err := notify.FromConfig(notify.Config{
+		Transport: cfg.NotifierTransport,
+		Addr:      cfg.SMTPAddr,
+		From:      cfg.SMTPFrom,
+		Username:  cfg.SMTPUsername,
+		Password:  cfg.SMTPPassword,
+		Timeout:   cfg.SMTPTimeout,
+	}, deps.Log)
+	if err != nil {
+		return nil, err
+	}
+	recoverySvc := recovery.NewService(
+		recovery.NewStore(deps.TenantPool), deps.TenantPool,
+		deps.Identifiers, deps.SelfUsers, deps.SelfUsers, store.GlobalRevoker(),
+		notifier, keystore.MasterKey(cfg.SigningKeyMaster), deps.Audit, deps.Log,
+	)
+
+	// One passkey store serves BOTH the ceremony handler and B5's management
+	// seam, so a rename or a removal and the ceremony that created the row can
+	// never disagree about which table they mean.
+	passkeyStore := webauthn.NewPasskeyStore(deps.TenantPool, deps.Audit, deps.Log)
+
 	flowsHandler = ui.SecurityHeaders(flows.Handler(flows.Deps{
 		Callback:          prov.CallbackURL,
 		Log:               deps.Log,
 		Location:          location,
 		TrustedProxyCIDRs: cfg.TrustedProxyCIDRs,
-		Passkeys:          flows.PasskeyDeps{Enabled: true},
-		StepUp:            flows.DefaultStepUpChecker{},
-		Sessions:          sessResolver,
-		Insecure:          cfg.Insecure,
-		SAML:              samlHandler,
-		Credentials:       deps.Credentials,
-		SignIn:            store,
-		Grants:            sessions,
-		MFA:               mfaSvc,
+		PasskeyGate:       flows.PasskeyDeps{Enabled: deriver.Enabled()},
+		Passkeys:          passkeyStore,
+		RPID: func(ctx context.Context) (string, error) {
+			scope, err := deriver.Derive(issuer.SlugFromContext(ctx))
+			if err != nil {
+				return "", err
+			}
+			return scope.RPID, nil
+		},
+		StepUp:          flows.DefaultStepUpChecker{},
+		Sessions:        sessResolver,
+		SessionRead:     sessions,
+		Revoker:         store.SessionWriter(),
+		GlobalRevoker:   store.GlobalRevoker(),
+		Clients:         store,
+		Insecure:        cfg.Insecure,
+		SAML:            samlHandler,
+		Credentials:     deps.Credentials,
+		SignIn:          store,
+		Grants:          sessions,
+		MFA:             mfaSvc,
+		Attrs:           deps.Attrs,
+		Users:           deps.SelfUsers,
+		Accounts:        deps.Account,
+		SessionCreate:   sessions,
+		Recovery:        recoverySvc,
+		IdentifierCodes: recoverySvc,
+		// B3's authn-side audit row rides the recovery service, which already
+		// owns a tenant transaction and the audit recorder (032ec §8).
+		AccountAudit: recoverySvc,
+		// The recovery mail's link comes from the ISSUER, never from r.Host
+		// (032eb §6.3): a spoofed Host header must not be able to mail a
+		// victim a link pointing at the attacker's domain.
+		RecoverURL: func(ctx context.Context) string {
+			slug := issuer.SlugFromContext(ctx)
+			if slug == "" {
+				return ""
+			}
+			return resolver.Issuer(slug) + "/recover/confirm"
+		},
+		// B4's confirmation link is the account page that renders the pending
+		// block — issuer-derived for the same reason as RecoverURL (032ec §9.2).
+		AccountIdentifiersURL: func(ctx context.Context) string {
+			slug := issuer.SlugFromContext(ctx)
+			if slug == "" {
+				return ""
+			}
+			return resolver.Issuer(slug) + "/account/identifiers"
+		},
 	}))
 
-	// Passkey factor (026c §7.6): wired only when the deployment can scope an RP
-	// ID per tenant (subdomain mode; Q3 deny-closed). Path mode derives an error
-	// for every tenant, so we do not mount a handler at all.
 	var passkeys http.Handler
-	deriver, err := webauthn.NewDeriver(cfg.IssuerMode, cfg.IssuerBase, cfg.WebAuthnDevRPID, cfg.Insecure)
-	if err != nil {
-		return nil, err
-	}
 	if deriver.Enabled() {
 		passkeys = webauthn.NewHandler(webauthn.Deps{
 			Deriver:    deriver,
 			Manager:    webauthn.NewManager(),
-			Store:      webauthn.NewPasskeyStore(deps.TenantPool, deps.Audit, deps.Log),
+			Store:      passkeyStore,
 			Authorizer: store,
 			// D5 (033): the shared resolver over the seeded tenant context;
 			// constructor default stays DenyAllSessions (D32 posture).
@@ -386,8 +480,9 @@ func RotateSAMLKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenan
 
 // StartSessionMaintenance runs the session maintenance job (023a §7.8) on the
 // system_batch pool: it sweeps absolute/idle-expired sessions to ended and purges
-// device PII + rows past retention. interval <= 0 disables the job. It returns
-// immediately; the loop stops when ctx is cancelled.
+// device PII + rows past retention, then expires recovery codes (032eb §9 Q5 A:
+// the SAME ticker — no second scheduler, no second env row). interval <= 0
+// disables the job. It returns immediately; the loop stops when ctx is cancelled.
 func StartSessionMaintenance(ctx context.Context, systemPool *pgxpool.Pool, audit auditcontract.AuditRecorder, interval time.Duration, log *slog.Logger) {
 	if interval <= 0 || systemPool == nil {
 		return
@@ -396,6 +491,7 @@ func StartSessionMaintenance(ctx context.Context, systemPool *pgxpool.Pool, audi
 		log = slog.Default()
 	}
 	store := session.New(systemPool, audit, nil, nil)
+	codes := recovery.NewStore(systemPool)
 	go func() {
 		log.Info("authn session maintenance started", "interval", interval.String())
 		t := time.NewTicker(interval)
@@ -415,10 +511,20 @@ func StartSessionMaintenance(ctx context.Context, systemPool *pgxpool.Pool, audi
 				} else if n > 0 {
 					log.Info("authn: sessions purged", "count", n)
 				}
+				if n, err := codes.Expire(ctx, time.Now().Add(-recoveryRetention)); err != nil {
+					log.Error("authn: recovery code expiry failed", "err", err)
+				} else if n > 0 {
+					log.Info("authn: recovery codes expired", "count", n)
+				}
 			}
 		}
 	}()
 }
+
+// recoveryRetention is how long a recovery-code row is kept for the audit trail
+// after it can no longer be claimed (codes live 1 h). Purging is hygiene, never
+// correctness: Consume reads expires_at, so an unswept row is already unusable.
+const recoveryRetention = 24 * time.Hour
 
 type readiness struct {
 	tenantPool *pgxpool.Pool

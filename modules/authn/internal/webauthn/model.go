@@ -34,6 +34,7 @@ type credentialRow struct {
 	extensions        []byte
 	createdAt         time.Time
 	lastUsedAt        *time.Time
+	label             string
 }
 
 // Ceremony is the internal ceremony row shape (026b §7.5): the challenge and the
@@ -223,7 +224,7 @@ func scanCredentialRow(row pgxRow, subject *string, r *credentialRow) error {
 		&r.attestationFormat, &r.attestation, &r.transport, &r.discoverable, &r.aaguid,
 		&r.signCount, &r.cloneWarning, &r.attachment, &r.flags, &r.userPresent,
 		&r.userVerified, &r.backupEligible, &r.backupState, &r.extensions,
-		&r.createdAt, &r.lastUsedAt)
+		&r.createdAt, &r.lastUsedAt, &r.label)
 }
 
 func scanCredentialRows(rows pgxRows) ([]credentialRow, error) {
@@ -234,7 +235,7 @@ func scanCredentialRows(rows pgxRows) ([]credentialRow, error) {
 			&r.attestationFormat, &r.attestation, &r.transport, &r.discoverable, &r.aaguid,
 			&r.signCount, &r.cloneWarning, &r.attachment, &r.flags, &r.userPresent,
 			&r.userVerified, &r.backupEligible, &r.backupState, &r.extensions,
-			&r.createdAt, &r.lastUsedAt); err != nil {
+			&r.createdAt, &r.lastUsedAt, &r.label); err != nil {
 			return nil, err
 		}
 		out = append(out, r)

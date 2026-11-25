@@ -23,9 +23,14 @@ func (s *Store) ListGrants(ctx context.Context, subject string) ([]contract.Gran
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// The app NAME (022b §B9's "app name" slot, 032ed §7 step 2): the grant's
+	// client display_name travels with the row, so the page names the app and
+	// falls back to the client_id only for an unnamed/deleted client.
 	rows, err := tx.Query(ctx, `
-SELECT client_id, COALESCE(scopes, '{}'), authorized_at, last_used_at
-FROM authn.grants WHERE tenant_id=$1 AND subject=$2 AND revoked=false`, t.ID, subject)
+SELECT g.client_id, COALESCE(g.scopes, '{}'), g.authorized_at, g.last_used_at, COALESCE(c.display_name, '')
+FROM authn.grants g
+LEFT JOIN authn.clients c ON c.tenant_id = g.tenant_id AND c.client_id = g.client_id
+WHERE g.tenant_id=$1 AND g.subject=$2 AND g.revoked=false`, t.ID, subject)
 	if err != nil {
 		return nil, err
 	}
@@ -34,7 +39,7 @@ FROM authn.grants WHERE tenant_id=$1 AND subject=$2 AND revoked=false`, t.ID, su
 	for rows.Next() {
 		var gs contract.GrantSummary
 		var last *time.Time
-		if err := rows.Scan(&gs.ClientID, &gs.Scopes, &gs.AuthorizedAt, &last); err != nil {
+		if err := rows.Scan(&gs.ClientID, &gs.Scopes, &gs.AuthorizedAt, &last, &gs.ClientName); err != nil {
 			return nil, err
 		}
 		gs.LastUsedAt = last

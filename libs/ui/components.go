@@ -125,8 +125,11 @@ type Input struct {
 	Invalid      bool
 	Disabled     bool
 	ReadOnly     bool
-	Hint         string
-	Error        string
+	// MaxLength mirrors a server-side bound so the browser blocks an over-long
+	// value before the round trip (020b amendment A8). Zero ⇒ no attribute.
+	MaxLength int
+	Hint      string
+	Error     string
 }
 
 // PasswordInput (a-password): reveal toggle handled by ui.js ([data-a-reveal]).
@@ -218,15 +221,21 @@ type FormSummary struct {
 }
 
 // OTP (a-otp); Length is 6 or 8 for a TOTP code, 9 for the hyphen-grouped
-// backup code (032d D6), autocomplete="one-time-code", paste-friendly.
-// Pattern defaults to "[0-9]*" when empty; the backup view passes "[0-9-]*"
-// so a pasted dddd-dddd display code validates.
+// backup code (032d D6) and for the recovery code (032eb E12), autocomplete=
+// "one-time-code", paste-friendly. Pattern defaults to "[0-9]*" when empty;
+// the backup view passes "[0-9-]*" and the recovery view "[A-Za-z0-9-]*" so a
+// pasted display code validates. InputMode defaults to "numeric"; the
+// alphanumeric recovery code passes "text" so a mobile keyboard can type it.
+// Label is the input's accessible name (visually hidden) and should repeat
+// the surrounding a-field label.
 type OTP struct {
-	ID      string
-	Name    string
-	Length  int
-	Value   string
-	Pattern string
+	ID        string
+	Name      string
+	Length    int
+	Value     string
+	Pattern   string
+	InputMode string
+	Label     string
 }
 
 // FileUpload (a-file-upload).

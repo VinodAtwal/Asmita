@@ -317,6 +317,122 @@
 >   0 FAIL) · `make docs-links` exit 0 (483 links). **Q8 = A ⇒ no new MILESTONES row**;
 >   M2.4/M2.5 stay `[~]`, S4 (`032e`) is the remaining slice. Open item carried: keystore
 >   "one active key" invariant (`016` §13 #17) before M2.8.
+> - **S4a `[x]` 2026-11-17 (first slice of S4, closed)** — design set `032e` (index + `032ea`–`032ed`)
+>   `APPROVED` by the user 2026-11-12; **`032ea` (seams + registration) built + verified**.
+>   Directory side: `contract.AttributeSchema`/`UserWriter`/`UserReader` (+ `FieldErrors`,
+>   `ErrNoActiveSchema`) over one `internal/users.Service` that also **owns the single create/update
+>   spine** — `internal/httpapi`'s admin handlers now delegate to it (no second copy of the
+>   sequence); password-policy verdict hoisted ahead of every existence signal
+>   (`credentials.CheckPasswordPolicyTx`, so A6 is not an enumeration oracle). Authn side:
+>   `GET/POST /register` (A6), `/register/profile` (A7 — the form is *generated* from the active
+>   attribute schema, server-side validation the only authority), `/register/passkey` (A8, gated on
+>   `Passkeys.Enabled`), the A6→A7→A8→exit machine, the uniform duplicate response (identical 303 +
+>   `Location` + body + cookie shape, one decoy argon2), 422 buffered re-renders, `LoginPage.Alternate`
+>   on A1, `authn.login.require_verified_identifier` registered (default `false`, gate deferred).
+>   `libs/ui` A6/A7/A8 pages + the `data-a-passkey-create` hook; **no migration** (Q8=A).
+>   20 §8 questions all answered (Q16–Q20 = A on 2026-11-15); §11 C1–C45 + build decisions
+>   C46–C61; independent `implementation-critic` (run **in-session**, subagent unavailable) =
+>   **APPROVED WITH CHANGES**, F1–F3 all applied (stale U11 comment, duplicated `UserDeps`
+>   literals, A8 reachable with passkeys disabled + new `TestPasskeyStepUnreachableWhenDisabled`).
+>   **Verify green** (`032ea` §10): `make check` exit 0 (37 pkgs, 0 FAIL, 0 lint issues) ·
+>   `make test-integration` exit 0 (43 pkgs, 0 FAIL) · `make docs-links` exit 0 (484 links) ·
+>   **live M2.5 walk** on a real binary: A6 `200` → `303` + session cookie → A7 `200` with the
+>   schema's rows → invalid POST `422` naming both attributes → valid POST `303` →
+>   `user_metadata = {"department":"Platform","employee_number":4242}` (number encoded as a JSON
+>   number), email identifier `verified=false`, audit rows metadata-only. Remaining: **S4b
+>   (`032eb` recovery) ∥ S4c (`032ec` account centre)**, then S4d (`032ed` sessions & danger) —
+>   M2.4/M2.5 stay `[~]`.
+> - **S4b `[x]` 2026-11-18 (second slice of S4, closed)** — `032eb` (password recovery A11/A12 +
+>   containment) built + verified. `modules/authn/internal/notify` (the `Notifier` seam: log default
+>   that prints only a 12-hex `recipient_fp`, opportunistic-STARTTLS `net/smtp` sink — **no new Go
+>   dependency**), `modules/authn/internal/recovery` (HMAC-keyed one-time Crockford codes,
+>   `codeTTL = 1h`, `recoveryRetention = 24h` sweep on the **existing** session-purge ticker,
+>   claim → password → release-on-failure ordering so a committed password can never coexist with a
+>   live code), migration `000012_authn_recovery` (RLS FORCE + grants, one-live-code partial unique
+>   index; up/down/up replay green), the `/recover`, `/recover/confirm`, `/recover/revoke` surface
+>   (750 ms uniform floor on both A11 branches, action-bound 15-min revoke envelope, two independent
+>   10/5-min limiters, issuer-derived link), `libs/ui` A11/A12/done pages, Mailpit always-on in
+>   `make dev` **and** a `mailpit` service in CI so I4's round-trip runs there. `authn` gained a
+>   directory-side `UserWriter.SetPassword` call only (no new seam). **In-session
+>   `implementation-critic`** (subagent unavailable — provider limit): **APPROVED WITH CHANGES**,
+>   10 findings all applied (`code_hash` = keyed HMAC not sha256; `expires_at` 1 h not 24 h;
+>   `authn.recovery.requested` = the miss path; `code_rejected` = unknown/expired/used; the done
+>   page's revoke button hidden when the token mint fails; action-bound envelope wording; audit
+>   assertions scoped to the subject; the `000011` replay made head-relative; errcheck + gofmt).
+>   **Verify green** (`032eb` §11): `make check` exit 0 (39 pkgs, 0 FAIL, 0 lint issues) ·
+>   `make test-integration` exit 0 (45 pkgs, 0 FAIL) · `make docs-links` exit 0 (484 links) ·
+>   **live `A-recovery` walk** on a real binary with real SMTP: A11 `200` (uniform copy, 770 ms) →
+>   Mailpit message carrying the code + issuer link → A12 `200` → replay `422` (one copy) → revoke
+>   `303`/tampered `403` → old password `303` + “is incorrect.”, new password `303 → /consent`;
+>   audit rows metadata-only, `recovery_codes` `used_at` set with a `01:00:00` TTL, and a log-sink
+>   run that leaks **zero** occurrences of the address. Remaining: **S4d (`032ed` sessions &
+>   danger)** — M2.4/M2.5 stay `[~]`.
+> - **S4c `[x]` 2026-11-18 (third slice of S4, closed)** — `032ec` (account centre B1–B5) built +
+>   verified. **B1** `/account` identity line + posture strip (each reader failing independently ⇒
+>   that row degrades, the hub never blanks) + six panels. **B2** `/account/profile`: one form per
+>   group, admin-only attributes read-only with their reason, sign-in identifiers read-only with the
+>   `Change in identifiers` link, and the `name` group editable through the new
+>   `directory/contract.UserWriter.UpdateName` (one tx → outbox `iam.v1.user.updated` + audit
+>   `user.update` `{"field":"name"}` — never the value; user decision 2026-11-18, option A). **B3**
+>   `/account/password` step-up gated, policy-sourced length copy (no second copy of the rules),
+>   `RevokeAllOthers`, no password value ever re-rendered. **B4** `/account/identifiers`
+>   (+`/confirm`) verify-before-change as a **genuine two-row pending change for every type incl.
+>   username** — directory migration `000011_pending_username` swaps `ux_identifiers_one_username`
+>   for two partial indexes (verified / unverified), the pending value resolves until confirmed, the
+>   code goes to the new value when it is an email and to the subject's current email otherwise, and
+>   both branches leave with the byte-identical `303 ?pending=` (user decisions 2026-11-18, options
+>   C + code-delivery). **B5** `/account/passkeys` (+`/create`,`/rename`,`/remove`) step-up gated,
+>   label rename (`credentials.label`, authn `000013`), `credential_max` cap, and a lock-out strip
+>   that only renders when a passkey exists. Purpose-scoped sealed codes (`recovery_codes.purpose`,
+>   authn `000014`) let the same engine serve recovery and identifier change without cross-purpose
+>   reuse. `libs/ui` B1–B5 pages + `ui.Input.MaxLength` (**`020b` amendment A8**). **In-session
+>   `implementation-critic`** (subagent unavailable — provider limit): **APPROVED WITH CHANGES**, 8
+>   findings all applied (`032ec` §15 Round 3; build decisions C7–C23 in §14). Tests **U1–U22** +
+>   **I1–I8/I13–I15** (+ webauthn **I9–I11**, migration replays for `000011`/`000013`/`000014`).
+>   **Verify green** (`032ec` §13): `make check` exit 0 (37 pkgs, 0 lint issues) ·
+>   `make test-integration` exit 0 (45 pkgs) · `cmd/asmita -count=1` `ok 47.9s` · `make docs-links`
+>   exit 0 (484 links) · **live A6→A7→B1–B5 walk** on a real binary (tenant `walk`, real Postgres +
+>   Mailpit): A6 `200`/`303`+cookie → A7 schema-generated `department` → B1 identity + posture →
+>   B2 `name` save (`{"field":"name"}`, no value) + over-long value `422` inline on
+>   `id="department-error"` → B3 form + policy hint → B4 email change `303 ?pending=email`, code
+>   `4A63-QQPP` to the **new** address, confirm `303 ?changed=email` (one verified row, canonical
+>   column moved) → B4 username change, code `MRG6-CEK9` to the **current email**, confirm
+>   `?changed=username` → B5 unavailable + empty state, **no** lock-out strip. Audit + outbox
+>   metadata-only. §16 same-change docs applied (`modules/authn`/`modules/directory` READMEs, `020b`
+>   A8, `022a` B3/B4 + `022b` B5 deviation notes, HTML companions). Remaining: **S4d (`032ed`
+>   sessions & danger)** — M2.4/M2.5 stay `[~]`.
+> - **S4d `[x]` 2026-11-19 (fourth slice of S4, closed)** — design `032ed` (sessions & danger)
+>   `APPROVED` by the user 2026-11-12 (one of the five `032e` docs; §18 Q1–Q6 all A, Q3 = A′,
+>   Q5 builds `ActionTOTPSetup`, Q6 builds A15 un-fed). **Built + verified.** B8 `/account/sessions`
+>   (list with `Current`/`This device ●`, `City, Country` location + the fixed note, per-row revoke
+>   **without** step-up, `Revoke all other sessions` **with** step-up — E26/A added
+>   `ActionSessionsRevokeAll` + its checker row + title), B9 `/account/apps` (grants list with the
+>   `ClientName`→`ClientID` fallback, revoke ⇒ `GrantCovers` false, `authn.grant.revoked` audited),
+>   B10 `/account/danger` (**Deactivate only**, E28/A — no Delete copy anywhere; status write commits
+>   **before** containment, deny-closed), A14 `/logout` (three escalating actions + the N-aware count
+>   line, C36), A15 auth-error (attributable vs unattributable, Q3 = A′: `error` + stored `state`,
+>   never `error_description`), A16 session-expired/continue; nav order (Danger last), four more
+>   step-up titles, `TestStepUpDoneNoticeRendersOnSlicePages`. Tests **U1–U27** + **I1–I17**
+>   (migration replay: none — §5 ships no migration). **Live walk** on a real binary (tenant `walk`,
+>   real Postgres; `.tmp/walk-032ed.log` + `.tmp/s4d-*.html`): B8 two browsers → revoke → victim
+>   dead at `/error?error=login_required` with `end_reason=revoked`; B9 grant from the sign-in
+>   exchange → revoke → empty state + grants 0 + one audit row + **consent re-asked**; A14
+>   others/here/everywhere each distinct incl. the **N=1 singular** line; B10 full ladder
+>   (stale → modal → reauth → `?stepup=done` → notice → deactivate → `status=disabled`, active 0,
+>   exactly 1 outbox + 1 audit, metadata-only, 0 address leaks, correct-password sign-in refused
+>   with 0 sessions), server log 0 ERROR / 0 panic. The walk exposed a real **D14 conformance gap**
+>   (**§15 C37**): all three step-up-gated pages dropped the `?stepup=done` confirmation notice —
+>   fixed at the three render sites + **U27** regression. Independent critic = in-session (sub-agents
+>   unavailable; precedent 033 §12): Round 3 **APPROVED WITH CHANGES**, F1–F3 applied (§16).
+>   **Verify green post-fix** (`032ed` §14): `make check` exit 0 (0 lint issues) ·
+>   `make test-integration` exit 0 (0 `FAIL`) · `make docs-links` exit 0 (484 links) · live walk
+>   evidence above. §17 same-change docs applied (10 edits: `021c`, `033`, `022b`, `032c`, `032ec`,
+>   `022c`, both READMEs, `spec.md` §5.1) with HTML companions; `032ed` HTML regenerated.
+>   **F3 accepted by the user 2026-11-19** — the one judgment call (C36) touching a closed `033` test
+>   (`session_bootstrap_integration_test.go:293`); S4d approved the same day (§18 review outcome).
+>   **M2.4 + M2.5 closed `[x]` 2026-11-21** (all four slices S1–S4d done + verified; GH #81/#82
+>   closed with evidence); next: **M2.7** (already `[~]`), then **M2.8** (user-set order; keystore
+>   "one active key" invariant `016` §13 #17 still pending before M2.8).
 
 ## GitHub tracking
 
@@ -468,8 +584,8 @@ with attribute collection, SAML-SP.
 | 2.1 | OIDC OP core: authorize/token/userinfo, authorization code + PKCE, refresh; conformance target (OIDC) | M1 | OIDC login round-trip against a test client; token defaults secure (aud/iss/exp, no HS\* blindly) | [x] |
 | 2.2 | Sessions & tokens: short-lived access, expiring refresh, revocation, all-sessions logout | 2.1 | sessions listable/revocable; refresh rotation enforced | [x] |
 | 2.3 | Passkeys/WebAuthn (small lib or stdlib-assist): enrollment + login, resident keys | 2.1 | enroll → login round-trip; recovery path | [x] |
-| 2.4 | TOTP MFA (legacy fallback) + per-tenant MFA policy (off/required) | 2.1 | policy enforced; TOTP verify + backup codes | [~] |
-| 2.5 | Registration / login / account flows incl. **attribute collection** (the secondary-forms surface): render contract consumed by our own UI, server-side validation as the only authority | UX.6, 1.3, 2.2 | flows collect profile attributes per schema; validation rejections are server-side and safe | [~] |
+| 2.4 | TOTP MFA (legacy fallback) + per-tenant MFA policy (off/required) | 2.1 | policy enforced; TOTP verify + backup codes | [x] |
+| 2.5 | Registration / login / account flows incl. **attribute collection** (the secondary-forms surface): render contract consumed by our own UI, server-side validation as the only authority | UX.6, 1.3, 2.2 | flows collect profile attributes per schema; validation rejections are server-side and safe | [x] |
 | 2.6 | Federation: SAML-SP login (small lib, patch vigilance) | 2.1 | IdP-initiated + SP-initiated flows; metdata exchange fixtures | [x] |
 | 2.7 | Session & authentication audit events + PII boundary (authN events never expose secrets) | 2.2 | events audited in-tx; no token material in logs/audit | [~] |
 | 2.8 | Token/JWKS security review: rotation drill, key storage, key-id handling | 2.1 | JWKS rotation exercised; no hardcoded keys in repo/docs | [ ] |

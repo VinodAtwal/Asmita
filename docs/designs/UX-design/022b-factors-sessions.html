@@ -211,6 +211,12 @@ blockquote p:last-child{margin-bottom:0;}
    (Create → A13 step-up, then a-confirm modal is only for Remove: "Remove 'MacBook Pro'? Cancel is default focus")</code></pre>
 <p><strong>Slots.</strong> <code>Factors</code> rows (<code>a-table</code>: label, source, created, last used) · <code>Create a passkey</code> CTA (reuses <code>021</code> A8; <strong>step-up</strong> + fresh-step-up carrier before enrolment; <strong>disabled at the configurable cap</strong> with an explanation) · per-row <code>Rename</code> (no step-up, v1) / <code>Remove</code> (<code>a-confirm-dialog</code> + step-up + fresh-step-up carrier) · lock-out guard when removing the last factor · soft prompt to add a second key (Q4) · <code>LiveRegion</code>.</p>
 <p><strong>States (V2).</strong> loading = list <code>a-skeleton</code>. empty = <code>a-empty-state</code> "No passkeys yet" + "Create a passkey". error = non-hybrid/browser error handled per <code>021</code> A8 fallback; remove failure restores row.</p>
+<p><strong>Build deviations (<code>032ec</code>, built 2026-11-18).</strong></p>
+<ul>
+<li><strong>The lock-out guard renders only when a passkey exists.</strong> The drawing gates it on "removing the last factor", which also matched a page with <strong>zero</strong> passkeys — where the copy <em>"Removing your last passkey could lock you out"</em> is meaningless. The strip now requires <code>count &gt; 0</code> (<code>032ec</code> §14 <strong>C18</strong>, found by the live walk; the Remove button still stays enabled when one method remains, E22/A).</li>
+<li><strong>Rename ships as drawn</strong> (Q10/E21/A): the <code>label</code> column lands in authn migration <code>000013</code>, the row's <code>Rename</code> opens an inline form (no step-up — a label-only write), and the input carries <code>maxlength=64</code> (<code>020b</code> <strong>amendment A8</strong>) so an over-long name is blocked before the round trip while the server still rejects it with a field error.</li>
+<li><strong>The passkey cap is the <code>D017</code> key</strong> (<code>authn.webauthn.credential_max</code>, default 10, fail-closed); the cap guard disables <code>Create a passkey</code> exactly as drawn.</li>
+</ul>
 <hr />
 </section>
 <section id="b6-authenticator-app-totp-setup-replace">
@@ -315,6 +321,7 @@ blockquote p:last-child{margin-bottom:0;}
    (This-device row → sign-out confirmation "Sign out from this device?")</code></pre>
 <p><strong>Slots.</strong> <code>Sessions</code> (<code>a-table</code> of <code>a-session-row</code>: device, approximate location, last active, current marker) · per-row <code>Revoke</code> (<strong>single other session → confirmation only, no step-up in v1; current session → sign-out confirmation</strong>, NEW-3) · <code>Revoke all other sessions</code> (step-up + <code>a-confirm-dialog</code>; hidden until another session exists) · signed-out row state · <strong>device + approximate location + last-active by default; location on by default for the user's own sessions, tenant policy can disable (Q5, overrides F12)</strong> · <code>LiveRegion</code>.</p>
 <p><strong>States (V2).</strong> loading = table <code>a-skeleton</code>. empty = only current session → revoke per-row doubles as sign-out; bulk action hidden. error = revoke failure restores row + <code>a-alert</code>. No PII in notices.</p>
+<blockquote><p><strong><code>032ed</code> build note (S4d, 2026-11-19) — not a deviation.</strong> B8 is built at <code>GET/POST /t/{tenant}/account/sessions</code> (<code>032ed</code> §6): the <code>a-table</code> with the <code>This device ●</code> current marker, per-row <code>Revoke</code> (other session → confirmation; current session → the sign-out confirmation), <code>[ Revoke all other sessions ]</code> behind <code>ActionSessionsRevokeAll</code> step-up + <code>a-confirm-dialog</code> (hidden until a second session exists), the signed-out row state and both footer notes. The <em>"tenant policy can disable"</em> location slot is satisfied by the <strong>existing</strong> <code>authn.session.location.enabled</code> key (default <code>true</code>, registered at <code>token/policy.go:44</code>/<code>:177</code>, read in <code>session.Store.List</code> — inherited from <code>023a</code>/<code>023</code> §8 Q4; B8 only renders a <code>nil</code> location as <code>Unknown</code>), so <strong>nothing was deferred</strong> and this is a build note, not a deviation — <code>032ed</code> §15 C6's original "key deferred" premise is retracted (§18 Q4 = A). Tests: <code>032ed</code> I1–I10/I14.</p></blockquote>
 <hr />
 </section>
 <section id="b9-connected-authorized-apps-oidc-grants">
@@ -358,7 +365,7 @@ blockquote p:last-child{margin-bottom:0;}
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita · design 022b · generated 2026-11-09</span>
+    <span>Asmita · design 022b · generated 2026-11-19</span>
     <span>Markdown source of truth: <code>docs/designs/UX-design/022b-factors-sessions.html</code></span>
   </div>
 </footer>

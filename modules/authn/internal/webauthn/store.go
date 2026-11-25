@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/go-webauthn/webauthn/webauthn"
 	"github.com/jackc/pgx/v5"
@@ -82,7 +84,7 @@ func (s *PasskeyStore) CredentialsForSubject(ctx context.Context, t tenancy.Tena
 SELECT rp_id, id, credential_id, public_key, attestation_type, attestation_format, attestation,
        transport, discoverable, aaguid, sign_count, clone_warning, attachment, flags,
        user_present, user_verified, backup_eligible, backup_state, extensions,
-       created_at, last_used_at
+       created_at, last_used_at, label
 FROM authn.webauthn_credentials
 WHERE tenant_id = $1 AND rp_id = $2 AND subject = $3
 ORDER BY created_at, id`, t.ID, rpID, subject)
@@ -111,7 +113,7 @@ func (s *PasskeyStore) CredentialByID(ctx context.Context, t tenancy.Tenant, rpI
 SELECT subject, rp_id, id, credential_id, public_key, attestation_type, attestation_format, attestation,
        transport, discoverable, aaguid, sign_count, clone_warning, attachment, flags,
        user_present, user_verified, backup_eligible, backup_state, extensions,
-       created_at, last_used_at
+       created_at, last_used_at, label
 FROM authn.webauthn_credentials
 WHERE tenant_id = $1 AND rp_id = $2 AND credential_id = $3`,
 		t.ID, rpID, credID), &subject, &r); err != nil {
@@ -414,7 +416,7 @@ func (s *PasskeyStore) ListCredentials(ctx context.Context, t tenancy.Tenant, su
 SELECT rp_id, id, credential_id, public_key, attestation_type, attestation_format, attestation,
        transport, discoverable, aaguid, sign_count, clone_warning, attachment, flags,
        user_present, user_verified, backup_eligible, backup_state, extensions,
-       created_at, last_used_at
+       created_at, last_used_at, label
 FROM authn.webauthn_credentials
 WHERE tenant_id = $1 AND subject = $2
 ORDER BY created_at, id`, t.ID, subject)
@@ -437,6 +439,7 @@ ORDER BY created_at, id`, t.ID, subject)
 			UserVerified:   r.userVerified,
 			SignCount:      r.signCount,
 			CloneWarning:   r.cloneWarning,
+			Label:          r.label,
 			CreatedAt:      r.createdAt,
 			LastUsedAt:     r.lastUsedAt,
 		})
@@ -495,6 +498,45 @@ func newHandle() ([]byte, error) {
 // recordPayload appends an in-tx, metadata-only audit row (026d §7.6) with a
 // metadata-only JSON payload (no secrets; 026d §7.8 field lists). A nil payload
 // is written as {}. A nil recorder is a no-op (tests).
+// LabelMaxRunes bounds a credential label (032ec §9 U20). Exported so the form
+// that collects it renders the same bound the store enforces — one number, two
+// callers.
+const LabelMaxRunes = 64
+
+// RenameCredential sets the human label B5 shows (000013). Idempotent: an
+// absent row answers (false, nil). The label is trimmed, then rejected when it
+// exceeds LabelMaxRunes — never truncated silently.
+func (s *PasskeyStore) RenameCredential(ctx context.Context, t tenancy.Tenant, subject, id, label string) (bool, error) {
+	label = strings.TrimSpace(label)
+	if utf8.RuneCountInString(label) > LabelMaxRunes {
+		return false, ErrLabelTooLong
+	}
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	tag, err := tx.Exec(ctx, `
+UPDATE authn.webauthn_credentials SET label = $4
+WHERE tenant_id = $1 AND subject = $2 AND id = $3`,
+		t.ID, subject, id, label)
+	if err != nil {
+		return false, err
+	}
+	existed := tag.RowsAffected() > 0
+	if existed {
+		if err := s.recordPayload(ctx, tx, t, subject, "authn.webauthn.renamed", id,
+			map[string]any{"credential_id": id}); err != nil {
+			return false, err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return false, err
+	}
+	return existed, nil
+}
+
 func (s *PasskeyStore) recordPayload(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, actor, action, entity string, payload map[string]any) error {
 	if s.audit == nil {
 		return nil

@@ -150,6 +150,16 @@ has no typed-confirm step (it is reversible by re-enabling).
 - **Lifecycle transition, not row-drop** — destructive actions write a status change; audit and outbox rows are written **in the same tx** (`M1.7`), so actions are auditable. **Deactivate is reversible** (re-enable); **delete is reversible within the grace window** (`restore_until`), and becomes irreversible only when the purge job runs at window end.
 - **Restore entry point (N7, now in v1).** When an account is disabled or has a pending deletion, the account interstitial / sign-in path surfaces the **restore** path, and B10 renders the pending state with the `restore_until` date and the **Restore** action. Restore is **step-up gated** (F7) and writes an audited in-tx transition back to `active`.
 - **No dark patterns** — Cancel prominent, specific labels, destructive button never default focus, type-to-confirm for delete.
+- **Built v1 deviation (`032ed` C1, `032e` §8 Q4 = D, 2026-11-19) — Deactivate only.** `M2.5`
+  (`032ed` §8/§12) ships **`Deactivate`** behind the ladder (confirm → step-up → audited
+  `status='disabled'` in one tx with outbox + audit, `GlobalRevoker` containment after the status
+  change; copy *"Temporarily disable sign-in. An administrator can re-enable you."* — `032ed`
+  §18 Q2 = A, no self-restore). **`Delete account`, the `restore_until` grace display and `Restore`
+  are NOT rendered** — they stay blocked on the three prerequisites above (`M1.2` pending-deletion +
+  `restore_until`, `D017` grace key, purge job), and the sign-in-path restore interstitial (N7) is
+  deferred with them. The wireframe keeps drawing them (UX.3 Q1, 2026-10-20); v1 simply never
+  presents a button it cannot honour — `spec.md` §5.1 `B-danger` therefore stays **unmet** until
+  those land.
 
 ---
 

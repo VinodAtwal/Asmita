@@ -1,0 +1,46 @@
+{{define "account-profile"}}
+<h1>Profile</h1>
+{{if .Data.Notice}}
+<div class="a-alert a-alert--success" role="status">
+<p class="a-alert__body">{{.Data.Notice}}</p>
+</div>
+{{end}}
+{{if .Data.Error}}
+<div class="a-alert a-alert--warning" role="alert">
+<p class="a-alert__body">{{.Data.Error}}{{if .Data.Retry.Href}} {{template "a-link" .Data.Retry}}{{end}}</p>
+</div>
+{{end}}
+{{if .Data.Note}}<p class="a-hint">{{.Data.Note}}</p>{{end}}
+{{if .Data.ReadOnly}}
+<section class="a-panel">
+<h2 class="a-panel__heading">Managed by your administrator</h2>
+<div class="a-panel__body">
+{{range .Data.ReadOnly}}{{.Body}}{{end}}
+</div>
+</section>
+{{end}}
+{{range .Data.Groups}}
+<form class="a-form" method="post" action="{{.Action}}">
+<h2>{{.Heading}}</h2>
+<input type="hidden" name="group" value="{{.Group}}">
+{{if .Summary.Errors}}{{template "a-form-summary" .Summary}}{{end}}
+{{range .Fields}}{{if .Label}}{{template "a-field" .}}{{else}}{{.Body}}{{end}}{{end}}
+<div class="a-button-group">
+{{template "a-button" .Submit}}
+{{template "a-link" .Cancel}}
+</div>
+</form>
+{{end}}
+{{if .Data.Identifiers}}
+<section class="a-panel">
+<h2 class="a-panel__heading">Sign-in identifiers</h2>
+<div class="a-panel__body">
+<dl class="a-attrs">
+{{range .Data.Identifiers}}<div class="a-attr"><dt class="a-attr__name">{{.Type}}</dt><dd class="a-attr__value">{{.Value}} {{template "a-badge" .Badge}}{{if .Note}} <span class="a-hint">{{.Note}}</span>{{end}}</dd></div>
+{{end}}
+</dl>
+<p>{{template "a-link" .Data.IdentifiersLink}}</p>
+</div>
+</section>
+{{end}}
+{{end}}

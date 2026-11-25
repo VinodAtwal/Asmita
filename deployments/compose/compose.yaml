@@ -40,5 +40,25 @@ services:
       - "4318:4318"
       - "16686:16686"
 
+  # Dev-only mail catcher for account recovery (032eb): SMTP on 1025, web UI +
+  # JSON API on 8025. Always started by `make dev`, like `redis` — NOT behind a
+  # profile (032eb §9 Q4, user 2026-11-11: a working mailbox with no extra
+  # target beats leanness; `jaeger` keeps its `otel` profile because it is a
+  # genuinely optional collector).
+  # Mailpit, not MailHog — MailHog is archived (last release 2020-08) and its
+  # UI carries an unfixed stored XSS (Exploit-DB 50971) that would run script
+  # in the inbox that renders captured HTML. Mailpit is the maintained
+  # drop-in on identical ports. Never in prod.
+  mailpit:
+    image: axllent/mailpit:v1.33
+    ports:
+      - "${SMTP_PORT:-1025}:1025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8025/api/v1/info"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
 volumes:
   postgres-data:

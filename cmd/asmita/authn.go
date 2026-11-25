@@ -32,6 +32,10 @@ func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry,
 		return nil, fmt.Errorf("lookup pool: %w", err)
 	}
 	checks.Register(authn.Readiness(tenantPool, systemPool))
+	// One collaborator set for both self-service views: NewUserWriter and
+	// NewUserReader build the same stateless service, so the composition root
+	// hands them the same pools rather than two hand-rolled literals.
+	userDeps := directory.UserDeps{TenantPool: tenantPool, SystemPool: systemPool, Audit: auditStore, Log: log}
 	routes, err := authn.OPRoutes(*cfg, authn.Deps{
 		TenantPool:       tenantPool,
 		Tenants:          directory.NewResolver(lookupPool),
@@ -46,6 +50,16 @@ func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry,
 		// The directory-owned password check the sign-in flow consumes
 		// (032a seam, 032c §5.9): nil ⇒ every credential POST fails closed.
 		Credentials: directory.NewCredentialVerifier(tenantPool),
+		// Registration + self-service seams (032ea §4): the attribute schema is
+		// the only validation authority, the writer owns the one-transaction
+		// create/update spine, and the reader pre-fills A7 and the account
+		// surface. Each is nil-able and deny-closed in flows.
+		Attrs:     directory.NewAttributeSchemaReader(tenantPool, log),
+		SelfUsers: directory.NewUserWriter(userDeps),
+		Account:   directory.NewUserReader(userDeps),
+		// A11's identifier→subject lookup (032eb): nil ⇒ recovery fails closed
+		// with a terminal 500, never a code for an unresolved subject.
+		Identifiers: directory.NewIdentifierResolver(tenantPool),
 	})
 	if err != nil {
 		lookupPool.Close()

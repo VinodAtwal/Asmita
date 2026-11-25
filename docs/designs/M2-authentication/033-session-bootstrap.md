@@ -887,8 +887,21 @@ var stepUpTitles = map[string]string{ // action ⇒ A13 header copy (021c Q12: n
 	// 032e appends rows for the actions it wires (A13 full set).
 	ActionTOTPDisable:      "before removing your authenticator app",
 	ActionBackupCodesRegen: "before regenerating your backup codes",
+	ActionTOTPSetup:        "before adding your authenticator app", // appended by `032ed` §18 Q5 = A
 }
 ```
+
+> **Built note (`032ed`, 2026-11-19) — the delegated row and the gate.** The row above is the one
+> this section delegated (*"`032e` appends rows for the actions it wires"*), and
+> `authenticatorVerifyPOST` now carries the `StepUp.Check(ActionTOTPSetup)` gate its sibling
+> `authenticatorRemovePOST` already had (`account_authenticator.go:188-196`, mirroring the passkey
+> gates at `account_passkeys.go:227/:348`) — both halves are mandatory, because `stepup.go:108`
+> drops any action whose title row is empty (`032ed` §18 Q5, closing `032ec` §14 C4). The rest of
+> the A13 set landed with its consumers since this doc shipped: `032ec` appended
+> `ActionPasswordChange`, `ActionEmailPhoneChange`, `ActionPasskeyAdd`, `ActionPasskeyRemove`;
+> `032ed` appended `ActionSessionsRevokeAll`, `ActionConnectedAppsRevoke`,
+> `ActionAccountDeactivate` and `ActionAccountDelete` (title only, no caller — `032ed` §15 C5).
+> The built map (`stepup.go:40-51`) carries eleven rows.
 
 Unknown/absent key ⇒ no modal (never reflected). `reauth_error=1` **with** a known `stepup` key ⇒
 the modal renders open **plus** one `a-alert`/`a-inline-error` with the fixed copy
@@ -1225,6 +1238,16 @@ unwired harnesses remain deny-closed (D32 posture preserved).
 // sibling too (CVE-2025-12390 — works with the cookie absent/partial).
 ```
 
+> **Built note (`032ed`, 2026-11-19) — A14-lite is now A14 full.** The confirm `GET` renders the
+> session-count summary (`a-session-row` over `SessionReader.ListSessions`) and two extra actions —
+> `[ Sign out of other sessions ]` (`RevokeAllOthers`) and `[ Sign out everywhere ]`
+> (`GlobalRevoker.RevokeAllForSubject`) — with the latency-honesty copy; `POST` takes an `action`
+> parameter for the three escalating actions, each sameOrigin-checked and resolve-first exactly as
+> above. Count line: *"You're signed in on N devices."*, **N=1 ⇒ *"You're signed in on
+> 1 device."*** (supersedes `033`'s *"This will sign you out on this device only."* for every N —
+> that sentence now survives **only** as the seam-absent/read-fault fallback; `032ed` §15 C36).
+> `session_bootstrap_integration_test.go`'s N=1 assertion was updated accordingly.
+
 ### 5.14 Audit taxonomy added by this slice
 
 | Action | When | Source | Payload (metadata only) |
@@ -1330,7 +1353,11 @@ make docs-links              # 482 → 482+ links (§13 additions)
 - **L1**: direct `/account` visit after session expiry dead-ends on the D22 error page (no
   standalone re-login yet) — future slice.
 - **L2**: `/end_session` does not clear the cookie; the stale cookie is denied server-side and
-  swept at the next `/logout` — `032e` A14 full owns RP-initiated interstitial/clearing.
+  swept at the next `/logout` — the RP-initiated interstitial/clearing remains **pending**
+  (`032ed` §18 Q1 = deferred to its own slice; no `flows` handling of `/end_session` yet).
+  *Delivered since (`032ed`, S4d):* the session-count summary, the two extra logout actions
+  (`[ Sign out of other sessions ]` / `[ Sign out everywhere ]`) and the latency-honesty copy —
+  only the interstitial itself is still L2.
 - **L3**: step-up accepts **password only**; a passkey-only subject (possible once passwordless
   login matures) cannot satisfy `/reauth` for B6/B7 — recorded; passkey alternate follows.
 - **L4**: remember-device tokens are not per-device revocable (no registry) — TTL + policy-0 are

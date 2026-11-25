@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>022a — Overview &amp; profile wireframes (UX.3, B1–B4) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.3 sub-design 022a: wireframes for pages B1–B4 (account overview/security hub, schema-driven profile, password change, identifiers). Design-only." />
+<title>022a — Overview &amp; profile wireframes (UX.3, pages B1–B4) — Asmita design</title>
+<meta name="description" content="022a — Overview &amp; profile wireframes (UX.3, pages B1–B4)" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -108,11 +108,10 @@ td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-spa
 .callout p{max-width:none;}
 .note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
 .page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
 .page h3{margin-top:0;}
 .meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
-.chips{display:flex;gap:var(--s-2);flex-wrap:wrap;margin:var(--s-2) 0;}
-.chip{font-size:var(--step--1);border:1px solid var(--border);border-radius:999px;padding:1px 9px;background:var(--bg);color:var(--text-muted);}
 footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
@@ -124,80 +123,70 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task UX.3 · pages B1–B4</span>
-    </div>
-    <h1 class="title">022a — Overview &amp; profile wireframes</h1>
-    <p class="lede">Family B sub-design for the four pages a signed-in user hits first — the account overview/security hub (B1), the schema-driven profile (B2), password change (B3) and identifiers (B4). Design-only.</p>
-    <div class="crumbs" aria-label="UX.3 design set">
-      <a href="022-auth-self-service-wireframes.html">022 Umbrella</a>
-      <a href="022a-overview-profile.html" aria-current="page">022a Overview &amp; profile</a>
-      <a href="022b-factors-sessions.html">022b Factors &amp; sessions</a>
-      <a href="022c-danger-zone.html">022c Danger zone</a>
-    </div>
-    <div class="metaline">
-      <span>Parent: <code>022</code></span>
-      <span>Pages: <code>B1</code>–<code>B4</code></span>
-      <span>Feeds: <code>M2.5</code>, <code>M1.3</code>, <code>M3.4</code>, <code>M1.4</code>, <code>M2.7</code>, <code>D017</code>/<code>M3.2</code></span>
-      <span>Source: <code>docs/designs/UX-design/022a-overview-profile.md</code></span>
-      <span>Research: <code>R</code> §1–§4</span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 022a <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>022a — Overview &amp; profile wireframes (UX.3, pages B1–B4)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why">Why we're building this</a></li>
-      <li><a href="#b1">B1 — Account overview / security hub</a></li>
-      <li><a href="#b2">B2 — Profile</a></li>
-      <li><a href="#b3">B3 — Password change</a></li>
-      <li><a href="#b4">B4 — Identifiers</a></li>
-      <li><a href="#cross-checks">B1–B4 cross-checks</a></li>
-      <li><a href="#approval-record">Approval record</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why-we-re-building-this">0. Why we&#x27;re building this</a></li>
+    <li><a href="#b1-account-overview-security-hub">B1 — Account overview / security hub</a></li>
+    <li><a href="#b2-profile-attributes-view-edit-per-schema">B2 — Profile (attributes view/edit per schema)</a></li>
+    <li><a href="#b3-password-change">B3 — Password change</a></li>
+    <li><a href="#b4-identifiers-email-phone-username">B4 — Identifiers (email / phone / username)</a></li>
+    <li><a href="#b1-b4-cross-checks">B1–B4 cross-checks</a></li>
+    <li><a href="#11-approval-record">11. Approval record</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <div class="note">
-<p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Wireframes drawn (B1–B4); grilled (r1–r10, §8 of parent).</p>
-<p><strong>Parent</strong>: <a href="022-auth-self-service-wireframes.html"><code>022-auth-self-service-wireframes.md</code></a> — read §3–§7 first (the account-center model, render contract, state triad, step-up, confirmations and standards all live there).</p>
-</div>
-
-    <p>All wireframes are drawn <strong>inside the account shell</strong> (<code>020c</code> §3.3: top bar product · user menu · sign out; left nav; single <code>48rem</code> content column) and use <strong>tokens only</strong> for text/controls. Tenant branding is Layer 1 + opt-in Layer 2 custom CSS, scoped so it never restyles a security control (constraint 5).</p>
-
-    <section id="why">
-      <h2><span class="num">00</span>Why we're building this</h2>
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Wireframes drawn (B1–B4); grilled (r1–r10, §8 of parent). <strong>Parent</strong>: <a href="022-auth-self-service-wireframes.md"><code>022-auth-self-service-wireframes.md</code></a> — read §3–§7 first (the account-center model, render contract, state triad, step-up, confirmations and standards all live there). <strong>Pages</strong>: B1, B2, B3, B4 · <strong>Feeds</strong>: <code>M2.5</code> (B1–B4), <code>M1.3</code>/<code>M3.4</code> (B2 render/redact), <code>M1.4</code> (B3 policy), <code>M2.7</code> (B4 delivery), <code>D017</code>/<code>M3.2</code> (step-up policy). <strong>Research</strong>: <code>R</code> §1 (hub), §2 (profile/schema), §3 (password), §4 (identifiers).</p></blockquote>
+<p>All wireframes are drawn <strong>inside the account shell</strong> (<code>020c</code> §3.3: top bar product · user menu · sign out; left nav; single <code>48rem</code> content column) and use <strong>tokens only</strong> for text/controls. Tenant branding is Layer 1 + opt-in Layer 2 custom CSS, scoped so it never restyles a security control (constraint 5).</p>
+<hr />
+<section id="0-why-we-re-building-this">
+<h2>0. Why we're building this</h2>
 <h3>Problem statement</h3>
 <p>The four pages a signed-in user hits first — the account overview/security hub (B1), the schema-driven profile (B2), password change (B3) and identifier change (B4) — have no wireframe. B1 must decide how state is shown before controls; B2 must honour the <code>M1.3</code> attribute schema's editable/read-only/hidden model and the <code>user_metadata</code>/<code>app_metadata</code> trust split; B3 and B4 are the two highest-risk change surfaces (a stolen session must not be able to silently change a password or an email). Without a design, each of these is improvised.</p>
 <h3>Value</h3>
 <p>Fixing the hub + profile + credential/identifier change interaction once — a <strong>status-before-controls</strong> hub, a <strong>schema-driven</strong> profile with per-attribute state, <strong>step-up + NIST-conformant</strong> password change, and <strong>verify-before-change</strong> identifiers — lets <code>M2.5</code> build against a reviewed contract and bakes in the step-up and verify-before-change requirements that are expensive to retrofit.</p>
 <h3>Criticality &amp; priority</h3>
 <p><em>Product</em>, part of <code>UX.3</code>, <strong>now</strong> — the design gate for the account-center surfaces feeding the <code>M2</code> proof gate. Blast radius if wrong: a password/identifier change without re-auth or verification is a <strong>security defect</strong> (session-riding account takeover); a profile render that leaks an admin-only attribute is a <strong>data-protection defect</strong>. <strong>Task id + Depends → Done when:</strong> <code>UX.3</code> · <code>UX.0</code>, <code>UX.1</code> → <em>wireframes approved; feeds 2.5</em>. Design-only; parallel-safe with <code>UX.2</code>/<code>UX.4</code>/<code>UX.5</code>.</p>
-    </section>
-
-    <section id="b1">
-      <h2><span class="num">B1</span>Account overview / security hub</h2>
-<div class="page">
-<p class="meta">GET /t/{tenant}/account · owner M2.5 · 019 §5.1 B1</p>
+<hr />
+</section>
+<section id="b1-account-overview-security-hub">
+<h2>B1 — Account overview / security hub</h2>
+<p><code>GET /t/{tenant}/account</code> · owner <code>M2.5</code> · <code>019</code> §5.1 B1</p>
 <p><strong>Purpose.</strong> Landing page of the account center. Leads with <strong>state, not controls</strong> (I2): a summary strip ("password set · MFA on · N passkeys · N active sessions") rendered <em>above</em> task-grouped panels that link to B2–B10, with the danger zone visibly separated.</p>
 <p><strong>Slots.</strong> <code>Title</code> "Account" · <code>Summary</code> (health strip: password set / MFA on / passkey count / active session count, each with a gap alert when missing) · task-grouped panels linking B2–B10 · separated danger-zone link.</p>
-<h4>Wireframe</h4>
+<p><strong>Wireframe</strong></p>
 <pre><code>+------------------------------------------------------------------------+
 | ◧ Acme IAM                                    alice ▾      Sign out     |  ← account shell top bar
 +----------------------+-------------------------------------------------+
@@ -224,17 +213,15 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 +----------------------+-------------------------------------------------+</code></pre>
 <p><strong>Slots.</strong> <code>Summary</code> (health strip via <code>a-attribute-list</code>) · task-grouped <code>Card</code> panels linking B2–B10 · separated danger-zone link (only enabled when PEP/PDP permits B10) · fixed help slot. <strong>No step-up / no confirmation on B1.</strong></p>
 <p><strong>States (V2).</strong> loading = panel <code>a-skeleton</code>s. empty = n/a (hub always renders). error = panel-level <code>a-alert</code> with retry; a failed panel never blanks the whole hub. Always-present <code>LiveRegion</code> (§5.1) announces HTMX swaps. No confirmations/step-up on B1.</p>
-</div>
-    </section>
-
-    <section id="b2">
-      <h2><span class="num">B2</span>Profile (attributes view/edit per schema)</h2>
-<div class="page">
-<p class="meta">GET/POST /t/{tenant}/account/profile · owner M2.5 + M1.3/M3.4 · 019 §5.1 B2</p>
+<hr />
+</section>
+<section id="b2-profile-attributes-view-edit-per-schema">
+<h2>B2 — Profile (attributes view/edit per schema)</h2>
+<p><code>GET/POST /t/{tenant}/account/profile</code> · owner <code>M2.5</code> + <code>M1.3</code>/<code>M3.4</code> · <code>019</code> §5.1 B2</p>
 <p><strong>Purpose.</strong> Render the tenant's compiled attribute schema (<code>M1.3</code>) as a form using <strong><code>a-attribute-list</code></strong> (F8). Per-attribute <strong>editable / read-only / hidden</strong> state, the <strong>user-editable vs trusted (<code>app_metadata</code>)</strong> split governing writability, grouped with per-group save + inline validation + live status region. <strong>Identifier</strong> fields (<code>login_policy.enabled_identifier_types</code>, e.g. email/phone/username) are shown <strong>read-only</strong> on B2 with a "[ Change in Identifiers → ]" link to B4, where change happens under verify-before-change (I5, N9); a <code>verified=false</code> identifier renders a <strong>pending</strong> indicator there (N4), not an editable field on B2. Server is the only validator.</p>
 <p><strong>Slots.</strong> <code>Title</code> "Profile" · <code>AttrSchema</code> (compiled fields, grouped; merged with synthesized fixed fields per 010/N9 — <code>name</code> editable, identifiers <code>email</code>/<code>username</code>/<code>phone</code> read-only with a B4 link; non-identifier schema attrs editable) · per-group <code>Form</code> + save · read-only attributes with reason · redacted attributes rendered <code>[hidden]</code> (M3.4) · <code>Notice</code> on save · <code>LiveRegion</code> for HTMX updates.</p>
-<p><strong>Notes (N2, N9).</strong> The design references consumer-defined interfaces at design level: <code>AttributeSchemaReader</code> (satisfied by directory adapter behind the directory/contract seam, or an authn consumer contract). <code>AttrField</code> is the minimal subset needed for rendering <code>a-attribute-list</code> (type, label, writability, required, sensitivity, group, value, verification state). Exact signatures deferred to M2.5 implementation.</p>
-<h4>Wireframe</h4>
+<p><strong>Notes (N2, N9).</strong> The design references consumer-defined interfaces at design level: <code>AttributeSchemaReader</code> (satisfied by directory adapter behind directory/contract seam, or authn consumer contract). <code>AttrField</code> is the minimal subset needed for rendering <code>a-attribute-list</code> (type, label, writability, required, sensitivity, group, value, verification state). Exact signatures deferred to M2.5 implementation.</p>
+<p><strong>Wireframe</strong></p>
 <pre><code>+------------------------------------------------------------------------+
 | ◧ Acme IAM                                    alice ▾      Sign out     |
 +----------------------+-------------------------------------------------+
@@ -258,16 +245,14 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 +----------------------+-------------------------------------------------+</code></pre>
 <p><strong>Slots.</strong> <code>AttrSchema</code> (schema fields + synthesized fixed fields email/name/username, N9) · per-group <code>Form</code> + save · read-only attributes with reason · redacted attributes <code>[hidden]</code> (<code>M3.4</code>) · <code>Notice</code> on save · always-present <code>LiveRegion</code>. Server is the only validator (<code>a-field</code> per-field errors, C4). <strong>No A13 step-up for ordinary save in v1 (F15).</strong></p>
 <p><strong>States (V2).</strong> loading = form <code>a-skeleton</code> while schema compiles. empty = all admin-managed → read-only profile with explanatory note. error = per-field <code>a-field</code> errors + summary; server is the only validator. After save, changed fields reflect new values. <code>LiveRegion</code> announces changes.</p>
-</div>
-    </section>
-
-    <section id="b3">
-      <h2><span class="num">B3</span>Password change</h2>
-<div class="page">
-<p class="meta">GET/POST /t/{tenant}/account/password · owner M2.5 + M1.4 · 019 §5.1 B3</p>
+<hr />
+</section>
+<section id="b3-password-change">
+<h2>B3 — Password change</h2>
+<p><code>GET/POST /t/{tenant}/account/password</code> · owner <code>M2.5</code> + <code>M1.4</code> · <code>019</code> §5.1 B3</p>
 <p><strong>Purpose.</strong> Change the account password behind <strong>step-up</strong> (A13, §6.1), with new+confirm entry, length/blocklist check (<code>M1.4</code>, NIST 800-63B-4 — no composition rules, no rotation, paste allowed) and a success state that names the session side-effects.</p>
 <p><strong>Slots.</strong> <code>Title</code> "Change password" · step-up trigger (opens A13); <strong>fresh-step-up carrier</strong> required (F7). · <code>Form{new-password, confirm-new, autocomplete:"new-password"}</code> (re-authentication is owned by <strong>A13</strong>, not re-collected here — F16) · success <code>Notice</code> stating <strong>sign out all other sessions except current</strong> (N8), with policy override possible. Submit button disabled during submit; value-bearing inputs stay enabled/<code>readonly</code> so they still serialize (§5.1, F19); <code>LiveRegion</code> announces progress.</p>
-<h4>Wireframe</h4>
+<p><strong>Wireframe</strong></p>
 <pre><code>+------------------------------------------------------------------------+
 | ◧ Acme IAM                                    alice ▾      Sign out     |
 +----------------------+-------------------------------------------------+
@@ -289,16 +274,19 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
    (re-auth: A13 modal opens first — "Confirm it's you before changing your password")</code></pre>
 <p><strong>Slots.</strong> <code>Form{new-password, confirm-new, autocomplete:"new-password"}</code> · A13 step-up trigger (fresh-step-up carrier, §6.1; <strong>no current-password field here — A13 owns re-auth, F16</strong>) · success <code>Notice</code> naming side-effect: <strong>sign out all other sessions except current</strong> (policy-overridable, N8) · <code>LiveRegion</code>.</p>
 <p><strong>States (V2).</strong> loading = submit busy. empty = n/a. error = generic step-up failure + policy-category error for new password (§5.3).</p>
-</div>
-    </section>
-
-    <section id="b4">
-      <h2><span class="num">B4</span>Identifiers (email / phone / username)</h2>
-<div class="page">
-<p class="meta">GET/POST /t/{tenant}/account/identifiers · owner M2.5 · 019 §5.1 B4</p>
+<p><strong>Build deviations (<code>032ec</code>, built 2026-11-18).</strong></p>
+<ul>
+<li><strong>The length hint is policy-sourced, not the drawing's 12.</strong> The wireframe's <em>"At least 12 characters"</em> is illustrative; B3 renders the number from the tenant's <code>password_policy</code> (<code>Minimum 15 characters. No other rules.</code> on the shipped default). The "no composition rules, no rotation" wording is kept verbatim. <code>032ec</code> §14 <strong>C2</strong>.</li>
+<li><strong>A rejected password never re-renders the submitted values.</strong> The drawing's F19 note (value- bearing inputs stay enabled/<code>readonly</code> so they serialize) is honoured <em>within</em> a submission, but a <code>422</code> re-renders the form <strong>empty</strong>: a password is not re-emitted into HTML. The policy verdict is delegated to the directory's <code>passwordpolicy</code> authority (<code>flows</code> keeps no second copy of the rules) and the <code>/password</code> field error is re-anchored onto the <code>new_password</code> control so the message lands inline. <code>032ec</code> §14 <strong>C17</strong>. Step-up still gates the page (A13) exactly as drawn.</li>
+</ul>
+<hr />
+</section>
+<section id="b4-identifiers-email-phone-username">
+<h2>B4 — Identifiers (email / phone / username)</h2>
+<p><code>GET/POST /t/{tenant}/account/identifiers</code> · owner <code>M2.5</code> · <code>019</code> §5.1 B4</p>
 <p><strong>Purpose.</strong> Change an identifier under the <strong>verify-before-change</strong> rule (§6.3, OWASP): step-up → collect new value → verify the <strong>new</strong> value before it takes effect → visible <strong>pending</strong> state with the old identifier still valid → apply → notify the old → invalidate other sessions. Managed per <code>login_policy.enabled_identifier_types</code>; exactly-one-username enforced; <code>verified=false</code> → pending (N4).</p>
 <p><strong>Slots.</strong> <code>Title</code> "Sign-in identifiers" · current identifier(s) with verification status (<code>IdentifierStore</code>, consumer-defined interface, design-level; exact signatures deferred to M2.5, N2) · step-up trigger (fresh-step-up carrier required, F7) · add/change <code>Form</code> · <strong>pending</strong> region (new value awaiting confirmation, old value still active) · anti-enumeration copy. Submit button disabled during submit (value-bearing inputs stay enabled/serialize, F19); <code>LiveRegion</code> announces progress.</p>
-<h4>Wireframe</h4>
+<p><strong>Wireframe</strong></p>
 <pre><code>+------------------------------------------------------------------------+
 | ◧ Acme IAM                                    alice ▾      Sign out     |
 +----------------------+-------------------------------------------------+
@@ -321,59 +309,44 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 +----------------------+-------------------------------------------------+</code></pre>
 <p><strong>Slots.</strong> current identifiers filtered by <code>login_policy.enabled_identifier_types</code>, exactly-one-username; <code>IdentifierStore</code> (consumer-defined, design-level, N2) · step-up trigger (fresh-step-up carrier, F7) · add/change <code>Form</code> · <strong>pending</strong> region (new value awaiting confirmation, old still valid) · anti-enumeration copy · <code>LiveRegion</code>. <strong>Verify-before-change completes before the write (outbox-audited, §6.3).</strong></p>
 <p><strong>States (V2).</strong> loading = submit busy. empty = n/a (an account always has at least one identifier). error = non-enumerating conflict copy + pending-state explanation (§5.3).</p>
-</div>
-    </section>
-
-    <section id="cross-checks">
-      <h2><span class="num">✓</span>B1–B4 cross-checks</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Check</th><th>B1</th><th>B2</th><th>B3</th><th>B4</th></tr></thead>
-<tbody>
-<tr><td>V1 wireframe drawn (boxed, named slots)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V2a loading + error state drawn</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V2b empty state drawn <em>where reachable</em> (§5.2)</td><td>n/a</td><td>✓</td><td>n/a</td><td>n/a</td></tr>
-<tr><td>V3 only <code>020b</code> §3 components or §9.2 amendments</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V4 <code>§5.3</code> error taxonomy</td><td>n/a</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V5 A13 step-up trigger + return</td><td>n/a</td><td>n/a</td><td><strong>✓</strong></td><td><strong>✓</strong></td></tr>
-<tr><td>V6 verify-before-change pending state</td><td>n/a</td><td>n/a</td><td>n/a</td><td><strong>✓</strong></td></tr>
-<tr><td>V8 nav matches <code>019</code> §5.3; <code>aria-current</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V9 help slot fixed position</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V10 tokens only, no custom CSS on security controls</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-
-    <section id="approval-record">
-      <h2><span class="num">11</span>Approval record</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Round</th><th>Who</th><th>Verdict</th><th>Date</th></tr></thead>
-<tbody>
-<tr><td>Self-grill + independent <code>design-critic</code></td><td>agent</td><td>findings applied (parent <code>022</code> §8)</td><td>2026-10-17 → 2026-10-20</td></tr>
-<tr><td>User review (Status → <code>APPROVED</code>)</td><td><strong>user</strong></td><td><strong>APPROVED</strong> — decisions applied to md + HTML companions</td><td>2026-10-20</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-
-  </main>
+<p><strong>Build deviations (<code>032ec</code>, built 2026-11-18).</strong></p>
+<ul>
+<li><strong>The anti-enumeration hedge is not rendered.</strong> The drawing's <em>"No account exists for that address…"</em> pending-region line assumed a <code>200 + hedge</code> answer; <code>032ea</code> §8 Q5=A (2026-11-11) makes <strong>both</strong> branches leave with the byte-identical <code>303 ?pending=&lt;type&gt;</code> — the truth travels in the notification sent to whoever owns the address. <code>032ec</code> §14 <strong>C6</strong>.</li>
+<li><strong><code>exactly-one-username enforced</code> is replaced by a two-row pending change.</strong> A username change now behaves like an email change: the verified username stays valid through the pending window and the confirm promotes the new one (directory <code>000011</code> swaps the single unique index for two partial indexes, one per verified state). <code>032ec</code> §14 <strong>C11</strong> (user decision 2026-11-18, option C).</li>
+<li><strong>The confirmation code's destination is type-dependent.</strong> An <strong>email</strong> change mails the code to the <strong>new</strong> address; a <strong>username</strong> or <strong>phone</strong> change mails it to the subject's <strong>current email</strong> (verified preferred, else the unverified registration identifier). A subject with no email sees only the email form; username/phone are read-only with <em>"Add an email address first."</em> <code>032ec</code> §14 <strong>C12</strong> (user decision 2026-11-18).</li>
+<li><strong>The registration identifier is not a pending change.</strong> The <code>032ea</code> Q5 row (unverified but canonical) keeps its <code>pending</code> badge yet offers <strong>no</strong> code form and <strong>no</strong> "old stays valid" note — no code was ever issued for it and it has no predecessor. <code>032ec</code> §14 <strong>C13</strong>.</li>
+<li><strong>Current rows are filtered by <code>login_policy.enabled_identifier_types</code></strong>: a type the tenant disabled renders neither a current row nor a change form. <code>032ec</code> §14 <strong>C14</strong>.</li>
+<li><strong>The pending panel shows the pending value</strong> and its copy reads <em>"We've sent a confirmation code. Enter it below to finish the change."</em> — the drawn <em>"old stays valid"</em> claim is false for a <strong>first</strong> identifier of a type. <code>032ec</code> §14 <strong>C15</strong>.</li>
+<li><strong>A rejected value lands inline.</strong> A directory <code>FieldError</code> on the value is re-anchored onto the type's control so the summary links at a real anchor (<code>#&lt;type&gt;</code>), not a non-existent one. <code>032ec</code> §14 <strong>C16</strong>.</li>
+</ul>
+<hr />
+</section>
+<section id="b1-b4-cross-checks">
+<h2>B1–B4 cross-checks</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Check</th><th>B1</th><th>B2</th><th>B3</th><th>B4</th></tr></thead><tbody><tr><td>V1 wireframe drawn (boxed, named slots)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V2a loading + error state drawn</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V2b empty state drawn <em>where reachable</em> (§5.2)</td><td>n/a</td><td>✓</td><td>n/a</td><td>n/a</td></tr><tr><td>V3 only <code>020b</code> §3 components or §9.2 amendments</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V4 <code>§5.3</code> error taxonomy</td><td>n/a</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V5 A13 step-up trigger + return</td><td>n/a</td><td>n/a</td><td><strong>✓</strong></td><td><strong>✓</strong></td></tr><tr><td>V6 verify-before-change pending state</td><td>n/a</td><td>n/a</td><td>n/a</td><td><strong>✓</strong></td></tr><tr><td>V8 nav matches <code>019</code> §5.3; <code>aria-current</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V9 help slot fixed position</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V10 tokens only, no custom CSS on security controls</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="11-approval-record">
+<h2>11. Approval record</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>Who</th><th>Verdict</th><th>Date</th></tr></thead><tbody><tr><td>Self-grill + independent <code>design-critic</code></td><td>agent</td><td>findings applied (parent <code>022</code> §8)</td><td>2026-10-17 → 2026-10-20</td></tr><tr><td>User review (Status → <code>APPROVED</code>)</td><td><strong>user</strong></td><td><strong>APPROVED</strong> — decisions applied to md + HTML companions</td><td>2026-10-20</td></tr></tbody></table></div>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita · UX.3 design review pack · generated 2026-10-17</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/022a-overview-profile.md</code></span>
+    <span>Asmita · design 022a · generated 2026-11-18</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/022a-overview-profile.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var t=document.getElementById('themeBtn');
-  if(!t)return;
-  function cur(){var a=document.documentElement.getAttribute('data-theme');if(a)return a;return window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
-  t.addEventListener('click',function(){document.documentElement.setAttribute('data-theme',cur()==='dark'?'light':'dark');});
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
 })();
 (function(){
   var links=[].slice.call(document.querySelectorAll('nav.toc a'));
@@ -394,3 +367,4 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </script>
 </body>
 </html>
+

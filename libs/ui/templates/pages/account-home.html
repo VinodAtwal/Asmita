@@ -1,5 +1,48 @@
 {{define "account-home"}}
 <h1>Your account</h1>
+{{if .Data.Notice}}<div class="a-alert a-alert--success" role="status"><p class="a-alert__body">{{.Data.Notice}}</p></div>{{end}}
+{{if .Data.IdentityError}}
+<div class="a-alert a-alert--warning" role="alert">
+<p class="a-alert__body">{{.Data.IdentityError}}{{if .Data.Retry.Href}} {{template "a-link" .Data.Retry}}{{end}}</p>
+</div>
+{{else}}
+<section class="a-panel">
+<h2 class="a-panel__heading">Who you are</h2>
+<div class="a-panel__body">
+<p class="a-identity">
+{{if .Data.Identity.Name}}<span>{{.Data.Identity.Name}}</span>{{end}}
+{{template "a-status-dot" .Data.Identity.Status}}
+</p>
+<dl class="a-attrs">
+{{if .Data.Identity.Username}}<div class="a-attr"><dt class="a-attr__name">Username</dt><dd class="a-attr__value">{{.Data.Identity.Username}}</dd></div>{{end}}
+{{if .Data.Identity.Email}}<div class="a-attr"><dt class="a-attr__name">Email</dt><dd class="a-attr__value">{{.Data.Identity.Email}}</dd></div>{{end}}
+{{if .Data.Identity.Phone}}<div class="a-attr"><dt class="a-attr__name">Phone</dt><dd class="a-attr__value">{{.Data.Identity.Phone}}</dd></div>{{end}}
+{{if .Data.Identity.Region}}<div class="a-attr"><dt class="a-attr__name">Region</dt><dd class="a-attr__value">{{.Data.Identity.Region}}</dd></div>{{end}}
+</dl>
+</div>
+</section>
+{{end}}
+{{if .Data.Posture}}
+<section class="a-panel">
+<h2 class="a-panel__heading">How you sign in</h2>
+<div class="a-panel__body">
+<table class="a-table">
+<thead>
+<tr><th scope="col">Method</th><th scope="col">Status</th><th scope="col"><span class="a-visually-hidden">Action</span></th></tr>
+</thead>
+<tbody>
+{{range .Data.Posture}}
+<tr>
+<td>{{.Label}}</td>
+<td>{{if .Error}}<span class="a-hint">{{.Error}} {{template "a-link" .Retry}}</span>{{else}}{{template "a-status-dot" .Status}}{{end}}</td>
+<td>{{if .Link.Href}}{{template "a-link" .Link}}{{end}}</td>
+</tr>
+{{end}}
+</tbody>
+</table>
+</div>
+</section>
+{{end}}
 {{range .Data.Panels}}{{template "a-panel" .}}{{end}}
 <p>Need help? Contact your administrator.</p>
 {{end}}

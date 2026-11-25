@@ -1,0 +1,13 @@
+{{define "recover-confirm"}}
+<p class="a-hint">Choose a new password. Minimum 15 characters. No other rules.</p>
+<form class="a-form" method="post" action="{{.Data.Action}}">
+{{template "a-field" .Data.CodeField}}
+{{template "a-field" .Data.PasswordField}}
+{{template "a-field" .Data.ConfirmField}}
+{{template "a-button" .Data.Submit}}
+{{if .Data.Summary.Errors}}{{template "a-form-summary" .Data.Summary}}{{end}}
+</form>
+{{if .Data.RequestNew.Href}}
+<p>{{template "a-link" .Data.RequestNew}}</p>
+{{end}}
+{{end}}

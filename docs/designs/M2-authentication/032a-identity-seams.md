@@ -697,6 +697,13 @@ which is what S2 builds on.
   The key registration + the `verified` gate inside `VerifyPassword` (reading `tenantconfig.Effective`)
   land with the child that first registers the key (planned: `032e` / S4, together with the
   verification flow that sets the flag). Recorded so the default-off posture is not lost.
+
+  **LANDED 2026-11-17 (`032ea`, S4 first slice): the key is registered.** `authn.login.require_verified_identifier`
+  now exists in the `libs/tenantconfig` registry with default `false`, so nothing behaves
+  differently. **Enforcement is not built** — no login gate reads it yet: S4 activates accounts
+  immediately and writes identifiers at `verified=false` (`032ea` §8 Q5=A), so a gate would reject
+  every self-registered user. The gate is carried forward as its own follow-up (index *Out of
+  scope*, `032ec` §14 C5), with the `verified` flag and the key both already in place.
 - **Q2 — The WebAuthn allow-list existence trade-off?** Options considered:
   **A (recommended → CHOSEN): dummy-challenge on miss** — extend 026c's existing anti-oracle
   pattern (`modules/authn/internal/webauthn/flows.go:267-271`: a resolved subject with no passkey

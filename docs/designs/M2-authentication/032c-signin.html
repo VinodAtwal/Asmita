@@ -1058,6 +1058,7 @@ return h.page(w, r, "login", "Sign in", ui.LoginPage{
 <li><strong>U56/U57/I16 are amended</strong> (§6.1/§6.2): U56 splits into <em>unknown id ⇒ no exit link</em> + <em>live id ⇒ exit href carries <code>?authRequestID=</code></em>; U57 asserts <code>/error</code> (no id) carries <strong>no</strong> exit link; I16 re-scopes to the same two assertions on the live route.</li>
 <li><code>handleError</code> (<code>/error</code>, D22's redirect target) renders <strong>no</strong> exit link until the session-less login entry lands later (a link from <code>/error</code> would loop the same way) — noted here so the absence is a decision, not a regression.</li>
 </ol>
+<blockquote><p><strong>Reopened narrowly by <code>032ed</code> (S4d, 2026-11-19).</strong> A15's <code>Return to …</code> and A16's <code>Cancel</code> (<code>032ed</code> §10/§11, §18 Q3 = A′) are two exit controls rendered <strong>on</strong> <code>/error</code> — each pointing at the <strong>stored row's</strong> exact registered <code>redirect_uri</code> (byte-matched against the client's <code>redirect_uris</code>, never a query value) with <code>error</code> + <code>state</code> and <strong>without</strong> <code>error_description</code>. Q7's objection (<em>"any authRequestID in the query is untrusted here"</em>) does not apply to a destination read from server state and allow-listed, so <code>032c</code> Q7's answer <strong>stands unchanged for every other error branch</strong> — all of them keep <code>terminalErrorNoExit</code> (no exit link). One branch, one rule: destination from stored state + exact match.</p></blockquote>
 <hr />
 </section>
 <section id="9-self-grill-round-1-design-grill-answers-1-17-2b-failure-mode-probes">
@@ -1154,7 +1155,7 @@ return h.page(w, r, "login", "Sign in", ui.LoginPage{
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita · design 032c · generated 2026-11-10</span>
+    <span>Asmita · design 032c · generated 2026-11-19</span>
     <span>Markdown source of truth: <code>docs/designs/M2-authentication/032c-signin.html</code></span>
   </div>
 </footer>

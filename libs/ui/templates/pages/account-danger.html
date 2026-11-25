@@ -1,0 +1,21 @@
+{{define "account-danger"}}
+<h1>Danger zone</h1>
+{{if .Data.Notice}}<div class="a-alert a-alert--success" role="status"><p class="a-alert__body">{{.Data.Notice}}</p></div>{{end}}
+{{if .Data.Alert.Body}}<div class="a-alert a-alert--{{or .Data.Alert.Variant "danger"}}" role="alert"><p class="a-alert__body">{{.Data.Alert.Body}}</p></div>{{end}}
+<div class="a-alert a-alert--warning" role="note">
+<p class="a-alert__body">These actions affect your whole account. They are audited. Deactivate is reversible; ask an admin to re-enable you.</p>
+</div>
+<section class="a-panel">
+<h2 class="a-panel__heading">Deactivate account</h2>
+<div class="a-panel__body">
+<p>Temporarily disable sign-in. An administrator can re-enable you.</p>
+<form id="{{.Data.FormID}}" class="a-form" method="post" action="{{.Data.Action}}">
+<input type="hidden" name="action" value="deactivate">
+<button type="submit" class="a-button a-button--danger" data-a-confirm="{{.Data.Confirm.ID}}">{{.Data.Deactivate.Label}}</button>
+</form>
+{{template "a-confirm-dialog" .Data.Confirm}}
+</div>
+</section>
+<p class="a-hint">Need help? Contact your admin</p>
+{{if .Data.StepUp}}{{template "a-modal" .Data.StepUp}}{{end}}
+{{end}}

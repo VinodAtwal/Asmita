@@ -90,6 +90,15 @@ Legend: **States** = default/hover/active/focus/disabled (+loading/invalid/selec
 > carry fixed supporting copy, which renders as an `.a-hint` inside a new **`.a-check-wrap`**
 > column wrapper (control over help, help indented under the label — `components.css`). All five
 > are additive fields/behaviour, no component variant added.
+>
+> **Amendment A8 — landed by `032ec` (M2.5 account centre, 2026-11-18)**, recorded by
+> [`032ec` §14 C19](../M2-authentication/032ec-account-centre.md): **`a-input` gains a
+> `MaxLength` field** — when non-zero it emits the native `maxlength` attribute, mirroring a
+> **server-side** bound so the browser blocks an over-long value before the round trip. The
+> server stays the only authority (an over-long value still answers `422` if it arrives); the
+> attribute is a client-side courtesy, not validation. First consumer: B5's passkey label
+> (`webauthn.LabelMaxRunes = 64`), where an over-long name would otherwise cost a full POST
+> round trip. Additive field, no component variant added.
 
 #### 3.1 Actions & navigation
 
@@ -111,7 +120,7 @@ Legend: **States** = default/hover/active/focus/disabled (+loading/invalid/selec
 | Component | Variants | States | Key a11y |
 | --- | --- | --- | --- |
 | `a-field` (wrapper) | — | default/invalid/required/disabled | renders `<label for>`, hint (`aria-describedby`), error (`role=alert` on change, `aria-live`), required as text not colour (1.4.1/3.3.2) |
-| `a-input` | text, email, password, number, search, tel, url, **date** (amendment **A4**) | default/hover/focus/disabled/readonly/invalid | `autocomplete` token required (1.3.5); readonly is active → ≥3:1 (1.4.11); `date` = `type="date"` + `min`/`max`, UTC day semantics, a11y label contract |
+| `a-input` (amendment **A8**: `MaxLength` field) | text, email, password, number, search, tel, url, **date** (amendment **A4**) | default/hover/focus/disabled/readonly/invalid | `autocomplete` token required (1.3.5); readonly is active → ≥3:1 (1.4.11); `date` = `type="date"` + `min`/`max`, UTC day semantics, a11y label contract; `MaxLength` seeds `maxlength` from a server-side bound (B5's 64-rune passkey label), the server remaining the only authority |
 | `a-password` (amendment **A7**: `Autofocus` field) | with reveal toggle + strength meter | as input + revealed | **paste + autofill allowed** (3.3.8); strength is advisory, not a block; `Autofocus` seeds `autofocus` on the server-opened step-up modal's password row (`033` D14) |
 | `a-textarea` | — | as input | resize allowed; character count `aria-live` polite |
 | `a-select` | native `<select>`, custom listbox | default/focus/open/disabled | native by default; custom = `role=listbox` + keyboard |

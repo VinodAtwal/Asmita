@@ -5,78 +5,53 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/VinodAtwal/Asmita/modules/directory/internal/attributeschema"
+	"github.com/VinodAtwal/Asmita/modules/directory/contract"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/users"
 	"github.com/jackc/pgx/v5"
 )
 
 // errNoActiveSchema means the tenant has no published attribute schema; a
-// metadata write against it is denied (010 §3.5 F4, STRUCTURE rule 7).
-var errNoActiveSchema = errors.New("no active attribute schema")
+// metadata write against it is denied (010 §3.5 F4, STRUCTURE rule 7). It is
+// the SAME sentinel the shared spine returns, so errors.Is matches across the
+// two packages (032ea D-E3).
+var errNoActiveSchema = users.ErrNoActiveSchema
 
-// validateAndMerge compiles the tenant's active schema and validates the
-// incoming bag against it, returning the merged bag to persist (012 §3.7/§3.8).
-// A missing schema is a deny-closed error; validation failures are returned as
-// field errors (the caller maps them to 422).
+// validateAndMerge delegates to the shared spine's single validation authority
+// (032ea D-E3) and converts its verdicts into the HTTP field shape. A missing
+// schema is a deny-closed error; validation failures come back as field errors
+// (the caller maps them to 422).
 func (h *handler) validateAndMerge(ctx context.Context, tx pgx.Tx, bag string, existing, input json.RawMessage) (json.RawMessage, []FieldError, error) {
-	if len(input) == 0 {
-		input = json.RawMessage(`{}`)
-	}
-	if len(existing) == 0 {
-		existing = json.RawMessage(`{}`)
-	}
-	ver, ok, err := h.deps.Schema.GetActiveTx(ctx, tx, h.cfg.TenantID)
+	merged, fieldErrs, err := h.deps.Spine.Merge(ctx, tx, h.cfg.TenantID, bag, existing, input)
 	if err != nil {
 		return nil, nil, err
 	}
-	if !ok {
-		return nil, nil, errNoActiveSchema
+	if len(fieldErrs) == 0 {
+		return merged, nil, nil
 	}
-	schema, _, err := attributeschema.Compile(ver.Spec, h.deps.Log)
-	if err != nil {
-		return nil, nil, err
-	}
-	existingMap := map[string]json.RawMessage{}
-	if err := json.Unmarshal(existing, &existingMap); err != nil {
-		return nil, nil, badRequest("existing metadata is not a JSON object")
-	}
-	inputMap := map[string]json.RawMessage{}
-	if err := json.Unmarshal(input, &inputMap); err != nil {
-		return nil, nil, badRequest(bag + " is not a JSON object")
-	}
-	merged, errs := schema.ValidateBag(bag, existingMap, inputMap)
-	if len(errs) > 0 {
-		return nil, fieldErrors(errs), nil
-	}
-	raw, err := json.Marshal(merged)
-	if err != nil {
-		return nil, nil, err
-	}
-	return raw, nil, nil
+	return nil, toHTTPFields(fieldErrs), nil
 }
 
-func attrPointer(err error) string {
-	var ae *attributeschema.Error
-	if errors.As(err, &ae) && ae.Attr != "" {
-		return "/" + ae.Attr
-	}
-	return ""
-}
-
-// fieldErrors maps attribute validation failures to path-tagged field errors
-// (012 §3.8: pointer "/"+attr, bag-wide failures carry an empty pointer).
-func fieldErrors(errs []error) []FieldError {
-	out := make([]FieldError, 0, len(errs))
-	for _, e := range errs {
-		out = append(out, FieldError{Pointer: attrPointer(e), Detail: e.Error()})
+// toHTTPFields converts the directory contract's field verdicts into the HTTP
+// problem shape. The two structs are deliberately identical (032ea §4.1) — this
+// is a type change, never a value change.
+func toHTTPFields(in []contract.FieldError) []FieldError {
+	out := make([]FieldError, 0, len(in))
+	for _, f := range in {
+		out = append(out, FieldError{Pointer: f.Pointer, Detail: f.Detail})
 	}
 	return out
 }
 
 // mapAttrErr maps validateAndMerge errors to their HTTP problem; a missing
-// active schema is a deny-closed 422 (012 §8 Q18).
+// active schema is a deny-closed 422 (012 §8 Q18) and a body that is not a JSON
+// object is a 400 (012 §3.6).
 func mapAttrErr(err error) error {
-	if errors.Is(err, errNoActiveSchema) {
+	switch {
+	case errors.Is(err, errNoActiveSchema):
 		return unprocessable("no active attribute schema is published")
+	case errors.Is(err, users.ErrNotJSONObject):
+		return badRequest(err.Error())
+	default:
+		return err
 	}
-	return err
 }

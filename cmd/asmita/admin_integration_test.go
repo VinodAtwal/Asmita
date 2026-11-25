@@ -403,8 +403,11 @@ func TestCreateUserWithCredentials(t *testing.T) {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	uid := firstID(t, rec.Body.String())
-	if n := e.count(t, "directory.identifiers", "user_id", uid); n != 1 {
-		t.Errorf("identifiers=%d, want 1", n)
+	// 032ea §5: the shared create spine always writes the email identifier and
+	// adds the username one when supplied, so the admin path and self-service
+	// registration agree on what an account is addressable by.
+	if n := e.count(t, "directory.identifiers", "user_id", uid); n != 2 {
+		t.Errorf("identifiers=%d, want 2 (email + username)", n)
 	}
 	if n := e.count(t, "directory.credentials", "user_id", uid); n != 1 {
 		t.Errorf("credentials=%d, want 1", n)

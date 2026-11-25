@@ -39,6 +39,41 @@ func (s *Store) SetPassword(ctx context.Context, tenantID, region, userID string
 	return nil
 }
 
+// CheckPasswordPolicyTx evaluates the tenant's password policy on the CALLER's
+// transaction and writes nothing (032ea §5 step 1a — Q17 A: the policy verdict
+// must not depend on whether the address already exists). Deny-closed on the
+// same terms as SetPasswordTx: a missing tenants row or an unparseable policy
+// is a denial.
+func (s *Store) CheckPasswordPolicyTx(ctx context.Context, tx pgx.Tx, tenantID string, plaintext []byte) error {
+	policy, err := readPolicy(ctx, tx, tenantID)
+	if err != nil {
+		return err
+	}
+	if errs := policy.Validate(plaintext); len(errs) > 0 {
+		return errs[0]
+	}
+	return nil
+}
+
+// readPolicy is the ONE read+parse of tenants.password_policy, shared by
+// CheckPasswordPolicyTx and SetPasswordTx so the document is parsed in a
+// single place (032ea §5 step 1a).
+func readPolicy(ctx context.Context, tx pgx.Tx, tenantID string) (passwordpolicy.Policy, error) {
+	var raw []byte
+	err := tx.QueryRow(ctx, "SELECT password_policy FROM directory.tenants WHERE id = $1", tenantID).Scan(&raw)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return passwordpolicy.Policy{}, ErrNoTenant
+	case err != nil:
+		return passwordpolicy.Policy{}, fmt.Errorf("credentials: read policy: %w", err)
+	}
+	policy, err := passwordpolicy.Parse(raw)
+	if err != nil {
+		return passwordpolicy.Policy{}, fmt.Errorf("%w: %v", ErrInvalidPolicy, err)
+	}
+	return policy, nil
+}
+
 // SetPasswordTx enforces the tenant's password policy off the write path
 // (deny-closed: an unparseable policy or a missing tenants row is a denial),
 // then hashes via the registry default hasher and upserts the active 'password'
@@ -47,20 +82,8 @@ func (s *Store) SetPassword(ctx context.Context, tenantID, region, userID string
 // gone, never retained (D008 §7.2 Q5). It zeroes plaintext after hashing (see
 // the package zero-lease contract).
 func (s *Store) SetPasswordTx(ctx context.Context, tx pgx.Tx, tenantID, region, userID string, plaintext []byte) error {
-	var raw []byte
-	err := tx.QueryRow(ctx, "SELECT password_policy FROM directory.tenants WHERE id = $1", tenantID).Scan(&raw)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		return ErrNoTenant
-	case err != nil:
-		return fmt.Errorf("credentials: read policy: %w", err)
-	}
-	policy, err := passwordpolicy.Parse(raw)
-	if err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidPolicy, err)
-	}
-	if errs := policy.Validate(plaintext); len(errs) > 0 {
-		return errs[0]
+	if err := s.CheckPasswordPolicyTx(ctx, tx, tenantID, plaintext); err != nil {
+		return err
 	}
 
 	h, err := spi.DefaultHasher()
@@ -86,6 +109,21 @@ func (s *Store) SetPasswordTx(ctx context.Context, tx pgx.Tx, tenantID, region, 
 		return fmt.Errorf("credentials: upsert: %w", err)
 	}
 	return nil
+}
+
+// HasPasswordTx reports whether the subject has a password credential row on
+// the CALLER's transaction. It reads presence only — never the hash — and is
+// the source of AccountProfile.PasswordSet (032ea §4.3), which decides whether
+// B3 offers "set a password" or "change password".
+func (s *Store) HasPasswordTx(ctx context.Context, tx pgx.Tx, tenantID, userID string) (bool, error) {
+	var exists bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (
+		SELECT 1 FROM directory.credentials
+		WHERE tenant_id = $1 AND user_id = $2 AND kind = 'password')`, tenantID, userID).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("credentials: has password: %w", err)
+	}
+	return exists, nil
 }
 
 // Verify checks plaintext against the stored 'password' credential. The hash

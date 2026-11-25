@@ -2,15 +2,14 @@ package httpapi
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
 
-	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/modules/directory/contract"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/store"
+	"github.com/VinodAtwal/Asmita/modules/directory/internal/users"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )
@@ -20,82 +19,40 @@ func (h *handler) createUser(ctx context.Context, r *http.Request, tx pgx.Tx, bo
 	if err := decodeJSON(body, &req); err != nil {
 		return 0, nil, nil, err
 	}
-	email := normalizeEmail(req.Email)
-	name := strings.TrimSpace(req.Name)
-	fields := []FieldError{}
-	if !validEmail(email) {
-		fields = append(fields, FieldError{Pointer: "/email", Detail: "must be a valid email address"})
+	subject, err := h.deps.Spine.CreateAdminTx(ctx, tx, h.cfg.TenantID, h.cfg.Region, users.CreateArgs{
+		Email:        req.Email,
+		Name:         req.Name,
+		Username:     req.Username,
+		Password:     req.Password,
+		UserMetadata: req.UserMetadata,
+		Actor:        "admin",
+	}, req.AppMetadata)
+	if err != nil {
+		return 0, nil, nil, mapCreateErr(err)
 	}
-	if name == "" {
-		fields = append(fields, FieldError{Pointer: "/name", Detail: "must not be empty"})
-	}
-	if len(fields) > 0 {
-		return 0, nil, nil, unprocessable("validation failed", fields...)
-	}
-
-	userMeta := json.RawMessage(`{}`)
-	if len(req.UserMetadata) > 0 {
-		merged, fields, err := h.validateAndMerge(ctx, tx, "user_metadata", nil, req.UserMetadata)
-		if err != nil {
-			return 0, nil, nil, mapAttrErr(err)
-		}
-		if len(fields) > 0 {
-			return 0, nil, nil, unprocessable("invalid user_metadata", fields...)
-		}
-		userMeta = merged
-	}
-	appMeta := json.RawMessage(`{}`)
-	if len(req.AppMetadata) > 0 {
-		merged, fields, err := h.validateAndMerge(ctx, tx, "app_metadata", nil, req.AppMetadata)
-		if err != nil {
-			return 0, nil, nil, mapAttrErr(err)
-		}
-		if len(fields) > 0 {
-			return 0, nil, nil, unprocessable("invalid app_metadata", fields...)
-		}
-		appMeta = merged
-	}
-
-	if _, exists, err := h.deps.Store.FindActiveUserByEmail(ctx, tx, email); err != nil {
-		return 0, nil, nil, err
-	} else if exists {
-		return 0, nil, nil, conflict("email already in use")
-	}
-
-	rawID, err := ids.New()
+	uid, err := uuid.Parse(subject)
 	if err != nil {
 		return 0, nil, nil, err
 	}
-	uid, err := uuid.Parse(rawID)
-	if err != nil {
-		return 0, nil, nil, err
-	}
-	if err := h.deps.Store.InsertUser(ctx, tx, store.UserRow{
-		ID: uid, TenantID: h.cfg.TenantID, Region: h.cfg.Region,
-		Email: email, Name: name, Status: "active",
-		UserMetadata: userMeta, AppMetadata: appMeta,
-	}); err != nil {
-		return 0, nil, nil, err
-	}
-	if req.Username != "" {
-		if err := h.deps.Idents.EnsureTx(ctx, tx, h.cfg.TenantID, h.cfg.Region, uid.String(), "username", req.Username, true); err != nil {
-			return 0, nil, nil, mapIdentifierErr(err)
-		}
-	}
-	if req.Password != "" {
-		if err := h.deps.Creds.SetPasswordTx(ctx, tx, h.cfg.TenantID, h.cfg.Region, uid.String(), []byte(req.Password)); err != nil {
-			return 0, nil, nil, mapPasswordErr(err)
-		}
-	}
-	if err := h.recordMutation(ctx, tx, "user.create", outbox.SubjectUserCreated, "user", uid.String()); err != nil {
-		return 0, nil, nil, err
-	}
-
 	created, err := h.deps.Store.GetUser(ctx, tx, uid)
 	if err != nil {
 		return 0, nil, nil, err
 	}
 	return http.StatusCreated, userDTO(created), nil, nil
+}
+
+// mapCreateErr turns a spine failure into its HTTP problem: per-field verdicts
+// to 422, a duplicate email to 409, identifier sentinels through the existing
+// vocabulary, everything else deny-closed to 500 (032ea §5 mapping table).
+func mapCreateErr(err error) error {
+	var fe contract.FieldErrors
+	if errors.As(err, &fe) {
+		return unprocessable("validation failed", toHTTPFields(fe)...)
+	}
+	if errors.Is(err, contract.ErrEmailTaken) {
+		return conflict("email already in use")
+	}
+	return mapAttrErr(mapIdentifierErr(err))
 }
 
 func (h *handler) listUsers(w http.ResponseWriter, r *http.Request) {
@@ -182,8 +139,8 @@ func (h *handler) updateUser(ctx context.Context, r *http.Request, tx pgx.Tx, bo
 		patch.Name = &name
 	}
 	if req.Email != nil {
-		email := normalizeEmail(*req.Email)
-		if !validEmail(email) {
+		email := users.NormalizeEmail(*req.Email)
+		if !users.ValidEmail(email) {
 			return 0, nil, nil, unprocessable("validation failed",
 				FieldError{Pointer: "/email", Detail: "must be a valid email address"})
 		}

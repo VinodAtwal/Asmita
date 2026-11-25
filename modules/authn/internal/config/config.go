@@ -51,6 +51,20 @@ type Config struct {
 	// WebAuthnDevRPID is the dev single-RP override for WebAuthn (026a §4). It is
 	// honoured ONLY when Insecure is set; empty in production.
 	WebAuthnDevRPID string
+
+	// NotifierTransport selects the recovery notification sink (032eb §8.1):
+	// "log" (default — a structured Warn, never the secret) or "smtp".
+	NotifierTransport string
+	// SMTPAddr is the SMTP host:port used when NotifierTransport is "smtp".
+	SMTPAddr string
+	// SMTPFrom is the envelope sender; required with "smtp".
+	SMTPFrom string
+	// SMTPUsername/SMTPPassword are optional AUTH credentials. The password is a
+	// secret: env-only, never logged (STRUCTURE rule 7).
+	SMTPUsername string
+	SMTPPassword string
+	// SMTPTimeout is the per-send dial/deadline budget.
+	SMTPTimeout time.Duration
 }
 
 // Enabled reports whether AUTHN_ISSUER_BASE is set. Unset means authn mounts no
@@ -107,7 +121,40 @@ func FromEnv() (Config, error) {
 	if c.SessionPurgeInterval, err = envDurationAllowZero("AUTHN_SESSION_PURGE_INTERVAL", time.Hour); err != nil {
 		return Config{}, err
 	}
+	if c.NotifierTransport, err = envNotifierTransport(); err != nil {
+		return Config{}, err
+	}
+	c.SMTPAddr = strings.TrimSpace(os.Getenv("SMTP_ADDR"))
+	c.SMTPFrom = strings.TrimSpace(os.Getenv("SMTP_FROM"))
+	c.SMTPUsername = os.Getenv("SMTP_USERNAME")
+	c.SMTPPassword = os.Getenv("SMTP_PASSWORD")
+	if c.SMTPTimeout, err = envDuration("SMTP_TIMEOUT", 5*time.Second); err != nil {
+		return Config{}, err
+	}
+	if c.NotifierTransport == NotifierSMTP && (c.SMTPAddr == "" || c.SMTPFrom == "") {
+		return Config{}, errors.New("authn: NOTIFIER_TRANSPORT=smtp requires SMTP_ADDR and SMTP_FROM")
+	}
 	return c, nil
+}
+
+// Notifier transports (032eb §8.1). The default is the log sink, which never
+// prints the secret — a misconfigured deployment loses mail, never a code.
+const (
+	NotifierLog  = "log"
+	NotifierSMTP = "smtp"
+)
+
+// envNotifierTransport validates NOTIFIER_TRANSPORT. An unknown value is a boot
+// error, never a silent fallback to the log sink (E10/B).
+func envNotifierTransport() (string, error) {
+	switch v := strings.TrimSpace(os.Getenv("NOTIFIER_TRANSPORT")); v {
+	case "":
+		return NotifierLog, nil
+	case NotifierLog, NotifierSMTP:
+		return v, nil
+	default:
+		return "", fmt.Errorf("authn: NOTIFIER_TRANSPORT must be %q or %q, got %q", NotifierLog, NotifierSMTP, v)
+	}
 }
 
 func decodeKey(name, val string) ([32]byte, error) {

@@ -355,6 +355,10 @@ func (h *handler) renderA1(w http.ResponseWriter, r *http.Request, st opstorage.
 		IdentifierField: ui.Field{
 			ID: "identifier", Label: identifierLabel, Required: true, Body: inputBody,
 		},
+		Alternate: ui.Link{
+			Href: publicPath(r, "/register", r.URL.RawQuery),
+			Text: "New here? Create an account",
+		},
 		Submit: ui.Button{Label: "Continue", Variant: "primary", Type: "submit",
 			Name: "action", Value: "continue"},
 	}); err != nil {

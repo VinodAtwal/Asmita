@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>022c — Danger zone wireframes (UX.3, B10) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.3 sub-design 022c: the danger-zone wireframe (B10) — deactivate (reversible) and delete (a grace window with restore, then purge) with confirmation ladders. Design-only." />
+<title>022c — Danger zone wireframes (UX.3, page B10) — Asmita design</title>
+<meta name="description" content="022c — Danger zone wireframes (UX.3, page B10)" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -73,8 +73,10 @@ header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
 .actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
 .btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
 .btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
 .badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
 .badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
 .badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
 .badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
 .layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
@@ -102,14 +104,14 @@ table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border
 table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
 table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
 td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
-.callout{border-left:3px solid var(--danger);background:color-mix(in oklch,var(--danger) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .callout p{max-width:none;}
 .note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
 .page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
 .page h3{margin-top:0;}
 .meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
-.ladder{display:grid;gap:var(--s-3);margin:var(--s-3) 0;}
 footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
@@ -121,79 +123,67 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge badge--danger">Task UX.3 · page B10</span>
-    </div>
-    <h1 class="title">022c — Danger zone wireframes</h1>
-    <p class="lede">Family B sub-design for the account-lifecycle surface (B10): a calm, reversible <strong>deactivate</strong> and a <strong>delete that enters a grace window with a restore action</strong>, each behind a confirmation ladder. Design-only.</p>
-    <div class="crumbs" aria-label="UX.3 design set">
-      <a href="022-auth-self-service-wireframes.html">022 Umbrella</a>
-      <a href="022a-overview-profile.html">022a Overview &amp; profile</a>
-      <a href="022b-factors-sessions.html">022b Factors &amp; sessions</a>
-      <a href="022c-danger-zone.html" aria-current="page">022c Danger zone</a>
-    </div>
-    <div class="metaline">
-      <span>Parent: <code>022</code></span>
-      <span>Page: <code>B10</code></span>
-      <span>Feeds: <code>M1.2</code>, <code>M2.5</code>, <code>D017</code>/<code>M3.2</code>, <code>M1.7</code></span>
-      <span>Source: <code>docs/designs/UX-design/022c-danger-zone.md</code></span>
-      <span>Research: <code>R</code> §8</span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 022c <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>022c — Danger zone wireframes (UX.3, page B10)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why">Why we're building this</a></li>
-      <li><a href="#b10">B10 — Danger zone</a></li>
-      <li><a href="#ladder">Confirmation ladders</a></li>
-      <li><a href="#decisions">Design decisions</a></li>
-      <li><a href="#cross-checks">B10 cross-checks</a></li>
-      <li><a href="#approval-record">Approval record</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why-we-re-building-this">0. Why we&#x27;re building this</a></li>
+    <li><a href="#b10-danger-zone-deactivate-delete-account">B10 — Danger zone (deactivate / delete account)</a></li>
+    <li><a href="#b10-cross-checks">B10 cross-checks</a></li>
+    <li><a href="#11-approval-record">11. Approval record</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <div class="note">
-<p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Wireframe drawn (B10); grilled (r1–r10, §8 of parent).</p>
-<p><strong>Parent</strong>: <a href="022-auth-self-service-wireframes.html"><code>022-auth-self-service-wireframes.md</code></a> — read §3–§7 first.</p>
-</div>
-
-    <p>Drawn <strong>inside the account shell</strong> (<code>020c</code> §3.3) as a <strong>visually separated</strong> zone — the danger zone is the last nav item and its content is separated from the rest (<code>019</code> §3.2; <code>020b</code> danger button).</p>
-
-    <section id="why">
-      <h2><span class="num">00</span>Why we're building this</h2>
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Wireframe drawn (B10); grilled (r1–r10, §8 of parent); Q1 grace/restore flow applied 2026-10-20. <strong>Parent</strong>: <a href="022-auth-self-service-wireframes.md"><code>022-auth-self-service-wireframes.md</code></a> — read §3–§7 first (the account-center model, render contract, state triad, step-up, confirmations and standards all live there). <strong>Pages</strong>: B10 · <strong>Feeds</strong>: <code>M1.2</code> (lifecycle status transitions + grace/restore slice), <code>M2.5</code> (surface), <code>D017</code>/<code>M3.2</code> (step-up + grace policy), <code>M1.7</code> (audit/outbox in-tx on the transition). <strong>Research</strong>: <code>R</code> §8 (danger zone &amp; account lifecycle).</p></blockquote>
+<p>Drawn <strong>inside the account shell</strong> (<code>020c</code> §3.3) as a <strong>visually separated</strong> zone — the danger zone is the last nav item and its content is separated from the rest (<code>019</code> §3.2; <code>020b</code> danger button).</p>
+<hr />
+<section id="0-why-we-re-building-this">
+<h2>0. Why we're building this</h2>
 <h3>Problem statement</h3>
-<p>The danger zone (B10) — deactivate / delete the account — has no wireframe. It is the most consequential irreversible action in the product, and the one WCAG 2.2 SC 3.3.4 (Error Prevention, Legal/Financial/Data) and every vendor norm (<code>R</code> §8) require to be a <strong>confirmation ladder</strong>, not a bare "Are you sure?". Asmita implements both actions as <strong><code>M1.2</code> lifecycle status transitions</strong> (auditable via <code>M1.7</code> in-tx): <strong>deactivate → <code>disabled</code></strong> (reversible), <strong>delete → a deletion request that enters a timed grace window</strong> (<code>restore_until</code>) <strong>before purge</strong>. In v1 the grace/restore flow <strong>is rendered</strong> (user decision 2026-10-20, superseding the earlier F13/N3 deferral): B10 shows the <code>restore_until</code> date and a <strong>restore</strong> action, and the deletion-request status plus the grace columns are recorded as <strong>prerequisites</strong> on <code>M1.2</code> + <code>D017</code>/G1 (see Design decisions). Without a design, the destructive default, the typed-confirmation phrase and the grace semantics are improvised.</p>
+<p>The danger zone (B10) — deactivate / delete the account — has no wireframe. It is the most consequential irreversible action in the product, and the one WCAG 2.2 SC 3.3.4 (Error Prevention, Legal/Financial/Data) and every vendor norm (<code>R</code> §8) require to be a <strong>confirmation ladder</strong>, not a bare "Are you sure?". Asmita implements both actions as <strong><code>M1.2</code> lifecycle status transitions</strong> (auditable via <code>M1.7</code> in-tx): <strong>deactivate → <code>disabled</code></strong> (reversible), <strong>delete → a deletion request that enters a timed grace window</strong> (<code>restore_until</code>) <strong>before purge</strong>. In v1 the grace/restore flow <strong>is rendered</strong> (user decision 2026-10-20, superseding the earlier F13/N3 deferral): B10 shows the <code>restore_until</code> date and a <strong>restore</strong> action, and the deletion-request status plus the grace columns are recorded as <strong>prerequisites</strong> on <code>M1.2</code> + <code>D017</code>/G1 (§"Design decisions"). Without a design, the destructive default, the typed-confirmation phrase and the grace semantics are improvised.</p>
 <h3>Value</h3>
 <p>Fixing the danger-zone interaction once — a <strong>separated zone</strong>, <strong>deactivate (calm, reversible) vs delete (reversible-within-grace, then purge)</strong>, and a <strong>confirmation ladder</strong> (consequences → step-up → typed phrase → destructive button not default focus) — lets <code>M2.5</code>+<code>M1.2</code> build against a reviewed contract and bakes in the error-prevention requirement that is the hardest to satisfy after the fact. Rendering the <strong>restore-until</strong> date and <strong>restore</strong> action in v1 gives users a real recovery window instead of an irreversible tombstone — the safety property every researched console offers (<code>R</code> §8).</p>
 <h3>Criticality &amp; priority</h3>
 <p><em>Product</em>, part of <code>UX.3</code>, <strong>now</strong> — the design gate for the account-center lifecycle surface. Blast radius if wrong: an accidental irreversible deletion is a <strong>data-loss and compliance defect</strong> (WCAG 3.3.4; GDPR), and a destructive action without step-up is a session-riding attack surface. <strong>Task id + Depends → Done when:</strong> <code>UX.3</code> · <code>UX.0</code>, <code>UX.1</code> → <em>wireframes approved; feeds 2.5</em>. Design-only; parallel-safe with <code>UX.2</code>/<code>UX.4</code>/<code>UX.5</code>.</p>
-    </section>
-
-    <section id="b10">
-      <h2><span class="num">B10</span>Danger zone (deactivate / delete account)</h2>
-<div class="page">
-<p class="meta">GET/POST /t/{tenant}/account/danger · owner M1.2 lifecycle + M2.5 · 019 §5.1 B10</p>
-<p><strong>Purpose.</strong> The separated destructive zone: a <strong>calm deactivate</strong> (reversible status transition, re-enable later) and a <strong>delete</strong> (a deletion request that enters a <strong>timed grace window</strong>, <code>restore_until</code>, then purges) — each behind a confirmation ladder (§6.2, <code>a-confirm-dialog</code>) with a prominent Cancel distinct from close. Step-up required for both actions (fresh-step-up carrier, F7). The <strong>grace-period → restore-until → purge</strong> flow <strong>is rendered in v1</strong> (user decision 2026-10-20, superseding F13/N3): B10 shows the <code>restore_until</code> date and a <strong>restore</strong> action, and the deletion-request status + grace columns are recorded as <code>M1.2</code>+<code>D017</code> <strong>prerequisites</strong> (see Design decisions).</p>
+<hr />
+</section>
+<section id="b10-danger-zone-deactivate-delete-account">
+<h2>B10 — Danger zone (deactivate / delete account)</h2>
+<p><code>GET/POST /t/{tenant}/account/danger</code> · owner <code>M1.2</code> lifecycle + <code>M2.5</code> · <code>019</code> §5.1 B10</p>
+<p><strong>Purpose.</strong> The separated destructive zone: a <strong>calm deactivate</strong> (reversible status transition, re-enable later) and a <strong>delete</strong> (a deletion request that enters a <strong>timed grace window</strong>, <code>restore_until</code>, then purges) — each behind a confirmation ladder (§6.2, <code>a-confirm-dialog</code>) with a prominent Cancel distinct from close (research §8). Step-up required for both actions (fresh-step-up carrier, F7). The <strong>grace-period → restore-until → purge</strong> flow <strong>is rendered in v1</strong> (user decision 2026-10-20, superseding F13/N3): B10 shows the <code>restore_until</code> date and a <strong>restore</strong> action, and the deletion-request status + grace columns are recorded as <code>M1.2</code>+<code>D017</code> <strong>prerequisites</strong> (§"Design decisions").</p>
 <p><strong>Slots.</strong> <code>Title</code> "Danger zone" · zone intro (visually separated) · <strong>Deactivate</strong> action (step-up, confirmation via <code>a-confirm-dialog</code>, consequence copy) · <strong>Delete account</strong> action (confirmation ladder: consequences → step-up → <strong>type-to-confirm</strong> the account identifier → destructive button not default focus, <code>a-confirm-dialog</code>) · <strong><code>restore_until</code> / grace-period display</strong> (v1; shown once a deletion is requested) · <strong>Restore</strong> action (v1; only when a deletion is pending or the account is disabled) · export-before-delete affordance when the product supports it · submit button disabled during submit (value-bearing inputs stay enabled/serialize, F19); <code>LiveRegion</code> announces progress. Consumer-defined interface <code>SelfServiceLifecycle</code> referenced at design level (N2).</p>
-<h4>Wireframe</h4>
+<p><strong>Wireframe</strong></p>
 <pre><code>+------------------------------------------------------------------------+
 | ◧ Acme IAM                                    alice ▾      Sign out     |
 +----------------------+-------------------------------------------------+
@@ -214,7 +204,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 |                      |  +-------------------------------------------+  |
 |                      |   Need help?  Contact your admin                 |
 +----------------------+-------------------------------------------------+</code></pre>
-<p>When a deletion is pending, the zone replaces the two actions with the <strong>pending state</strong> — the <code>restore_until</code> date and a <strong>Restore</strong> action.</p>
+<p>When a deletion is pending, the zone replaces the two actions with the <strong>pending state</strong> — the <code>restore_until</code> date and a <strong>Restore</strong> action:</p>
 <pre><code>+------------------------------------------------------------------------+
 | ◧ Acme IAM                                    alice ▾      Sign out     |
 +----------------------+-------------------------------------------------+
@@ -226,13 +216,7 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 |                      |    [ Restore account ]                           |  ← restores; step-up
 |                      |   Need help?  Contact your admin                 |
 +----------------------+-------------------------------------------------+</code></pre>
-</div>
-    </section>
-
-    <section id="ladder">
-      <h2><span class="num">≡</span>Confirmation ladders</h2>
-<p>Both actions open the shared <strong><code>a-confirm-dialog</code></strong> (Cancel = initial focus). <strong>Deactivate</strong> is a two-step confirmation; <strong>Delete</strong> is a three-step ladder ending in a typed phrase.</p>
-<div class="ladder">
+<p>Both actions open the shared <strong><code>a-confirm-dialog</code></strong> (Cancel = initial focus). <strong>Deactivate</strong> is a two-step confirmation; <strong>Delete</strong> is a three-step ladder ending in a typed phrase:</p>
 <pre><code>   Deactivate (stages: consequences → step-up → confirm)
    +---------------------------+     +---------------------------+
    | Deactivate your account   | →   | Confirm it's you          |
@@ -253,85 +237,52 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
    | - purged after the grace      |                ↓
    |   period; not before          |     +---------------------------+
    | [ Cancel ] [ Continue ]       |     | Type "alice" to confirm:  |
-                                         | [ ______________ ]        |
-                                         |   [ Cancel ] [ Delete ]   |  ← not default focus
-                                         +---------------------------+</code></pre>
-</div>
+   +-------------------------------+     | [ ______________ ]        |
+                                          |   [ Cancel ] [ Delete ]   |  ← not default focus
+                                          +---------------------------+</code></pre>
 <p>The <strong>Delete</strong> ladder's step-1 consequences state the grace period and the purge date; <strong>Deactivate</strong> has no typed-confirm step (it is reversible by re-enabling).</p>
-    </section>
-
-    <section id="decisions">
-      <h2><span class="num">§</span>Design decisions</h2>
-<div class="note">
-<h4>Lifecycle mapping (v1, grace/restore rendered)</h4>
-<p>Current <code>M1.2</code> status CHECK is <code>('active','disabled','deleted')</code> (migration <code>000002</code>, 009 §3) with no grace columns, and <code>D017</code> has no grace keys yet. Per the user decision (2026-10-20), UX.3 v1 <strong>renders the grace/restore flow</strong> and records the required data as <strong>prerequisites</strong> (below), rather than deferring the flow. v1 mapping: <strong>Deactivate → <code>status='disabled'</code></strong> (reversible) and <strong>Delete → a deletion-request state with <code>restore_until</code></strong>, from which the user can <strong>Restore</strong> (back to <code>active</code>) within the window; when the window elapses the account is <strong>purged</strong> (<code>deleted</code>). B10 shows the <code>restore_until</code> date and the <strong>Restore</strong> action in v1.</p>
-<h4>Prerequisites (must land before <code>M2.5</code> builds B10)</h4>
-<ol>
+<p><strong>Slots.</strong> zone intro (<code>a-alert variant=warning</code>, visually separated) · <strong>Deactivate</strong> (step-up + <code>a-confirm-dialog</code>; maps to <code>status='disabled'</code>) · <strong>Delete</strong> (ladder: consequences → step-up → <strong>type-to-confirm</strong> the account identifier → destructive button not default focus; maps to a <strong>deletion-request status entering the grace window</strong>, <code>restore_until</code>) · <strong>pending state</strong> (replaces the actions when a deletion is pending: <code>restore_until</code> date + <strong>Restore</strong> action, step-up gated) · <code>SelfServiceLifecycle</code> (consumer-defined, design-level, N2) · <code>LiveRegion</code>.</p>
+<p><strong>States (V2).</strong> loading = submit busy. empty = n/a. error = step-up failure copy; failed transition leaves account in safe state (deny-closed I4), never half-deletes.</p>
+<p><strong>Design decisions (Q1=B, 2026-10-20 — supersedes F13/N3).</strong></p>
+<ul>
+<li><strong>Lifecycle mapping (v1, grace/restore rendered).</strong> Current <code>M1.2</code> status CHECK is <code>('active','disabled','deleted')</code> (migration <code>000002</code>, 009 §3) with no grace columns, and <code>D017</code> has no grace keys yet. Per the user decision (2026-10-20), UX.3 v1 <strong>renders the grace/restore flow</strong> and records the required data as <strong>prerequisites</strong> (below), rather than deferring the flow. v1 mapping: <strong>Deactivate → <code>status='disabled'</code></strong> (reversible) and <strong>Delete → a deletion-request state with <code>restore_until</code></strong>, from which the user can <strong>Restore</strong> (back to <code>active</code>) within the window; when the window elapses the account is <strong>purged</strong> (<code>deleted</code>). B10 shows the <code>restore_until</code> date and the <strong>Restore</strong> action in v1.</li>
+<li><strong>Prerequisites (must land before <code>M2.5</code> builds B10).</strong></li>
 <li><strong><code>M1.2</code> schema slice</strong> — add a lifecycle state for a <strong>pending deletion</strong> (e.g. a <code>deletion_requested</code> status or an equivalent flag) plus a <strong><code>restore_until</code></strong> timestamp column (and any <code>deleted_at</code>/purge marker the purge job needs); migration follows <code>M1.2</code>'s idempotent, up/down/up-proven convention.</li>
 <li><strong><code>D017</code>/G1 grace config key</strong> — register the <strong>grace length</strong> (safe default, e.g. 14 days) in the tenant config registry (<code>00-global/017</code>, G1), <strong>fail-closed to the default when unset</strong>.</li>
-<li><strong>Purge job</strong> — a scheduled/system-batch job that purges accounts whose <code>restore_until</code> has elapsed (recorded here as a dependency, owned by <code>M1.2</code>/G1, not drawn in this wireframe).</li>
-</ol>
-<p>These are <strong>recorded dependencies</strong>, not fabricated here; the wireframe binds to their contract (a <code>restore_until</code> value and a restore transition) and never invents keys or columns.</p>
-<h4>Lifecycle transition, not row-drop</h4>
-<p>Destructive actions write a status change; audit and outbox rows are written <strong>in the same tx</strong> (<code>M1.7</code>), so actions are auditable. <strong>Deactivate is reversible</strong> (re-enable); <strong>delete is reversible within the grace window</strong> (<code>restore_until</code>), and becomes irreversible only when the purge job runs at window end.</p>
-<h4>Restore entry point (N7, now in v1)</h4>
-<p>When an account is disabled or has a pending deletion, the account interstitial / sign-in path surfaces the <strong>restore</strong> path, and B10 renders the pending state with the <code>restore_until</code> date and the <strong>Restore</strong> action. Restore is <strong>step-up gated</strong> (F7) and writes an audited in-tx transition back to <code>active</code>.</p>
-<h4>No dark patterns</h4>
-<p>Cancel prominent, specific labels, destructive button never default focus, type-to-confirm for delete.</p>
-</div>
-    </section>
-
-    <section id="cross-checks">
-      <h2><span class="num">✓</span>B10 cross-checks</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Check</th><th>B10</th></tr></thead>
-<tbody>
-<tr><td>V1 wireframe drawn (boxed, named slots)</td><td>✓</td></tr>
-<tr><td>V2a loading + error state drawn</td><td>✓</td></tr>
-<tr><td>V2b empty state drawn <em>where reachable</em> (§5.2)</td><td>n/a</td></tr>
-<tr><td>V3 only <code>020b</code> §3 components or §9.2 amendments (<code>a-confirm-dialog</code>)</td><td>✓</td></tr>
-<tr><td>V4 <code>§5.3</code> error taxonomy</td><td>✓</td></tr>
-<tr><td>V5 A13 step-up trigger + return</td><td><strong>✓</strong> (deactivate + delete + restore)</td></tr>
-<tr><td>V6 verify-before-change pending state</td><td>n/a</td></tr>
-<tr><td>V7 confirmation ladder; Cancel prominent; destructive not default focus</td><td><strong>✓</strong></td></tr>
-<tr><td>V8 nav matches <code>019</code> §5.3; <code>aria-current</code> (Danger zone = last item)</td><td>✓</td></tr>
-<tr><td>V9 help slot fixed position</td><td>✓</td></tr>
-<tr><td>V10 tokens only, no custom CSS on security controls</td><td>✓</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-
-    <section id="approval-record">
-      <h2><span class="num">11</span>Approval record</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Round</th><th>Who</th><th>Verdict</th><th>Date</th></tr></thead>
-<tbody>
-<tr><td>Self-grill + independent <code>design-critic</code></td><td>agent</td><td>findings applied (parent <code>022</code> §8)</td><td>2026-10-17 → 2026-10-20</td></tr>
-<tr><td>User review (Status → <code>APPROVED</code>)</td><td><strong>user</strong></td><td><strong>APPROVED</strong> — Q1 grace/restore flow applied to md + HTML companions</td><td>2026-10-20</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-
-  </main>
+<li><strong>Purge job</strong> — a scheduled/system-batch job that purges accounts whose <code>restore_until</code> has elapsed (recorded here as a dependency, owned by <code>M1.2</code>/G1, not drawn in this wireframe). These are <strong>recorded dependencies</strong>, not fabricated here; the wireframe binds to their contract (a <code>restore_until</code> value and a restore transition) and never invents keys or columns.</li>
+<li><strong>Lifecycle transition, not row-drop</strong> — destructive actions write a status change; audit and outbox rows are written <strong>in the same tx</strong> (<code>M1.7</code>), so actions are auditable. <strong>Deactivate is reversible</strong> (re-enable); <strong>delete is reversible within the grace window</strong> (<code>restore_until</code>), and becomes irreversible only when the purge job runs at window end.</li>
+<li><strong>Restore entry point (N7, now in v1).</strong> When an account is disabled or has a pending deletion, the account interstitial / sign-in path surfaces the <strong>restore</strong> path, and B10 renders the pending state with the <code>restore_until</code> date and the <strong>Restore</strong> action. Restore is <strong>step-up gated</strong> (F7) and writes an audited in-tx transition back to <code>active</code>.</li>
+<li><strong>No dark patterns</strong> — Cancel prominent, specific labels, destructive button never default focus, type-to-confirm for delete.</li>
+<li><strong>Built v1 deviation (<code>032ed</code> C1, <code>032e</code> §8 Q4 = D, 2026-11-19) — Deactivate only.</strong> <code>M2.5</code> (<code>032ed</code> §8/§12) ships <strong><code>Deactivate</code></strong> behind the ladder (confirm → step-up → audited <code>status='disabled'</code> in one tx with outbox + audit, <code>GlobalRevoker</code> containment after the status change; copy <em>"Temporarily disable sign-in. An administrator can re-enable you."</em> — <code>032ed</code> §18 Q2 = A, no self-restore). <strong><code>Delete account</code>, the <code>restore_until</code> grace display and <code>Restore</code> are NOT rendered</strong> — they stay blocked on the three prerequisites above (<code>M1.2</code> pending-deletion + <code>restore_until</code>, <code>D017</code> grace key, purge job), and the sign-in-path restore interstitial (N7) is deferred with them. The wireframe keeps drawing them (UX.3 Q1, 2026-10-20); v1 simply never presents a button it cannot honour — <code>spec.md</code> §5.1 <code>B-danger</code> therefore stays <strong>unmet</strong> until those land.</li>
+</ul>
+<hr />
+</section>
+<section id="b10-cross-checks">
+<h2>B10 cross-checks</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Check</th><th>B10</th></tr></thead><tbody><tr><td>V1 wireframe drawn (boxed, named slots)</td><td>✓</td></tr><tr><td>V2a loading + error state drawn</td><td>✓</td></tr><tr><td>V2b empty state drawn <em>where reachable</em> (§5.2)</td><td>n/a</td></tr><tr><td>V3 only <code>020b</code> §3 components or §9.2 amendments (<code>a-confirm-dialog</code>)</td><td>✓</td></tr><tr><td>V4 <code>§5.3</code> error taxonomy</td><td>✓</td></tr><tr><td>V5 A13 step-up trigger + return</td><td><strong>✓</strong> (deactivate + delete + restore)</td></tr><tr><td>V6 verify-before-change pending state</td><td>n/a</td></tr><tr><td>V7 confirmation ladder; Cancel prominent; destructive not default focus</td><td><strong>✓</strong></td></tr><tr><td>V8 nav matches <code>019</code> §5.3; <code>aria-current</code> (Danger zone = last item)</td><td>✓</td></tr><tr><td>V9 help slot fixed position</td><td>✓</td></tr><tr><td>V10 tokens only, no custom CSS on security controls</td><td>✓</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="11-approval-record">
+<h2>11. Approval record</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>Who</th><th>Verdict</th><th>Date</th></tr></thead><tbody><tr><td>Self-grill + independent <code>design-critic</code></td><td>agent</td><td>findings applied (parent <code>022</code> §8)</td><td>2026-10-17 → 2026-10-20</td></tr><tr><td>User review (Status → <code>APPROVED</code>)</td><td><strong>user</strong></td><td><strong>APPROVED</strong> — Q1 grace/restore flow applied to md + HTML companions</td><td>2026-10-20</td></tr></tbody></table></div>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita · UX.3 design review pack · generated 2026-10-17</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/022c-danger-zone.md</code></span>
+    <span>Asmita · design 022c · generated 2026-11-19</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/022c-danger-zone.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var t=document.getElementById('themeBtn');
-  if(!t)return;
-  function cur(){var a=document.documentElement.getAttribute('data-theme');if(a)return a;return window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
-  t.addEventListener('click',function(){document.documentElement.setAttribute('data-theme',cur()==='dark'?'light':'dark');});
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
 })();
 (function(){
   var links=[].slice.call(document.querySelectorAll('nav.toc a'));
@@ -352,3 +303,4 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </script>
 </body>
 </html>
+

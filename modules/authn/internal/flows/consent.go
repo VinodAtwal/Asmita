@@ -11,14 +11,8 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
 
-// scopeCopy is the static per-scope copy (D13). The four standard scopes are
-// protocol constants, not tenant data — no registry, no config, no i18n seam.
-var scopeCopy = map[string]string{
-	"openid":         "Confirm your identity",
-	"profile":        "See your basic profile",
-	"email":          "See your email address",
-	"offline_access": "Stay signed in",
-}
+// scopeCopy/scopeRows live in scopes.go: consent and B9 share one table
+// (032ed E27/A).
 
 func (h *handler) handleConsent(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
@@ -185,15 +179,4 @@ func promptHas(prompt []string, want string) bool {
 		}
 	}
 	return false
-}
-
-// scopeRows maps every requested scope through scopeCopy (D13): known scopes
-// get their copy, unknown ones keep the raw name with an empty description and
-// are never dropped.
-func scopeRows(scopes []string) ui.ConsentScopes {
-	rows := make([]ui.Scope, 0, len(scopes))
-	for _, sc := range scopes {
-		rows = append(rows, ui.Scope{Name: sc, Description: scopeCopy[sc]})
-	}
-	return ui.ConsentScopes{Scopes: rows}
 }

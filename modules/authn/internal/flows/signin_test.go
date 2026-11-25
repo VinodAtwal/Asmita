@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/hex"
 	"errors"
-	"html/template"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -382,8 +381,33 @@ func TestLoginGETUnknownIDMatchesNoIDBody(t *testing.T) {
 	requireStatus(t, rec, http.StatusNotFound)
 	env2 := newTestEnv(t, nil, seedState("req-1"))
 	rec2 := env2.do(t, http.MethodGet, "/t/acme/login", nil, nil)
-	if rec.Body.String() != rec2.Body.String() {
+	// The body renders through shell-auth, which carries the per-response CSP
+	// nonce (032ed §10 — the error page is a branded page now), so the
+	// comparison normalises it before asserting byte equality.
+	if stripNonce(rec.Body.String()) != stripNonce(rec2.Body.String()) {
 		t.Fatalf("unknown-id body differs from empty-id body (existence oracle)")
+	}
+}
+
+// stripNonce blanks every CSP nonce attribute so two renders of the same page
+// compare byte-for-byte (the nonce is deliberately fresh per response).
+func stripNonce(body string) string {
+	const attr = `nonce="`
+	var b strings.Builder
+	for {
+		i := strings.Index(body, attr)
+		if i < 0 {
+			b.WriteString(body)
+			return b.String()
+		}
+		b.WriteString(body[:i])
+		b.WriteString(attr + `X"`)
+		rest := body[i+len(attr):]
+		j := strings.Index(rest, `"`)
+		if j < 0 {
+			return b.String()
+		}
+		body = rest[j+1:]
 	}
 }
 
@@ -574,28 +598,29 @@ func TestTerminalErrorLiveIDLinksBackToThatRequest(t *testing.T) {
 }
 
 func TestErrorPageCarriesNoRequestInput(t *testing.T) {
+	// Amended by 032ed §11/§13 U20: `login_required` is A16, not A15 — the
+	// banner and A16's own copy replace the query-supplied description
+	// entirely, and the raw code never becomes the page's sentence.
 	env := newTestEnv(t, nil, seedState("req-1"))
-	// /error renders through handleError with query-supplied code/desc; the
-	// body must reflect only what handleError passes. No authRequestID is in
-	// scope, so the live-aware exit link is omitted (032c §8 Q7).
 	rec := env.do(t, http.MethodGet, "/t/acme/error?error=login_required&error_description=Sign%20in%20first.", nil, nil)
 	requireStatus(t, rec, http.StatusUnauthorized)
-	requireBody(t, rec, "login_required", "Sign in first.")
-	requireNoBody(t, rec, "Back to sign in")
+	requireBody(t, rec, "Your session has expired", "Sign in again to continue where you left off.")
+	requireNoBody(t, rec, "Sign in first.", "login_required", "Back to sign in", "Back to sign-in")
 }
 
-// --- U57a: /error never renders an exit link, even with a live id ------------
+// --- U18: no Clients seam ⇒ the attributable branch is unreachable -----------
 
-func TestErrorPageNoExitLinkEvenWithAuthRequestID(t *testing.T) {
-	// 032c §5.7 + §8 Q7 #4: handleError has no safe place to return to, so the
-	// exit link is omitted unconditionally — even when the query carries an
-	// authRequestID that would otherwise be "live". terminalErrorNoExit.
+func TestErrorPageNoExitLinkWithoutClientSeam(t *testing.T) {
+	// 032ed §10: attribution needs a live row AND a resolvable client AND an
+	// exact redirect_uri match. With no ClientReader wired the whole branch
+	// collapses to the unattributable copy — deny-closed, never a guessed link,
+	// and `error_description` dropped entirely.
 	env := newTestEnv(t, nil, seedState("req-1"))
 	rec := env.do(t, http.MethodGet,
 		"/t/acme/error?error=access_denied&error_description=Denied.&authRequestID=req-1", nil, nil)
 	requireStatus(t, rec, http.StatusBadRequest)
-	requireBody(t, rec, "access_denied", "Denied.")
-	requireNoBody(t, rec, "Back to sign in", `href="/t/acme/login`)
+	requireBody(t, rec, "We couldn&#39;t complete that request.")
+	requireNoBody(t, rec, "Return to", "Denied.", "Back to sign in", "access_denied")
 }
 
 // --- U54: /error never answers 200 -----------------------------------------
@@ -619,25 +644,20 @@ func TestErrorRouteExplicitStatuses(t *testing.T) {
 
 // --- U55: buffered terminal errors (R11) -----------------------------------
 
-func TestTerminalErrorBufferedOnTemplateFailure(t *testing.T) {
-	// A handler whose template set lacks error.html: terminalError must answer
-	// a clean 500 with the constant body "error" — nothing partial.
-	h := &handler{
-		deps: Deps{Log: testLogger(), Callback: func(context.Context, string) string { return "/cb" }},
-		tmpl: templateMustEmpty(),
-	}
-	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/t/acme/login", nil)
-	h.terminalError(rec, req, http.StatusNotFound, "invalid_request", invalidOrExpired)
+func TestTerminalErrorBufferedOnRenderFailure(t *testing.T) {
+	// 032ed §13 U22: the "nothing partial is ever written" proof is re-pointed
+	// at libs/ui. An invalid branding value makes ui.BrandingFrom fail before a
+	// single byte reaches the writer, so terminalError answers a clean 500 with
+	// the constant body "error".
+	env := newTestEnv(t, nil, seedState("req-1"))
+	env.eff = tenantconfig.Effective{Policies: map[tenantconfig.Key]any{
+		ui.KeyPrimaryColor: "not-a-colour",
+	}}
+	rec := env.do(t, http.MethodGet, loginURL("missing"), nil, nil)
 	requireStatus(t, rec, http.StatusInternalServerError)
 	if rec.Body.String() != "error\n" {
 		t.Fatalf("body = %q, want %q", rec.Body.String(), "error\n")
 	}
-}
-
-// templateMustEmpty builds a template with no error.html define.
-func templateMustEmpty() *template.Template {
-	return template.Must(template.New("empty").Parse(`{{define "other"}}x{{end}}`))
 }
 
 // --- U8–U10d: the origin defence (D6) --------------------------------------
@@ -945,16 +965,6 @@ func TestErrorCopyNeverEchoesIdentifier(t *testing.T) {
 }
 
 // --- U41–U43: the auth-shell cross-links (D14) ------------------------------
-
-func TestRecoverIsHTMLErrorPage(t *testing.T) {
-	env := newTestEnv(t, nil, seedState("req-1"))
-	rec := env.do(t, http.MethodGet, "/t/acme/recover", nil, nil)
-	requireStatus(t, rec, http.StatusNotImplemented)
-	requireBody(t, rec, "<html", "contact your administrator")
-	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-		t.Fatalf("Content-Type = %q, want HTML", ct)
-	}
-}
 
 func TestAccountRedirectCarriesNoNext(t *testing.T) {
 	env := newTestEnv(t, nil, seedState("req-1"))
