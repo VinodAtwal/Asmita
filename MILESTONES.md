@@ -433,6 +433,19 @@
 >   **M2.4 + M2.5 closed `[x]` 2026-11-21** (all four slices S1–S4d done + verified; GH #81/#82
 >   closed with evidence); next: **M2.7** (already `[~]`), then **M2.8** (user-set order; keystore
 >   "one active key" invariant `016` §13 #17 still pending before M2.8).
+> **M2.7 designs `034` (umbrella) + `034a` (slice 1) + `034b` (slice 2) `APPROVED` 2026-11-25**
+> (commits `25fa7f1`/`27c314a`); deep research `2026-11-24` + grills recorded in-doc.
+> **M2.7 slice 1 (`034a`) `[x]` 2026-11-28** — authN outbox built + verified: migration `000015`
+> (`authn.outbox` RLS), `internal/outbox` (store/relay/lag checker), emissions **E1–E10** in-tx
+> (shared `event_id` with the audit row), `appendLogoutDeliveries` pre-commit at the seven
+> session-end sites (replaces the post-commit notifier), provider `DeliverLogout` seam +
+> `typ=logout+jwt` (Q-A11), `AUTHN_RELAY_POLL_MS`/`AUTHN_RELAY_BATCH` wiring. In-session
+> `implementation-critic` (subagent unavailable) **APPROVED WITH CHANGES → F1–F4 applied**
+> (`034a` §12; F4 = test-harness cleanup registered before `OPRoutes` after F1's `validate`
+> change leaked the shared `SeedSubject`'s tenant). Verify green 2026-11-28 (`034a` §10):
+> `make check` exit 0 · `make test-integration` exit 0 (46 pkgs, cmd 71.3s incl. E1+E2) ·
+> `make docs-links` exit 0 (485 links). Commit `4c6fb3c`; **GH #84 closed with evidence**.
+> Remaining: **slice 2 `034b`** (login events E11/E12 + F1–F7) — M2.7 row stays `[~]` until then.
 
 ## GitHub tracking
 
