@@ -116,6 +116,36 @@ func newCacheProofEnvInner(t *testing.T, providerName string, inner directorycon
 	if err := provisioner.EnsureSeedUser(ctx, tnt, authn.SeedSubject); err != nil {
 		t.Fatalf("seed subject: %v", err)
 	}
+	// Registered HERE, before Seed/OPRoutes: the shared SeedSubject row is
+	// poisoned for every later env if this env dies before its cleanup runs
+	// (ensureSignInFixture's sibling branch would then skip the fixture). Any
+	// failure past EnsureTenant must still reclaim.
+	t.Cleanup(func() {
+		cctx := context.Background()
+		for _, q := range []string{
+			`DELETE FROM directory.tenant_config_history WHERE tenant_id = $1`,
+			`DELETE FROM directory.tenant_config WHERE tenant_id = $1`,
+			`DELETE FROM authn.refresh_tokens WHERE tenant_id = $1`,
+			`DELETE FROM authn.access_tokens WHERE tenant_id = $1`,
+			`DELETE FROM authn.auth_codes WHERE tenant_id = $1`,
+			`DELETE FROM authn.auth_requests WHERE tenant_id = $1`,
+			`DELETE FROM authn.clients WHERE tenant_id = $1`,
+			`DELETE FROM authn.signing_keys WHERE tenant_id = $1`,
+			`DELETE FROM authn.tenant_token_policy WHERE tenant_id = $1`,
+			`DELETE FROM directory.outbox WHERE tenant_id = $1`,
+			`DELETE FROM directory.memberships WHERE tenant_id = $1`,
+			`DELETE FROM directory.credentials WHERE tenant_id = $1`,
+			`DELETE FROM directory.identifiers WHERE tenant_id = $1`,
+			`DELETE FROM directory.users WHERE tenant_id = $1`,
+			`DELETE FROM directory.tenants WHERE id = $1`,
+		} {
+			// audit.audit_log is append-only (D006) and must not be deleted; the
+			// owner role holds grants across the remaining schemas.
+			if _, err := owner.Exec(cctx, q, tnt.ID); err != nil {
+				t.Logf("cleanup %q: %v", q, err)
+			}
+		}
+	})
 	secret := "web-secret-" + uuid.NewString()[:8]
 	if err := authn.Seed(ctx, sys, authn.SeedConfig{
 		Tenant:     tenancy.Tenant{ID: tnt.ID, Region: tnt.Region},
@@ -168,8 +198,9 @@ func newCacheProofEnvInner(t *testing.T, providerName string, inner directorycon
 		RefreshTokenTTL:  time.Hour,
 		JWKSCacheTTL:     0,
 	}
-	authnRoutes, err := authn.OPRoutes(cfg, authn.Deps{
+	authnRoutes, _, err := authn.OPRoutes(cfg, authn.Deps{
 		TenantPool:       tenantPool,
+		SystemPool:       sys,
 		Tenants:          directory.NewResolver(lookupPool),
 		Audit:            auditStore,
 		Log:              testLog(),
@@ -183,33 +214,6 @@ func newCacheProofEnvInner(t *testing.T, providerName string, inner directorycon
 		OnConfigChange: func(hookCtx context.Context, tenantID string) { res.Invalidate(hookCtx, tenantID) },
 	}, tenantPool, sys, auditStore, testLog())
 	srv := gateway.NewRouter(testLog(), gwycontract.NewRegistry(), append(authnRoutes, adminRoutes...)...)
-
-	t.Cleanup(func() {
-		cctx := context.Background()
-		for _, q := range []string{
-			`DELETE FROM directory.tenant_config_history WHERE tenant_id = $1`,
-			`DELETE FROM directory.tenant_config WHERE tenant_id = $1`,
-			`DELETE FROM authn.refresh_tokens WHERE tenant_id = $1`,
-			`DELETE FROM authn.access_tokens WHERE tenant_id = $1`,
-			`DELETE FROM authn.auth_codes WHERE tenant_id = $1`,
-			`DELETE FROM authn.auth_requests WHERE tenant_id = $1`,
-			`DELETE FROM authn.clients WHERE tenant_id = $1`,
-			`DELETE FROM authn.signing_keys WHERE tenant_id = $1`,
-			`DELETE FROM authn.tenant_token_policy WHERE tenant_id = $1`,
-			`DELETE FROM directory.outbox WHERE tenant_id = $1`,
-			`DELETE FROM directory.memberships WHERE tenant_id = $1`,
-			`DELETE FROM directory.credentials WHERE tenant_id = $1`,
-			`DELETE FROM directory.identifiers WHERE tenant_id = $1`,
-			`DELETE FROM directory.users WHERE tenant_id = $1`,
-			`DELETE FROM directory.tenants WHERE id = $1`,
-		} {
-			// audit.audit_log is append-only (D006) and must not be deleted; the
-			// owner role holds grants across the remaining schemas.
-			if _, err := owner.Exec(cctx, q, tnt.ID); err != nil {
-				t.Logf("cleanup %q: %v", q, err)
-			}
-		}
-	})
 
 	return &cacheProofEnv{srv: srv, slug: slug, tenantID: tnt.ID, reader: reader, res: res, owner: owner}
 }

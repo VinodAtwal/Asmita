@@ -4,18 +4,19 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/VinodAtwal/Asmita/libs/evbus"
 	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
 
@@ -45,10 +46,18 @@ const locationSourceCDN = "cdn_header"
 
 // Store owns session state (§7.6).
 type Store struct {
-	pool  *pgxpool.Pool
-	cfg   func(ctx context.Context) (tenantconfig.Effective, error)
-	audit auditcontract.AuditRecorder
-	now   func() time.Time
+	pool   *pgxpool.Pool
+	cfg    func(ctx context.Context) (tenantconfig.Effective, error)
+	audit  auditcontract.AuditRecorder
+	outbox EventAppender
+	now    func() time.Time
+}
+
+// EventAppender is the 1-method outbox seam this consumer declares (rule 5);
+// *outbox.Store satisfies it. A nil appender skips the event write while the
+// audit row still commits (034a §3.3 nil posture).
+type EventAppender interface {
+	Append(ctx context.Context, tx pgx.Tx, e evbus.Event) error
 }
 
 // DefaultNow is the store's clock.
@@ -56,15 +65,16 @@ func DefaultNow() time.Time { return time.Now().UTC() }
 
 // New returns a Store over pool. cfg resolves the tenant's Effective config
 // (nil ⇒ read tenantconfig.EffectiveFromContext, the D4-A request-path source).
-// now is the injectable clock (nil ⇒ DefaultNow).
-func New(pool *pgxpool.Pool, audit auditcontract.AuditRecorder, cfg func(ctx context.Context) (tenantconfig.Effective, error), now func() time.Time) *Store {
+// now is the injectable clock (nil ⇒ DefaultNow). outbox is the E1–E4 event
+// seam (nil ⇒ audit-only).
+func New(pool *pgxpool.Pool, audit auditcontract.AuditRecorder, cfg func(ctx context.Context) (tenantconfig.Effective, error), now func() time.Time, outbox EventAppender) *Store {
 	if now == nil {
 		now = DefaultNow
 	}
 	if cfg == nil {
 		cfg = effectiveFromContext
 	}
-	return &Store{pool: pool, audit: audit, cfg: cfg, now: now}
+	return &Store{pool: pool, audit: audit, cfg: cfg, now: now, outbox: outbox}
 }
 
 func effectiveFromContext(ctx context.Context) (tenantconfig.Effective, error) {
@@ -254,7 +264,22 @@ VALUES ($1,$2,$3,$4,'',$5,'',$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,NULL)`,
 	if err != nil {
 		return Session{}, err
 	}
+	// Q-A9(a): enrich the shared payload before the audit so the audit row and
+	// the session.created event carry the same metadata-only keys (SH-D3).
+	payload, err := json.Marshal(map[string]any{
+		"client_id": in.ClientID,
+		"amr":       in.AMR,
+		"aal":       in.AAL,
+		"acr":       in.ACR,
+	})
+	if err != nil {
+		return Session{}, err
+	}
+	entry.Payload = payload
 	if err := s.audit.RecordAudit(ctx, tx, entry); err != nil {
+		return Session{}, err
+	}
+	if err := s.appendEvent(ctx, tx, t, entry, outbox.SubjectSessionCreated); err != nil {
 		return Session{}, err
 	}
 
@@ -505,7 +530,15 @@ WHERE tenant_id=$3 AND id=$4 AND active=true RETURNING subject`, now, reason, t.
 	if err != nil {
 		return err
 	}
-	return s.audit.RecordAudit(ctx, tx, entry)
+	payload, err := json.Marshal(map[string]any{"reason": reason})
+	if err != nil {
+		return err
+	}
+	entry.Payload = payload
+	if err := s.audit.RecordAudit(ctx, tx, entry); err != nil {
+		return err
+	}
+	return s.appendEvent(ctx, tx, t, entry, outbox.SubjectSessionEnded)
 }
 
 // EndAllForSubject ends every active session for a subject and returns the ids.
@@ -514,7 +547,7 @@ func (s *Store) EndAllForSubject(ctx context.Context, tx pgx.Tx, subject, reason
 	if err != nil || len(ids) == 0 {
 		return ids, err
 	}
-	if err := s.auditEnded(ctx, tx, subject, ids); err != nil {
+	if err := s.auditEnded(ctx, tx, subject, reason, ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -526,7 +559,7 @@ func (s *Store) EndOtherSessions(ctx context.Context, tx pgx.Tx, subject, keepID
 	if err != nil || len(ids) == 0 {
 		return ids, err
 	}
-	if err := s.auditEnded(ctx, tx, subject, ids); err != nil {
+	if err := s.auditEnded(ctx, tx, subject, reason, ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -560,8 +593,9 @@ WHERE tenant_id=$3 AND ` + cond + ` RETURNING id`
 }
 
 // auditEnded records one authn.session.revoked fact for a bulk end, carrying
-// how many sessions it affected.
-func (s *Store) auditEnded(ctx context.Context, tx pgx.Tx, subject string, ended []string) error {
+// how many sessions it affected and why (Q-A9a: count + reason, shared by the
+// audit row and the revoked event).
+func (s *Store) auditEnded(ctx context.Context, tx pgx.Tx, subject, reason string, ended []string) error {
 	t, ok := issuer.TenantFromContext(ctx)
 	if !ok {
 		return errors.New("session: tenant not in context")
@@ -570,8 +604,15 @@ func (s *Store) auditEnded(ctx context.Context, tx pgx.Tx, subject string, ended
 	if err != nil {
 		return err
 	}
-	entry.Payload = []byte(`{"count":` + strconv.Itoa(len(ended)) + `}`)
-	return s.audit.RecordAudit(ctx, tx, entry)
+	payload, err := json.Marshal(map[string]any{"count": len(ended), "reason": reason})
+	if err != nil {
+		return err
+	}
+	entry.Payload = payload
+	if err := s.audit.RecordAudit(ctx, tx, entry); err != nil {
+		return err
+	}
+	return s.appendEvent(ctx, tx, t, entry, outbox.SubjectSessionRevoked)
 }
 
 // SweepExpired flips every active session past its absolute OR idle expiry to
@@ -707,6 +748,25 @@ func (s *Store) newEntry(ctx context.Context, t tenancy.Tenant, actor, action, e
 		OpID:     gwycontract.OpID(ctx),
 		Payload:  []byte("{}"),
 	}, nil
+}
+
+// appendEvent writes the outbox fact row for an already-audited entry on the
+// caller's tx, sharing entry.EventID (034 §3 SH-D2). A nil appender skips the
+// event; the audit row still commits (034a §3.3 nil posture).
+func (s *Store) appendEvent(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, entry auditcontract.Entry, subject string) error {
+	if s.outbox == nil {
+		return nil
+	}
+	return s.outbox.Append(ctx, tx, evbus.Event{
+		ID:       entry.EventID,
+		Type:     subject,
+		Source:   outbox.Source,
+		CorrID:   entry.CorrID,
+		OpID:     entry.OpID,
+		TenantID: t.ID,
+		Region:   t.Region,
+		Payload:  entry.Payload,
+	})
 }
 
 // Purge is an idempotent maintenance pass (§7.6): redact device PII past the

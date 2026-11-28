@@ -45,7 +45,7 @@ func newRotateEnv(t *testing.T, subject string, clientIDs ...string) *rotateEnv 
 
 	audit := auditstore.NewStore(tenantPool)
 	st := New(Config{AccessTokenTTL: 15 * time.Minute, RefreshTokenTTL: 720 * time.Hour},
-		Deps{Pool: tenantPool, Audit: audit, Log: noopLogger(), Sessions: session.New(tenantPool, audit, nil, nil)})
+		Deps{Pool: tenantPool, Audit: audit, Log: noopLogger(), Sessions: session.New(tenantPool, audit, nil, nil, nil)})
 
 	for _, cid := range clientIDs {
 		if _, err := sysPool.Exec(ctx, `

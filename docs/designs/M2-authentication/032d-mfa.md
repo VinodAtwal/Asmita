@@ -108,7 +108,7 @@ line).
 | Registration-machine wiring of A9/A10 | S4 owns A6–A10 sequencing; S3 delivers the same routes driven by the *login* machine | `032e` |
 | `mfa.remember_seconds` (registry row only) + remember-device enforcement | enforcement needs session-cookie/device state that doesn't exist yet; the **key + validator ship now** (§8 Q3 user decision) so the future slice only adds the `Policy` field + enforcement | enforcement → sibling session-bootstrap slice (D11) |
 | A13 step-up set; SAML/passkey MFA interposition | passkey already proves AAL2; SAML interposition + step-up are separate decisions | `032e`; M2.7 |
-| Outbox events for MFA | M2.7 owns the authN event taxonomy; M2.4's Done-when names audit-level proof only | M2.7 |
+| Outbox events for MFA | M2.7 owns the authN event taxonomy; M2.4's Done-when names audit-level proof only | M2.7 — **landed, `034a` E9** (`authn.v1.mfa.{enrolled,verified,removed}`) |
 | ACR vocabulary on webauthn/SAML direct-authorize paths | those handlers call `SetAuthRequestAuthorized` directly, bypassing `finalize` | M2.7 (unification) |
 
 **Contract impact:** events **none** · openapi **none** · db: `authn.totp_secrets`,

@@ -89,7 +89,7 @@ func TestCrossTenantIsolation(t *testing.T) {
 	tB := tenancy.Tenant{ID: "mfa-iso-b-" + uuid.NewString()[:8], Region: "r1"}
 	t.Cleanup(func() { cleanupMFARows(ctx, sys, tA.ID, tB.ID) })
 
-	store := NewPostgresStore(tenantPool, nil, nil)
+	store := NewPostgresStore(tenantPool, nil, nil, nil)
 
 	sealed, err := keystore.Seal(testMaster(), []byte("JBSWY3DPEHPK3PXP"))
 	if err != nil {
@@ -219,8 +219,8 @@ func TestSealingAtRest(t *testing.T) {
 	t.Cleanup(func() { cleanupMFARows(ctx, sys, tnt.ID) })
 
 	master := testMaster()
-	svc := NewService(NewPostgresStore(tenantPool, nil, nil), tenantPool, master,
-		seedArgon2id(t), nil, nil)
+	svc := NewService(NewPostgresStore(tenantPool, nil, nil, nil), tenantPool, master,
+		seedArgon2id(t), nil, nil, nil)
 
 	_, manual, err := svc.BeginEnrolment(effectiveCtx(nil), tnt, "subject-1", "seal@example.test")
 	if err != nil {

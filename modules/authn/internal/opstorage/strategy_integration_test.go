@@ -50,7 +50,7 @@ func newStrategyEnv(t *testing.T, subject, clientID, appType, tokenType string, 
 	audit := auditstore.NewStore(tenantPool)
 	st := New(Config{AccessTokenTTL: 15 * time.Minute, RefreshTokenTTL: 720 * time.Hour},
 		Deps{Pool: tenantPool, Audit: audit, Log: noopLogger(),
-			Sessions: session.New(tenantPool, audit, nil, nil), Cache: c})
+			Sessions: session.New(tenantPool, audit, nil, nil, nil), Cache: c})
 
 	var secret *string
 	if confidential {

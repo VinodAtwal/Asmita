@@ -380,7 +380,11 @@ func (w *writer) RevokeGrant(ctx context.Context, subject, clientID string) erro
 1. **`offline_access` on user logout** — **DECIDED 2026-10-17** (parent §8.1 #2): **revoke it** (option (a) above).
 2. **Back-channel retries without an outbox** — recommended: bounded in-process retries + audit now,
    and `M2.7` reuses them via the outbox. Alternative: block `023c` on the `authn` outbox (would deny
-   Q2 = A for M2.2).
+   Q2 = A for M2.2). **Landed in `034a` (M2.7), shape A (`034a` Q-A3):** the seven post-commit
+   notify sites now append `authn.v1.logout.deliver` rows **pre-commit**, with two recorded
+   deviations — the skip-leg `authn.logout.skipped` audit moved **in-tx**, and the
+   `SessionEndNotifier`/`SetNotifier` seam **replaced** by the relay's `LogoutDeliverer`
+   (`034a` §3.6/§8 Q-A3).
 3. **Insecure (http) `backchannel_logout_uri` for dev/loopback — DECIDED 2026-10-17:** default **off**
    (https required); `AUTHN_LOGOUT_ALLOW_INSECURE=1` permits http **only for loopback/private hosts**.
    Non-loopback is always https, and all URIs must resolve to a public IP (M7 guard) except the

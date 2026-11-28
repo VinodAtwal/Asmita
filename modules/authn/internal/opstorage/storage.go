@@ -15,12 +15,14 @@ import (
 	"github.com/zitadel/oidc/v3/pkg/op"
 
 	"github.com/VinodAtwal/Asmita/libs/cache"
+	"github.com/VinodAtwal/Asmita/libs/evbus"
 	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/keystore"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
@@ -52,21 +54,29 @@ type Deps struct {
 	Claims   contract.UserClaims
 	Log      *slog.Logger
 	Sessions *session.Store
+	// Outbox is the E5–E10 event seam (034a §3.3). Optional: nil ⇒ audit-only
+	// (nil posture, §3.3).
+	Outbox EventAppender
 	// Cache backs the opt-in introspection cache (023d §7.5). Optional: when nil
 	// the cache is disabled regardless of the tenant's configured TTL.
 	Cache cache.Cache
+}
+
+// EventAppender is the 1-method outbox seam this consumer declares (rule 5);
+// *outbox.Store satisfies it.
+type EventAppender interface {
+	Append(ctx context.Context, tx pgx.Tx, e evbus.Event) error
 }
 
 // Storage implements op.Storage over schema authn.
 type Storage struct {
 	op.Storage
 
-	cfg      Config
-	deps     Deps
-	now      func() time.Time
-	login    func(slug, authRequestID string) string
-	keys     *keyCache
-	notifier SessionEndNotifier
+	cfg   Config
+	deps  Deps
+	now   func() time.Time
+	login func(slug, authRequestID string) string
+	keys  *keyCache
 }
 
 var _ op.Storage = (*Storage)(nil)
@@ -127,6 +137,15 @@ func (s *Storage) tenant(ctx context.Context) (tenancy.Tenant, error) {
 // recordAudit appends one audit_log row on the caller's transaction (§7.11).
 // The payload is metadata only: no token or secret material ever enters it.
 func (s *Storage) recordAudit(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, action, actor, entity string, payload []byte) error {
+	return s.recordMutation(ctx, tx, t, action, actor, entity, "", payload)
+}
+
+// recordMutation is recordAudit's event-aware sibling (034a §3.3): it mints
+// ONE event_id shared by the audit row and the outbox fact row (034 §3 SH-D2)
+// and writes both on the caller's tx. An empty eventSubject — or a nil Outbox —
+// degrades to audit-only, byte-identical to recordAudit.
+func (s *Storage) recordMutation(ctx context.Context, tx pgx.Tx, t tenancy.Tenant,
+	action, actor, entity, eventSubject string, payload []byte) error {
 	eventID, err := ids.New()
 	if err != nil {
 		return err
@@ -134,7 +153,7 @@ func (s *Storage) recordAudit(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, 
 	if len(payload) == 0 {
 		payload = []byte("{}")
 	}
-	return s.deps.Audit.RecordAudit(ctx, tx, auditcontract.Entry{
+	entry := auditcontract.Entry{
 		EventID:  eventID,
 		Entity:   entity,
 		Action:   action,
@@ -144,6 +163,22 @@ func (s *Storage) recordAudit(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, 
 		TenantID: t.ID,
 		Region:   t.Region,
 		Payload:  payload,
+	}
+	if err := s.deps.Audit.RecordAudit(ctx, tx, entry); err != nil {
+		return err
+	}
+	if eventSubject == "" || s.deps.Outbox == nil {
+		return nil
+	}
+	return s.deps.Outbox.Append(ctx, tx, evbus.Event{
+		ID:       entry.EventID,
+		Type:     eventSubject,
+		Source:   outbox.Source,
+		CorrID:   entry.CorrID,
+		OpID:     entry.OpID,
+		TenantID: entry.TenantID,
+		Region:   entry.Region,
+		Payload:  entry.Payload,
 	})
 }
 

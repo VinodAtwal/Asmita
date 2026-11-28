@@ -19,6 +19,7 @@ import (
 	"github.com/zitadel/oidc/v3/pkg/oidc"
 	"github.com/zitadel/oidc/v3/pkg/op"
 
+	"github.com/VinodAtwal/Asmita/libs/evbus"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
@@ -28,6 +29,19 @@ import (
 // its slug (issuer + RLS).
 func fanoutCtx() context.Context {
 	return issuer.WithTenant(context.Background(), tenancy.Tenant{ID: "t", Region: "local"}, "t")
+}
+
+// deliverEvent builds the work-row event appendLogoutDeliveries writes
+// (034a §3.6 E10): one member, one session, the tenant slug for the issuer
+// rebuild DeliverLogout performs.
+func deliverEvent(clientID string) evbus.Event {
+	payload, err := json.Marshal(opstorage.LogoutDelivery{
+		SessionID: "sess-1", ClientID: clientID, Subject: "user-1", TenantSlug: "t",
+	})
+	if err != nil {
+		panic(err)
+	}
+	return evbus.Event{ID: "e1", TenantID: "t", Region: "local", Payload: payload}
 }
 
 // testSigningKey is a tenant signing key over an in-memory ed25519 pair.
@@ -108,6 +122,11 @@ func TestLogoutTokenClaims(t *testing.T) {
 	parsed, err := jose.ParseSigned(tok, []jose.SignatureAlgorithm{jose.EdDSA})
 	if err != nil {
 		t.Fatalf("parse signed: %v", err)
+	}
+	// Back-Channel Logout 1.0 §2.1 RECOMMENDS typ=logout+jwt, not the generic
+	// JWT an id_token carries (RFC 8725 §3.11) — 034a §8 Q-A11.
+	if got := parsed.Signatures[0].Protected.ExtraHeaders[jose.HeaderType]; got != "logout+jwt" {
+		t.Errorf("typ = %v, want logout+jwt", got)
 	}
 	payload, err := parsed.Verify(store.key.priv.Public())
 	if err != nil {
@@ -210,7 +229,9 @@ func TestLogoutDeliverOutcomes(t *testing.T) {
 
 		store := &fakeLogoutStore{targets: []opstorage.LogoutTarget{{ClientID: "client-1", URI: rp.URL}}}
 		f := newTestFanout(t, store, true)
-		f.run(fanoutCtx(), "t", "sess-1", "user-1")
+		if err := f.DeliverLogout(fanoutCtx(), deliverEvent("client-1")); err != nil {
+			t.Fatalf("DeliverLogout: %v", err)
+		}
 		if got := hits.Load(); got != 1 {
 			t.Errorf("hits = %d, want 1", got)
 		}
@@ -229,7 +250,9 @@ func TestLogoutDeliverOutcomes(t *testing.T) {
 
 		store := &fakeLogoutStore{targets: []opstorage.LogoutTarget{{ClientID: "client-1", URI: rp.URL}}}
 		f := newTestFanout(t, store, true)
-		f.run(fanoutCtx(), "t", "sess-1", "user-1")
+		if err := f.DeliverLogout(fanoutCtx(), deliverEvent("client-1")); err == nil {
+			t.Fatal("DeliverLogout succeeded on 302, want error for the relay reschedule")
+		}
 		// attempts = retries + 1 = 4; a chased redirect would add more.
 		if got := hits.Load(); got != int32(logoutRetries+1) {
 			t.Errorf("hits = %d, want %d", got, logoutRetries+1)
@@ -250,7 +273,9 @@ func TestLogoutDeliverOutcomes(t *testing.T) {
 
 		store := &fakeLogoutStore{targets: []opstorage.LogoutTarget{{ClientID: "client-1", URI: rp.URL}}}
 		f := newTestFanout(t, store, true)
-		f.run(fanoutCtx(), "t", "sess-1", "user-1")
+		if err := f.DeliverLogout(fanoutCtx(), deliverEvent("client-1")); err == nil {
+			t.Fatal("DeliverLogout succeeded on 500, want error for the relay reschedule")
+		}
 		if got := hits.Load(); got != int32(logoutRetries+1) {
 			t.Errorf("hits = %d, want %d", got, logoutRetries+1)
 		}
@@ -267,7 +292,9 @@ func TestLogoutSkipReasons(t *testing.T) {
 	t.Run("no endpoint", func(t *testing.T) {
 		store := &fakeLogoutStore{targets: []opstorage.LogoutTarget{{ClientID: "c-nourl"}}}
 		f := newTestFanout(t, store, false)
-		f.run(fanoutCtx(), "t", "sess-1", "user-1")
+		if err := f.DeliverLogout(fanoutCtx(), deliverEvent("c-nourl")); err != nil {
+			t.Fatalf("DeliverLogout: %v", err)
+		}
 		audits := store.audits
 		if len(audits) != 1 || audits[0].action != "authn.logout.skipped" {
 			t.Fatalf("audits = %v, want one skipped", store.auditActions())
@@ -280,7 +307,9 @@ func TestLogoutSkipReasons(t *testing.T) {
 	t.Run("insecure uri", func(t *testing.T) {
 		store := &fakeLogoutStore{targets: []opstorage.LogoutTarget{{ClientID: "c-http", URI: "http://rp.test/logout"}}}
 		f := newTestFanout(t, store, false)
-		f.run(fanoutCtx(), "t", "sess-1", "user-1")
+		if err := f.DeliverLogout(fanoutCtx(), deliverEvent("c-http")); err != nil {
+			t.Fatalf("DeliverLogout: %v", err)
+		}
 		audits := store.audits
 		if len(audits) != 1 || audits[0].action != "authn.logout.skipped" {
 			t.Fatalf("audits = %v, want one skipped", store.auditActions())
@@ -306,5 +335,87 @@ func TestLogoutDialGuard(t *testing.T) {
 	}
 	if !f.allowedIP(net.ParseIP("93.184.216.34")) {
 		t.Error("public address rejected")
+	}
+}
+
+// U5 (034a §4): every DeliverLogout invocation mints a FRESH logout_token —
+// two invocations of the same work row POST two distinct, validly signed
+// tokens (research F4: no cached/replayed token).
+func TestU5FreshTokenPerInvocation(t *testing.T) {
+	var mu sync.Mutex
+	var tokens []string
+	rp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_ = r.ParseForm()
+		mu.Lock()
+		tokens = append(tokens, r.Form.Get("logout_token"))
+		mu.Unlock()
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer rp.Close()
+
+	store := &fakeLogoutStore{targets: []opstorage.LogoutTarget{{ClientID: "client-1", URI: rp.URL}}}
+	f := newTestFanout(t, store, true)
+	ev := deliverEvent("client-1")
+
+	for i := 0; i < 2; i++ {
+		if err := f.DeliverLogout(fanoutCtx(), ev); err != nil {
+			t.Fatalf("DeliverLogout #%d: %v", i+1, err)
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(tokens) != 2 {
+		t.Fatalf("POSTs = %d, want 2", len(tokens))
+	}
+	if tokens[0] == tokens[1] {
+		t.Fatal("two invocations delivered the same logout_token (cached/replayed)")
+	}
+	jtis := make([]string, 2)
+	for i, tok := range tokens {
+		parsed, err := jose.ParseSigned(tok, []jose.SignatureAlgorithm{jose.EdDSA})
+		if err != nil {
+			t.Fatalf("parse token %d: %v", i, err)
+		}
+		payload, err := parsed.Verify(store.key.priv.Public())
+		if err != nil {
+			t.Fatalf("token %d does not verify against the tenant key: %v", i, err)
+		}
+		var claims oidc.LogoutTokenClaims
+		if err := json.Unmarshal(payload, &claims); err != nil {
+			t.Fatalf("claims %d: %v", i, err)
+		}
+		jtis[i] = claims.JWTID
+	}
+	if jtis[0] == "" || jtis[0] == jtis[1] {
+		t.Errorf("jtis = %q/%q, want two distinct non-empty values", jtis[0], jtis[1])
+	}
+}
+
+// U6's deliver-side half (034a §4): a member whose membership went since the
+// work row was written (grant revoked ⇒ target gone) is self-healing — a
+// skipped{client_gone} audit, a nil error (the row publishes), no POST.
+func TestU6ClientGoneSkipped(t *testing.T) {
+	var hits atomic.Int32
+	rp := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer rp.Close()
+
+	// The row names client-1; the live membership only has other-client.
+	store := &fakeLogoutStore{targets: []opstorage.LogoutTarget{{ClientID: "other-client", URI: rp.URL}}}
+	f := newTestFanout(t, store, true)
+	if err := f.DeliverLogout(fanoutCtx(), deliverEvent("client-1")); err != nil {
+		t.Fatalf("DeliverLogout: %v", err)
+	}
+	if got := hits.Load(); got != 0 {
+		t.Errorf("POSTs = %d, want 0 (member gone)", got)
+	}
+	audits := store.audits
+	if len(audits) != 1 || audits[0].action != "authn.logout.skipped" {
+		t.Fatalf("audits = %v, want one skipped", store.auditActions())
+	}
+	if audits[0].payload["reason"] != "client_gone" {
+		t.Errorf("reason = %v, want client_gone", audits[0].payload["reason"])
 	}
 }

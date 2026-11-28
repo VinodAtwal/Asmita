@@ -243,7 +243,10 @@ registered in the same change as their first read.
   secret/PII material** enters a row (device text is not put in audit payloads).
 - **Events deferred to `M2.7`:** the `iam.v1.session.*` / `iam.v1.token.*` **event** taxonomy and any
   `authn` outbox. M2.2 does **not** add an outbox (module ownership; `M2.7` owns the authN event
-  contract + PII boundary). This is denominated, not forgotten.
+  contract + PII boundary). This is denominated, not forgotten. **Landed in `034a` (M2.7):** the
+  taxonomy shipped as **`authn.v1.*`** — the `iam.v1.session.*`/`iam.v1.token.*` spelling here is a
+  recorded deviation (SH-D1/Q-A1: one prefix per owning module; `iam.v1.*` is directory's live
+  stream) — with the authn-owned outbox + subject-routed relay.
 - Logs: `session_id`/`family_id` are safe correlation ids; raw IP/UA are **never** logged (§5.6).
 
 ### 5.6 PII classification (drives `023a` storage/purge and `022b` render)

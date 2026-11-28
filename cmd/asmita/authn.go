@@ -8,10 +8,12 @@ import (
 	"log/slog"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/VinodAtwal/Asmita/libs/cache"
+	"github.com/VinodAtwal/Asmita/libs/spi"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	"github.com/VinodAtwal/Asmita/modules/audit"
@@ -36,8 +38,9 @@ func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry,
 	// NewUserReader build the same stateless service, so the composition root
 	// hands them the same pools rather than two hand-rolled literals.
 	userDeps := directory.UserDeps{TenantPool: tenantPool, SystemPool: systemPool, Audit: auditStore, Log: log}
-	routes, err := authn.OPRoutes(*cfg, authn.Deps{
+	routes, deliverer, err := authn.OPRoutes(*cfg, authn.Deps{
 		TenantPool:       tenantPool,
+		SystemPool:       systemPool,
 		Tenants:          directory.NewResolver(lookupPool),
 		Audit:            auditStore,
 		Log:              log,
@@ -65,6 +68,20 @@ func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry,
 		lookupPool.Close()
 		return nil, err
 	}
+	// authn outbox relay (034a §3.7) — same shape as wireDirectoryRelay, but it
+	// must not precede OPRoutes: the deliverer comes from there.
+	checks.Register(authn.NewOutboxLagChecker(systemPool))
+	poll := time.Duration(envInt("AUTHN_RELAY_POLL_MS", envInt("AUDIT_RELAY_POLL_MS", 500))) * time.Millisecond
+	batch := envInt("AUTHN_RELAY_BATCH", envInt("AUDIT_RELAY_BATCH", 100))
+	pub, perr := spi.Default()
+	if perr != nil {
+		log.Warn("no default publisher for authn relay; facts wait, deliveries run", "err", perr)
+		pub = nil // §3.4: nil publisher ⇒ fact rows wait; deliver rows still drain
+	}
+	go func() {
+		log.Info("authn relay started", "poll", poll.String(), "batch", batch)
+		authn.NewOutboxRelay(systemPool, pub, deliverer, poll, batch, log).Run(ctx)
+	}()
 	return routes, nil
 }
 

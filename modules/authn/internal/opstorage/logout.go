@@ -14,7 +14,12 @@ import (
 	"github.com/zitadel/oidc/v3/pkg/oidc"
 	"github.com/zitadel/oidc/v3/pkg/op"
 
+	"github.com/VinodAtwal/Asmita/libs/evbus"
+	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
+	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
 
 // denylistSessionTokens inserts a jwt_denylist row for every live JWT access
@@ -166,11 +171,12 @@ func (s *Storage) TerminateSessionFromRequest(ctx context.Context, req *op.EndSe
 	if err := s.recordAudit(ctx, tx, tenant, "authn.session.logout", req.ClientID, req.UserID, payload); err != nil {
 		return "", err
 	}
+	if err := s.appendLogoutDeliveries(ctx, tx, tenant, ended, req.UserID); err != nil {
+		return "", err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return "", err
 	}
-	// Only after containment is durable (critic M4).
-	s.notifySessionEnded(ctx, tenant.ID, ended, req.UserID)
 	return req.RedirectURI, nil
 }
 
@@ -201,10 +207,12 @@ func (s *Storage) TerminateSession(ctx context.Context, userID, clientID string)
 	if err := s.recordAudit(ctx, tx, tenant, "authn.session.logout", clientID, userID, payload); err != nil {
 		return err
 	}
+	if err := s.appendLogoutDeliveries(ctx, tx, tenant, sids, userID); err != nil {
+		return err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return err
 	}
-	s.notifySessionEnded(ctx, tenant.ID, sids, userID)
 	return nil
 }
 
@@ -236,6 +244,113 @@ func (s *Storage) clientSessionIDs(ctx context.Context, tx pgx.Tx, tenantID, sub
 type LogoutTarget struct {
 	ClientID string
 	URI      string
+}
+
+// LogoutDelivery is the authn.v1.logout.deliver work-row payload (034a §3.6
+// E10) — the executor's context, written by appendLogoutDeliveries and read by
+// the provider's DeliverLogout. Work rows are never published and pair no
+// audit row of their own (umbrella SH-D3 carve-out).
+type LogoutDelivery struct {
+	SessionID  string `json:"session_id"`
+	ClientID   string `json:"client_id"`
+	Subject    string `json:"subject"`
+	TenantSlug string `json:"tenant_slug"`
+}
+
+// logoutTargetsTx mirrors LogoutTargets on the caller's tx — the same
+// session_clients ⋈ clients join, so in-tx resolution sees exactly what the
+// post-commit lookup saw before the outbox rework (034a §3.6).
+func (s *Storage) logoutTargetsTx(ctx context.Context, tx pgx.Tx, sessionID string) ([]LogoutTarget, error) {
+	tenant, err := s.tenant(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `
+		SELECT c.client_id, COALESCE(c.backchannel_logout_uri, '')
+		FROM authn.session_clients m
+		JOIN authn.clients c ON c.tenant_id = m.tenant_id AND c.client_id = m.client_id
+		WHERE m.tenant_id = $1 AND m.session_id = $2`,
+		tenant.ID, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []LogoutTarget
+	for rows.Next() {
+		var t LogoutTarget
+		if err := rows.Scan(&t.ClientID, &t.URI); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+// appendLogoutDeliveries replaces the post-commit notifySessionEnded call at
+// all seven end sites; it runs BEFORE tx.Commit (034a §3.6). Per member: an
+// empty back_channel_logout_uri gets the existing authn.logout.skipped
+// {reason:"no_endpoint"} audit in-tx and no deliver row; anything else gets
+// one SubjectLogoutDeliver work row. slug == "" (no issuer in ctx) ⇒ log +
+// return nil — today's silent no-delivery, preserved.
+func (s *Storage) appendLogoutDeliveries(ctx context.Context, tx pgx.Tx, t tenancy.Tenant,
+	sessionIDs []string, subject string) error {
+	if len(sessionIDs) == 0 {
+		return nil
+	}
+	slug := issuer.SlugFromContext(ctx)
+	if slug == "" {
+		s.deps.Log.Warn("authn: no tenant slug in context; logout deliveries skipped",
+			"session_count", len(sessionIDs))
+		return nil
+	}
+	for _, sid := range sessionIDs {
+		targets, err := s.logoutTargetsTx(ctx, tx, sid)
+		if err != nil {
+			return err
+		}
+		for _, target := range targets {
+			if target.URI == "" {
+				payload, err := json.Marshal(map[string]any{
+					"client_id": target.ClientID, "sid": sid, "reason": "no_endpoint",
+				})
+				if err != nil {
+					return err
+				}
+				if err := s.recordAudit(ctx, tx, t, "authn.logout.skipped", subject,
+					target.ClientID, payload); err != nil {
+					return err
+				}
+				continue
+			}
+			id, err := ids.New()
+			if err != nil {
+				return err
+			}
+			payload, err := json.Marshal(LogoutDelivery{
+				SessionID: sid, ClientID: target.ClientID,
+				Subject: subject, TenantSlug: slug,
+			})
+			if err != nil {
+				return err
+			}
+			if s.deps.Outbox == nil {
+				continue // nil posture (034a §3.3): audit above still written
+			}
+			if err := s.deps.Outbox.Append(ctx, tx, evbus.Event{
+				ID:       id,
+				Type:     outbox.SubjectLogoutDeliver,
+				Source:   outbox.Source,
+				CorrID:   gwycontract.RequestID(ctx),
+				OpID:     gwycontract.OpID(ctx),
+				TenantID: t.ID,
+				Region:   t.Region,
+				Payload:  payload,
+			}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // LogoutTargets lists every client member of a session, with its registered

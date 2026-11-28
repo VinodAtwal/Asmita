@@ -73,6 +73,10 @@ type oidcEnv struct {
 	region     string
 	secret     string
 
+	// deliverer is the provider OPRoutes returns for the outbox relay (034a
+	// §3.7): the e2e logout proofs pump a relay with it.
+	deliverer authn.LogoutDeliverer
+
 	// loginIdentifier / loginPassword are the directory fixture the real
 	// A1 → A2 → A5 sign-in runs against (032c I3): the seeded subject gets a
 	// login identifier and an argon2id credential so flows can verify a
@@ -179,6 +183,49 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 	}, testMaster); err != nil {
 		t.Fatalf("seed authn: %v", err)
 	}
+	// Registered HERE, before cfg/OPRoutes/seed-callback registration: the
+	// shared SeedSubject row is poisoned for EVERY later env if this env dies
+	// before its cleanup runs (ensureSignInFixture's "sibling env in the same
+	// test" branch then sees a live tenant and skips the fixture, so all later
+	// logins bounce). Any failure past EnsureTenant must still reclaim.
+	t.Cleanup(func() {
+		c := context.Background()
+		for _, q := range []string{
+			`DELETE FROM authn.refresh_tokens WHERE tenant_id = $1`,
+			`DELETE FROM authn.access_tokens WHERE tenant_id = $1`,
+			`DELETE FROM authn.auth_codes WHERE tenant_id = $1`,
+			`DELETE FROM authn.auth_requests WHERE tenant_id = $1`,
+			`DELETE FROM authn.session_devices WHERE tenant_id = $1`,
+			`DELETE FROM authn.session_clients WHERE tenant_id = $1`,
+			`DELETE FROM authn.grants WHERE tenant_id = $1`,
+			`DELETE FROM authn.sessions WHERE tenant_id = $1`,
+			`DELETE FROM authn.clients WHERE tenant_id = $1`,
+			`DELETE FROM authn.signing_keys WHERE tenant_id = $1`,
+			`DELETE FROM authn.tenant_token_policy WHERE tenant_id = $1`,
+			`DELETE FROM authn.recovery_codes WHERE tenant_id = $1`,
+			`DELETE FROM authn.backup_codes WHERE tenant_id = $1`,
+			`DELETE FROM authn.totp_secrets WHERE tenant_id = $1`,
+			// 034a: every OPRoutes env wires the outbox appender, so each login
+			// and exchange leaves fact rows behind — clear them with the tenant.
+			`DELETE FROM authn.outbox WHERE tenant_id = $1`,
+			`DELETE FROM directory.tenant_config WHERE tenant_id = $1`,
+			`DELETE FROM directory.outbox WHERE tenant_id = $1`,
+			`DELETE FROM directory.memberships WHERE tenant_id = $1`,
+			`DELETE FROM directory.credentials WHERE tenant_id = $1`,
+			`DELETE FROM directory.identifiers WHERE tenant_id = $1`,
+			`DELETE FROM directory.users WHERE tenant_id = $1`,
+			// 032ea §9: the registration proofs publish attribute schemas, and
+			// these two tables carry no FK to tenants (000003), so they must be
+			// cleared explicitly or every run leaks a version.
+			`DELETE FROM directory.schema_config WHERE tenant_id = $1`,
+			`DELETE FROM directory.schema_versions WHERE tenant_id = $1`,
+			`DELETE FROM directory.tenants WHERE id = $1`,
+		} {
+			if _, err := sys.Exec(c, q, tnt.ID); err != nil {
+				t.Logf("cleanup %q: %v", q, err)
+			}
+		}
+	})
 
 	cfg := authn.Config{
 		IssuerBase:       "https://id.test",
@@ -206,6 +253,7 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 	}
 	deps := authn.Deps{
 		TenantPool: tenantPool,
+		SystemPool: sys,
 		Tenants:    directory.NewResolver(lookupPool),
 		Audit:      audit.NewStore(owner),
 		Log:        logFor(o),
@@ -238,7 +286,7 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 		res := confres.New(directory.NewConfigReader(tenantPool), reg, profiles.Lookup, mem, 60*time.Second, 5*time.Second, testLog())
 		deps.ResolveEffective = res.Resolve
 	}
-	routes, err := authn.OPRoutes(cfg, deps)
+	routes, deliverer, err := authn.OPRoutes(cfg, deps)
 	if err != nil {
 		t.Fatalf("authn routes: %v", err)
 	}
@@ -251,45 +299,9 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 	}
 	srv := gateway.NewRouter(testLog(), gwycontract.NewRegistry(), routes...)
 
-	t.Cleanup(func() {
-		c := context.Background()
-		for _, q := range []string{
-			`DELETE FROM authn.refresh_tokens WHERE tenant_id = $1`,
-			`DELETE FROM authn.access_tokens WHERE tenant_id = $1`,
-			`DELETE FROM authn.auth_codes WHERE tenant_id = $1`,
-			`DELETE FROM authn.auth_requests WHERE tenant_id = $1`,
-			`DELETE FROM authn.session_devices WHERE tenant_id = $1`,
-			`DELETE FROM authn.session_clients WHERE tenant_id = $1`,
-			`DELETE FROM authn.grants WHERE tenant_id = $1`,
-			`DELETE FROM authn.sessions WHERE tenant_id = $1`,
-			`DELETE FROM authn.clients WHERE tenant_id = $1`,
-			`DELETE FROM authn.signing_keys WHERE tenant_id = $1`,
-			`DELETE FROM authn.tenant_token_policy WHERE tenant_id = $1`,
-			`DELETE FROM authn.recovery_codes WHERE tenant_id = $1`,
-			`DELETE FROM authn.backup_codes WHERE tenant_id = $1`,
-			`DELETE FROM authn.totp_secrets WHERE tenant_id = $1`,
-			`DELETE FROM directory.tenant_config WHERE tenant_id = $1`,
-			`DELETE FROM directory.outbox WHERE tenant_id = $1`,
-			`DELETE FROM directory.memberships WHERE tenant_id = $1`,
-			`DELETE FROM directory.credentials WHERE tenant_id = $1`,
-			`DELETE FROM directory.identifiers WHERE tenant_id = $1`,
-			`DELETE FROM directory.users WHERE tenant_id = $1`,
-			// 032ea §9: the registration proofs publish attribute schemas, and
-			// these two tables carry no FK to tenants (000003), so they must be
-			// cleared explicitly or every run leaks a version.
-			`DELETE FROM directory.schema_config WHERE tenant_id = $1`,
-			`DELETE FROM directory.schema_versions WHERE tenant_id = $1`,
-			`DELETE FROM directory.tenants WHERE id = $1`,
-		} {
-			if _, err := sys.Exec(c, q, tnt.ID); err != nil {
-				t.Logf("cleanup %q: %v", q, err)
-			}
-		}
-	})
-
 	return &oidcEnv{
 		srv: srv, owner: owner, sys: sys, tenantPool: tenantPool, slug: slug, tenantID: tnt.ID,
-		region: tnt.Region, secret: secret,
+		region: tnt.Region, secret: secret, deliverer: deliverer,
 		loginIdentifier: itLoginIdentifier, loginPassword: itLoginPassword,
 	}
 }

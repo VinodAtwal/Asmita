@@ -91,7 +91,7 @@ func ceremonyDo(t *testing.T, e *ceremonyEnv, method, path, body, cookie string)
 // enrolment surface that DenyAllSessions refused; without a cookie it stays 401.
 func TestCeremonyCookieResolverUnblocksSelfService(t *testing.T) {
 	e := newCookieCeremonyEnv(t, nil) // sessions wired below, over this env's pools
-	store := session.New(e.tenantP, auditstore.NewStore(e.tenantP), nil, nil)
+	store := session.New(e.tenantP, auditstore.NewStore(e.tenantP), nil, nil, nil)
 	res := session.NewResolver(store, slog.New(slog.NewTextHandler(io.Discard, nil)), true)
 	e.handler = NewHandler(Deps{
 		Deriver:    e.handler.deps.Deriver,

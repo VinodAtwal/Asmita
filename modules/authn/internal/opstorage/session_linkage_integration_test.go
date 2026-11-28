@@ -123,7 +123,7 @@ func TestSessionTokenLinkage(t *testing.T) {
 	tenant := tenancy.Tenant{ID: uuid.NewString(), Region: "local"}
 
 	audit := auditstore.NewStore(tenantPool)
-	store := session.New(tenantPool, audit, nil, nil)
+	store := session.New(tenantPool, audit, nil, nil, nil)
 	st := New(Config{AccessTokenTTL: 15 * time.Minute, RefreshTokenTTL: 720 * time.Hour},
 		Deps{Pool: tenantPool, Audit: audit, Log: noopLogger(), Sessions: store})
 
@@ -272,7 +272,7 @@ func TestStorageIsPending(t *testing.T) {
 	ctx := context.Background()
 	tenant := tenancy.Tenant{ID: uuid.NewString(), Region: "local"}
 	audit := auditstore.NewStore(tenantPool)
-	st := New(Config{}, Deps{Pool: tenantPool, Audit: audit, Log: noopLogger(), Sessions: session.New(tenantPool, audit, nil, nil)})
+	st := New(Config{}, Deps{Pool: tenantPool, Audit: audit, Log: noopLogger(), Sessions: session.New(tenantPool, audit, nil, nil, nil)})
 
 	for _, q := range []string{
 		`DELETE FROM authn.sessions WHERE tenant_id=$1`,
@@ -328,7 +328,7 @@ func TestSessionCreateFailClosed(t *testing.T) {
 
 	audit := auditstore.NewStore(tenantPool)
 	// A store with no audit recorder makes Create fail after the row insert.
-	store := session.New(tenantPool, nilAuditRecorder{}, nil, nil)
+	store := session.New(tenantPool, nilAuditRecorder{}, nil, nil, nil)
 	st := New(Config{AccessTokenTTL: 15 * time.Minute, RefreshTokenTTL: 720 * time.Hour},
 		Deps{Pool: tenantPool, Audit: audit, Log: noopLogger(), Sessions: store})
 

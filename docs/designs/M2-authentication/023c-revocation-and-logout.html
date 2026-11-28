@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>023c — Revocation &amp; logout (M2.2) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task M2.2 sub-design 023c: single/all-session revocation, sid binding, back-channel logout fan-out with SessionEndNotifier seam, /revoke cascade. Design-only." />
+<title>D023c — Revocation &amp; logout (M2.2 sub-design) — Asmita design</title>
+<meta name="description" content="D023c — Revocation &amp; logout (M2.2 sub-design)" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -123,272 +123,332 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task M2.2 · sub-design 023c</span>
-    </div>
-    <h1 class="title">023c — Revocation &amp; logout</h1>
-    <p class="lede">Cache-free single/all-session revocation, <code>sid</code> binding, OIDC back-channel logout fan-out via the <code>SessionEndNotifier</code> seam, <code>/revoke</code> access-token cascade, and the trusted proxy-header gate.</p>
-    <div class="crumbs" aria-label="M2.2 design set">
-      <a href="023-sessions-and-tokens.html">023 Umbrella</a>
-      <a href="023a-session-model.html">023a Session model</a>
-      <a href="023b-refresh-rotation.html">023b Refresh rotation</a>
-      <a href="023c-revocation-and-logout.html" aria-current="page">023c Revocation &amp; logout</a>
-      <a href="023d-access-token-strategy.html">023d Access tokens</a>
-    </div>
-    <div class="metaline">
-      <span>Parent: <code>023</code> (normative §5)</span>
-      <span>Builds on: <code>023a</code> model, <code>016</code> engine</span>
-      <span>Source: <code>docs/designs/M2-authentication/023c-revocation-and-logout.md</code></span>
-      <span>Research: Axis 3</span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 023c <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>D023c — Revocation &amp; logout (M2.2 sub-design)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why">Why we're building this</a></li>
-      <li><a href="#options">Options considered</a></li>
-      <li><a href="#vectors">Attack vectors</a></li>
-      <li><a href="#design">7 · Detailed design</a></li>
-      <li><a href="#backchannel">7.4 · Back-channel logout</a></li>
-      <li><a href="#revoke">7.5 · /revoke cascade</a></li>
-      <li><a href="#tests">Test plan</a></li>
-      <li><a href="#grill">Grill verdict</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#why">Why</a></li>
+    <li><a href="#0-preconditions">0. Preconditions</a></li>
+    <li><a href="#1-scope">1. Scope</a></li>
+    <li><a href="#2-fit-in-the-global-picture">2. Fit in the global picture</a></li>
+    <li><a href="#3-options-considered">3. Options considered</a></li>
+    <li><a href="#4-reasoning-best-practices">4. Reasoning &amp; best practices</a></li>
+    <li><a href="#5-standards-adherence">5. Standards adherence</a></li>
+    <li><a href="#6-attack-vectors">6. Attack vectors</a></li>
+    <li><a href="#7-detailed-design">7. Detailed design</a></li>
+    <li><a href="#8-test-plan-enumerated">8. Test plan (enumerated)</a></li>
+    <li><a href="#9-verify-commands">9. Verify commands</a></li>
+    <li><a href="#10-consequences-rollback">10. Consequences &amp; rollback</a></li>
+    <li><a href="#11-verify-record">11. Verify record</a></li>
+    <li><a href="#12-grill-verdict">12. Grill verdict</a></li>
+    <li><a href="#13-approval-record">13. Approval record</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <div class="note">
-      <p><strong>Status</strong>: <code>APPROVED</code> (2026-10-17 — user; rounds 1–10, ≥2-clean gate met). Round-1 <code>design-critic</code> = REWORK; fixes <strong>B3</strong> (<code>TerminateSessionFromRequest</code> pointer param), <strong>B4</strong> (nil <code>IDTokenHintClaims</code> guard), <strong>M6</strong> (<code>SessionEndNotifier</code> seam), <strong>M7</strong> (SSRF dial guard), <strong>M4</strong> (fan-out after commit) applied; the <code>offline_access</code>-on-logout fix (parent §8.1 #2) and loopback-only insecure logout URI (parent §8.1 #5) are folded into §7.4/§7.7.</p>
-      <p><strong>Parent</strong>: <a href="023-sessions-and-tokens.html"><code>023</code></a> — §5 shared decisions are normative.</p>
-    </div>
-
-    <section id="why">
-      <h2><span class="num">00</span>Why we're building this</h2>
-      <p><strong>Problem.</strong> <code>opstorage.TerminateSession</code> is a <code>return nil</code> stub (<code>token.go:228</code>) and <code>RevokeToken</code> never cascades refresh→access, so "all-sessions logout", per-session revoke, and RP back-channel logout are non-functional. Revocation of an opaque access token has no cache to invalidate — it must be checked on the DB path every request.</p>
-      <p><strong>Value.</strong> Delivers the M2.2 <em>Done when</em> ("sessions listable/revocable; all-sessions logout") and the RP notification contract RPs expect, replacing the stub with a real, audited, idempotent implementation.</p>
-      <p><strong>Criticality &amp; priority.</strong> Critical, now — without it a compromised session cannot be terminated and stolen access tokens stay valid until expiry. Blast radius if wrong: false logout storms or SSRF via attacker-controlled RP URLs. <strong>Task id + Depends → Done when:</strong> <code>023c</code> · <code>023a</code>/<code>023b</code> → revoke one/all; <code>/revoke</code> cascades; back-channel fan-out fires and is SSRF-guarded.</p>
-    </section>
-
-    <section id="options">
-      <h2><span class="num">3</span>Options considered</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Decision</th><th>Chosen</th><th>Why</th></tr></thead>
-          <tbody>
-            <tr><td>Opaque AT revocation check</td><td><strong>(a) per-request DB check, no revocation cache</strong></td><td>deny-closed; a cache is a stale-revocation window; stub config exposes no correctness issue</td></tr>
-            <tr><td>Back-channel delivery</td><td><strong>(a) in-process, post-COMMIT fan-out</strong> — Q2=A</td><td>durable containment before network I/O; outbox/webhook machinery is M2.7/5.3</td></tr>
-            <tr><td>Notifier seam</td><td><strong>narrow <code>SessionEndNotifier</code> interface in <code>opstorage</code>, impl in <code>provider</code></strong> — M6</td><td>keeps back-channel (engine types) inside the firewalled provider package</td></tr>
-            <tr><td>Logout URI scheme</td><td><strong>(b) default https-only; loopback-http opt-in</strong> — §8.1 #5</td><td>blocks <code>http://</code> to public hosts (token-exfiltration via redirect) while allowing local dev</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="vectors">
-      <h2><span class="num">6</span>Attack vectors</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>#</th><th>Vector</th><th>Mitigation</th></tr></thead>
-          <tbody>
-            <tr><td>1</td><td>Stolen opaque AT survives session revoke</td><td>per-request DB check on <code>session_id</code> active + token not revoked (no cache)</td></tr>
-            <tr><td>2</td><td>SSRF via attacker RP logout URL</td><td>allow-list scheme; public-IP dial guard; no redirects; short timeout</td></tr>
-            <tr><td>3</td><td>Logout storm / fan-out amplification</td><td>fan-out only on real session end; idempotent revoke; bounded concurrency</td></tr>
-            <tr><td>4</td><td>Cross-tenant sid forgery</td><td><code>sid</code> read from our id_token + verified; all queries under RLS FORCE</td></tr>
-            <tr><td>5</td><td>Refresh token replay after logout</td><td><code>TerminateSession</code> revokes the family + ends the session in one tx</td></tr>
-            <tr><td>6</td><td>JWT AT valid after revoke</td><td><code>jti</code> denylist (023d) written in the same containment tx</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="design">
-      <h2><span class="num">7</span>Detailed design</h2>
-      <h3>7.1 Seam: <code>SessionEndNotifier</code> (critic M6)</h3>
-<pre><code>// modules/authn/internal/opstorage — zero engine types in its signature
+<main id="main">
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><strong>Status</strong></td><td><code>APPROVED</code> &lt;!-- DRAFT · IN REVIEW · APPROVED · IMPLEMENTED · SUPERSEDED · REJECTED --&gt;</td></tr><tr><td><strong>Task</strong></td><td>M2.2 — Sessions &amp; tokens (issue #79)</td></tr><tr><td><strong>Author / date</strong></td><td>opencode, 2026-10-17</td></tr><tr><td><strong>Approved by / date</strong></td><td>user, 2026-10-17</td></tr><tr><td><strong>Parent</strong></td><td><a href="023-sessions-and-tokens.md"><code>023-sessions-and-tokens.md</code></a> — §5 shared decisions are normative</td></tr><tr><td><strong>Builds on</strong></td><td><code>016</code> §7.4 (<code>/revoke</code> <code>RevokeToken</code>, <code>/end_session</code> mount), <code>023a</code> (<code>session_clients</code>, <code>clients.backchannel_logout_uri</code>), <code>023b</code> (eraser calls session end)</td></tr></tbody></table></div>
+<section id="why">
+<h2>Why</h2>
+<p><strong>Problem.</strong> <code>016</code> mounted <code>/revoke</code> and <code>/end_session</code> but the OP cannot actually end a session: <code>opstorage.TerminateSession</code> is a <strong><code>return nil</code> stub</strong> (<code>token.go:228</code>), so RP-initiated <code>/end_session</code> validates the request, does nothing, and redirects — a <em>silently failing sign-out</em>. There is no "sign out everywhere", no per-device revoke, no propagation to relying parties, and <code>RevokeToken</code> revokes <strong>one row</strong> without cascading to the access tokens of the same grant. The approved <code>022b</code> B8/B9 surfaces ("revoke session", "revoke all other sessions", "revoke app access") have no engine. <strong>Value.</strong> This is the <em>revocation half</em> of M2.2 and the only way "all-sessions logout" becomes true; it gives an operator a real incident lever and the user a real security posture, and it is what <code>M3.3</code>'s deny-closed PEP relies on. <strong>Criticality &amp; priority:</strong> critical, now — blast radius if absent is a stolen device that stays logged in and a "sign out" that lies. <strong>Task id + Depends → Done when:</strong> <code>023c</code> · <code>023a</code>,<code>023b</code> → user revoke/all-others + RP-initiated + back-channel logout proven end-to-end.</p>
+</section>
+<section id="0-preconditions">
+<h2>0. Preconditions</h2>
+<p>Parent §5; <code>023a</code> (<code>session_clients</code>, <code>clients.backchannel_logout_uri</code>); <code>023b</code> (session end is the eraser's terminal action).</p>
+<p><strong>Frozen engine facts (verified at <code>zitadel/oidc v3.51.14</code>):</strong></p>
+<ul>
+<li><strong>RP-initiated logout is already mounted</strong> at <code>end_session</code> (<code>op/op.go:155</code>, handler <code>op/EndSession</code>), GET <strong>and</strong> POST. <code>op.EndSession</code> calls, in order: <code>CanTerminateSessionFromRequest.TerminateSessionFromRequest(ctx, session)</code> <strong>if implemented</strong>, else <code>Storage.TerminateSession(ctx, userID, clientID)</code>; then <code>http.Redirect</code> to the returned URI. <code>op.EndSessionRequest</code> carries <code>UserID</code>, <code>ClientID</code>, <code>IDTokenHintClaims</code> (<strong>incl. <code>SessionID</code>/<code>sid</code></strong>), <code>RedirectURI</code> (already validated against <code>post_logout_uris</code>), <code>LogoutHint</code>.</li>
+<li><code>op.Config</code> exposes <code>BackChannelLogoutSupported</code> / <code>BackChannelLogoutSessionSupported</code> booleans that are surfaced verbatim in discovery (<code>op/discovery.go:66,99</code>).</li>
+<li><code>oidc.NewLogoutTokenClaims(issuer, subject, audience, exp, jwtID, sessionID, skew)</code> exists and stamps <code>events = {"http://schemas.openid.net/event/backchannel-logout": {}}</code> — we mint with the engine's own claims type.</li>
+<li>Discovery <code>end_session_endpoint</code> is emitted automatically; no config needed.</li>
+<li>The <code>sid</code> claim is <strong>not</strong> set by the engine on id_tokens (<code>op.CreateIDToken</code> never sets <code>SessionID</code>); it is inert unless we populate it. The <strong>userinfo-from-request</strong> hook <code>CanSetUserinfoFromRequest</code> is called <strong>only</strong> from <code>CreateIDToken</code> (<code>op/token.go:247</code>) — the correct place to add <code>sid</code> to the id_token without leaking it into the userinfo endpoint.</li>
+</ul>
+</section>
+<section id="1-scope">
+<h2>1. Scope</h2>
+<p><strong>In:</strong> implement <code>TerminateSession</code> + <code>TerminateSessionFromRequest</code>; add <code>sid</code> to id_tokens; OP→RP <strong>back-channel logout</strong> (signed <code>logout_token</code>, bounded retries, audit); RFC 7009 <code>/revoke</code> cascade (refresh → access within the grant); the <strong>user/admin session-revocation operations</strong> behind the <code>023a</code> <code>SessionWriter</code> contract (revoke one, revoke all others, revoke grant); Global-Token-Revocation <strong>seam</strong>; discovery flags. <strong>Out:</strong> the B8/B9 <strong>pages</strong> (<code>M2.5</code>); authN <strong>events/outbox</strong> (<code>M2.7</code>); front-channel logout (intentionally omitted — third-party-cookie blocking, research Axis 3); the GTG <strong>endpoint</strong> (seam only).</p>
+</section>
+<section id="2-fit-in-the-global-picture">
+<h2>2. Fit in the global picture</h2>
+<p>All in <code>modules/authn</code> (<code>internal/opstorage</code> + <code>internal/provider</code> — the two packages already allowed to import the engine, firewall preserved). <code>M2.5</code> renders B8/B9 against the <code>023a</code> contract; <code>M2.7</code> converts these audit rows into events; <code>M3.3</code> consumes revocability.</p>
+</section>
+<section id="3-options-considered">
+<h2>3. Options considered</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Decision</th><th>Options</th><th>Chosen</th><th>Why</th></tr></thead><tbody><tr><td>Logout propagation</td><td>(a) RFC 7009 only · (b) RP-initiated only · (c) <strong>back-channel (+RP-initiated+7009)</strong> · (d) front-channel iframe</td><td><strong>(c)</strong> — Q2 = A</td><td>(a)/(b) can't reach RPs; (d) is broken by cookie blocking</td></tr><tr><td><code>sid</code> vs <code>sub</code> in <code>logout_token</code></td><td>(a) <strong><code>sub</code> + <code>sid</code> (session-scoped)</strong> · (b) <code>sub</code> only</td><td><strong>(a)</strong></td><td>precise per-session termination; advertise <code>backchannel_logout_session_supported=true</code>; requires us to add <code>sid</code> to id_tokens (we can, via the id-token-only hook)</td></tr><tr><td>User logout token scope</td><td>(a) revoke <strong>session-bound</strong> tokens incl. <code>offline_access</code> · (b) preserve <code>offline_access</code></td><td><strong>(a)</strong> (recommended)</td><td>"sign out" must mean signed out; a surviving <code>offline_access</code> token is exactly what a user does not expect. <strong>DECIDED 2026-10-17 (parent §8.1 #2): revoke it.</strong></td></tr><tr><td>Back-channel delivery</td><td>(a) outbox-backed · (b) <strong>inline bounded retries</strong> · (c) fire-and-forget</td><td><strong>(b)</strong></td><td>no <code>authn</code> outbox until <code>M2.7</code> (§5.5); bounded goroutine retries + audit give durability evidence without pre-empting the event contract</td></tr><tr><td>Eraser entry point</td><td>(a) duplicate logic in <code>023c</code> · (b) <strong><code>023b</code> eraser calls <code>023a</code> <code>Store.End*</code></strong></td><td><strong>(b)</strong></td><td>one containment path</td></tr></tbody></table></div>
+</section>
+<section id="4-reasoning-best-practices">
+<h2>4. Reasoning &amp; best practices</h2>
+<p>Every modern platform converged on <strong>back-channel as primary</strong> OP→RP propagation (Keycloak, Okta, Auth0, Zitadel); the research note (Axis 3) is explicit that the four mechanisms are <strong>separate seams</strong>, not one "logout feature". RP-initiated logout is already mounted by the engine — the failure is ours (the stub). Sending <code>sid</code> makes termination precise and matches the <code>sid</code>-in-logout-token requirement. The GTG draft (<code>global_token_revocation_endpoint</code>, <code>sub_id</code> + private-key JWT) is the forward-looking <strong>security-tool</strong> seam; we reserve it rather than invent a bespoke endpoint, and we keep the user-logout vs admin-revocation semantics distinct.</p>
+</section>
+<section id="5-standards-adherence">
+<h2>5. Standards adherence</h2>
+<p>OIDC RP-Initiated Logout 1.0 (<code>id_token_hint</code>, <code>client_id</code>↔<code>azp</code>, <code>post_logout_redirect_uri</code> allow-list, <code>state</code>); OIDC Back-Channel Logout 1.0 (signed <code>logout_token</code>: same key family as id_token, <code>aud</code> = client, <code>sub</code> <strong>and</strong> <code>sid</code>, <code>iat</code>/<code>exp</code> short, <code>jti</code>, <code>events</code>, <strong>no <code>nonce</code></strong>, POST, 200/204 expected); RFC 7009 (client-auth, unknown token ⇒ 200, cascade refresh→access); RFC 9700 §4.14.1 (revoke at the AS). Honest gap: no front-channel (documented); GTG endpoint not shipped (seam only).</p>
+</section>
+<section id="6-attack-vectors">
+<h2>6. Attack vectors</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Vector</th><th>Mitigation</th></tr></thead><tbody><tr><td>1</td><td>SSRF via <code>backchannel_logout_uri</code></td><td>only <strong>registered</strong> URIs are ever posted to; https required (env-gated loopback exception for dev); explicit timeout; <strong>no redirect following</strong>; <strong>resolved IP must be public</strong> (loopback/private/link-local/ULA blocked, re-checked per dial); response body discarded; audit on failure</td></tr><tr><td>2</td><td>Forged <code>/end_session</code></td><td><code>id_token_hint</code> signature verified by the engine; <code>client_id</code> must equal <code>azp</code>; <code>post_logout_redirect_uri</code> must be registered (engine)</td></tr><tr><td>3</td><td>Cross-client logout by another RP</td><td>back-channel <code>logout_token</code> is <code>aud</code> = the specific client; only that RP acts</td></tr><tr><td>4</td><td>Revoking someone else's session</td><td>all writes are owner-scoped in the contract (<code>subject</code> from the verified session) + RLS <code>FORCE</code></td></tr><tr><td>5</td><td>Logout storm / amplification</td><td>bounded retries per client (3), no unbounded goroutines; failures audited, not retried forever</td></tr><tr><td>6</td><td><code>logout_token</code> replay at the RP</td><td>short <code>exp</code> (≤ 5 min) + unique <code>jti</code>; <code>nonce</code> omitted (spec forbids)</td></tr><tr><td>7</td><td>Timing/<code>sid</code> leakage</td><td><code>sid</code> is an opaque uuidv7, added only to the id_token (owner-only), never to userinfo/introspection</td></tr><tr><td>8</td><td>Partial revoke leaves access token live</td><td><code>/revoke</code> cascades refresh→access <strong>in one tx</strong>; JWT ATs ⇒ <code>jwt_denylist</code> insert (<code>023d</code>)</td></tr></tbody></table></div>
+</section>
+<section id="7-detailed-design">
+<h2>7. Detailed design</h2>
+<h3>7.1 Package layout</h3>
+<pre><code>modules/authn/internal/opstorage/logout.go   // TerminateSession + TerminateSessionFromRequest; /revoke cascade
+modules/authn/internal/opstorage/sessionops.go // SessionWriter impl (revoke one / all-others / grant) + GTG seam
+modules/authn/internal/provider/logout.go    // back-channel fan-out: mint logout_token, POST, retries, audit
+modules/authn/internal/provider/logout_test.go
+modules/authn/internal/opstorage/logout_test.go</code></pre>
+<p><code>provider/logout.go</code> is where <code>oidc</code>/<code>crypto</code> (engine subpackages) are legal under the firewall; it takes <code>*opstorage.Storage</code> (already wired in <code>provider.New</code>).</p>
+<blockquote><p><strong>Notifier seam (critic M6, 2026-10-17).</strong> The eraser (<code>023b</code>, in <code>opstorage</code>) and the <code>SessionWriter</code> ops also end sessions, so they too must trigger the fan-out — but they live in <code>opstorage</code>, which <strong>cannot</strong> import <code>internal/provider</code> (provider imports opstorage; that would be an import cycle, and the firewall keeps engine types in provider). Resolve it with a narrow interface <strong>declared by the consumer</strong> (<code>opstorage</code>) and <strong>implemented by</strong> <code>provider</code>:</p>
+<pre><code class="language-go">// modules/authn/internal/opstorage/session.go (declared here, implemented in provider/logout.go)
 type SessionEndNotifier interface {
+    // SessionEnded enqueues best-effort back-channel logout for the session's client members.
     // MUST be non-blocking and MUST NOT be called before the ending tx commits.
     SessionEnded(ctx context.Context, tenant, sessionID, subject string)
-}
-
-// modules/authn/internal/provider/logout.go — implements the OIDC back-channel
-// (engine types stay firewalled inside provider)
-type backChannelNotifier struct { ... }
-func (n *backChannelNotifier) SessionEnded(ctx, tenant, sessionID, subject string) {...}</code></pre>
-      <p><code>opstorage</code> declares the seam and calls it <strong>after</strong> the containment tx commits; <code>provider</code> constructs and injects the implementation (firewall: <code>zitadel/oidc</code> only legal in <code>provider/opstorage/keystore/jose/token</code>).</p>
-
-      <h3>7.2 <code>sid</code> binding in id_token</h3>
-      <p>Set <code>sid</code> via the <code>CanSetUserinfoFromRequest</code> hook (only fires from <code>CreateIDToken</code>, <code>op/token.go:247</code>) so the value is our session id, not the engine's request id. The RP echoes it in the back-channel <code>logout_token</code>.</p>
-      <div class="callout">
-        <p><strong>Correction (critic mn-6, round 2).</strong> The engine's call to <code>CanSetUserinfoFromRequest</code> sits inside <code>else if len(scopes) &gt; 0</code> <strong>after</strong> profile/email/address/phone scopes are stripped (<code>op/token.go:233-255</code>), so a request whose scopes reduce to empty <strong>never reaches the hook and gets no <code>sid</code></strong> — a silent back-channel-logout failure for that client. Mitigation: this is a known engine precondition; the provider must <strong>not</strong> rely on <code>sid</code> alone — back-channel fan-out targets <code>session_clients</code> membership (§7.4), so a client that requested no userinfo scopes still receives a <code>logout_token</code>, and the id_token it already holds carries <code>sid</code> (the engine sets it whenever the hook is reached).</p>
-      </div>
-      <div class="note">
-        <p><strong>Correction (critic mn-8, round 2; M4 round 3; MAJOR-1 round 4; param widened round-5 MAJOR-1).</strong> <code>sessionIDForAuthRequest</code>/<code>sessionIDFromRequest</code> resolve the session from our own stored rows: on the <strong>code</strong> grant from <code>authn.auth_requests.session_id</code>, and on the <strong>refresh</strong> grant from <code>opstorage.refreshTokenRow</code>, which <strong>gains a <code>session_id</code> field</strong> (<code>opstorage/models.go</code>). They are now <strong>defined</strong> (not placeholders): <code>func (s *Storage) sessionIDForAuthRequest(_ context.Context, req op.TokenRequest) (string, error)</code> type-switches on <code>*refreshTokenRow</code>/<code>*authRequestRow</code> and returns <code>""</code> otherwise; <code>023d</code>'s <code>sessionIDFromRequest</code> is the same function (renamed call). <strong>Round-5 MAJOR-1:</strong> the parameter is <code>op.TokenRequest</code>, not <code>op.IDTokenRequest</code> — the private-claims hook passes an <code>op.TokenRequest</code> (<code>op/storage.go:157</code>) and <code>TokenRequest</code> (<code>op/token.go:17-21</code>) is a subset of <code>IDTokenRequest</code> (<code>op/token.go:192-198</code>), so the former is not assignable to the latter (compile error); the reverse holds, so both call sites compile. <strong>Round-4 MAJOR-1:</strong> the auth-request variant is <code>*authRequestRow</code> (<code>models.go:120</code>), <strong>not</strong> <code>*AuthRequest</code> (a non-existent type — the round-3 text was a compile error). The new <code>session_id</code> field must be added to every scan site: <code>authRequestColumns</code>+<code>scanAuthRequest</code> (<code>authrequest.go:23-40</code>) and <code>TokenRequestByRefreshToken</code>'s <code>SELECT</code> (<code>token.go:150-153</code>, + <code>&amp;r.sessionID</code>). The column is <strong>nullable</strong>, so each scan site uses <code>COALESCE(session_id, '') AS session_id</code> (a bare scan errors on <code>NULL</code>→<code>string</code>); <code>""</code> means "no session".</p>
-      </div>
-
-      <h3>7.3 Ending a session is containment (one tx)</h3>
-      <p><code>/end_session</code> and the <code>SessionWriter</code> ops (§7.6) share one helper, <code>endSessionTx</code> (opstorage), which ends the session row <strong>and</strong> contains its tokens in the <strong>caller's</strong> tx. It never commits, audits, or notifies itself. The <code>023b</code> §7.5 eraser <strong>mirrors this shape</strong> (denylist-first containment in one tx) but keeps its own inline body — its <code>family_grant</code> denylist is scope-filtered by subject+client, not <code>session_id</code>, so it cannot call <code>endSessionTx</code>:</p>
-<pre><code>endSessionTx(ctx, tx, t, sid, subject, reason):          // caller owns audit + COMMIT + notifier
-  -- 1. JWT ATs FIRST (023b §7.5 MJ-6 ordering: must observe rows before the access UPDATE)
-  INSERT INTO authn.jwt_denylist (tenant_id, region, jti, subject, expires_at, reason)
-    SELECT tenant_id, region, id, subject, expiration, $3
-      FROM authn.access_tokens
-     WHERE tenant_id=$1 AND session_id=$2 AND token_type='jwt'
-       AND NOT revoked AND expiration &gt; now() ON CONFLICT (tenant_id, jti) DO NOTHING
-  -- 2. revoke the session's live tokens (opstorage owns these two tables)
-  UPDATE authn.refresh_tokens SET revoked=true WHERE tenant_id=$1 AND session_id=$2 AND NOT revoked
-  UPDATE authn.access_tokens  SET revoked=true WHERE tenant_id=$1 AND session_id=$2 AND NOT revoked
-  -- 3. session row (owned by internal/session.Store, 023a §7.6) — joins this tx
-  s.sessions.End(ctx, tx, sid, reason)
-
--- no-sid branch: same three token statements with WHERE subject=$2, then
---   s.sessions.EndAllForSubject(ctx, tx, subject, reason)  → returns ended ids for fan-out</code></pre>
-      <p>Idempotent: the <code>NOT revoked</code> predicates + <code>ON CONFLICT DO NOTHING</code> make replays no-ops, and <code>Store.End</code> only flips still-active rows. Audit, commit, and the post-commit <code>Notifier.SessionEnded</code> (§7.4) stay with the caller — which is why the helper must not commit.</p>
-      <h3>7.3b RP-initiated logout (<code>/end_session</code>) — B3/B4</h3>
-<pre><code>// signature MUST match op.CanTerminateSessionFromRequest verbatim:
+}</code></pre>
+<p><code>opstorage.Storage</code> holds an optional <code>Notifier SessionEndNotifier</code> (nil ⇒ no fan-out, log once); <code>provider.New</code> sets it. <code>provider/logout.go</code> owns the retry goroutines and audit. This keeps the containment path (<code>023b</code> §7.5) free of provider imports and testable with a fake notifier.</p></blockquote>
+<h3>7.2 <code>sid</code> on id_tokens (enables back-channel)</h3>
+<p>Implement the optional <code>CanSetUserinfoFromRequest</code> on <code>opstorage.Storage</code>:</p>
+<pre><code class="language-go">func (s *Storage) SetUserinfoFromRequest(ctx context.Context, ui *oidc.UserInfo, req op.IDTokenRequest, scopes []string) error {
+    sid, err := s.sessionIDForAuthRequest(ctx, req)   // looks up authn.sessions by the login's session
+    if err != nil || sid == "" { return nil }          // absent ⇒ no sid (pre-M2.2 / non-session login)
+    if ui.Claims == nil { ui.Claims = map[string]any{} }
+    ui.Claims["sid"] = sid
+    return nil
+}</code></pre>
+<p>Called only from <code>CreateIDToken</code>, so <code>sid</code> lands in the <strong>id_token only</strong>. Set <code>op.Config.BackChannelLogoutSupported = true</code> and <code>BackChannelLogoutSessionSupported = true</code> in <code>provider.New</code> so discovery advertises both.</p>
+<blockquote><p><strong>Correction (critic mn-6, round 2 — 2026-10-17).</strong> The <code>CreateIDToken</code> call to <code>CanSetUserinfoFromRequest</code> sits inside <code>else if len(scopes) &gt; 0</code> <strong>after</strong> the engine strips profile/email/address/phone (<code>op/token.go:233-255</code>, <code>removeUserinfoScopes</code>). A request whose scopes reduce to empty after stripping therefore <strong>never</strong> reaches the hook and gets <strong>no <code>sid</code></strong> — a silent back-channel-logout failure for that client. Mitigation: this is a known engine precondition; the provider must <strong>not</strong> rely on <code>sid</code> alone — back-channel fan-out targets <code>session_clients</code> membership (§7.4), so a client that requested no userinfo scopes still receives <code>logout_token</code> keyed by <code>sid</code>, and the id_token it already holds carries <code>sid</code> (the engine sets it whenever the hook is reached). Document the precondition; test 1 asserts the scopes-present path and the fan-out test (<code>023c</code> §8 test 11) covers delivery independent of the id_token hint.</p></blockquote>
+<blockquote><p><strong>Correction (critic mn-8, round 2 — 2026-10-17).</strong> <code>sessionIDForAuthRequest(ctx, req)</code> / <code>sessionIDFromRequest(req)</code> (<code>023d</code> §7.3) must resolve the session from our own stored row: on the <strong>code</strong> grant from <code>authn.auth_requests.session_id</code>, and on the <strong>refresh</strong> grant from <code>opstorage.refreshTokenRow</code>, which therefore <strong>gains a <code>session_id</code> field</strong> (<code>opstorage/models.go</code>). <code>op.TokenRequest</code>/<code>op.IDTokenRequest</code> expose no request id, so a type assertion to our row is required; state it explicitly rather than an undefined helper.</p></blockquote>
+<blockquote><p><strong>Correction (critic round-3 M4, 2026-10-17; amended round-4 MAJOR-1; param widened round-5 MAJOR-1).</strong> Both helpers are now <strong>defined</strong>, not placeholders. <code>opstorage/helpers.go</code>:</p>
+<pre><code class="language-go">// sessionIDForAuthRequest resolves the session for the current grant. Signature is fixed. The
+// parameter is op.TokenRequest (not op.IDTokenRequest): the engine's CanGetPrivateClaimsFromRequest
+// hook hands over an op.TokenRequest (op/storage.go:157), and op.TokenRequest (op/token.go:17-21) is
+// a subset of op.IDTokenRequest (op/token.go:192-198) — so a TokenRequest value is NOT assignable to
+// an IDTokenRequest parameter. op.IDTokenRequest (the userinfo-hook type) IS assignable to
+// op.TokenRequest, so both call sites compile. The helper only type-switches on our own rows.
+func (s *Storage) sessionIDForAuthRequest(_ context.Context, req op.TokenRequest) (string, error) {
+    switch r := req.(type) {
+    case *refreshTokenRow:                       // refresh grant (023b) — our own row
+        return r.sessionID, nil
+    case *authRequestRow:                        // code grant — session_id set in SetAuthRequestAuthorized (023a §7.8)
+        return r.sessionID, nil
+    default:                                     // pre-M2.2 / non-session login
+        return "", nil
+    }
+}</code></pre>
+<p><code>023d</code> §7.3's <code>sessionIDFromRequest(req)</code> <strong>is this same function</strong> (renamed call, one implementation): <code>func sessionIDFromRequest(s *Storage, ctx context.Context, req op.TokenRequest) (string, error) { return s.sessionIDForAuthRequest(ctx, req) }</code>. <strong>Round-4 MAJOR-1:</strong> the auth-request variant is <code>*authRequestRow</code> (<code>opstorage/models.go:120</code>), <strong>not</strong> <code>*AuthRequest</code> (a non-existent type — the round-3 text was a compile error / impossible type-switch case). Both <code>authRequestRow</code> and <code>refreshTokenRow</code> gain the <code>sessionID string</code> field, and the field must be <strong>added to every scan site</strong>. The column is <strong>nullable</strong> — <code>session_id</code> is <code>NULL</code> on pre-M2.2 / session-less rows (<code>023a</code> adds it as <code>text</code>; <code>023b</code> §7.7 preserves the <code>session_id IS NULL</code> branch) — so each <code>SELECT</code> must <code>COALESCE</code> it, or pgx errors scanning <code>NULL</code> into a <code>string</code>: <code>authRequestRow</code> → <code>authRequestColumns</code> gains <code>COALESCE(session_id, '') AS session_id</code> (with <code>scanAuthRequest</code>, <code>opstorage/authrequest.go:23-40</code>); <code>refreshTokenRow</code> → the <code>SELECT id, client_id, subject, auth_time, scopes, audience, amr, expiration</code> in <code>TokenRequestByRefreshToken</code> (<code>opstorage/token.go:150-153</code>) gains <code>COALESCE(session_id, '') AS session_id</code> + the <code>&amp;r.sessionID</code> Scan arg. Both read the <code>session_id</code> column; the empty string means "no session" (the <code>default</code>/absent case above).</p></blockquote>
+<h3>7.3 Ending a session is containment (one tx)</h3>
+<p><code>/end_session</code> and the <code>SessionWriter</code> ops (§7.6) share one helper that ends the session row <strong>and</strong> contains its tokens in the <strong>caller's</strong> tx (it never commits, audits, or notifies itself). The <code>023b</code> §7.5 eraser <strong>mirrors this shape</strong> (denylist-first containment in one tx) but keeps its own inline body: its <code>family_grant</code> denylist is scope-filtered by subject+client, not by <code>session_id</code>, so it cannot call <code>endSessionTx</code>:</p>
+<pre><code class="language-go">// endSessionTx ends ONE session and contains its tokens, inside the caller's tx (no commit here).
+func (s *Storage) endSessionTx(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, sid, subject, reason string) error {
+    // 1. JWT ATs FIRST — the SELECT must observe rows before the access_tokens UPDATE,
+    //    else `AND NOT revoked` matches zero (023b §7.5 MJ-6 ordering).
+    //    Only token_type='jwt' rows have a meaningful jti; opaque rows carry none.
+    exec(`INSERT INTO authn.jwt_denylist (tenant_id, region, jti, subject, expires_at, reason)
+          SELECT tenant_id, region, id, subject, expiration, $3
+            FROM authn.access_tokens
+           WHERE tenant_id=$1 AND session_id=$2 AND token_type='jwt'
+             AND NOT revoked AND expiration &gt; now()
+          ON CONFLICT (tenant_id, jti) DO NOTHING`, t.ID, sid, reason)
+    // 2. Revoke the session's live tokens (opstorage owns these two tables).
+    exec(`UPDATE authn.refresh_tokens SET revoked=true
+           WHERE tenant_id=$1 AND session_id=$2 AND NOT revoked`, t.ID, sid)
+    exec(`UPDATE authn.access_tokens  SET revoked=true
+           WHERE tenant_id=$1 AND session_id=$2 AND NOT revoked`, t.ID, sid)
+    // 3. Session row itself — owned by internal/session.Store (023a §7.6); joins this tx.
+    return s.sessions.End(ctx, tx, sid, reason)
+}</code></pre>
+<p>For the no-<code>sid</code> branch (end all the subject's sessions) the same three token statements run <code>WHERE subject=$2</code> instead of <code>session_id=$2</code> — identical shape to the <code>023b</code> §7.5 eraser's <code>all_user</code> block — followed by <code>s.sessions.EndAllForSubject(ctx, tx, subject, reason)</code>, which returns the ended ids so the caller can fan out per session after commit.</p>
+<p><code>endSessionTx</code> is <strong>idempotent</strong>: the <code>NOT revoked</code> predicates and the <code>ON CONFLICT DO NOTHING</code> denylist insert make replays no-ops, and <code>Store.End</code> only flips still-active rows. The <strong>caller</strong> owns the audit row, the commit, and the <strong>post-commit</strong> <code>Notifier.SessionEnded</code> (§7.4) — this is why the helper must not commit.</p>
+<h3>7.3b RP-initiated logout (<code>/end_session</code>)</h3>
+<p>Implement <code>TerminateSessionFromRequest</code> (preferred; full <code>sid</code> + redirect control):</p>
+<pre><code class="language-go">// signature MUST match op.CanTerminateSessionFromRequest verbatim:
 //   TerminateSessionFromRequest(ctx context.Context, endSessionRequest *EndSessionRequest) (string, error)
-// (pointer, not value — else the method does not satisfy the interface and the engine
-//  silently falls back to the stub TerminateSession).
+// (pointer, not value — otherwise the method does not satisfy the interface and the engine
+//  silently falls back to TerminateSession).
 func (s *Storage) TerminateSessionFromRequest(ctx context.Context, req *op.EndSessionRequest) (string, error) {
-    // req.IDTokenHintClaims is nil when no id_token_hint was sent
+    // req.UserID, req.ClientID, req.IDTokenHintClaims (nil when no id_token_hint was sent), req.RedirectURI
     tx, t := begin()
     var ended []string
     if sid := sidFromHint(req.IDTokenHintClaims); sid != "" {
-        endSessionTx(ctx, tx, t, sid, req.UserID, "logout")        // containment: session + its tokens, same tx (§7.3)
+        if err := s.endSessionTx(ctx, tx, t, sid, req.UserID, "logout"); err != nil { return "", err }
         ended = []string{sid}
     } else {
-        ended = endAllForSubjectTx(ctx, tx, t, req.UserID, "logout")   // subject-wide containment + EndAllForSubject
+        ids, err := s.endAllForSubjectTx(ctx, tx, t, req.UserID, "logout")  // containment (subject-wide) + EndAllForSubject
+        if err != nil { return "", err }
+        ended = ids
     }
-    audit "authn.session.ended" {reason: "logout", client_id, sid?}    // same tx
-    tx.Commit(ctx)
-    for _, id := range ended { s.Notifier.SessionEnded(ctx, t.ID, id, req.UserID) }   // AFTER commit (§7.4); t.ID, not t (interface takes tenant string)
-    return req.RedirectURI, nil
+    audit "authn.session.ended" {reason: "logout", client_id, sid?}       // same tx
+    if err := tx.Commit(ctx); err != nil { return "", err }
+    for _, id := range ended { s.Notifier.SessionEnded(ctx, t.ID, id, req.UserID) }  // AFTER commit (§7.4); t.ID, not t (the interface takes tenant string)
+    return req.RedirectURI, nil      // engine already validated the allow-list + appends state
 }
 
+// endAllForSubjectTx = the three token statements above with WHERE subject=$2, then
+// s.sessions.EndAllForSubject(ctx, tx, subject, reason); returns the ended session ids.
+
+// sidFromHint guards the nil *oidc.IDTokenClaims (ValidateEndSessionRequest only sets
+// IDTokenHintClaims when id_token_hint is present — session.go:75-87).
 func sidFromHint(c *oidc.IDTokenClaims) string {
     if c == nil {
         return ""
     }
     return c.SessionID
 }</code></pre>
-      <div class="callout">
-        <p><strong>Corrections (critic B3/B4; MAJOR-2 round-5).</strong> <strong>B3</strong>: the param must be <code>*op.EndSessionRequest</code> (pointer) — a value receiver fails the <code>CanTerminateSessionFromRequest</code> assertion and the OP falls back to the stub. <strong>B4</strong>: <code>req.IDTokenHintClaims</code> (<code>*oidc.IDTokenClaims</code>) is <strong>nil when no <code>id_token_hint</code></strong> is sent, so the bare field access nil-panics — hence <code>sidFromHint</code>. <strong>Round-5 MAJOR-2</strong>: logout must revoke the session's tokens and denylist its JWT ATs in the same tx (via §7.3 <code>endSessionTx</code>), not merely end the session row — otherwise the opaque/JWT access token outlives logout (§8 test 10; <code>023d</code> vector 2). The notifier fires only after commit.</p>
-      </div>
-
-    </section>
-
-    <section id="backchannel">
-      <h2><span class="num">7.4</span>Back-channel logout fan-out (SSRF-guarded)</h2>
-      <p>Invoked only through <code>SessionEndNotifier</code> (§7.1) <strong>after</strong> the ending tx commits — the logout handler, the <code>SessionWriter</code> ops, and the <code>023b</code> eraser all call the same interface; the implementation below lives in <code>provider/logout.go</code>.</p>
-<pre><code>func (n *backChannelNotifier) SessionEnded(ctx, tenant, sessionID, subject):
-  clients := sessionClients(tenant, sessionID)     // rp fan-out membership (023a)
-  for c := range clients:                          // bounded concurrency
-    u := c.BackchannelLogoutURI
-    if u == "" { audit "authn.logout.skipped" {reason:"no_endpoint"}; continue }
-    if !safeLogoutURL(u) { audit "authn.logout.skipped" {reason:"insecure_uri"}; continue }   // M7
-    tok := signLogoutToken(iss, aud=c.ClientID, sub=subject, sid=sessionID, jti=..., iat, exp, events)
-    // custom dialer: reject non-public IPs, no redirects, timeout 3s; TLS required unless loopback opt-in
-    POST u, form{logout_token: tok}
-    // 2xx (200/204) → audit "authn.logout.delivered" {client_id, sid}
-    // non-2xx/err → retry ≤3 (1s,4s,16s) in a bounded goroutine, then audit "authn.logout.delivery_failed" {client_id, sid, status}</code></pre>
-      <div class="callout">
-        <p><strong>Corrections (critic M7, §8.1 #5).</strong> <code>safeLogoutURL</code> requires <code>https</code> by default; when <code>AUTHN_LOGOUT_ALLOW_INSECURE=1</code> it still permits <code>http</code> <strong>only</strong> for loopback/private hosts. The custom dialer rejects connections resolving to public IPs and follows <strong>no</strong> redirects — closing SSRF via DNS rebinding / open redirect.</p>
-      </div>
-      <p>Idempotent per (session, client); a failed RP delivery never rolls back the already-committed containment; failures are audited, retried out-of-band is deferred to M2.7.</p>
-      <div class="note">
-        <p>The notifier is the <strong>only</strong> extension point; a future distributed implementation (message bus, outbox) replaces the in-process one behind the same <code>SessionEndNotifier</code> interface without touching core. (GTG itself is defined in §7.6.)</p>
-      </div>
-    </section>
-
-    <section id="revoke">
-      <h2><span class="num">7.5</span><code>/revoke</code> access-token cascade</h2>
-      <p><code>RevokeToken</code> maps the presented value → row; if it is a refresh token, revoke every <strong>access</strong> token of the same <code>(subject, client_id)</code> issued under the same <code>session_id</code> (a grant-scoped cascade — the session row and other clients' tokens are untouched); if it is an access token, revoke that token (and denylist its <code>jti</code> in <code>023d</code>). All within one tx; idempotent; <code>offline_access</code> refresh tokens are revoked per parent §8.1 #2. Errors never leak token existence (RFC 7009).</p>
-      <div class="callout">
-        <p><strong>Correction (critic BL-1, round 2; BL-2, round 3).</strong> The engine's <code>/revoke</code> handler (<code>op/token_revocation.go:47</code>) passes the <strong>raw</strong> presented refresh value to <code>GetRefreshTokenInfo</code>; because M2.2 stores only the token's <code>sha256</code> hex as <code>authn.refresh_tokens.id</code>, the existing <code>GetRefreshTokenInfo</code> (<code>opstorage/token.go:166</code>, <code>WHERE id=$1</code>) matches <strong>nothing</strong> — a <strong>silent no-op</strong> that still returns 200 (RFC 7009 §2.2). Fix: <code>GetRefreshTokenInfo</code> must (a) <code>sha256Hex(presentedValue)</code> before the lookup <strong>and (b) return that hash as its second value</strong> (the engine forwards the return value into <code>RevokeToken</code>, <code>op/storage.go:58</code>) — otherwise the no-op persists. Hashing stays confined to <code>GetRefreshTokenInfo</code>; <code>RevokeToken</code> receives access-token ids verbatim on the decrypt path. Test 4 asserts a revoked refresh value can no longer rotate.</p>
-      </div>
-      <div class="note">
-        <p><strong>Correction (critic mn-1, round 2; B1, round 3; BLOCKER-1, round 4).</strong> Store calls are <strong>tenant-free</strong> — <code>store.End(ctx, tx, id, reason)</code> — the tenant is resolved inside the store from the verified context, and the <code>tx</code> joins the caller's transaction (<a href="023a-session-model.html"><code>023a</code> §7.6</a>). The round-2 note that added a <code>$t</code> argument was an over-correction and is retracted; the round-3 note that dropped <code>tx</code> was also incomplete.</p>
-      </div>
-    </section>
-
-    <section id="sessionwriter">
-      <h3>7.6 User/admin revocation operations (<code>SessionWriter</code>, behind B8/B9)</h3>
-<pre><code>type SessionWriter interface {
-    Revoke(ctx, subject, sessionID) error
-    RevokeAllOthers(ctx, subject, currentSessionID) error
-    RevokeGrant(ctx, subject, clientID) error
-}
-// implemented by internal/opstorage (round-4 MAJOR-2) — it owns token revocation + fan-out.
-// Each op opens ONE tx (tenancy.Begin), threads it into every Store/token write, commits, then fans out.
-//   Revoke:          endSessionTx(ctx, tx, t, id, subject, "revoked")  (session + its tokens + JWT denylist, §7.3)
-//   RevokeAllOthers: Store.EndOtherSessions(ctx, tx, subject, currentSessionID, "revoked") + those sessions' tokens + denylist
-//   RevokeGrant:     grants.revoked=true on tx + revoke all (subject,client) tokens on tx (+ denylist the JWT ATs)
-// config (Effective): authn.session.history_days, authn.session.absolute_ttl, authn.session.grace_seconds
-// env: AUTHN_LOGOUT_ALLOW_INSECURE (default 0 → https-only; 1 → http only for loopback/private hosts)</code></pre>
-      <ul>
-        <li>Every op resolves <code>subject</code> from the <strong>verified session context</strong>, never from request input, and is RLS-scoped; a session id belonging to another subject/tenant is a no-op + audit. Revoking another user's session is forbidden (subject match); <code>RevokeAllOthers</code> preserves the current <code>sid</code>.</li>
-        <li><strong><code>RevokeGrant</code> is B9</strong> "revoke app access": it removes the client from every session's <code>session_clients</code> membership so future logouts stop notifying it.</li>
-        <li><strong>Offline-access nuance (DECIDED 2026-10-17, parent §8.1 #2 — revoke it):</strong> user logout <em>and</em> grant revoke also revoke <code>offline_access</code> refresh tokens (a surviving offline token after "sign out" is surprising); admin/security (eraser, GTG) revoke everything unconditionally.</li>
-      </ul>
-      <div class="note">
-        <p><strong>Global-Token-Revocation (GTG) seam.</strong> <code>modules/authn/contract/globalrevoke.go</code> defines <code>type GlobalRevoker interface { RevokeAllForSubject(ctx context.Context, subject string) error }</code>, with the <code>all_user</code> eraser body as the default implementation. The GTG <em>endpoint</em> (<code>global_token_revocation_endpoint</code>, <code>sub_id</code> + private-key JWT) is a later task that merely wires this interface — <strong>nothing calls it over HTTP in M2.2</strong>.</p>
-      </div>
-    </section>
-
-    <section id="tests">
-      <h2><span class="num">8</span>Test plan</h2>
-      <p><strong>Unit:</strong> EndSession revokes family + marks session + audit (one tx); idempotent replay; <code>RevokeAllOthers</code> keeps current; subject-match denial; sid from <code>CanSetUserinfoFromRequest</code>; <code>safeLogoutURL</code> (https ok, http public rejected, http loopback allowed only when opt-in); logout-token claims (iss/aud/sub/sid/jti/events); <code>/revoke</code> refresh→session cascade — <strong>a refresh value that was revoked can no longer rotate (BL-1 hashed lookup)</strong>; <code>/revoke</code> AT denylists jti; opaque AT dead the instant the session ends; fan-out skips clients with no <code>backchannel_logout_uri</code> (audit <code>authn.logout.skipped{reason:"no_endpoint"}</code>) and non-https URIs unless <code>AUTHN_LOGOUT_ALLOW_INSECURE=1</code> (<code>reason:"insecure_uri"</code>).</p>
-      <p><strong>Integration:</strong> all-sessions logout leaves no valid refresh; back-channel POST to a mock RP with correct <code>logout_token</code>; SSRF guard rejects a rebinding host; per-request DB check denies a revoked opaque AT.</p>
-      <p><strong>Verify:</strong> <code>make check</code> + <code>make test-integration</code>.</p>
-    </section>
-
-    <section id="grill">
-      <h2><span class="num">12</span>Grill verdict</h2>
-      <div class="verdict">
-        <p>Round 1 <code>design-critic</code> = <strong>REWORK</strong>; see <a href="023-sessions-and-tokens.html#grill"><code>023</code> §9</a>. Fixes here: <strong>B3</strong> (<code>TerminateSessionFromRequest</code> pointer param), <strong>B4</strong> (nil <code>IDTokenHintClaims</code> guard), <strong>M6</strong>, <strong>M7</strong>, <strong>M4</strong>, plus §8.1 #2 and #5. Remaining open items are parent §8.1.</p>
-        <p>Round 2 <code>design-critic</code> = <strong>REWORK</strong>; see <a href="023-sessions-and-tokens.html#grill"><code>023</code> §9</a> (round-2). Fixes here: <strong>BL-1</strong> (<code>GetRefreshTokenInfo</code> must <code>sha256Hex</code> the presented refresh value before <code>WHERE id = …</code>, else <code>/revoke</code> silently no-ops — §7.5), <strong>mn-2</strong> (<code>authn.logout.skipped{reason}</code> audit shape — §7.4/§8). New test: revoked refresh value cannot rotate (§8).</p>
-        <p>Round 3 <code>design-critic</code> = <strong>REWORK</strong>; see <a href="023-sessions-and-tokens.html#grill"><code>023</code> §9</a> (round-3). Fixes here: <strong>BL-2</strong> (<code>GetRefreshTokenInfo</code> must <strong>return the hash (<code>tid</code>)</strong>, not the raw value — the engine forwards its return into <code>RevokeToken</code>, <code>storage.go:58</code>; §7.5), <strong>B1</strong> (Store calls revert to tenant-free <code>store.End(ctx, id, reason)</code> — the round-2 <code>$t</code> note was an over-correction), <strong>M4</strong> (helpers given concrete signatures + bodies — §7.2), <strong>m5</strong> (<code>RevokeAllOthers</code> returns <code>error</code> — §7.6).</p>
-        <p>Round 4 <code>design-critic</code> = <strong>REWORK</strong>; see <a href="023-sessions-and-tokens.html#grill"><code>023</code> §9</a> (round-4). Fixes here: <strong>BLOCKER-1</strong> (<code>writer</code> ops open one <code>tx</code> and thread it into every <code>Store</code>/token write; <code>RevokeAllOthers</code> uses <code>Store.EndOtherSessions(ctx, tx, …)</code> — §7.6), <strong>MAJOR-1 (M4 reopened)</strong> (<code>case *AuthRequest</code> → <code>case *authRequestRow</code> + the <code>session_id</code> scan sites named — §7.2), <strong>MAJOR-2</strong> (<code>SessionWriter</code> implemented by <code>internal/opstorage</code> — §7.6).</p>
-        <p>Round 5 <code>design-critic</code> = <strong>REWORK</strong>; see <a href="023-sessions-and-tokens.html#grill"><code>023</code> §9</a> (round-5). Fixes here: <strong>MAJOR-1</strong> (helper param is <code>op.TokenRequest</code>, not <code>op.IDTokenRequest</code> — §7.2), <strong>MAJOR-2</strong> (<code>/end_session</code> now contains tokens: §7.3 <code>endSessionTx</code> denylists the session's JWT ATs first (MJ-6 ordering), revokes its refresh + access tokens, then <code>Store.End</code> — one caller tx; notifier after commit; SessionWriter §7.6 shares it; the <code>023b</code> eraser mirrors the shape). HTML sections renumbered to mirror md (§7.2 sid · §7.3 containment · §7.3b logout · §7.6 SessionWriter).</p>
-        <p>Round 6 <code>design-critic</code> = <strong>APPROVED WITH CHANGES</strong>; see <a href="023-sessions-and-tokens.html#grill"><code>023</code> §9</a> (round-6). Fixes here: <strong>F1</strong> (§7.3b passed <code>t</code> — a <code>tenancy.Tenant</code> — to <code>Notifier.SessionEnded</code> whose param is <code>string</code>: compile error → <code>t.ID</code>, md+html), <strong>F3</strong> (§7.3 reworded — the <code>023b</code> eraser <em>mirrors</em> the shape, it cannot call <code>endSessionTx</code>), <strong>F4</strong> (§7.2 — nullable <code>session_id</code> → <code>COALESCE(session_id,'')</code>).</p>
-        <p>Round 7 <code>design-critic</code> = <strong>APPROVED WITH CHANGES</strong> (<a href="023-sessions-and-tokens.html#grill"><code>023</code> §9</a> round-7): HTML-companion sync only, zero md-spec change — <strong>F1</strong> (§7.2 scan-site note now carries <code>COALESCE(session_id, '') AS session_id</code> at both sites), <strong>F2</strong> (§7.1/§7.4 notifier contract synced to md — void <code>SessionEnded</code>, <code>authn.logout.delivered</code>/<code>delivery_failed</code>, <code>Timeout: 3s</code>). §7.3 eraser-mirror parenthetical reworded to "denylist-first containment in one tx".</p>
-        <p>Round 8 <code>design-critic</code> = <strong>APPROVED WITH CHANGES</strong> (<a href="023-sessions-and-tokens.html#grill"><code>023</code> §9</a> round-8): <strong>B1</strong> (§7.5 reworded — <code>/revoke</code> on a refresh token is the md's grant-scoped cascade, not whole-session revocation), <strong>B2</strong> (<code>offline_access</code> open-question framing removed → "DECIDED 2026-10-17 (parent §8.1 #2): revoke it"). No md-spec change.</p>
-      </div>
-      <p><strong>Approval record:</strong> 2026-10-17 opencode DRAFT; user Q2=A, Q4=A; approved by user 2026-10-17 (parent <code>023</code> approval gate).</p>
-    </section>
-
-  </main>
+<blockquote><p><strong>Round-5 MAJOR-2 (previously missing).</strong> Earlier drafts ended only the session row here, leaking the opaque access token (valid up to <code>access_ttl</code>) and the JWT access token (up to the 5 m cap) for the whole outage window after logout — and failed §8 test 10 and <code>023d</code> threat vector 2 ("deny-list insert on <strong>every</strong> session end/revoke"). The containment is now explicit in <code>endSessionTx</code> above; the notifier fires only after the commit succeeds.</p></blockquote>
+<blockquote><p><strong>Correction (critic B3/B4, 2026-10-17).</strong> Two defects fixed against the verified engine source (<code>zitadel/oidc v3.51.14</code>): <strong>(B3)</strong> the signature must take <code>*op.EndSessionRequest</code> (<code>storage.go:175</code>, <code>session.go:47</code> passes a <code>*EndSessionRequest</code>) — a value receiver silently fails the <code>CanTerminateSessionFromRequest</code> assertion and the OP falls back to the stub <code>TerminateSession</code>; <strong>(B4)</strong> <code>req.IDTokenHintClaims</code> is a <code>*oidc.IDTokenClaims</code> that is <strong>nil when no <code>id_token_hint</code></strong> is sent (<code>session.go:75-87</code>), so the bare <code>req.IDTokenHintClaims.SessionID</code> would nil-panic — hence <code>sidFromHint</code>. Test plan item 3 covers the no-hint path.</p></blockquote>
+<p><code>TerminateSession(userID, clientID)</code> (fallback, no <code>sid</code>) ends the user's sessions <strong>for that client</strong> (its <code>session_clients</code> membership per session) and is kept because the engine calls it when the richer interface is absent — we implement both, the richer one wins.</p>
+<h3>7.4 Back-channel logout fan-out (OP → RP)</h3>
+<p>Invoked only through <code>SessionEndNotifier.SessionEnded</code> (§7.1) <strong>after</strong> the ending tx commits — the logout handler, the <code>SessionWriter</code> ops, and the <code>023b</code> eraser all call the same interface; the implementation below lives in <code>provider/logout.go</code>.</p>
+<pre><code>On any session end (user logout, session revoke, all-others, admin/all-user eraser):
+  members := SELECT client_id FROM authn.session_clients WHERE tenant_id=$t AND session_id=$sid
+  for each client_id in members:
+     if clients.backchannel_logout_uri IS NULL -&gt; skip (audit "authn.logout.skipped" {reason:"no_endpoint"})
+     if not https and not (AUTHN_LOGOUT_ALLOW_INSECURE=1 and host is loopback/private) -&gt; skip (audit "authn.logout.skipped" {reason:"insecure_uri"})
+     claims := oidc.NewLogoutTokenClaims(issuer, subject, [client_id], now+5m, ids.New(), sid, skew)
+     tok    := crypto.Sign(claims, SignerFromKey(storage.SigningKey(ctx)))   // same key as id_token
+      POST backchannel_logout_uri: logout_token=&lt;tok&gt;, Content-Type application/x-www-form-urlencoded
+        - http.Client{Timeout: 3s, CheckRedirect: return http.ErrUseLastResponse}   // no redirects
+        - DialContext: resolve host, reject any non-public IP (loopback/private/link-local/ULA/metadata;
+          re-checked at dial to defeat DNS rebinding — critic M7), then dial the vetted IP
+        - 2xx expected (200/204); body discarded
+     on non-2xx/err: retry ≤ 3 with backoff (1s, 4s, 16s) in a bounded goroutine, then
+        audit "authn.logout.delivery_failed" {client_id, sid, status}
+     success -&gt; audit "authn.logout.delivered" {client_id, sid}</code></pre>
+<p><strong>Ordering:</strong> the session/token revocation commits <strong>first</strong> (security); fan-out runs <strong>after</strong> commit (propagation is best-effort). The fan-out goroutine uses <code>context.WithoutCancel</code> + a hard timeout so a slow RP never blocks the logout response.</p>
+<h3>7.5 RFC 7009 <code>/revoke</code> cascade</h3>
+<p>The engine's <code>Revoke</code> handler (<code>op/token_revocation.go:47</code>) passes the <strong>raw</strong> presented refresh value to <code>GetRefreshTokenInfo</code>, then forwards that method's <strong>second return value</strong> as the token to revoke: <code>userID, tokenID, err := revoker.Storage().GetRefreshTokenInfo(...)</code> (<code>token_revocation.go:47</code>) → <code>token = tokenID</code> (<code>:55</code>) → <code>RevokeToken(ctx, token, subject, clientID)</code> (<code>:67</code>), and the interface contract says "tokenOrTokenID will be the refresh token, <strong>not its ID</strong>" (<code>op/storage.go:58</code>). Because M2.2 stores only the token's <code>sha256</code> hex as <code>authn.refresh_tokens.id</code> (parent §8.1 #1, <code>023b</code> §0/§7.3), the existing <code>GetRefreshTokenInfo</code> (<code>opstorage/token.go:166</code>, <code>WHERE id = $1</code>, returns <code>return subject, token, nil</code>) matches nothing and returns the raw value → <code>RevokeToken</code> matches nothing → <strong>silent no-op that still returns 200</strong> (RFC 7009 §2.2).</p>
+<p><strong>Fix (critic BL-1 → BL-2, round 3):</strong> <code>GetRefreshTokenInfo</code> must (a) hash the presented value <strong>once</strong> (<code>tid := sha256Hex(presentedValue)</code>), (b) look up <code>WHERE id = tid</code>, and (c) <strong>return <code>tid</code> as its second value</strong> (not the raw value), so <code>RevokeToken</code>'s existing <code>refresh_tokens WHERE id = $1</code> matches. It must <strong>not</strong> blanket-hash inside <code>RevokeToken</code>: on the opaque-access-token decrypt path the engine passes a genuine <code>access_tokens.id</code> (a uuidv7), and <code>RevokeToken</code> must keep taking it verbatim. So the hashing boundary is exactly <code>GetRefreshTokenInfo</code> (refresh values in) — the same place <code>TokenRequestByRefreshToken</code> hashes (<code>023b</code> §7.3) — with the important difference that <code>GetRefreshTokenInfo</code> returns the <strong>id</strong>, whereas <code>TokenRequestByRefreshToken</code> returns a <code>refreshTokenRow</code>.</p>
+<p>With that fixed, <code>RevokeToken</code> (existing, <code>token.go:193</code>) gains a cascade in the same tx: revoking a <strong>refresh</strong> token also revokes every <strong>access</strong> token of the same <code>(subject, client_id)</code> issued under the same <code>session_id</code>; revoking an <strong>access</strong> token also inserts a <code>jwt_denylist</code> row when the token was JWT (<code>023d</code>). Unknown token stays a 200 no-op (RFC 7009 §2.2); only real revocations are audited.</p>
+<blockquote><p><strong>Correction (critic BL-1, round 2 — 2026-10-17).</strong> Under the §8.1 #1 hashing decision, hashing was specified for the refresh <em>grant</em> lookup only; <code>/revoke</code> (<code>GetRefreshTokenInfo</code>) was left on the raw value and would silently no-op. <code>GetRefreshTokenInfo</code> now hashes the presented value before <code>WHERE id = …</code>. Test 4 asserts a revoked refresh value can no longer rotate.</p></blockquote>
+<blockquote><p><strong>Correction (critic BL-2, round 3 — 2026-10-17).</strong> The round-2 fix specified only the WHERE clause; the engine consumes the method's <strong>return</strong> value as the token to revoke (<code>storage.go:58</code>), so it must return the <strong>hash (<code>tid</code>)</strong>, not the raw value — otherwise the silent no-op persists. Hashing stays confined to <code>GetRefreshTokenInfo</code>; <code>RevokeToken</code> receives access-token ids verbatim on the decrypt path.</p></blockquote>
+<blockquote><p><strong>Correction (critic mn-1/B1, round 2/3 — 2026-10-17; amended round-4 BLOCKER-1).</strong> Store calls are <strong>tenant-free</strong> — <code>store.End(ctx, tx, id, reason)</code> — the tenant is resolved from the verified context inside the store (<code>023a</code> §7.6); the <code>tx</code> is threaded so the session write joins the caller's transaction (round-4 BLOCKER-1). The round-2 note that claimed a <code>$t</code> argument was an over-correction and is retracted; the round-3 note that dropped <code>tx</code> was also incomplete.</p></blockquote>
+<h3>7.6 User/admin revocation operations (<code>SessionWriter</code>, behind B8/B9)</h3>
+<p>Implemented by <code>internal/opstorage</code> (it owns token revocation + fan-out; <code>023a</code> §7.6). Each op opens <strong>one</strong> <code>tx</code> (<code>tenancy.Begin</code>), performs the session + token writes on it, commits, then fans out.</p>
+<pre><code class="language-go">// tx opened by the op (self-owned), threaded into every Store/token write on that tx.
+func (w *writer) Revoke(ctx context.Context, subject, sessionID string) error           // owner check; endSessionTx(ctx, tx, t, id, subject, "revoked") (§7.3 = session + its tokens + JWT denylist); commit; fan-out
+func (w *writer) RevokeAllOthers(ctx context.Context, subject, currentSessionID string) error   // Store.EndOtherSessions(ctx, tx, subject, currentSessionID, "revoked") + revoke those sessions' tokens + denylist on tx; keep current; commit; fan-out
+func (w *writer) RevokeGrant(ctx context.Context, subject, clientID string) error       // grants.revoked=true on tx; revoke all (subject,client) tokens on tx (+ denylist the JWT ATs); commit; fan-out that client only</code></pre>
+<ul>
+<li>Every op resolves <code>subject</code> from the <strong>verified session context</strong>, never from request input, and is RLS-scoped; a session id belonging to another subject/tenant is a no-op + audit.</li>
+<li><code>RevokeGrant</code> is B9 "revoke app access"; it removes the client from every session's <code>session_clients</code> membership so future logouts stop notifying it.</li>
+<li><strong>Offline-access nuance (DECIDED 2026-10-17, parent §8.1 #2 — revoke it):</strong> user logout <strong>and</strong> grant revoke also revoke <code>offline_access</code> refresh tokens (a surviving offline token after "sign out" is surprising). Admin/security (eraser, GTG) revoke everything unconditionally.</li>
+<li><p><strong>Global-Token-Revocation seam:</strong> define</p>
+<pre><code class="language-go">// modules/authn/contract/globalrevoke.go
+type GlobalRevoker interface { RevokeAllForSubject(ctx context.Context, subject string) error }</code></pre>
+<p>with the <code>all_user</code> eraser body as the default implementation; the GTG <strong>endpoint</strong> (<code>global_token_revocation_endpoint</code>, <code>sub_id</code>+private-key JWT) is a later task that merely wires this interface. Nothing calls it over HTTP in M2.2.</p></li>
+</ul>
+<h3>7.7 Open questions (for the grills / user)</h3>
+<ol>
+<li><strong><code>offline_access</code> on user logout</strong> — <strong>DECIDED 2026-10-17</strong> (parent §8.1 #2): <strong>revoke it</strong> (option (a) above).</li>
+<li><strong>Back-channel retries without an outbox</strong> — recommended: bounded in-process retries + audit now, and <code>M2.7</code> reuses them via the outbox. Alternative: block <code>023c</code> on the <code>authn</code> outbox (would deny Q2 = A for M2.2). <strong>Landed in <code>034a</code> (M2.7), shape A (<code>034a</code> Q-A3):</strong> the seven post-commit notify sites now append <code>authn.v1.logout.deliver</code> rows <strong>pre-commit</strong>, with two recorded deviations — the skip-leg <code>authn.logout.skipped</code> audit moved <strong>in-tx</strong>, and the <code>SessionEndNotifier</code>/<code>SetNotifier</code> seam <strong>replaced</strong> by the relay's <code>LogoutDeliverer</code> (<code>034a</code> §3.6/§8 Q-A3).</li>
+<li><strong>Insecure (http) <code>backchannel_logout_uri</code> for dev/loopback — DECIDED 2026-10-17:</strong> default <strong>off</strong> (https required); <code>AUTHN_LOGOUT_ALLOW_INSECURE=1</code> permits http <strong>only for loopback/private hosts</strong>. Non-loopback is always https, and all URIs must resolve to a public IP (M7 guard) except the env-gated loopback case.</li>
+</ol>
+<h3>7.8 Same-change docs</h3>
+<p><code>modules/authn/README.md</code> (endpoints <code>/end_session</code> semantics, back-channel, <code>AUTHN_LOGOUT_*</code> env), <code>023a</code> DDL cross-reference, <code>docs/STRUCTURE.md</code> (no new dep).</p>
+</section>
+<section id="8-test-plan-enumerated">
+<h2>8. Test plan (enumerated)</h2>
+<p>Unit:</p>
+<ol>
+<li><code>SetUserinfoFromRequest</code> adds <code>sid</code> only when the login has a session; absent session ⇒ no claim (no error); claim never appears in <code>SetUserinfoFromScopes</code> (userinfo endpoint) output.</li>
+<li>Logout-token claims: <code>aud=[client_id]</code>, <code>sub</code> <strong>and</strong> <code>sid</code> present, <code>events</code> member present, <code>nonce</code> absent, <code>exp-iat ≤ 5m</code>, unique <code>jti</code>, signed with the tenant's id_token key.</li>
+<li><code>TerminateSessionFromRequest</code> with a <code>sid</code> ends exactly that session; without a hint ends all of the user's sessions; the returned redirect equals the validated <code>post_logout_redirect_uri</code>.</li>
+<li><code>/revoke</code> cascade revokes the grant's access tokens in the same tx; unknown token ⇒ no error, no audit. <strong>A refresh value that was previously revoked can no longer be used to rotate (BL-1: hashed lookup).</strong></li>
+<li><code>RevokeAllOthers</code> keeps the current session live and ends every other.</li>
+<li><code>RevokeGrant</code> flips <code>grants.revoked</code>, revokes <code>(subject,client)</code> tokens, removes <code>session_clients</code> membership; does not touch other clients.</li>
+<li>Owner scoping: revoking a session id owned by another subject is a no-op + audit (no cross-tenant effect under RLS).</li>
+<li>Fan-out skips clients with no <code>backchannel_logout_uri</code> (audit <code>authn.logout.skipped{reason:"no_endpoint"}</code>) and non-https URIs unless <code>AUTHN_LOGOUT_ALLOW_INSECURE=1</code> (<code>reason:"insecure_uri"</code>).</li>
+<li>Delivery retries exactly 3× with the specified backoff then audits <code>delivery_failed</code>; a 204 is a success; redirects are <strong>not</strong> followed (a 302 is a failure, not chased).</li>
+</ol>
+<p>Integration (<code>-tags=integration</code>):</p>
+<ol>
+<li><code>TestEndSessionRPInitiated</code> — full flow: login → <code>/end_session?id_token_hint=…&amp;post_logout_redirect_uri=…</code> → 302 to the registered URI, session ended, tokens revoked, <code>authn.session.ended</code> audit row.</li>
+<li><code>TestBackChannelLogoutDelivered</code> — a local httptest RP registered with <code>backchannel_logout_uri</code> receives a valid <code>logout_token</code> whose signature verifies against JWKS and whose <code>sid</code> matches the id_token's <code>sid</code>; a failing RP is retried then audited.</li>
+<li><code>TestRevokeCascadeAndDenylist</code> — <code>/revoke</code> on a refresh token kills its access tokens; a JWT access token gets a <code>jwt_denylist</code> row and introspects <code>active:false</code> (ties to <code>023d</code>).</li>
+<li><code>TestAdminRevokeAllForUser</code> — <code>GlobalRevoker</code> implementation ends all sessions + revokes all tokens for the subject, audited.</li>
+</ol>
+<h3>8.1 Implementation deviations (recorded at close, 2026-10-20)</h3>
+<p>Everything below preserves the approved behaviours and contracts; each item is a named implementation choice the spec left open or a literal correction, recorded per AGENTS.md.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Deviation</th><th>Why</th></tr></thead><tbody><tr><td>D1</td><td><strong><code>provider.Config.SupportedSignAlgs []string</code> added</strong>; <code>provider.New</code> appends <code>op.WithIDTokenHintVerifierOpts(op.WithSupportedIDTokenHintSigningAlgorithms(...))</code> when non-empty (<code>authn.go</code> passes <code>keystore.SupportedAlgs()</code>).</td><td>The engine's <code>IDTokenHintVerifier</code> defaults <code>SupportedSignAlgs</code> to <strong>nil</strong>, so <code>IDTokenHintClaims</code> was always nil and §6 #2's hint validation could never run. Without this the whole <code>id_token_hint</code> path is dead code.</td></tr><tr><td>D2</td><td><strong><code>logoutFanout</code> depends on a narrow consumer-declared <code>logoutStore</code> interface</strong> (<code>LogoutTargets</code>, <code>SigningKey</code>, <code>RecordAuthnAudit</code>; satisfied by <code>*opstorage.Storage</code>) instead of the concrete type.</td><td>Keeps the fan-out unit-testable without a database and keeps the provider's dependency surface minimal (STRUCTURE §2.5: consumer-declared interfaces).</td></tr><tr><td>D3</td><td><code>sessionIDFromRequest</code> <strong>is not introduced</strong>; the §7.2 helper keeps the single name <code>sessionIDForAuthRequest</code> (the design's alias was a naming convenience only).</td><td>One implementation, one name; the design's signature/behaviour is unchanged.</td></tr><tr><td>D4</td><td><strong>Audit action names</strong> as shipped: RP-/back-channel-initiated logout path audits <code>authn.session.logout</code>; a refused revocation audits <code>authn.session.revoke_denied</code>; fan-out audits <code>authn.logout.skipped</code> / <code>authn.logout.delivered</code> / <code>authn.logout.delivery_failed</code> (§8 #8/#9 reasons carried in the payload).</td><td>The doc named the shapes but not every action string; the enum above is now the contract.</td></tr><tr><td>D5</td><td>E2e coverage of the <strong>https-only</strong> back-channel guard uses <code>AllowInsecureLogout: true</code> (env <code>AUTHN_LOGOUT_ALLOW_INSECURE</code>) so the loopback <code>httptest</code> RP (<code>http://127.0.0.1</code>) is reachable; the secure path (insecure URIs refused) is asserted in the provider unit test.</td><td>The guard must be exercised in both directions; §8 #8 keeps the refusal unit-tested.</td></tr><tr><td>D6</td><td>§8 #12 is <strong>split</strong>: the <code>/revoke</code>-cascade half is covered here; the JWT half (a denylisted jti introspecting <code>active:false</code>) is covered by <code>023d</code> §8 #9 (<code>TestJWTRevocationEndToEnd</code>) because the JWT path only exists there.</td><td>Avoids asserting a JWT behaviour in the sub-design that defines it.</td></tr><tr><td>D7</td><td>Two additional e2e tests live in <code>cmd/asmita</code> (§8 #10 <code>TestEndSessionRPInitiated</code>, §8 #11 <code>TestBackChannelLogoutDelivered</code>) rather than in <code>modules/authn</code>, reading <code>audit.audit_log</code> through the <strong>owner</strong> pool.</td><td>The full flow needs the real gateway mount + JWKS discovery, and the login roles have no grant on schema <code>audit</code>.</td></tr></tbody></table></div>
+</section>
+<section id="9-verify-commands">
+<h2>9. Verify commands</h2>
+<pre><code>make check
+make test-integration</code></pre>
+<p>Record exit status + result in §11.</p>
+</section>
+<section id="10-consequences-rollback">
+<h2>10. Consequences &amp; rollback</h2>
+<p>Replaces a silent stub with real logout (behaviour change: <code>/end_session</code> now terminates + notifies); adds outbound HTTP (watch: firewall/egress policy in prod, timeouts, no redirects) and one background retry path. Rollback: revert <code>TerminateSession*</code> to the stub and set the discovery flags false — RP- initiated logout becomes a redirect-only sign-out again and no <code>logout_token</code> is emitted; sessions/tokens remain revocable through the contract (<code>M2.5</code>). No schema rollback needed beyond <code>000002.down</code>.</p>
+</section>
+<section id="11-verify-record">
+<h2>11. Verify record</h2>
+<p><strong>Verified 2026-10-20</strong> (opencode, M2.2 build closeout; after the independent <code>implementation-critic</code> round — verdict <em>APPROVED WITH CHANGES</em>, all in-scope corrections applied).</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Command</th><th>Result</th></tr></thead><tbody><tr><td><code>make check</code></td><td><strong>exit 0</strong>, all packages green</td></tr><tr><td><code>make test-integration</code> (<code>-tags=integration -p 1</code>)</td><td><strong>exit 0</strong>, all packages green</td></tr></tbody></table></div>
+<p>Evidence against the §8 plan:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>§8 #</th><th>Test</th><th>Result</th></tr></thead><tbody><tr><td>1</td><td><code>TestSetUserinfoFromRequestAddsSid</code>, <code>...NoSessionNoClaim</code>, <code>TestSetUserinfoFromScopesHasNoSid</code></td><td>pass (unit)</td></tr><tr><td>2</td><td><code>TestLogoutTokenClaims</code> (unit, <code>internal/provider/logout_test.go</code>)</td><td>pass</td></tr><tr><td>3</td><td><code>TestTerminateSessionFromRequestSid</code>, <code>TestTerminateSessionFromRequestNoHint</code></td><td>pass (unit)</td></tr><tr><td>4</td><td><code>TestRevokeCascadeAndDenylist</code>, <code>TestRevokeJWTAccessTouchesDenylist</code> (unit, <code>logout_test.go</code>); <code>TestSessionIDForAuthRequestRefresh</code>, <code>TestSessionIDForAuthRequestUnknownType</code> (unit)</td><td>pass</td></tr><tr><td>5</td><td><code>TestSessionWriterRevokeAllOthers</code>, <code>TestSessionWriterRevokeGrant</code>, <code>TestSessionWriterRevokeOwnerScoping</code> (+integration, <code>internal/opstorage/logout_integration_test.go</code>)</td><td>pass</td></tr><tr><td>6</td><td><code>TestAdminRevokeAllForUser</code> (<code>contract.GlobalRevoker</code>, +integration)</td><td>pass</td></tr><tr><td>7</td><td><code>TestLogoutAllowedURI</code> (https-only; <code>AllowInsecureLogout</code> loopback opt-in)</td><td>pass (unit)</td></tr><tr><td>8</td><td><code>TestLogoutDeliverOutcomes</code>, <code>TestLogoutSkipReasons</code>, <code>TestLogoutDialGuard</code></td><td>pass (unit)</td></tr><tr><td>9</td><td>fan-out outcome audits <code>authn.logout.{skipped,delivered,delivery_failed}</code></td><td>pass (unit)</td></tr><tr><td>10</td><td><code>TestEndSessionRPInitiated</code> (e2e, <code>cmd/asmita/logout_integration_test.go</code>, +integration)</td><td>pass</td></tr><tr><td>11</td><td><code>TestBackChannelLogoutDelivered</code> (e2e, <code>cmd/asmita</code>, +integration)</td><td>pass</td></tr><tr><td>12</td><td><code>/revoke</code> half: <code>TestRevokeCascadeAndDenylist</code>; <strong>JWT half → <code>023d</code> §8 #9</strong></td><td>pass / see note</td></tr></tbody></table></div>
+<p><strong>Deviations:</strong> see §8.1 (D1 <code>SupportedSignAlgs</code>, D2 <code>logoutStore</code> seam, D3 no <code>sessionIDFromRequest</code> alias, D4 audit action names, D5 e2e insecure-logout opt-in, D6 §8 #12 split, D7 e2e tests live in <code>cmd/asmita</code> and read audit via the owner pool).</p>
+</section>
+<section id="12-grill-verdict">
+<h2>12. Grill verdict</h2>
+<p>Round 1 <code>design-critic</code> = REWORK; see <code>023</code> §9. Fixes applied here: <strong>B3</strong> (<code>TerminateSessionFromRequest</code> must take <code>*op.EndSessionRequest</code> — pointer, §7.3), <strong>B4</strong> (nil-guard <code>req.IDTokenHintClaims</code> — no <code>id_token_hint</code> ⇒ nil <code>*oidc.IDTokenClaims</code>, §7.3), <strong>M6</strong> (<code>SessionEndNotifier</code> seam, §7.1), <strong>M7</strong> (SSRF public-IP dial guard, §6/§7.4), <strong>M4</strong> (fan-out after commit, §7.4). Remaining open items were parent §8.1 — <strong>all resolved 2026-10-17.</strong></p>
+<p>Round 2 <code>design-critic</code> = REWORK; see <code>023</code> §9 (round-2). Fixes applied here: <strong>BL-1</strong> (<code>GetRefreshTokenInfo</code> must <code>sha256Hex</code> the presented refresh value before <code>WHERE id = …</code>, else <code>/revoke</code> silently no-ops — §7.5), <strong>mn-2</strong> (<code>authn.logout.skipped{reason}</code> audit shape — §7.4/§8 test 8). New test: revoked refresh value cannot rotate (§8 test 4). <em>(The round-2 <code>store.End(ctx,$t,id,reason)</code> arity note is retracted — see round 3.)</em></p>
+<p>Round 3 <code>design-critic</code> = REWORK; see <code>023</code> §9 (round-3). Fixes applied here: <strong>BL-2</strong> (<code>GetRefreshTokenInfo</code> must <strong>return the hash (<code>tid</code>)</strong>, not the raw value, because the engine forwards its return value into <code>RevokeToken</code> — <code>storage.go:58</code>; §7.5), <strong>B1</strong> (Store-call arity reverts to tenant-free <code>store.End(ctx, id, reason)</code> — §7.3/§7.5/§7.6; the round-2 <code>$t</code> form was an over-correction), <strong>M4</strong> (<code>sessionIDForAuthRequest</code>/<code>sessionIDFromRequest</code> given concrete signatures + bodies — §7.2), <strong>m5</strong> (<code>RevokeAllOthers</code> returns <code>error</code>, matching <code>contract.SessionWriter</code> — §7.6).</p>
+<p>Round 4 <code>design-critic</code> = REWORK; see <code>023</code> §9 (round-4). Fixes applied here: <strong>BLOCKER-1</strong> (<code>writer</code> ops open one <code>tx</code> and thread it into every <code>Store</code>/token write; <code>store.End(ctx, tx, id, reason)</code>; <code>RevokeAllOthers</code> uses <code>Store.EndOtherSessions(ctx, tx, …)</code> — §7.6), <strong>M4 reopened</strong> (<code>case *AuthRequest</code> → <code>case *authRequestRow</code> (the real type, <code>models.go:120</code>) + the <code>session_id</code> scan sites named — <code>authRequestColumns</code>/<code>scanAuthRequest</code> and <code>TokenRequestByRefreshToken</code> — §7.2), <strong>MAJOR-2</strong> (<code>SessionWriter</code> implemented by <code>internal/opstorage</code>, not <code>internal/session</code> — §7.1/§7.6).</p>
+<p>Round 5 <code>design-critic</code> = REWORK; see <code>023</code> §9 (round-5). Fixes applied here: <strong>MAJOR-1</strong> (the helper's parameter is <code>op.TokenRequest</code>, not <code>op.IDTokenRequest</code> — the private-claims hook passes an <code>op.TokenRequest</code> and it is a subset of <code>op.IDTokenRequest</code>, so the old signature would not compile; §7.2), <strong>MAJOR-2</strong> (<code>/end_session</code> now contains tokens: §7.3 <code>endSessionTx</code> denylists the session's JWT ATs first (MJ-6 ordering), revokes its refresh + access tokens, then <code>Store.End</code> — all in the caller's tx; the notifier fires after commit; §7.3/§7.6), <strong>MAJOR-3</strong> (not this doc). HTML companions renumbered to mirror md §7.2/§7.3/§7.6.</p>
+<p>Round 6 <code>design-critic</code> = <strong>APPROVED WITH CHANGES</strong>; see <code>023</code> §9 (round-6). Fixes applied here: <strong>F1</strong> (§7.3b passed <code>t</code> — a <code>tenancy.Tenant</code> — to <code>Notifier.SessionEnded(ctx, tenant, …)</code> whose param is <code>string</code>: a compile error from the round-5 rewrite; now <code>t.ID</code>, md + html), <strong>F3</strong> (§7.3 reworded — the <code>023b</code> eraser <strong>mirrors</strong> the containment shape but does not call <code>endSessionTx</code>, since its <code>family_grant</code> denylist is scope-filtered by subject+client, not <code>session_id</code>), <strong>F4</strong> (§7.2 — nullable <code>session_id</code> scanned into a non-pointer <code>string</code>; both scan sites now <code>COALESCE(session_id, '')</code>).</p>
+<p>Round 7 <code>design-critic</code> = <strong>APPROVED WITH CHANGES</strong>; see <code>023</code> §9 (round-7). HTML-companion sync only (zero md-spec change): <strong>F1</strong> — <code>023c.html</code> §7.2 now carries <code>COALESCE(session_id, '') AS session_id</code> at both scan sites (mirroring the md); <strong>F2</strong> — <code>023c.html</code> §7.1/§7.4 notifier contract synced to the md (void <code>SessionEnded</code>, <code>authn.logout.delivered</code>/<code>delivery_failed</code>, <code>Timeout: 3s</code>). Also reworded the §7.3 eraser-mirror parenthetical to "denylist-first containment in one tx".</p>
+<p>Round 8 <code>design-critic</code> = <strong>APPROVED WITH CHANGES</strong>; see <code>023</code> §9 (round-8). <strong>B1</strong> — <code>023c.html</code> §7.5 reworded: <code>/revoke</code> on a refresh token is the md's <strong>grant-scoped</strong> cascade (every access token of the same <code>(subject, client_id, session_id)</code>), not whole-session revocation. <strong>B2</strong> — <code>offline_access</code> open-question framing removed (§3 row, §7.6 bullet, §7.7 item 1; html bullet) → "DECIDED 2026-10-17 (parent §8.1 #2): revoke it". No md-spec/behavior change.</p>
+</section>
+<section id="13-approval-record">
+<h2>13. Approval record</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead><tbody><tr><td>2026-10-17</td><td>opencode</td><td>DRAFT written (research Axis 3 + verified engine <code>session.go</code>/<code>token.go</code>)</td><td>this doc</td></tr><tr><td>2026-10-17</td><td>user</td><td>Q2 = A (ship back-channel logout in M2.2)</td><td>parent §8</td></tr><tr><td>2026-10-17</td><td>user</td><td><strong>Status → <code>APPROVED</code></strong> — sub-design approved with parent <code>023</code> (two consecutive clean rounds 9, 10)</td><td>parent <code>023</code> §10</td></tr></tbody></table></div>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita · M2.2 design review pack · generated 2026-10-17</span>
-    <span>Markdown source of truth: <code>docs/designs/M2-authentication/023c-revocation-and-logout.md</code></span>
+    <span>Asmita · design 023c · generated 2026-11-27</span>
+    <span>Markdown source of truth: <code>docs/designs/M2-authentication/023c-revocation-and-logout.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var t=document.getElementById('themeBtn');
-  if(!t)return;
-  function cur(){var a=document.documentElement.getAttribute('data-theme');if(a)return a;return window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
-  t.addEventListener('click',function(){document.documentElement.setAttribute('data-theme',cur()==='dark'?'light':'dark');});
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
 })();
 (function(){
   var links=[].slice.call(document.querySelectorAll('nav.toc a'));
@@ -409,3 +469,4 @@ func sidFromHint(c *oidc.IDTokenClaims) string {
 </script>
 </body>
 </html>
+

@@ -385,7 +385,7 @@ func newSAMLEnvWith(t *testing.T, opts samlEnvOpts) *samlEnv {
 	if opts.failSessionAudit {
 		sessionAudit = failingAudit{err: errors.New("session audit write failed (test)")}
 	}
-	sessStore := session.New(tenantP, sessionAudit, nil, nil)
+	sessStore := session.New(tenantP, sessionAudit, nil, nil, nil)
 
 	// The SP-initiated path completes through the REAL OIDC seam; the
 	// recording wrapper only observes the arguments.

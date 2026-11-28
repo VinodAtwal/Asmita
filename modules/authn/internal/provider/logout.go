@@ -16,11 +16,14 @@ import (
 	"strings"
 	"time"
 
+	jose "github.com/go-jose/go-jose/v4"
 	"github.com/zitadel/oidc/v3/pkg/crypto"
 	"github.com/zitadel/oidc/v3/pkg/oidc"
 	"github.com/zitadel/oidc/v3/pkg/op"
 
+	"github.com/VinodAtwal/Asmita/libs/evbus"
 	"github.com/VinodAtwal/Asmita/libs/ids"
+	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
 )
@@ -28,11 +31,10 @@ import (
 const (
 	// logoutTokenTTL bounds the RP's action window on a logout_token (023c §7.4).
 	logoutTokenTTL = 5 * time.Minute
-	// logoutRetries bounds the delivery retry: attempts = retries + 1.
+	// logoutRetries bounds the delivery retry: attempts = retries + 1. This is
+	// the INNER {1s,4s,16s} ladder; the relay's outer ladder lives in
+	// internal/outbox (both pinned, 034a §3.4 GRILL #5 R5-7).
 	logoutRetries = 3
-	// logoutConcurrent bounds in-flight fan-out goroutines per instance; the
-	// session end itself never blocks on a slow RP (023c §7.4 ordering).
-	logoutConcurrent = 32
 )
 
 var errBlockedAddress = errors.New("authn: back-channel logout target is not a public address")
@@ -51,8 +53,9 @@ type logoutStore interface {
 	RecordAuthnAudit(ctx context.Context, action, actor, entity string, payload []byte) error
 }
 
-// logoutFanout mints logout tokens, delivers them and audits the outcome. It is
-// wired into opstorage as the SessionEndNotifier (§7.1).
+// logoutFanout mints logout tokens, delivers them and audits the outcome. It
+// is the outbox relay's LogoutDeliverer (034a §3.6): one work row in, one
+// mint+POST+audit out, errors propagating for the relay's outer backoff.
 type logoutFanout struct {
 	storage     logoutStore
 	resolver    *issuer.Resolver
@@ -60,7 +63,6 @@ type logoutFanout struct {
 	insecure    bool
 	backoff     []time.Duration
 	client      *http.Client
-	sem         chan struct{}
 	dialTimeout time.Duration
 }
 
@@ -77,7 +79,6 @@ func newLogoutFanout(storage logoutStore, resolver *issuer.Resolver, log *slog.L
 		log:         log,
 		insecure:    insecure,
 		backoff:     backoff,
-		sem:         make(chan struct{}, logoutConcurrent),
 		dialTimeout: 3 * time.Second,
 	}
 	f.client = &http.Client{
@@ -91,70 +92,74 @@ func newLogoutFanout(storage logoutStore, resolver *issuer.Resolver, log *slog.L
 	return f
 }
 
-// SessionEnded implements opstorage.SessionEndNotifier. It is non-blocking: a
-// saturated instance drops the notification with a log rather than stalling the
-// (already committed) session end.
-func (f *logoutFanout) SessionEnded(ctx context.Context, tenant, sessionID, subject string) {
-	select {
-	case f.sem <- struct{}{}:
-	default:
-		f.log.WarnContext(ctx, "authn: back-channel logout fan-out saturated; dropping",
-			"tenant", tenant, "session_id", sessionID)
-		return
+// DeliverLogout executes ONE authn.v1.logout.deliver work row (034a §3.6) —
+// the outbox relay's LogoutDeliverer. It rebuilds the tenant/issuer context
+// the request path used to provide, re-resolves the target on the pool (it may
+// have changed since the row was written), and reuses deliver() for the
+// mint+POST+audit leg. A vanished target is self-healing (skipped + published);
+// a mint/POST failure propagates so the relay reschedules on the outer ladder.
+func (f *logoutFanout) DeliverLogout(ctx context.Context, e evbus.Event) error {
+	var p opstorage.LogoutDelivery
+	if err := json.Unmarshal(e.Payload, &p); err != nil {
+		f.log.ErrorContext(ctx, "authn: logout deliver payload invalid",
+			"event_id", e.ID, "err", err)
+		return err
 	}
-	// The ending request may return before the RP answers; keep its values but
-	// drop its cancellation (§7.4 ordering).
-	ctx = context.WithoutCancel(ctx)
-	go func() {
-		defer func() { <-f.sem }()
-		f.run(ctx, tenant, sessionID, subject)
-	}()
-}
-
-func (f *logoutFanout) run(ctx context.Context, tenant, sessionID, subject string) {
-	targets, err := f.storage.LogoutTargets(ctx, sessionID)
+	if p.SessionID == "" || p.ClientID == "" || p.Subject == "" || p.TenantSlug == "" {
+		return errors.New("authn: logout deliver payload incomplete")
+	}
+	ctx = issuer.WithTenant(ctx, tenancy.Tenant{ID: e.TenantID, Region: e.Region}, p.TenantSlug)
+	iss := f.resolver.Issuer(p.TenantSlug)
+	targets, err := f.storage.LogoutTargets(ctx, p.SessionID)
 	if err != nil {
-		f.log.ErrorContext(ctx, "authn: logout target lookup failed", "tenant", tenant, "session_id", sessionID, "err", err)
-		return
+		f.log.ErrorContext(ctx, "authn: logout target lookup failed",
+			"session_id", p.SessionID, "err", err)
+		return err
 	}
-	slug := issuer.SlugFromContext(ctx)
-	if len(targets) == 0 || slug == "" {
-		return
-	}
-	iss := f.resolver.Issuer(slug)
 	for _, target := range targets {
-		f.deliver(ctx, iss, sessionID, subject, target)
+		if target.ClientID == p.ClientID {
+			return f.deliver(ctx, iss, p.SessionID, p.Subject, target)
+		}
 	}
+	// The client's membership went since the row was written (grant revoked):
+	// self-healing — audit the skip and let the row publish.
+	f.audit(ctx, "authn.logout.skipped", p.Subject, p.ClientID,
+		map[string]any{"client_id": p.ClientID, "sid": p.SessionID, "reason": "client_gone"})
+	return nil
 }
 
-func (f *logoutFanout) deliver(ctx context.Context, iss, sessionID, subject string, target opstorage.LogoutTarget) {
+// deliver mints and POSTs one logout_token. A skip (no/insecure endpoint) is
+// success (nil); a mint or POST failure returns the error so the relay
+// reschedules the row.
+func (f *logoutFanout) deliver(ctx context.Context, iss, sessionID, subject string, target opstorage.LogoutTarget) error {
 	if target.URI == "" {
 		f.audit(ctx, "authn.logout.skipped", subject, target.ClientID,
 			map[string]any{"client_id": target.ClientID, "sid": sessionID, "reason": "no_endpoint"})
-		return
+		return nil
 	}
 	if !f.allowedURI(target.URI) {
 		f.audit(ctx, "authn.logout.skipped", subject, target.ClientID,
 			map[string]any{"client_id": target.ClientID, "sid": sessionID, "reason": "insecure_uri"})
-		return
+		return nil
 	}
 	tok, err := f.mint(ctx, iss, subject, target.ClientID, sessionID)
 	if err != nil {
 		f.log.ErrorContext(ctx, "authn: logout token mint failed", "client_id", target.ClientID, "err", err)
 		f.audit(ctx, "authn.logout.delivery_failed", subject, target.ClientID,
 			map[string]any{"client_id": target.ClientID, "sid": sessionID, "status": 0})
-		return
+		return err
 	}
 	status, err := f.post(ctx, target.URI, tok)
 	if err == nil {
 		f.audit(ctx, "authn.logout.delivered", subject, target.ClientID,
 			map[string]any{"client_id": target.ClientID, "sid": sessionID})
-		return
+		return nil
 	}
 	f.log.WarnContext(ctx, "authn: back-channel logout delivery failed",
 		"client_id", target.ClientID, "status", status, "err", err)
 	f.audit(ctx, "authn.logout.delivery_failed", subject, target.ClientID,
 		map[string]any{"client_id": target.ClientID, "sid": sessionID, "status": status})
+	return err
 }
 
 // mint creates the logout_token with the tenant's active signing key — the same
@@ -164,7 +169,17 @@ func (f *logoutFanout) mint(ctx context.Context, iss, subject, clientID, session
 	if err != nil {
 		return "", err
 	}
-	signer, err := op.SignerFromKey(key)
+	// Back-Channel Logout 1.0 §2.1 RECOMMENDS an explicit typ of logout+jwt
+	// (RFC 8725 §3.11, cross-JWT confusion); op.SignerFromKey hardcodes the
+	// generic JWT an id_token carries, so the signer is built here with the
+	// registered type (034a §8 Q-A11).
+	signer, err := jose.NewSigner(jose.SigningKey{
+		Algorithm: key.SignatureAlgorithm(),
+		Key: &jose.JSONWebKey{
+			Key:   key.Key(),
+			KeyID: key.ID(),
+		},
+	}, (&jose.SignerOptions{}).WithType("logout+jwt"))
 	if err != nil {
 		return "", err
 	}

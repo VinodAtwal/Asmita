@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/VinodAtwal/Asmita/modules/authn"
 )
 
 // D023c §8 #10/#11: the RP-initiated logout flow and the back-channel logout
@@ -238,6 +240,12 @@ func TestBackChannelLogoutDelivered(t *testing.T) {
 		t.Fatal("id_token carries no sid claim")
 	}
 	e.setClientURIs(t, webClientID, []string{"https://client.test/after-logout"}, rp.URL)
+
+	// 034a §3.6: delivery runs through the outbox relay, not an in-request
+	// POST — pump this env's provider deliverer (pub=nil: facts wait here).
+	relayCtx, relayCancel := context.WithCancel(context.Background())
+	defer relayCancel()
+	go authn.NewOutboxRelay(e.sys, nil, e.deliverer, 50*time.Millisecond, 100, testLog()).Run(relayCtx)
 
 	rec := e.do(http.MethodGet, "/t/"+e.slug+"/end_session?"+url.Values{
 		"id_token_hint": {tok.IDToken},

@@ -12,14 +12,23 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/pquerna/otp"
 
+	"github.com/VinodAtwal/Asmita/libs/evbus"
 	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/libs/spi"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/keystore"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
+
+// EventAppender is the 1-method outbox seam this consumer declares (rule 5);
+// *outbox.Store satisfies it. Nil ⇒ events are skipped, the audit row still
+// written (034a §3.3 nil posture).
+type EventAppender interface {
+	Append(ctx context.Context, tx pgx.Tx, e evbus.Event) error
+}
 
 // ErrFactorRejected is the uniform authn-layer sentinel (032d errata policy):
 // every failure the user can trigger — wrong code, window miss, no secret,
@@ -43,6 +52,7 @@ type Service struct {
 	master keystore.MasterKey
 	hasher spi.PasswordHasher
 	audit  auditcontract.AuditRecorder
+	outbox EventAppender
 	log    *slog.Logger
 	// beginTx opens the audit-only verify tx (032d §5.7 F6). Production
 	// wires tenancy.Begin over the pool (SET LOCAL + FORCE RLS); unit tests
@@ -52,11 +62,11 @@ type Service struct {
 }
 
 func NewService(store Store, pool *pgxpool.Pool, master keystore.MasterKey,
-	hasher spi.PasswordHasher, audit auditcontract.AuditRecorder, log *slog.Logger) *Service {
+	hasher spi.PasswordHasher, audit auditcontract.AuditRecorder, outbox EventAppender, log *slog.Logger) *Service {
 	if log == nil {
 		log = slog.Default()
 	}
-	s := &Service{store: store, pool: pool, master: master, hasher: hasher, audit: audit, log: log}
+	s := &Service{store: store, pool: pool, master: master, hasher: hasher, audit: audit, outbox: outbox, log: log}
 	s.beginTx = func(ctx context.Context, t tenancy.Tenant) (pgx.Tx, error) {
 		return tenancy.Begin(ctx, s.pool, t)
 	}
@@ -307,8 +317,8 @@ func (s *Service) recordVerified(ctx context.Context, t tenancy.Tenant, subject,
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := recordAuditPayload(ctx, s.audit, tx, t, subject, "authn.mfa.verified",
-		map[string]any{"method": method}); err != nil {
+	if err := recordAuditPayload(ctx, s.audit, s.outbox, tx, t, subject, "authn.mfa.verified",
+		outbox.SubjectMFAVerified, map[string]any{"method": method}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -344,8 +354,12 @@ func formatManual(secret string) string {
 }
 
 // recordAuditPayload appends one in-tx, metadata-only audit row — the shared
-// helper both PostgresStore mutations and the Service's audit-only tx use.
-func recordAuditPayload(ctx context.Context, audit auditcontract.AuditRecorder, tx pgx.Tx, t tenancy.Tenant, subject, action string, payload map[string]any) error {
+// helper both PostgresStore mutations and the Service's audit-only tx use —
+// and, when eventSubject is non-empty, the paired outbox fact row sharing the
+// same event_id (034 §3 SH-D2; 034a §3.5 E9). eventSubject == "" ⇒ audit-only
+// (backup_codes_issued keeps its behavior); a nil appender likewise skips the
+// event write (034a §3.3 nil posture).
+func recordAuditPayload(ctx context.Context, audit auditcontract.AuditRecorder, appender EventAppender, tx pgx.Tx, t tenancy.Tenant, subject, action, eventSubject string, payload map[string]any) error {
 	id, err := ids.New()
 	if err != nil {
 		return err
@@ -356,7 +370,7 @@ func recordAuditPayload(ctx context.Context, audit auditcontract.AuditRecorder, 
 			return err
 		}
 	}
-	return audit.RecordAudit(ctx, tx, auditcontract.Entry{
+	entry := auditcontract.Entry{
 		EventID:  id,
 		TenantID: t.ID,
 		Region:   t.Region,
@@ -367,6 +381,22 @@ func recordAuditPayload(ctx context.Context, audit auditcontract.AuditRecorder, 
 		CorrID:   gwycontract.RequestID(ctx),
 		OpID:     gwycontract.OpID(ctx),
 		Payload:  raw,
+	}
+	if err := audit.RecordAudit(ctx, tx, entry); err != nil {
+		return err
+	}
+	if eventSubject == "" || appender == nil {
+		return nil
+	}
+	return appender.Append(ctx, tx, evbus.Event{
+		ID:       entry.EventID,
+		Type:     eventSubject,
+		Source:   outbox.Source,
+		CorrID:   entry.CorrID,
+		OpID:     entry.OpID,
+		TenantID: entry.TenantID,
+		Region:   entry.Region,
+		Payload:  entry.Payload,
 	})
 }
 

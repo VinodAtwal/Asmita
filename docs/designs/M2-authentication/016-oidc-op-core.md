@@ -149,7 +149,7 @@ for the OIDC library" named as the Part 3 human-review gate in MILESTONES.md.
 - **D007 update + new global design doc (`00-global/017`, §13 Q12):** record the config-first per-tenant
   capability/compliance-profile principle in `007-…architecture.md` and define the tenant
   configuration/compliance model that feeds M1.3, M3, M5.1 and M6 (same doc; DRAFT).
-- `authn.v1.*` event subjects **reserved only** (Q7); no emission in M2.1.
+- `authn.v1.*` event subjects **reserved only** (Q7); no emission in M2.1. **Landed from M2.7:** emitted via the authn-owned outbox (`034a`).
 - **Boundary note (critic finding 9):** M2.1 implements only the minimum refresh rotation +
   revocation + introspection the OP core requires; **M2.2** extends to session listing, all-sessions
   logout, and cross-device revoke. M2.1 writes minimal authN audit rows; **M2.7** owns the full
@@ -1127,7 +1127,7 @@ the 1st). Findings F1–F4 / N1–N7, all applied in v6:
 | Q4 | Client registration in M2.1 (§3 D4) | **manual + seeded client; defer DCR** | smallest surface; DCR not in *Done when* |
 | Q5 | Ship a **stub login route** in M2.1 (§7.6) | **yes, env-guarded, replaced by M2.5** | unblocks the *Done when* round-trip |
 | Q6 | Add `directory.contract.TenantResolver` + `Provisioner` now (§7.3/§7.8) | **yes** | only boundary-legal way to resolve/seed |
-| Q7 | Emit `authn.v1.*` events now vs reserve-only | **reserve-only; emit at M2.7** | M2.1 state isn't a domain event yet |
+| Q7 | Emit `authn.v1.*` events now vs reserve-only | **reserve-only; emit at M2.7** — landed, `034a` (M2.7) | M2.1 state isn't a domain event yet |
 | Q8 | Run OIDF suite in M2.1 vs defer (§7.12) | **run Basic+Config locally; certify M6.1** | de-risks early; not the certification |
 | **Q9** | **New `tenant_lookup` NOBYPASSRLS role + third pool** for slug→id (§7.3) | **yes** | preserves "never `system_batch` on request path" while allowing the cross-tenant read; only `{id,name,region,slug,status}` exposed |
 | **Q10** | **Add `directory.tenants.slug`** via migration `000009` (§7.3) | **yes** | `name` is display-only/not URL-safe; issuer needs a canonical slug |

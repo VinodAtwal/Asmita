@@ -71,7 +71,7 @@ func newFixtures(t *testing.T) *fixtures {
 		tenantPool: tenantPool,
 		sys:        sys,
 		owner:      owner,
-		store:      New(tenantPool, auditstore.NewStore(tenantPool), nil, nil),
+		store:      New(tenantPool, auditstore.NewStore(tenantPool), nil, nil, nil),
 	}
 	t.Cleanup(f.close)
 	return f
@@ -303,7 +303,7 @@ func TestListSessionsHistoryAndCurrent(t *testing.T) {
 	locOff := tenantconfig.Effective{Policies: map[tenantconfig.Key]any{keyLocationEn: false}}
 	offStore := New(f.tenantPool, auditstore.NewStore(f.tenantPool), func(context.Context) (tenantconfig.Effective, error) {
 		return locOff, nil
-	}, nil)
+	}, nil, nil)
 	if rows, err = offStore.List(issuer.WithTenant(context.Background(), tenant, "t"), "user-3", true); err != nil {
 		t.Fatalf("List location off: %v", err)
 	}
@@ -690,7 +690,7 @@ func TestResolverStoreFaultDenies(t *testing.T) {
 	}
 	broken.Close() // every query now faults deterministically
 
-	rs := NewResolver(New(broken, auditstore.NewStore(broken), nil, nil),
+	rs := NewResolver(New(broken, auditstore.NewStore(broken), nil, nil, nil),
 		slog.New(slog.NewTextHandler(io.Discard, nil)), true)
 	tenant := tenancy.Tenant{ID: uuid.NewString(), Region: "local"}
 	r := httptest.NewRequest(http.MethodGet, "http://id.test/account", nil)

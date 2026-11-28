@@ -98,7 +98,8 @@ func (s *Service) recordRemember(ctx context.Context, t tenancy.Tenant, subject,
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := recordAuditPayload(ctx, s.audit, tx, t, subject, action, payload); err != nil {
+	if err := recordAuditPayload(ctx, s.audit, s.outbox, tx, t, subject, action, "",
+		payload); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

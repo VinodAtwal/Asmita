@@ -33,6 +33,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/mount"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/notify"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/provider"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/recovery"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/saml"
@@ -78,6 +79,10 @@ func Enabled() bool { return config.Enabled() }
 // Deps are the module's collaborators, wired by the composition root.
 type Deps struct {
 	TenantPool *pgxpool.Pool
+	// SystemPool is the BYPASSRLS system_batch pool: it backs the outbox
+	// relay drain, the lag checker and the appender's drain-side queries
+	// (034a §3.3). The request-path Append runs on the caller's tenant tx.
+	SystemPool *pgxpool.Pool
 	Tenants    directorycontract.TenantResolver
 	Audit      auditcontract.AuditRecorder
 	Claims     contract.UserClaims
@@ -133,15 +138,22 @@ type Deps struct {
 
 // OPRoutes returns the tenant-scoped OP + login routes. It fails rather than
 // mounting a partially configured provider.
-func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
+// OPRoutes builds the OP surface. Its third return is the outbox relay's
+// logout deliverer (034a §3.7) — non-nil whenever err == nil (provider.New
+// runs on every success path) — so the composition root can start the relay
+// with the provider that implements it.
+func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, LogoutDeliverer, error) {
 	if err := validate(cfg, deps); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	resolver, err := issuer.New(cfg.IssuerBase, cfg.IssuerMode, cfg.Insecure)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	sessions := session.New(deps.TenantPool, deps.Audit, nil, nil)
+	// appender is the outbox event seam for E1–E10 (034a §3.3): built here
+	// from the system pool and threaded into every constructor that emits.
+	appender := outbox.NewStore(deps.SystemPool)
+	sessions := session.New(deps.TenantPool, deps.Audit, nil, nil, appender)
 	sessResolver := session.NewResolver(sessions, deps.Log, !cfg.Insecure)
 
 	store := opstorage.New(opstorage.Config{
@@ -156,6 +168,7 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		Claims:   deps.Claims,
 		Log:      deps.Log,
 		Sessions: sessions,
+		Outbox:   appender,
 		Cache:    deps.Cache,
 	})
 	prov, err := provider.New(provider.Config{
@@ -167,7 +180,7 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		Log:                      deps.Log,
 	}, resolver, store)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var login http.Handler
 	if cfg.LoginStub {
@@ -237,12 +250,12 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 	//
 	// MFA (032d §5.11): the second-factor engine over the corrected store.
 	// Deny-closed: no hasher ⇒ no boot (never a silent weak fallback).
-	mfaStore := mfa.NewPostgresStore(deps.TenantPool, deps.Audit, deps.Log)
+	mfaStore := mfa.NewPostgresStore(deps.TenantPool, deps.Audit, deps.Log, appender)
 	hasher, err := spi.DefaultHasher()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	mfaSvc := mfa.NewService(mfaStore, deps.TenantPool, keystore.MasterKey(cfg.SigningKeyMaster), hasher, deps.Audit, deps.Log)
+	mfaSvc := mfa.NewService(mfaStore, deps.TenantPool, keystore.MasterKey(cfg.SigningKeyMaster), hasher, deps.Audit, appender, deps.Log)
 
 	// Passkey factor (026c §7.6): wired only when the deployment can scope an RP
 	// ID per tenant (subdomain mode; Q3 deny-closed). Path mode derives an error
@@ -251,7 +264,7 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 	// Passkeys.Enabled (032ea §8 Q20=A).
 	deriver, err := webauthn.NewDeriver(cfg.IssuerMode, cfg.IssuerBase, cfg.WebAuthnDevRPID, cfg.Insecure)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	// Password recovery (032eb). The notifier is deny-closed from env
@@ -267,7 +280,7 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		Timeout:   cfg.SMTPTimeout,
 	}, deps.Log)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	recoverySvc := recovery.NewService(
 		recovery.NewStore(deps.TenantPool), deps.TenantPool,
@@ -367,7 +380,7 @@ func OPRoutes(cfg Config, deps Deps) ([]gwycontract.Route, error) {
 		WebAuthn:         passkeys,
 		ResolveEffective: deps.ResolveEffective,
 		Log:              deps.Log,
-	}.Routes(), nil
+	}.Routes(), prov.LogoutDeliverer(), nil
 }
 
 // effectiveFromContext reads the tenant-config Effective the mount middleware
@@ -392,6 +405,12 @@ func validate(cfg Config, deps Deps) error {
 	}
 	if deps.TenantPool == nil {
 		return errors.New("authn: tenant pool is required")
+	}
+	// The outbox appender is built from SystemPool in OPRoutes; a nil pool
+	// would defer a nil dereference to the first emission instead of failing
+	// at startup (deny-closed, 034a §3.3).
+	if deps.SystemPool == nil {
+		return errors.New("authn: system pool is required")
 	}
 	if deps.Tenants == nil || deps.Audit == nil {
 		return errors.New("authn: tenant resolver and audit recorder are required")
@@ -490,7 +509,7 @@ func StartSessionMaintenance(ctx context.Context, systemPool *pgxpool.Pool, audi
 	if log == nil {
 		log = slog.Default()
 	}
-	store := session.New(systemPool, audit, nil, nil)
+	store := session.New(systemPool, audit, nil, nil, nil)
 	codes := recovery.NewStore(systemPool)
 	go func() {
 		log.Info("authn session maintenance started", "interval", interval.String())

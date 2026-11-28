@@ -11,6 +11,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/modules/authn/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 )
 
 func (s *Store) ListGrants(ctx context.Context, subject string) ([]contract.GrantSummary, error) {
@@ -97,7 +98,10 @@ func (s *Store) RevokeGrant(ctx context.Context, tx pgx.Tx, subject, clientID st
 	if err != nil {
 		return err
 	}
-	return s.audit.RecordAudit(ctx, tx, entry)
+	if err := s.audit.RecordAudit(ctx, tx, entry); err != nil {
+		return err
+	}
+	return s.appendEvent(ctx, tx, t, entry, outbox.SubjectGrantRevoked)
 }
 
 // GrantCovers reports whether the tenant's unrevoked grant for (subject,

@@ -303,6 +303,7 @@ module's `go.mod`+`go.sum` in the same change.
 | `DIRECTORY_TENANT_ID` / `DIRECTORY_REGION` | dev/CLI tenant context stand-in until M2 (routes mount only when set — deny-closed) | — / `local` |
 | `AUDIT_RELAY_POLL_MS` / `AUDIT_RELAY_BATCH` | audit relay tuning | `500` / `100` |
 | `DIRECTORY_RELAY_POLL_MS` / `DIRECTORY_RELAY_BATCH` | directory relay tuning (fall back to the audit values) | audit values |
+| `AUTHN_RELAY_POLL_MS` / `AUTHN_RELAY_BATCH` | authn outbox relay tuning (M2.7, `034a` §3.7; fall back to the audit values) | audit values |
 | `AUTHN_*` (`ISSUER_BASE`, `ISSUER_MODE`, `TOKEN_CRYPTO_KEY`, `SIGNING_KEY_MASTER`, `LOGIN_STUB`, `JWKS_CACHE_TTL`, `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL`, `DEFAULT_LOGOUT_REDIRECT_URI`, `INSECURE`) | OIDC OP config (M2.1, 016 §7.9b); `AUTHN_ISSUER_BASE` unset ⇒ authn routes not mounted (deny-closed) | see 016 §7.9b |
 | `AUTHN_WEBAUTHN_DEV_RPID` | dev-only single-RP override for WebAuthn (M2.3, `026a` §7.6); honoured **only** with `AUTHN_INSECURE=true`, never in production | `026a` §7.6 |
 | `AUTHN_LOGOUT_ALLOW_INSECURE` | M2.2 (023c §7.4): `1` permits **`http` back-channel-logout URIs to loopback/private hosts only** — dev/test escape hatch; `0` keeps the https-only guard | `0` |

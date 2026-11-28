@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>023 — Sessions &amp; tokens (M2.2 umbrella) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task M2.2 umbrella design 023: sessions as first-class records, refresh rotation with reuse detection, revocation/logout, opaque-default access tokens. Design-only." />
+<title>D023 — Sessions &amp; tokens (M2.2 umbrella) — Asmita design</title>
+<meta name="description" content="D023 — Sessions &amp; tokens (M2.2 umbrella)" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -123,461 +123,261 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task M2.2 · issue #79</span>
-    </div>
-    <h1 class="title">023 — Sessions &amp; tokens (umbrella)</h1>
-    <p class="lede">Make the login session a first-class, listable, revocable record; enforce rotate-on-use refresh with lineage reuse detection; ship the full revocation + logout surface; keep opaque access tokens default with a constrained JWT opt-in.</p>
-    <div class="crumbs" aria-label="M2.2 design set">
-      <a href="023-sessions-and-tokens.html" aria-current="page">023 Umbrella</a>
-      <a href="023a-session-model.html">023a Session model</a>
-      <a href="023b-refresh-rotation.html">023b Refresh rotation</a>
-      <a href="023c-revocation-and-logout.html">023c Revocation &amp; logout</a>
-      <a href="023d-access-token-strategy.html">023d Access tokens</a>
-    </div>
-    <div class="metaline">
-      <span>Builds on: <code>016</code>, <code>017</code>/<code>G1</code></span>
-      <span>Consumed by: <code>022b</code> B8/B9, <code>M2.3</code>–<code>M2.8</code>, <code>M3.3</code></span>
-      <span>Source: <code>docs/designs/M2-authentication/023-sessions-and-tokens.md</code></span>
-      <span>Research: <code>docs/research/2026-10-17-technical-sessions-and-tokens.md</code></span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 023 <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>D023 — Sessions &amp; tokens (M2.2 umbrella)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why">Why we're building this</a></li>
-      <li><a href="#pre">0 · Preconditions</a></li>
-      <li><a href="#scope">1 · Scope</a></li>
-      <li><a href="#fit">2 · Fit in the global picture</a></li>
-      <li><a href="#index">3 · Sub-design index</a></li>
-      <li><a href="#options">4 · Options considered</a></li>
-      <li><a href="#shared">5 · Shared decisions (normative)</a></li>
-      <li><a href="#standards">6 · Standards adherence</a></li>
-      <li><a href="#vectors">7 · Attack vectors</a></li>
-      <li><a href="#decisions">8 · Counter-questions &amp; decisions</a></li>
-      <li><a href="#grill">9 · Grill verdict</a></li>
-      <li><a href="#approval">10 · Approval record</a></li>
-      <li><a href="#consequences">11 · Consequences &amp; rollback</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#why-we-re-building-this">Why We&#x27;re Building This</a></li>
+    <li><a href="#0-read-first-preconditions-frozen-facts-this-design-builds-on">0. Read-first / preconditions (frozen facts this design builds on)</a></li>
+    <li><a href="#1-scope">1. Scope</a></li>
+    <li><a href="#2-fit-in-the-global-picture">2. Fit in the global picture</a></li>
+    <li><a href="#3-sub-design-index">3. Sub-design index</a></li>
+    <li><a href="#4-options-considered-umbrella-level">4. Options considered (umbrella-level)</a></li>
+    <li><a href="#5-shared-decisions-binding-on-023a-023d">5. Shared decisions (binding on 023a–023d)</a></li>
+    <li><a href="#6-standards-adherence">6. Standards adherence</a></li>
+    <li><a href="#7-attack-vectors-design-perspective">7. Attack vectors (design perspective)</a></li>
+    <li><a href="#8-counter-questions-decisions">8. Counter-questions &amp; decisions</a></li>
+    <li><a href="#9-grill-verdict">9. Grill verdict</a></li>
+    <li><a href="#10-approval-record">10. Approval record</a></li>
+    <li><a href="#11-consequences-rollback">11. Consequences &amp; rollback</a></li>
+    <li><a href="#12-build-status">12. Build status</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <div class="note">
-      <p><strong>Status</strong>: <code>APPROVED</code> (2026-10-17 — user). Rounds 1–10 independent <code>design-critic</code> — rounds 1–5 <strong>REWORK</strong>, rounds 6–8 <strong>APPROVED WITH CHANGES</strong>, rounds 9–10 <strong>APPROVED</strong> (two consecutive clean — gate met); all findings corrected in-place (§9). All open questions (§8.1 #1–#8) resolved by the user. <strong>Approved for build.</strong></p>
-      <p><strong>Read first</strong>: <a href="016-oidc-op-core.html"><code>016</code></a> (OP core), <a href="../00-global/017-tenant-configuration-and-compliance.html"><code>017</code></a> (config model), <a href="../UX-design/022b-factors-sessions.html"><code>022b</code></a> B8/B9.</p>
-    </div>
-
-    <section id="why">
-      <h2><span class="num">00</span>Why we're building this</h2>
-      <h3>Problem statement</h3>
-      <p><code>016</code> shipped the OIDC OP core and deliberately stopped at the minimum the engine requires. It has <strong>no login session</strong>: <code>authn.refresh_tokens</code> has a <code>parent_id</code> column but no family / generation / reuse-detection semantics, there is no way to enumerate a user's sessions, no "sign out everywhere", no per-device revoke, and no propagation of a session end to relying parties. The approved self-service wireframes (<code>022b</code> B8 sessions, B9 connected apps) describe exactly these surfaces and have <strong>no owner</strong> until M2.2.</p>
-      <h3>Value</h3>
-      <p>M2.2 turns the OP core into a <strong>session-managed</strong> OP: (1) the user gets a real security-posture surface; (2) the operator gets an incident lever (revoke everywhere); (3) the platform gets the <strong>session anchor</strong> every later authN task consumes. It directly feeds Part 3's proof gate and Part 4's PEP (<code>M3.3</code> validates revocable tokens).</p>
-      <h3>Criticality &amp; priority</h3>
-      <p><em>Critical, now.</em> Blast radius if absent is security-shaped: undetected refresh replay is durable account takeover; a "sign out" that doesn't propagate leaves a live session on a stolen device; a session list that leaks/retains IP/UA/location is a GDPR exposure. First task of Part 3 after the OP core. <strong>Task id + Depends → Done when:</strong> <code>M2.2</code> · <code>M2.1</code> → <em>sessions listable/revocable; refresh rotation enforced</em>.</p>
-    </section>
-
-    <section id="pre">
-      <h2><span class="num">0</span>Preconditions (frozen facts)</h2>
-      <ul>
-        <li><strong><code>016</code> (APPROVED, <code>[x]</code>)</strong>: <code>authn</code> is firewalled; <code>op.Storage</code> in <code>internal/opstorage</code>; state tables <code>clients</code>, <code>auth_requests</code>, <code>auth_codes</code>, <code>access_tokens</code>, <code>refresh_tokens</code>, <code>signing_keys</code>, <code>tenant_token_policy</code> (migration <code>000001</code>); opaque AT default; in-tx audit via <code>auditcontract.Recorder.RecordAudit</code>.</li>
-        <li><strong><code>017</code>/<code>G1</code> (APPROVED, <code>[x]</code>)</strong>: <code>libs/tenantconfig</code> registry + fail-closed <code>Effective</code>; authn already reads <code>authn.session.{access_ttl,refresh_ttl}</code>, <code>authn.token.{access_token_format,id_token_format}</code> and the JWS/JWE alg keys. <em>(Corrected round-3 M3: no <code>authn.session.id_ttl</code> key exists — id_token lifetime is the env <code>IDTokenTTL</code>, 15m.)</em></li>
-        <li><strong><code>022b</code> (UX.3, user-approved)</strong>: B8/B9 contract — sessions (device, approximate location, last active, current marker, per-row revoke, revoke-all-others); connected-apps (app, grouped scopes, revoked).</li>
-        <li><strong>STRUCTURE rules 2/3/4/6/8</strong> + <strong>ADR 002</strong> composite-FK convention; in-tx audit; idempotent SQL.</li>
-      </ul>
-    </section>
-
-    <section id="scope">
-      <h2><span class="num">1</span>Scope</h2>
-      <h3>1.1 In scope</h3>
-      <ul>
-        <li><strong><code>023a</code></strong> — first-class <code>authn.sessions</code> + <code>session_devices</code> + <code>session_clients</code>; link tokens to sessions; <code>authn.grants</code>; <code>authn.jwt_denylist</code>; <code>clients.backchannel_logout_uri</code>; migration <code>000002</code>; RLS/grants; PII purge.</li>
-        <li><strong><code>023b</code></strong> — rotate-on-use; <code>family_id</code>/<code>generation</code> lineage; bounded time-grace; reuse detection → eraser; atomic CAS; audit.</li>
-        <li><strong><code>023c</code></strong> — RFC 7009 <code>/revoke</code>; RP-initiated <code>/end_session</code>; back-channel logout; per-session / all-others revoke; admin revoke-all; GTG seam.</li>
-        <li><strong><code>023d</code></strong> — opaque default + introspection (+ opt-in cache, default off); JWT opt-in (short TTL, <code>jti</code> denylist, confidential-only).</li>
-        <li>The session/grant read model for B8/B9; new <code>017</code> keys; same-change docs.</li>
-      </ul>
-      <h3>1.2 Out of scope (deferred — denomination, not omission)</h3>
-      <p>The account UI pages (<code>M2.5</code>); passkey/TOTP enrolment + MFA policy (<code>M2.3</code>/<code>M2.4</code>); authN event taxonomy / outbox / full PII boundary (<code>M2.7</code>); JWT sender-constraining DPoP/mTLS (<code>016</code> Q13); front-channel logout (rejected — cookie blocking); GTG <em>endpoint</em> (seam only).</p>
-    </section>
-
-    <section id="fit">
-      <h2><span class="num">2</span>Fit in the global picture</h2>
-      <p>Owner <code>modules/authn</code>; all new state in the <code>authn</code> schema; self-service pages consume an authn <code>contract</code> interface, never tables. Relates to <code>libs/tenantconfig</code>, <code>modules/audit/contract</code>, the gateway (<code>/t/{tenant}</code>). Does not read/write another module's store.</p>
-    </section>
-
-    <section id="index">
-      <h2><span class="num">3</span>Sub-design index</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Doc</th><th>Concern</th><th>Key outputs</th></tr></thead>
-          <tbody>
-            <tr><td class="id"><a href="023a-session-model.html">023a</a></td><td>Data model &amp; migration</td><td><code>authn.sessions</code>, <code>session_devices</code>, <code>session_clients</code>, <code>grants</code>, <code>jwt_denylist</code>, token columns; migration <code>000002</code></td></tr>
-            <tr><td class="id"><a href="023b-refresh-rotation.html">023b</a></td><td>Rotation &amp; reuse</td><td>rotation CAS, lineage, grace, eraser, audit</td></tr>
-            <tr><td class="id"><a href="023c-revocation-and-logout.html">023c</a></td><td>Revocation &amp; logout</td><td><code>/revoke</code>, <code>/end_session</code>, back-channel, all-sessions, GTG seam</td></tr>
-            <tr><td class="id"><a href="023d-access-token-strategy.html">023d</a></td><td>Access tokens</td><td>opaque default + introspection cache; JWT opt-in caps</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="options">
-      <h2><span class="num">4</span>Options considered (umbrella)</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Decision</th><th>Options</th><th>Chosen</th><th>Why</th></tr></thead>
-          <tbody>
-            <tr><td>Session substrate</td><td>(a) none (Fosite) · (b) first-class session + typed device child (Kratos) · (c) collapsed JSON</td><td><strong>(b)</strong></td><td>(a) can't list/revoke/back-channel; (c) hard to index/RLS-scope/purge</td></tr>
-            <tr><td>Rotation concurrency</td><td>(a) strict single-use · (b) bounded time grace · (c) count-based</td><td><strong>(b)</strong> — Q1</td><td>absorbs benign races; vendor-converged; RFC 9700-aligned</td></tr>
-            <tr><td>Propagation</td><td>(a) 7009 · (b) RP-initiated · (c) back-channel + RP + 7009 + admin · (d) front-channel</td><td><strong>(c)</strong> — Q2</td><td>only (c) makes sign-out-everywhere real; (d) breaks under cookie blocking</td></tr>
-            <tr><td>Access tokens</td><td>(a) JWT default · (b) opaque + introspection · (c) opaque default, JWT opt-in</td><td><strong>(c)</strong> — Q3/Q3b</td><td>central revocability critical; JWT only for confidential clients with caps</td></tr>
-            <tr><td>Eraser on reuse</td><td>(a) family · (b) family+grant · (c) all user tokens</td><td><strong>(c)</strong> — Q6</td><td>user chose strictest containment (trade-off flagged §8)</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="shared">
-      <h2><span class="num">5</span>Shared decisions (binding on 023a–023d)</h2>
-      <h3>5.1 Data ownership &amp; schema</h3>
-      <p>Owner <code>modules/authn</code>; all new state in <code>authn</code>. <strong>New tables:</strong> <code>sessions</code>, <code>session_devices</code>, <code>session_clients</code>, <code>grants</code>, <code>jwt_denylist</code>. <strong>Altered:</strong> <code>access_tokens</code> (+<code>session_id</code>, +<code>token_type</code>), <code>refresh_tokens</code> (+<code>session_id</code>, <code>family_id</code>, <code>generation</code>, <code>consumed_at</code>, <code>first_used_at</code>, <code>used_times</code>), <code>auth_requests</code> (+<code>session_id</code>), <code>clients</code> (+<code>backchannel_logout_uri</code>). <strong>Migration:</strong> <code>000002_authn_sessions</code>; idempotent; up→down→up replays.</p>
-      <h3>5.2 Tenancy, RLS, grants</h3>
-      <p>Every new table: <code>tenant_id</code> + <code>region</code>; RLS <code>ENABLE</code>+<code>FORCE</code>+drop-then-create policy <code>tenant_id = current_setting('app.tenant_id', true)</code>; least-privilege grants; composite-FK per ADR 002.</p>
-      <h3>5.3 Config keys (join the 017 registry; owned by authn)</h3>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Key</th><th>Type</th><th>Default</th><th>Notes</th></tr></thead>
-          <tbody>
-            <tr><td><code>authn.session.access_ttl</code></td><td>duration</td><td><code>15m</code></td><td>opaque TTL (<code>023d</code>)</td></tr>
-            <tr><td><code>authn.session.refresh_ttl</code></td><td>duration</td><td><code>720h</code></td><td><strong>refresh-token <em>idle</em> window</strong> (reset each rotation; absolute bound is <code>LEAST(now+absolute_ttl, session.expires_at)</code>). <em>Corrected round-3 m4.</em></td></tr>
-            <tr><td><code>authn.session.idle_ttl</code></td><td>duration</td><td><code>720h</code></td><td><code>&gt;=0</code>; <strong>session</strong> idle window reset by <code>Touch</code> on each rotation; <code>0</code> disables idle logout (absolute only). <strong>Added round 2 (MJ-2)</strong>; enforcement specified round 3 (M1) — <code>SweepExpired</code> + the refresh-validity EXISTS require <code>idle_expires_at &gt; now()</code></td></tr>
-            <tr><td><code>authn.session.absolute_ttl</code></td><td>duration</td><td><code>2160h</code></td><td>absolute session; never extended by rotation</td></tr>
-            <tr><td><code>authn.session.grace_seconds</code></td><td>int</td><td><code>30</code></td><td><code>0..=300</code>; 0 ⇒ strict single-use (Q1)</td></tr>
-            <tr><td><code>authn.session.history_days</code></td><td>int</td><td><code>30</code></td><td><code>1..=365</code>; visible ended-session window (Q5)</td></tr>
-            <tr><td><code>authn.session.location.enabled</code></td><td>bool</td><td><code>true</code></td><td>tenant may disable location (Q4)</td></tr>
-            <tr><td><code>authn.session.reuse_eraser</code></td><td>enum</td><td><code>all_user</code></td><td><code>family_grant</code>|<code>all_user</code> (Q6)</td></tr>
-            <tr><td><code>authn.token.access_token_format</code></td><td>set ⊆ <code>{opaque,jwt}</code></td><td><code>{opaque}</code></td><td><strong>amended</strong> §8.1 #6: a set, not scalar</td></tr>
-            <tr><td><code>authn.token.jwt_access_ttl</code></td><td>duration</td><td><code>5m</code></td><td>hard cap 5m; only when jwt ∈ format</td></tr>
-            <tr><td><code>authn.token.introspection_cache_ttl</code></td><td>duration</td><td><code>0</code></td><td><code>0..=60s</code>; default off; never beyond exp</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p><strong>Registration (round-3 m6).</strong> All new keys are registered in <code>modules/authn/internal/token/policy.go</code> <code>RegisterConfig</code> + read in <code>FromEffective</code> (one file, no per-key ambiguity); session keys are consumed by <code>internal/session</code>, token keys by <code>internal/token</code>/<code>opstorage</code>. <strong>No <code>id_ttl</code> key</strong> (round-3 M3): id_token lifetime is the env <code>IDTokenTTL</code> (15m).</p>
-      <h3>5.4 Token storage &amp; hashing</h3>
-      <p>No access/authorization-code value stored raw (opaque AT = engine credential id; JWT AT keyed by <code>jti</code>). <strong>Refresh tokens amended 2026-10-17:</strong> the value is a random 32-byte base64url string; the stored row id is its <strong>sha256 hex</strong> (lookup by hash, <code>parent_id</code> = parent hash) — supersedes <code>016</code> §7.4. The value is never logged.</p>
-      <h3>5.5 Audit &amp; events</h3>
-      <p>In-tx audit now via <code>auditcontract.AuditRecorder</code>; minimum actions <code>authn.session.{created,create_failed,ended,revoked}</code>, <code>authn.token.{refresh_rotated,reuse_detected,policy_clamped}</code>, <code>authn.grant.revoked</code>, and the logout trio <code>authn.logout.{delivered,skipped,delivery_failed}</code>. <em>(Taxonomy completed round-3 mn-3.)</em> No token/secret/PII. Events/outbox deferred to <code>M2.7</code>.</p>
-      <h3>5.6 PII classification</h3>
-      <p>IP, raw UA, derived location are PII. Store parsed device fields only (+ optional <code>raw_ua_hash</code>); location approximate, NULL-able, from trusted proxy headers (Q4); PII purged past <code>history_days</code>.</p>
-      <h3>5.7 Migration &amp; verification conventions</h3>
-      <p><code>000002</code> additive/idempotent; <code>down</code> keeps schema/roles. Verify = <code>make check</code> + <code>make test-integration</code>.</p>
-    </section>
-
-    <section id="standards">
-      <h2><span class="num">6</span>Standards adherence</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Standard</th><th>How</th><th>Later</th></tr></thead>
-          <tbody>
-            <tr><td>RFC 9700 §4.14.2</td><td>rotate-on-use refresh; short AT TTL; no HS*; PoP reserved</td><td>DPoP</td></tr>
-            <tr><td>OAuth 2.1 draft-13 §4.3.1</td><td>refresh lineage + reuse revocation</td><td>—</td></tr>
-            <tr><td>RFC 7662 / 7009</td><td>introspection; <code>/revoke</code> cascades within a grant</td><td>—</td></tr>
-            <tr><td>OIDC RP-Initiated Logout 1.0</td><td><code>/end_session</code> with hint/redirect/<code>sid</code></td><td>—</td></tr>
-            <tr><td>OIDC Back-Channel Logout 1.0</td><td>signed <code>logout_token</code> (<code>sub</code>/<code>sid</code>)</td><td>front-channel omitted</td></tr>
-            <tr><td>RFC 9449 (DPoP)</td><td>reserved seam</td><td>Q13</td></tr>
-            <tr><td>RFC 9068 (JWT Profile for OAuth 2.0 Access Tokens)</td><td>referenced by the JWT-AT option (<code>023d</code>); <strong>honest gap:</strong> the pinned engine signs JWT ATs with <code>typ: JWT</code> (same <code>SignerFromKey</code> as id_tokens, <code>op/signer.go:24</code>), so <code>at+jwt</code> <code>typ</code> differentiation is <strong>not available in M2.2</strong>; integrators MUST validate <code>aud</code>/<code>exp</code> and MUST NOT accept an AT where an id_token is expected (<code>023d</code> §5/§6)</td><td>distinct AT signer/<code>typ</code> = later</td></tr>
-            <tr><td>GDPR / CJEU C-582/14</td><td>IP/UA/location as PII; parsed-only; bounded retention; toggle</td><td>M6.1</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="vectors">
-      <h2><span class="num">7</span>Attack vectors</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>#</th><th>Vector</th><th>Mitigation</th></tr></thead>
-          <tbody>
-            <tr><td>1</td><td>Refresh replay/theft</td><td>rotate-on-use + reuse → eraser (<code>023b</code>)</td></tr>
-            <tr><td>2</td><td>Rotation races</td><td>atomic CAS + bounded grace (<code>023b</code>)</td></tr>
-            <tr><td>3</td><td>Revocation not propagated</td><td>back-channel + short TTL (<code>023c</code>/<code>023d</code>)</td></tr>
-            <tr><td>4</td><td>Cross-tenant session read</td><td>RLS FORCE + owner check</td></tr>
-            <tr><td>5</td><td>PII leakage</td><td>parsed-only, no logging, bounded retention, toggle</td></tr>
-            <tr><td>6</td><td><code>jti</code> denylist growth</td><td>pruned at <code>exp</code></td></tr>
-            <tr><td>7</td><td>Back-channel SSRF</td><td>registered https URIs, public-IP dial guard, no redirects</td></tr>
-            <tr><td>8</td><td>Over-revocation lockout</td><td>current session excluded; scoped to user</td></tr>
-            <tr><td>9</td><td>Session fixation</td><td>server-minted <code>sid</code></td></tr>
-            <tr><td>10</td><td>Enumeration via list</td><td>self-only, RLS-enforced</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="decisions">
-      <h2><span class="num">8</span>Counter-questions &amp; decisions</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>#</th><th>Question</th><th>Decision</th></tr></thead>
-          <tbody>
-            <tr><td>Q1</td><td>Refresh concurrency/grace</td><td><strong>B</strong> — bounded time grace (30s, <code>0..=300</code>)</td></tr>
-            <tr><td>Q2</td><td>Back-channel now/later</td><td><strong>A</strong> — ship in M2.2</td></tr>
-            <tr><td>Q3</td><td>JWT AT opt-in timing</td><td><strong>B</strong> — ship in M2.2 <em>(deviation)</em></td></tr>
-            <tr><td>Q3b</td><td>JWT constraining</td><td>≤5m cap + <code>jti</code> denylist + confidential-only; DPoP later</td></tr>
-            <tr><td>Q4</td><td>Location PII default</td><td><strong>A</strong> — trusted proxy/CDN headers, else "Unknown"; toggle</td></tr>
-            <tr><td>Q5</td><td>Visible history window</td><td><strong>A</strong> — 30-day default, configurable; active always shown</td></tr>
-            <tr><td>Q6</td><td>Eraser size</td><td><strong>C</strong> — all user tokens <em>(deviation)</em></td></tr>
-            <tr><td>Q7</td><td>Refresh at rest</td><td><strong>hash <code>sha256(value)</code> as id</strong> (amends <code>016</code> §7.4)</td></tr>
-            <tr><td>Q8</td><td>Format key</td><td><strong>widen to a set ⊆ <code>{opaque,jwt}</code></strong> (amends <code>016</code>/<code>017</code>)</td></tr>
-            <tr><td>Q9</td><td>Grant population</td><td><strong>auto-create on first token issuance</strong></td></tr>
-            <tr><td>Q10</td><td><code>offline_access</code> on logout</td><td><strong>revoke it</strong></td></tr>
-            <tr><td>Q11</td><td>Back-channel retries</td><td><strong>bounded in-process</strong> (3×, 1s/4s/16s)</td></tr>
-            <tr><td>Q12</td><td>Insecure logout URI</td><td><strong>default off; flag ⇒ http loopback/private only</strong></td></tr>
-            <tr><td>Q13</td><td>Introspection cache default</td><td><strong>off</strong></td></tr>
-            <tr><td>Q14</td><td>Location trusted headers</td><td><strong>configurable names, default off</strong></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="callout">
-        <p><strong>⚠️ Flagged trade-off (Q6 = C).</strong> Revoking <strong>all</strong> of a user's tokens on any single reuse is stricter than every vendor studied: one leaked/replayed refresh token signs the user out everywhere. Accepted because reuse is a strong theft signal and the eraser is tenant-configurable (<code>family_grant</code> available). Worst case is inconvenience, not data loss.</p>
-      </div>
-    </section>
-
-    <section id="grill">
-      <h2><span class="num">9</span>Grill verdict</h2>
-      <div class="verdict">
-        <p><strong>Round 1 — independent <code>design-critic</code>: REWORK.</strong> 5 blockers + 8 majors + 3 minors (16 rows persisted), quote-backed against <code>zitadel/oidc v3.51.14</code>. All corrected in-place (marked "Correction (critic …)" in the sub-designs).</p>
-        <p><strong>Record reconciliation (critic MJ-8, round 2).</strong> The round-1 header originally claimed "5 blockers + 9 majors + 11 minors", but only the 16 rows below were persisted and the round-1 report was never committed to the repo, so the remaining claimed items (<code>M1</code>, <code>m2</code>, <code>m5</code>–<code>m11</code>) are not recoverable. Round 2 re-derived every finding independently from the current text + engine source; the round-1 count is corrected here to match the persisted table.</p>
-      </div>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Finding</th><th>Where fixed</th></tr></thead>
-          <tbody>
-            <tr><td><strong>B1</strong> refresh lookup had <code>consumed_at IS NULL</code>, disabling grace/reuse</td><td><code>023b</code> §7.3</td></tr>
-            <tr><td><strong>B2</strong> reuse returned unmapped <code>op.ErrInvalidRefreshToken</code> → <code>oidc.ErrInvalidGrant()</code></td><td><code>023b</code> §7.5/§7.9</td></tr>
-            <tr><td><strong>B3</strong> <code>TerminateSessionFromRequest</code> declared with a <strong>value</strong> <code>op.EndSessionRequest</code> → does not satisfy <code>CanTerminateSessionFromRequest</code> (pointer <code>*EndSessionRequest</code>) and falls back to the stub</td><td><code>023c</code> §7.3</td></tr>
-            <tr><td><strong>B4</strong> <code>req.IDTokenHintClaims.SessionID</code> nil-panics when no <code>id_token_hint</code> (<code>*oidc.IDTokenClaims</code> is nil) → <code>sidFromHint</code> guard</td><td><code>023c</code> §7.3</td></tr>
-            <tr><td><strong>B5</strong> no <code>auth_requests.session_id</code> / no session-creation call site</td><td><code>023a</code> §7.4/§7.8</td></tr>
-            <tr><td><strong>M2</strong> scalar key can't express per-client opt-in</td><td>§8.1 #6 → <strong>resolved: set</strong></td></tr>
-            <tr><td><strong>M3</strong> denylist insert must filter <code>token_type='jwt'</code></td><td><code>023b</code> §7.5</td></tr>
-            <tr><td><strong>M4</strong> fan-out ran before <code>COMMIT</code></td><td><code>023b</code> §7.5, <code>023c</code> §7.4</td></tr>
-            <tr><td><strong>M5</strong> cache default inconsistent → <code>0</code></td><td>§5.3</td></tr>
-            <tr><td><strong>M6</strong> fan-out needs a consumer-declared notifier seam</td><td><code>023c</code> §7.1</td></tr>
-            <tr><td><strong>M7</strong> SSRF: block private/loopback/metadata IPs</td><td><code>023c</code> §6/§7.4</td></tr>
-            <tr><td><strong>M8</strong> UA-only device detection limitation</td><td><code>023a</code> §5</td></tr>
-            <tr><td><strong>M9</strong> grants have no call site</td><td>§8.1 #7 → <strong>resolved: auto-create</strong></td></tr>
-            <tr><td><strong>m1</strong> <code>GetRefreshTokenInfo</code> wrongly credited for client binding</td><td><code>023b</code> §7.6</td></tr>
-            <tr><td><strong>m3</strong> <code>session_clients</code> missing from §1.1</td><td>§1.1</td></tr>
-            <tr><td><strong>m4</strong> "never store a raw token" contradicted the refresh open question</td><td>§5.4</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="verdict">
-        <p><strong>Round 2 — independent <code>design-critic</code> (2026-10-17): REWORK.</strong> Fresh quote-backed pass over the corrected set + the engine source; recovered the missing findings and found new correctness defects. Corrections applied in-place (callouts in the sub-designs).</p>
-      </div>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Finding</th><th>Where fixed</th></tr></thead>
-          <tbody>
-            <tr><td><strong>BL-1</strong> under §8.1 #1 hashing, <code>/revoke</code>'s <code>GetRefreshTokenInfo</code> still looked up the <strong>raw</strong> value → silent no-op revocation</td><td><code>023c</code> §7.5</td></tr>
-            <tr><td><strong>BL-2</strong> eraser's denylist <code>INSERT … SELECT</code> ran <strong>after</strong> the <code>UPDATE … SET revoked</code> in the same tx → matched zero rows; JWT ATs survived reuse detection</td><td><code>023b</code> §7.5</td></tr>
-            <tr><td><strong>MJ-1</strong> false engine claim: <code>ValidateRefreshTokenRequest</code> <strong>does</strong> compare <code>client_id</code> (<code>op/token_refresh.go:72-74</code>)</td><td><code>023b</code> §7.6</td></tr>
-            <tr><td><strong>MJ-2</strong> idle expiry dead: no <code>Touch</code> call site, no idle config key, <code>access_ttl</code> misuse</td><td><code>023</code> §5.3, <code>023a</code> §7.6</td></tr>
-            <tr><td><strong>MJ-3</strong> expiry never flipped <code>active</code> → expired sessions shown/treated active</td><td><code>023a</code> §7.6 (<code>SweepExpired</code>)</td></tr>
-            <tr><td><strong>MJ-4</strong> B5 call site pointed at <code>internal/provider</code> (no auth-request completion there) → <code>opstorage.SetAuthRequestAuthorized</code> + seam widening</td><td><code>023a</code> §7.8</td></tr>
-            <tr><td><strong>MJ-5</strong> §8.1 #6 decided but no ALTER/col-type/Go touchpoints (<code>tenant_token_policy.access_token_format</code>)</td><td><code>023a</code> §7.4/§7.5, <code>023d</code> §7.1/§7.2</td></tr>
-            <tr><td><strong>MJ-6</strong> <code>reuse_eraser=family_grant</code> wrote no denylist rows; "family's sessions" was prose not SQL</td><td><code>023b</code> §7.5</td></tr>
-            <tr><td><strong>MJ-7</strong> RFC 9068 absent; JWT AT <code>typ</code>/signer indistinguishable from id_token (confusion vector)</td><td><code>023</code> §6, <code>023d</code> §5/§6</td></tr>
-            <tr><td><strong>MJ-8</strong> round-1 count vs table mismatch; 9 items unrecoverable</td><td>this section (reconciled)</td></tr>
-            <tr><td><strong>MJ-9</strong> Store API not implementable (<code>tenancy.Resolver</code> nonexistent, <code>NewSession</code>/<code>Session</code> undefined, ambiguous audit contract)</td><td><code>023a</code> §7.6</td></tr>
-            <tr><td><strong>mn-1</strong> <code>Store.End(id,…)</code> arity</td><td><code>023b</code> §7.5, <code>023c</code> §7.5/§7.6</td></tr>
-            <tr><td><strong>mn-2</strong> audit <code>no_endpoint</code>/<code>insecure_uri</code> broke <code>authn.&lt;domain&gt;.&lt;action&gt;</code> convention</td><td><code>023c</code> §7.4 (<code>authn.logout.skipped{reason}</code>)</td></tr>
-            <tr><td><strong>mn-3</strong> introspection cache TTL 10s vs 60s inconsistency</td><td><code>023d</code> §2/§6</td></tr>
-            <tr><td><strong>mn-4</strong> <code>op/userinfo.go:103,111</code> line refs off</td><td><code>023d</code> §0</td></tr>
-            <tr><td><strong>mn-5</strong> <code>CanGetPrivateClaimsFromRequest</code> replaces (not adds to) <code>GetPrivateClaimsFromScopes</code> on the JWT path</td><td><code>023d</code> §7.3</td></tr>
-            <tr><td><strong>mn-6</strong> <code>CanSetUserinfoFromRequest</code>/<code>sid</code> omitted when post-strip scopes are empty</td><td><code>023c</code> §7.2</td></tr>
-            <tr><td><strong>mn-7</strong> <code>TouchGrant</code> has no call site/mechanism</td><td><code>023a</code> §7.7</td></tr>
-            <tr><td><strong>mn-8</strong> <code>refreshTokenRow</code> needs <code>session_id</code>; no <code>models.go</code> in layout</td><td><code>023c</code> §7.2, <code>023d</code> §7.3</td></tr>
-            <tr><td><strong>mn-9</strong> device/location resolution sealed without a seam</td><td><code>023a</code> §7.3 (<code>LocationResolver</code> seam)</td></tr>
-            <tr><td><strong>mn-10</strong> "trusted hop" undefined (spoofable headers with flag on)</td><td><code>023a</code> §7.3</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="verdict">
-        <p><strong>Round 3 — independent <code>design-critic</code> (2026-10-17): REWORK.</strong> Targeted re-review of the round-2 changed sections + engine/repo source. Confirmed closed: BL-2, MJ-1, MJ-6, MJ-7, MJ-8, mn-2, mn-3, mn-5, mn-6, mn-7, mn-8, mn-9, mn-10. Found 2 blockers, 5 majors, 6 minors — all applied in-place.</p>
-      </div>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Finding</th><th>Where fixed</th></tr></thead>
-          <tbody>
-            <tr><td><strong>B1</strong> Store-API arity contradiction (<code>023a</code> tenant-free vs <code>023b</code>/<code>023c</code> <code>$t</code>; round-2 mn-1 over-corrected)</td><td><code>023b</code> §7.5; <code>023c</code> §7.3/§7.5/§7.6</td></tr>
-            <tr><td><strong>B2</strong> BL-1 half-closed: <code>GetRefreshTokenInfo</code>'s <strong>return value</strong> feeds <code>RevokeToken</code> and stayed raw → no-op persists</td><td><code>023c</code> §7.5 (return the hash)</td></tr>
-            <tr><td><strong>M1</strong> <code>Touch</code> had no call site; <code>idle_expires_at</code> read nowhere → <code>idle_ttl</code> inert</td><td><code>023b</code> §7.4/§7.3; <code>023a</code> §7.6</td></tr>
-            <tr><td><strong>M2</strong> MJ-5 touchpoints incomplete (<code>RegisterConfig</code>/<code>FromEffective</code>, <code>client.go:52-56</code>); existing integration fixtures break</td><td><code>023d</code> §7.1/§7.7</td></tr>
-            <tr><td><strong>M3</strong> false fact: <code>authn.session.id_ttl</code> does not exist (env <code>IDTokenTTL</code> 15m)</td><td><code>023</code> §0/§5.3; <code>017</code> §5.6</td></tr>
-            <tr><td><strong>M4</strong> MJ-9 regressed: duplicate <code>SessionSummary</code>, undefined helpers, dep list omitted <code>issuer</code>/<code>tenantconfig</code></td><td><code>023a</code> §7.1/§7.6; <code>023c</code> §7.2; <code>023d</code> §7.3</td></tr>
-            <tr><td><strong>M5</strong> Authorizer seam either/or; false claim the firewall governs <code>internal/session</code> imports</td><td><code>023a</code> §7.8</td></tr>
-            <tr><td><strong>m1</strong> <code>ALTER … TYPE text[] USING ARRAY[col]</code> non-idempotent (2-D array on re-run)</td><td><code>023a</code> §7.4/§7.5 (guarded)</td></tr>
-            <tr><td><strong>m2</strong> <code>op/userinfo.go</code> refs stale (<code>:42</code>/<code>:103-107</code> → <code>:19</code>/<code>:91</code>)</td><td><code>023d</code> §0</td></tr>
-            <tr><td><strong>m3</strong> audit taxonomy omitted logout/create-fail/policy-clamp actions</td><td><code>023</code> §5.5</td></tr>
-            <tr><td><strong>m4</strong> <code>refresh_ttl</code> described "absolute" but used as sliding idle</td><td><code>023</code> §5.3</td></tr>
-            <tr><td><strong>m5</strong> <code>RevokeAllOthers</code> return type mismatch</td><td><code>023c</code> §7.6</td></tr>
-            <tr><td><strong>m6</strong> config registration touchpoints under-specified</td><td><code>023</code> §5.3</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p><strong>Round 3 additions for the user (assessed, not settled):</strong> <code>authn.session.idle_ttl</code> (now enforceable), <code>contract.LocationResolver</code> seam (meets SPI rule 5), <code>AUTHN_TRUSTED_PROXY_CIDRS</code> (default-empty, closes mn-10). Await sign-off.</p>
-      <div class="verdict">
-        <p><strong>Round 4 — independent <code>design-critic</code> (2026-10-17): REWORK.</strong> Targeted confirmation re-review of the round-3 changed sections against engine + repo source. Round-3 closures re-verified: genuinely closed — B1, B2, M1, M3, M5, m1, m3, m4, m5, m6; NOT closed — M4 (reopened) and M2. New: 1 blocker + 2 majors + 3 minors — all applied in-place.</p>
-      </div>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Finding</th><th>Where fixed</th></tr></thead>
-          <tbody>
-            <tr><td><strong>BLOCKER-1</strong> mutating <code>session.Store</code> methods took no <code>pgx.Tx</code> yet same-tx composition is mandated in ≥6 places; the audit seam itself is <code>RecordAudit(ctx, tx pgx.Tx, e)</code> and "RLS via <code>tenancy.Begin</code> inside each method" + "on the caller's tx" are mutually impossible</td><td><code>023a</code> §7.6/§7.7/§7.8; <code>023b</code> §7.4/§7.5; <code>023c</code> §7.6</td></tr>
-            <tr><td><strong>M4 (reopened)</strong> <code>case *AuthRequest</code> is a non-existent type (<code>authRequestRow</code>); new <code>session_id</code> scan sites unspecified</td><td><code>023c</code> §7.2</td></tr>
-            <tr><td><strong>MAJOR-2</strong> <code>contract.SessionWriter</code> said to be implemented in two places</td><td><code>023a</code> §7.1 (SessionWriter = <code>internal/opstorage</code>)</td></tr>
-            <tr><td><strong>MINOR-1</strong> <code>op/userinfo.go</code> refs wrong again (<code>:19</code> blank; call <code>:42</code>)</td><td><code>023d</code> §0</td></tr>
-            <tr><td><strong>MINOR-2</strong> <code>policy.go</code> refs out of range (<code>:98</code>, <code>:149-152</code>)</td><td><code>023d</code> §7.1</td></tr>
-            <tr><td><strong>MINOR-3</strong> fixture list omitted <code>tenantconfig_integration_test.go:237</code></td><td><code>023d</code> §7.1/§7.7</td></tr>
-            <tr><td><strong>MINOR-4</strong> "tenant never a caller argument" contradicted tenant args on grants/authorizer</td><td><code>023a</code> §7.6</td></tr>
-            <tr><td><strong>MINOR-5</strong> <code>LocationResolver</code> claimed a registry but specified only the interface</td><td><code>023a</code> §7.3</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="verdict">
-        <p><strong>Round 5 — independent <code>design-critic</code> (2026-10-17): REWORK.</strong> Targeted confirmation re-review of the round-4 changed sections against engine + repo source. Round-4 closures re-verified: <strong>all 8 genuinely closed</strong> (BLOCKER-1 tx-threading across all five md + html pairs, M4-reopened, MAJOR-2, MINOR-1…5). No blocker; <strong>3 new majors + 7 new minors</strong>, all quote-verified — applied in-place.</p>
-      </div>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Finding</th><th>Where fixed</th></tr></thead>
-          <tbody>
-            <tr><td><strong>MAJOR-1</strong> <code>023d</code> §7.3 declares <code>req op.TokenRequest</code> then calls the helper defined with an <code>op.IDTokenRequest</code> param — <code>TokenRequest</code> is a <em>subset</em> of <code>IDTokenRequest</code>, so the value is not assignable (compile error from the round-4 amendment)</td><td><code>023d</code> §7.3; <code>023c</code> §7.2 (helper param → <code>op.TokenRequest</code>)</td></tr>
-            <tr><td><strong>MAJOR-2</strong> logout ended only the session row — no token revocation/denylist — so the access token survived logout; contradicts test 10 / <code>023d</code> vector 2</td><td><code>023c</code> §7.3 (<code>endSessionTx</code> containment: denylist first, then revoke refresh/access, then <code>Store.End</code>; shared by logout + SessionWriter; the <code>023b</code> eraser mirrors the shape)</td></tr>
-            <tr><td><strong>MAJOR-3</strong> <code>SessionReader</code> requires <code>ListSessions</code>/<code>ListGrants</code>, but <code>Store</code> only has <code>List(ctx, subject, includeEnded)</code> — the §7.8 M2.5 injection would not compile</td><td><code>023a</code> §7.2/§7.6 (two adapter methods)</td></tr>
-            <tr><td><strong>MINOR-1</strong> live test plan said <code>Touch(ctx,id)</code></td><td><code>023a</code> §8</td></tr>
-            <tr><td><strong>MINOR-2</strong> tx-take list omitted <code>RevokeGrant</code>; §7.6 block omitted the grant trio</td><td><code>023a</code> §7.6</td></tr>
-            <tr><td><strong>MINOR-3</strong> confres refs omitted <code>:267</code>/<code>:285</code>/<code>:293</code></td><td><code>023d</code> §7.1/§7.7</td></tr>
-            <tr><td><strong>MINOR-4</strong> <code>023d.html</code> §7.3 note still said bare <code>AuthRequest</code></td><td><code>023d.html</code> §7.3</td></tr>
-            <tr><td><strong>MINOR-5</strong> §7.1 file list omitted <code>contract/location.go</code> + <code>internal/session/grants.go</code></td><td><code>023a</code> §7.1</td></tr>
-            <tr><td><strong>MINOR-6</strong> <code>SetAuthRequestAuthorized</code> labeled "an <code>op.Storage</code> method" (it is not)</td><td><code>023a</code> §7.8</td></tr>
-            <tr><td><strong>MINOR-7</strong> <code>op.CreateJWT</code> span <code>op/token.go:142-187</code> (the <code>func</code> is <code>:145</code>)</td><td><code>023d</code> §0</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p><strong>Round 1–5 in sum:</strong> the architecture is stable; every round found <em>specification</em> defects, never a design-level reversal. Round 5 closed all round-4 findings and surfaced three localized majors. Per the ≥2-clean-rounds rule, a round 6 (targeted at the round-5 changed sections) is warranted before the user gate.</p>
-
-      <div class="verdict">
-        <p><strong>Round 6 — independent <code>design-critic</code> (2026-10-17): APPROVED WITH CHANGES.</strong> Targeted confirmation re-review of the round-5 changed sections <strong>and md↔html parity</strong> against engine + repo source. Round-5 findings re-verified closed (MAJOR-1, MAJOR-2-in-substance, MAJOR-3, MINOR-1/3/4/5/6/7; MINOR-2 half-closed) and the four parity fixes verified. No design-level defect; <strong>1 new major + 4 new minors</strong>, applied in-place. <strong>First non-REWORK verdict.</strong></p>
-      </div>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Finding</th><th>Where fixed</th></tr></thead>
-          <tbody>
-            <tr><td><strong>F1 (MAJOR)</strong> <code>023c</code> §7.3b passed <code>t</code> (<code>tenancy.Tenant</code>) to <code>SessionEnded(ctx, tenant, sessionID, subject string)</code> — a compile error introduced by the round-5 MAJOR-2 rewrite</td><td><code>023c</code> §7.3b md+html → <code>t.ID</code></td></tr>
-            <tr><td><strong>F2 (MINOR)</strong> <code>023a</code> §7.6 API block lacked the grant trio while the round-5 record claimed it was added</td><td><code>023a</code> §7.6 (three signatures added)</td></tr>
-            <tr><td><strong>F3 (MINOR)</strong> "the <code>023b</code> eraser shares <code>endSessionTx</code>" is false (its <code>family_grant</code> denylist is scope-filtered by subject+client, not <code>session_id</code>)</td><td>reworded to "mirrors the shape" in <code>023c</code> §7.3 + this §9 + the html companions</td></tr>
-            <tr><td><strong>F4 (MINOR)</strong> nullable <code>session_id</code> scanned into a non-pointer <code>string</code> (pgx NULL→string error on a designed-forever path)</td><td><code>023c</code> §7.2 → <code>COALESCE(session_id, '')</code> at both scan sites</td></tr>
-            <tr><td><strong>F5 (MINOR)</strong> stale refs: <code>policy.go:88-120,160-164</code> (file is 155 lines); <code>op/token_refresh.go:115,144</code> (<code>:144</code> is the function definition)</td><td><code>023</code> §5.3 (<code>:88-112</code>/<code>:124-155</code>); <code>023b</code> §7.3 (<code>:115,129,138</code>)</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p><strong>Round 1–6 in sum:</strong> every round found <em>specification</em> defects, never a design-level reversal. Round 6 is the <strong>first non-REWORK verdict</strong> — drift converging on localized record/wording/type-annotation edits. Per the ≥2-clean-rounds rule, a round 7 is warranted before the user gate.</p>
-      <h3>Round 7 (2026-10-17) — independent <code>design-critic</code>: <strong>APPROVED WITH CHANGES</strong></h3>
-      <p>Targeted re-review of the round-6 changed sections <strong>and md↔html parity</strong>. Round-6 findings re-verified: <strong>F1, F2, F3, F5 closed</strong>; <strong>F4 closed in md but not mirrored in <code>023c.html</code></strong>. Three new findings — all html/record sync, <strong>zero md-spec changes</strong>:</p>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Finding</th><th>Where fixed</th></tr></thead>
-          <tbody>
-            <tr><td><strong>F1 (html sync)</strong> <code>023c.html</code> §7.2 scan-site note lacked the <code>COALESCE(session_id, '')</code> the md body and the html's own round-6 entry require</td><td><code>023c.html</code> §7.2 → both scan sites carry <code>COALESCE(session_id, '') AS session_id</code></td></tr>
-            <tr><td><strong>F2 (html sync, pre-existing)</strong> <code>023c.html</code> §7.1/§7.4 declared <code>SessionEnded(…) error</code> (md = void, "MUST be non-blocking"), <code>authn.bc_logout.sent</code> (md taxonomy = <code>authn.logout.delivered</code>/<code>delivery_failed</code>), timeout <code>5s</code> (md = <code>3s</code>)</td><td><code>023c.html</code> §7.1/§7.4 synced to the md contract</td></tr>
-            <tr><td><strong>F3 (record label)</strong> F5 "Where fixed" cells said "<code>023b</code> §7.2"; the corrected ref lives in the <strong>§7.3</strong> B1 callout</td><td><code>023</code> §9, <code>023b</code> §12, <code>023d</code> §12 (md+html) → "§7.3"</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>Non-blocking: added <code>scopes []string</code> to <code>023a</code> §7.7 prose; reworded the eraser-mirror parenthetical to "denylist-first containment in one tx". <strong>Round 1–7 in sum:</strong> no design-level reversal has ever been required; rounds 6–7 are both non-REWORK and all round-7 findings are html/record sync — one further confirmation round is expected to reach two consecutive clean rounds.</p>
-      <h3>Round 8 (2026-10-17) — independent <code>design-critic</code>: <strong>APPROVED WITH CHANGES</strong></h3>
-      <p>Round-7 fixes (F1 COALESCE, F2 notifier-contract sync, F3 label, F4 <code>scopes []string</code>) <strong>all verified closed</strong>. Two new <strong>minor</strong> wording/record findings — zero md-spec/behavior change:</p>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Finding</th><th>Where fixed</th></tr></thead>
-          <tbody>
-            <tr><td><strong>B1</strong> <code>023c.html</code> §7.5 described <code>/revoke</code> on a refresh token as revoking "the whole session (family)", but the md specifies a <strong>grant-scoped</strong> cascade — every access token of the same <code>(subject, client_id, session_id)</code>; session row and other clients untouched</td><td><code>023c.html</code> §7.5 reworded to the md cascade</td></tr>
-            <tr><td><strong>B2</strong> stale <code>offline_access</code> "open question" framing despite parent §8.1 #2 ("DECIDED: revoke it")</td><td><code>023c</code> §3 row + §7.6 bullet + §7.7 item-1 (md) and <code>023c.html</code> offline-access bullet → "DECIDED 2026-10-17 (parent §8.1 #2): revoke it"</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p><strong>Round 1–8 in sum:</strong> no design-level reversal ever required. Rounds 6, 7, 8 are all non-REWORK and every finding is html/record wording sync; the md design spec has been stable since round 6. One more clean confirmation round reaches the ≥2-consecutive-clean-rounds gate.</p>
-      <h3>Round 9 (2026-10-17) — independent <code>design-critic</code>: <strong>APPROVED</strong></h3>
-      <p>Confirmation pass. <strong>B1 + B2 verified closed.</strong> Full fresh pass over the umbrella + four sub-designs (md↔html): no new compile/type, arity, contract, dangling-ref, idempotency, or md↔html divergence surfaced. <strong>First clean round.</strong></p>
-      <h3>Round 10 (2026-10-17) — independent <code>design-critic</code>: <strong>APPROVED</strong></h3>
-      <p>Second consecutive clean round. Verified the only delta since round 9 is the round-9 records themselves; re-checked cross-doc <code>Store</code> contracts (all call sites) and ran a full fresh md+html pass — no defects. <strong>Gate met: two consecutive clean rounds (9, 10); the set is ready for the user approval gate.</strong></p>
-    </section>
-
-    <section id="approval">
-      <h2><span class="num">10</span>Approval record</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Date</th><th>Who</th><th>Decision</th></tr></thead>
-          <tbody>
-            <tr><td>2026-10-17</td><td>opencode</td><td>DRAFT umbrella + 4 sub-designs written from the M2.2 research report</td></tr>
-            <tr><td>2026-10-17</td><td>user</td><td>Q1–Q6 (+Q3b) resolved (Q3/Q6 deviate)</td></tr>
-            <tr><td>2026-10-17</td><td>design-critic</td><td>REWORK round 1 — corrections applied (§9)</td></tr>
-            <tr><td>2026-10-17</td><td>user</td><td>§8.1 #1–#8 all resolved</td></tr>
-            <tr><td>2026-10-17</td><td>design-critic</td><td><strong>REWORK</strong> round 2 (BL-1/BL-2 + MJ-1…MJ-9 + mn-1…mn-10) — corrections applied</td></tr>
-            <tr><td>2026-10-17</td><td>design-critic</td><td><strong>REWORK</strong> round 3 (B1/B2 + M1…M5 + m1…m6) — corrections applied</td></tr>
-            <tr><td>2026-10-17</td><td>design-critic</td><td><strong>REWORK</strong> round 4 (BLOCKER-1 tx-threading + M4-reopened + MAJOR-2 + MINOR-1…5) — corrections applied</td></tr>
-            <tr><td>2026-10-17</td><td>design-critic</td><td><strong>REWORK</strong> round 5 (MAJOR-1 param-type + MAJOR-2 logout containment + MAJOR-3 SessionReader adapters + MINOR-1…7) — corrections applied</td></tr>
-            <tr><td>2026-10-17</td><td>design-critic</td><td><strong>APPROVED WITH CHANGES</strong> round 6 (F1 <code>SessionEnded</code> tenant type + F2 grant trio + F3 "shares"→"mirrors" + F4 nullable <code>session_id</code> COALESCE + F5 stale refs) — corrections applied</td></tr>
-            <tr><td>2026-10-17</td><td>design-critic</td><td><strong>APPROVED WITH CHANGES</strong> round 7 (F1 <code>023c.html</code> §7.2 COALESCE sync + F2 <code>023c.html</code> §7.1/§7.4 notifier-contract sync + F3 F5-record section label) — all applied; zero md-spec changes</td></tr>
-            <tr><td>2026-10-17</td><td>design-critic</td><td><strong>APPROVED WITH CHANGES</strong> round 8 (B1 <code>023c.html</code> §7.5 revoke-cascade wording + B2 <code>023c</code> <code>offline_access</code> open-question labels) — all applied; zero md-spec changes</td></tr>
-            <tr><td>2026-10-17</td><td>design-critic</td><td><strong>APPROVED</strong> round 9 (B1/B2 verified closed; full fresh pass clean) — first clean round</td></tr>
-            <tr><td>2026-10-17</td><td>design-critic</td><td><strong>APPROVED</strong> round 10 (no delta since round 9; full pass clean) — <strong>second consecutive clean round; ≥2-clean gate met</strong></td></tr>
-            <tr><td>2026-10-17</td><td>user</td><td><strong>Status → <code>APPROVED</code></strong> — design set approved after two consecutive clean rounds (9, 10); all §8/§8.1 decisions resolved</td></tr>
-            <tr><td>—</td><td>user</td><td>Status → <code>APPROVED</code> (or REWORK)</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="consequences">
-      <h2><span class="num">11</span>Consequences &amp; rollback</h2>
-      <p>The rotation hot path gains a CAS write + lineage column (watch latency/lock contention). New pruning surfaces: <code>jti</code> denylist, <code>session_devices</code> PII purge. <strong>Rollback:</strong> <code>000002.down</code> drops new tables/columns (tokens still work); feature flags via <code>017</code> keys (<code>grace_seconds=0</code>, format=<code>{opaque}</code>, <code>location.enabled=false</code>). <strong>Proof (Done-when demo):</strong> log in twice → sessions list shows both, "revoke all other sessions" ends the other; replayed refresh triggers reuse detection → sessions/tokens revoked + in-tx audit; revoked session tokens fail introspection; back-channel logout POST delivered to a test client.</p>
-    </section>
-
-  </main>
+<main id="main">
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><strong>Status</strong></td><td><code>APPROVED</code> &lt;!-- DRAFT · IN REVIEW · APPROVED · IMPLEMENTED · SUPERSEDED · REJECTED --&gt;</td></tr><tr><td><strong>Task</strong></td><td>M2.2 — Sessions &amp; tokens: short-lived access, expiring refresh, revocation, all-sessions logout (issue #79)</td></tr><tr><td><strong>Author / date</strong></td><td>opencode, 2026-10-17</td></tr><tr><td><strong>Approved by / date</strong></td><td>user, 2026-10-17</td></tr><tr><td><strong>Supersedes / superseded by</strong></td><td>— (extends <code>016</code>; consumed by <code>022b</code> B8/B9, <code>M2.7</code>, <code>M3.3</code>)</td></tr><tr><td><strong>Sub-designs</strong></td><td><a href="023a-session-model.md"><code>023a</code></a> · <a href="023b-refresh-rotation.md"><code>023b</code></a> · <a href="023c-revocation-and-logout.md"><code>023c</code></a> · <a href="023d-access-token-strategy.md"><code>023d</code></a></td></tr></tbody></table></div>
+<blockquote><p><strong>One-line shape.</strong> Make the login <strong>session a first-class, listable, revocable record</strong> in the <code>authn</code> schema, enforce <strong>rotate-on-use refresh with family/lineage reuse detection</strong>, expose the <strong>full revocation + logout surface</strong> (RFC 7009, RP-initiated, back-channel, all-sessions), keep <strong>opaque access tokens as the default</strong> with a <strong>constrained JWT opt-in</strong>, and feed the approved self-service <strong>B8/B9</strong> surfaces with PII-minimised device metadata.</p></blockquote>
+<hr />
+<section id="why-we-re-building-this">
+<h2>Why We're Building This</h2>
+<h3>Problem statement</h3>
+<p><code>016</code> shipped the OIDC OP core and deliberately stopped at the <em>minimum</em> the engine requires: access, ID and refresh tokens that round-trip, one signing key, opaque access tokens, and a token-policy mirror. It <strong>has no login session</strong>: <code>016</code> §160 defers "sessions &amp; token lifecycle beyond the OP core (lists, all-sessions logout, cross-device revoke…)" to M2.2, and §153–154 record that M2.1 implements "only the minimum refresh rotation + revocation + introspection the OP core requires". Concretely, in the system today the <code>authn.refresh_tokens</code> table has a <code>parent_id</code> lineage column but <strong>no family / generation / reuse-detection semantics</strong>, there is <strong>no way to enumerate a user's sessions</strong>, no "sign out everywhere", no way for a user to revoke one device, and no propagation of a session end to the relying parties. The approved self-service wireframes (<code>022b</code> B8 sessions, B9 connected apps) describe exactly these surfaces and have <strong>no owner</strong> until M2.2.</p>
+<h3>Value</h3>
+<p>M2.2 turns the OP core into a <strong>session-managed</strong> OP. It gives (1) the user a real security-posture surface — see and terminate sessions and app grants; (2) the operator a real incident lever — revoke a user everywhere; (3) the platform the <strong>session anchor</strong> every later authN task consumes: passkeys and MFA enroll into sessions (<code>M2.3</code>/<code>M2.4</code>), registration/login render against them (<code>M2.5</code>), the authN audit taxonomy and PII boundary build on them (<code>M2.7</code>), and the JWKS/rotation drill exercises them (<code>M2.8</code>). It directly feeds <strong>Part 3's proof gate</strong> ("OIDC login round-trip with passkey + MFA by tenant policy" — you cannot prove "by tenant policy" without a session that carries AAL/AMR and an enforced idle/absolute lifetime) and the <strong>Part 4 PEP</strong> (<code>M3.3</code> validates tokens that M2.2 makes revocable).</p>
+<h3>Criticality &amp; Priority</h3>
+<p><strong>Critical, now.</strong> Blast radius if absent or wrong is severe and <em>security-shaped</em>: a refresh token that can be replayed undetected is a durable account takeover; a "sign out" that silently fails to propagate leaves a live session on a stolen device; a session list that leaks IP/UA/location to the wrong principal or retains them forever is a GDPR exposure. It is the <strong>first task of Part 3 after the OP core</strong>, on the critical path to M3/M5. <strong>Task id + Depends → Done when:</strong> <code>M2.2</code> · <code>M2.1</code> → <em>sessions listable/revocable; refresh rotation enforced</em>. Design is split (per AGENTS "split large designs") into this umbrella + four grillable sub-designs; it is <code>product</code> work, <strong>now</strong>, not infra.</p>
+<hr />
+</section>
+<section id="0-read-first-preconditions-frozen-facts-this-design-builds-on">
+<h2>0. Read-first / preconditions (frozen facts this design builds on)</h2>
+<ul>
+<li><strong><code>016</code> (M2.1, APPROVED + <code>[x]</code>)</strong> fixed: <code>authn</code> is a firewalled module (<code>ARCH</code> firewall — <code>authn</code> never imports <code>zitadel/oidc</code> outside <code>opstorage</code>/<code>provider</code>/<code>mount</code>); <code>op.Storage</code> is implemented in <code>internal/opstorage</code>; the OP state tables are <code>clients</code>, <code>auth_requests</code>, <code>auth_codes</code>, <code>access_tokens</code>, <code>refresh_tokens</code>, <code>signing_keys</code>, <code>tenant_token_policy</code> (migration <code>000001_authn_op</code>); opaque access tokens are the default; <code>refresh_tokens.parent_id</code> exists (lineage column, no FK); <code>CreateAccessAndRefreshTokens</code> returns the refresh value and "rotation invalidates the prior row when <code>currentRefreshToken != ''</code>" (<code>016</code> §7.4) — <strong>M2.2 makes that rotation strict and reuse-aware</strong>; <code>authn</code> writes <strong>in-tx audit</strong> via <code>auditcontract.Recorder.RecordAudit(ctx, tx, Entry)</code> on the mutation tx (<code>016</code> §7.11). Per-tenant token policy (<code>access_token_format</code>, TTLs, algs) is a <strong>projection</strong> of <code>directory.tenant_config</code> (<code>017</code> §5.6 D4-A) — <code>Effective</code> is the authority.</li>
+<li><p><strong><code>017</code>/<code>G1</code> (APPROVED + <code>[x]</code>)</strong> fixed the config model: <code>libs/tenantconfig</code> registry + profiles + fail-closed <code>Effective</code>; <code>authn</code> already registers and reads <code>authn.session.access_ttl</code>, <code>authn.session.refresh_ttl</code>, <code>authn.token.access_token_format</code>, <code>authn.token.id_token_format</code>, and the JWS/JWE algorithm keys (<code>internal/token/policy.go</code> <code>RegisterConfig</code>); <code>token.SessionDefaults</code>/ <code>TTLFromEffective</code> are wired into <code>opstorage</code>. New M2.2 keys (§5.3) join the same registry.</p>
+<blockquote><p><strong>Correction (critic round-3 M3, 2026-10-17).</strong> An earlier draft claimed <code>authn.session.id_ttl</code> was an existing registered key. It is <strong>not</strong>: <code>RegisterConfig</code> (<code>policy.go:88-112</code>) registers <code>jws_algs</code>/<code>jwe_algs</code>/<code>jwe_encs</code>/<code>id_token_format</code>/<code>access_token_format</code>/<code>access_ttl</code>/<code>refresh_ttl</code> only. The id_token lifetime is the <strong>env</strong> <code>IDTokenTTL</code> (<code>opstorage</code> <code>defaultIDTokenTTL = 15m</code>, <code>client.go:137</code>), <strong>not</strong> a registry key — and <code>017</code> §5.6's table restated the same untrue claim (also corrected). M2.2 adds <strong>no</strong> <code>id_ttl</code> key.</p></blockquote></li>
+<li><strong><code>022b</code> (UX.3, user-approved)</strong> fixed the B8/B9 contract: sessions table (device, <strong>approximate location</strong>, last active, current marker; per-row revoke; "revoke all other sessions"; current-session revoke ⇒ sign-out), connected-apps table (app, grouped plain-language scopes, authorised, last used, revoke). Location is <strong>IP-derived, on by default, tenant policy can disable, classified PII</strong> (UX.3 Q5, overrides F12).</li>
+<li><strong><code>docs/STRUCTURE.md</code></strong> rules 2/3/4/6/8 and the <strong>M1.6 / ADR 002</strong> composite-FK convention are law: every store carries <code>tenant_id</code> + <code>region</code>; pooled Postgres + RLS <code>FORCE</code>/<code>NOBYPASSRLS</code>; tenant context only from the verified session/token; DB write + audit in <strong>one tx</strong>; idempotent SQL; small libs / stdlib-first.</li>
+<li><strong>Research:</strong> <code>docs/research/2026-10-17-technical-sessions-and-tokens.md</code> (+ 5 axis notes) is the evidence base for §4/§6/§8; upstream pins are <code>kratos@b86338d</code>, <code>zitadel@8a54a2a</code>, <code>keycloak@3c612ce</code>, <code>fosite@a5f0b09</code>, <code>hydra@master</code> (see the notes' citations).</li>
+</ul>
+</section>
+<section id="1-scope">
+<h2>1. Scope</h2>
+<h3>1.1 In scope</h3>
+<ul>
+<li><strong><code>023a</code> Session model</strong> — first-class <code>authn.sessions</code> + typed <code>authn.session_devices</code> + <code>authn.session_clients</code> (RP fan-out membership); link tokens to sessions (<code>session_id</code>); add <code>authn.grants</code> (connected apps / consent grants); add <code>authn.jwt_denylist</code> (JWT-opt-in revocation ledger); <code>clients.backchannel_logout_uri</code>; migration <code>000002_authn_sessions</code>; RLS/grants; retention/purge of PII.</li>
+<li><strong><code>023b</code> Refresh rotation</strong> — rotate-on-use; <code>family_id</code> + <code>generation</code> lineage; bounded time-based grace; reuse detection → eraser; atomic CAS on Postgres; reuse audit.</li>
+<li><strong><code>023c</code> Revocation &amp; logout</strong> — RFC 7009 <code>/revoke</code>; RP-initiated <code>/end_session</code>; <strong>back-channel logout</strong> (OP→RP <code>logout_token</code>); user "revoke session" / "revoke all other sessions"; admin <code>revoke-all-for-user</code>; Global-Token-Revocation seam.</li>
+<li><strong><code>023d</code> Access-token strategy</strong> — opaque default + RFC 7662 introspection + caching; <strong>JWT opt-in</strong> (short TTL, <code>jti</code> denylist, trusted/confidential clients only); lifetime/config wiring.</li>
+<li>The <strong>session/grant read model</strong> that <code>022b</code> B8/B9 render (a <code>contract</code> read interface — the render contract lives with the future <code>M2.5</code> page task; M2.2 supplies the data + actions).</li>
+<li>New <code>017</code> config keys (§5.3) and a migration; same-change module dossier + STRUCTURE updates.</li>
+</ul>
+<h3>1.2 Out of scope (explicitly deferred — denomination, not omission)</h3>
+<ul>
+<li><strong>The account UI pages themselves</strong> (<code>M2.5</code> renders B8/B9 using the <code>M2.2</code> read/action contract; this design fixes the <em>contract</em> only).</li>
+<li><strong>Passkey/TOTP enrolment &amp; MFA policy</strong> (<code>M2.3</code>/<code>M2.4</code>); M2.2 records <code>amr</code>/<code>aal</code> <strong>as issued</strong> but does not create factors.</li>
+<li><strong>AuthN event taxonomy / outbox / full PII boundary</strong> (<code>M2.7</code>). M2.2 writes <strong>in-tx audit</strong> (as <code>016</code> §7.11) and denominates the <code>iam.v1.*</code> event set here but <strong>does not add an <code>authn.outbox</code></strong> — see §5.5.</li>
+<li><strong>JWT access-token <em>sender-constraining</strong></em> (DPoP/mTLS) — reserved seam (<code>016</code> Q13); M2.2 ships JWT opt-in <strong>without</strong> PoP (decision §8 Q3b).</li>
+<li><strong>Front-channel logout</strong> (iframe) — rejected (third-party-cookie blocking; research Axis 3).</li>
+<li><strong><code>authn.tenant_token_policy</code> retirement</strong> (<code>017</code> §5.6 step 4) — a later change.</li>
+<li><strong>Global Token Revocation <em>endpoint</em> GA</strong> — seam + contract only (§<code>023c</code>).</li>
+</ul>
+</section>
+<section id="2-fit-in-the-global-picture">
+<h2>2. Fit in the global picture</h2>
+<ul>
+<li><strong>Serves</strong> M2.2's <em>Done when</em> (sessions listable/revocable; refresh rotation enforced) and Part 3's proof gate; unblocks <code>M2.3</code>/<code>M2.4</code> (factors enrol into sessions), <code>M2.5</code> (pages), <code>M2.7</code> (audit), <code>M2.8</code> (rotation drill), and <code>M3.3</code> (PEP validates revocable tokens).</li>
+<li><strong>Relates to</strong> <code>modules/authn</code> (owner of all new tables — one owner per store), <code>libs/tenantconfig</code> (new keys), <code>modules/audit/contract</code> (in-tx audit), <code>modules/directory</code> (unchanged; <code>authn</code> reads the subject id from the verified session/claims, never directory tables), the gateway (route mounting under <code>/t/{tenant}</code>).</li>
+<li><strong>Does NOT</strong> read or write another module's store; does not call another module's data — events remain the contract (<code>M2.7</code>).</li>
+</ul>
+</section>
+<section id="3-sub-design-index">
+<h2>3. Sub-design index</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Doc</th><th>Concern</th><th>Depends on</th><th>Key outputs</th></tr></thead><tbody><tr><td><a href="023a-session-model.md"><code>023a-session-model.md</code></a></td><td>Data model &amp; migration</td><td>shared §</td><td><code>authn.sessions</code>, <code>session_devices</code>, <code>grants</code>, <code>jwt_denylist</code>, <code>refresh_tokens</code>/<code>access_tokens</code> columns; migration <code>000002</code></td></tr><tr><td><a href="023b-refresh-rotation.md"><code>023b-refresh-rotation.md</code></a></td><td>Rotation &amp; reuse</td><td><code>023a</code></td><td>rotation algorithm, <code>family_id</code>/<code>generation</code>, grace, eraser, CAS, audit</td></tr><tr><td><a href="023c-revocation-and-logout.md"><code>023c-revocation-and-logout.md</code></a></td><td>Revocation &amp; logout</td><td><code>023a</code>, <code>023b</code></td><td><code>/revoke</code>, <code>/end_session</code>, back-channel logout, all-sessions, GTG seam</td></tr><tr><td><a href="023d-access-token-strategy.md"><code>023d-access-token-strategy.md</code></a></td><td>Access tokens</td><td><code>023a</code></td><td>opaque default + introspection cache; JWT opt-in (TTL/denylist/trusted clients)</td></tr></tbody></table></div>
+<p><strong>Decisions shared by all sub-designs are normative here (§5)</strong>; each sub-design may add concern-specific decisions and must not contradict §5 without a recorded user decision.</p>
+</section>
+<section id="4-options-considered-umbrella-level">
+<h2>4. Options considered (umbrella-level)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Decision</th><th>Options</th><th>Chosen</th><th>Why</th></tr></thead><tbody><tr><td>Session substrate</td><td>(a) no first-class session (Fosite-style) · (b) <strong>first-class <code>sessions</code> row + typed device child (Kratos-style)</strong> · (c) Keycloak-style collapsed JSON</td><td><strong>(b)</strong></td><td>(a) cannot list/revoke or back-channel; (c) is hard to index/RLS-scope/purge PII and untyped in Go. (b) matches Done-when + RLS typing (research Axis 1)</td></tr><tr><td>Rotation concurrency</td><td>(a) strict single-use · (b) <strong>bounded time-based grace</strong> · (c) count-based tolerance</td><td><strong>(b)</strong> — user §8 Q1</td><td>absorbs benign multi-tab/mobile races; vendor-converged (Auth0/Okta/Hydra); RFC 9700-aligned</td></tr><tr><td>Propagation</td><td>(a) RFC 7009 only · (b) RP-initiated only · (c) <strong>back-channel as primary + RP-initiated + RFC 7009 + admin/global</strong> · (d) front-channel</td><td><strong>(c)</strong> — user §8 Q2</td><td>only (c) makes "sign out everywhere" real at RPs; (d) breaks under cookie blocking</td></tr><tr><td>Access tokens</td><td>(a) JWT default · (b) opaque default + introspection · (c) <strong>opaque default, JWT opt-in (constrained)</strong></td><td><strong>(c)</strong> — user §8 Q3/Q3b</td><td>central revocability is critical; JWT only for trusted confidential clients with hard caps</td></tr><tr><td>Eraser on reuse</td><td>(a) family only · (b) family+grant · (c) <strong>all tokens for the user</strong></td><td><strong>(c)</strong> — user §8 Q6</td><td>user chose the strictest containment (see the flagged trade-off in §8)</td></tr><tr><td>Design split</td><td>(a) monolith · (b) <strong>umbrella + 4 sub-designs</strong></td><td><strong>(b)</strong> — user decision</td><td>independent bounded concerns; independently grillable (AGENTS large-design rule)</td></tr></tbody></table></div>
+</section>
+<section id="5-shared-decisions-binding-on-023a-023d">
+<h2>5. Shared decisions (binding on <code>023a</code>–<code>023d</code>)</h2>
+<h3>5.1 Data ownership &amp; schema</h3>
+<ul>
+<li><strong>Owner:</strong> <code>modules/authn</code>. <strong>All</strong> new state lives in the <code>authn</code> schema. No other module reads it. The self-service surfaces (<code>M2.5</code>) consume an <code>authn</code> <strong><code>contract</code></strong> interface, never tables.</li>
+<li><strong>New tables:</strong> <code>authn.sessions</code>, <code>authn.session_devices</code>, <code>authn.session_clients</code>, <code>authn.grants</code>, <code>authn.jwt_denylist</code>.</li>
+<li><strong>Altered tables:</strong> <code>authn.access_tokens</code> gains <code>session_id text</code> and <code>token_type text NOT NULL DEFAULT 'opaque'</code>; <code>authn.refresh_tokens</code> gains <code>session_id text</code>, <code>family_id text</code>, <code>generation integer NOT NULL DEFAULT 0</code>, <code>consumed_at timestamptz</code>, <code>first_used_at timestamptz</code>, <code>used_times integer NOT NULL DEFAULT 0</code>; <code>authn.clients</code> gains <code>backchannel_logout_uri text</code>.</li>
+<li><strong>Migration:</strong> <code>modules/authn/migrations/000002_authn_sessions.up.sql</code> / <code>.down.sql</code> (exact DDL in <code>023a</code>). Idempotent (<code>ADD COLUMN IF NOT EXISTS</code>, <code>CREATE TABLE IF NOT EXISTS</code>, drop-then-create policies) per STRUCTURE rule 8; <code>up → down → up</code> replays on a fresh DB.</li>
+</ul>
+<h3>5.2 Tenancy, RLS, grants</h3>
+<ul>
+<li>Every new table carries <strong><code>tenant_id text NOT NULL CHECK (tenant_id &lt;&gt; '')</code> + <code>region text NOT NULL</code></strong>.</li>
+<li>RLS: <code>ENABLE</code> + <code>FORCE</code> + drop-then-create policy <code>tenant_id = current_setting('app.tenant_id', true)</code> (<code>WITH CHECK</code> on the same) on every new table — mirroring <code>000001</code>.</li>
+<li>Grants follow <code>000001</code>'s least-privilege pattern: <code>tenant_app</code> gets DML only on the session/token state it writes on the request path; <code>system_batch</code> gets <code>ALL</code>; <strong>no</strong> <code>authn</code> grant to <code>tenant_lookup</code>. A request-path read that misses a row ⇒ fail closed.</li>
+<li><strong>Composite-FK convention (ADR 002):</strong> any FK is tenant-inclusive; parents expose <code>UNIQUE (tenant_id, id)</code>. <code>sessions</code> exposes <code>(tenant_id, id)</code> so <code>session_devices</code>/tokens can FK to it; <code>session_devices</code> cascades on session delete (PII purge). Client/subject references stay <strong>unconstrained in app code</strong> (hot path; <code>016</code> §7.4 FK note) except where explicitly stated in <code>023a</code>.</li>
+</ul>
+<h3>5.3 Config keys (join the <code>017</code> registry; owned by <code>authn</code>)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Key</th><th>Type</th><th>Default</th><th>Bounds / notes</th><th>Used by</th></tr></thead><tbody><tr><td><code>authn.session.access_ttl</code></td><td>duration</td><td><code>15m</code></td><td>tightening-only via profile</td><td><code>023d</code> (opaque TTL)</td></tr><tr><td><code>authn.session.refresh_ttl</code></td><td>duration</td><td><code>720h</code></td><td><strong>refresh-token <em>idle</em> window</strong> — reset on every rotation (<code>idle_expiration := now()+refresh_ttl</code>, <code>023b</code> §7.3); the absolute refresh bound is <code>LEAST(now()+absolute_ttl, session.expires_at)</code>. <em>(Description corrected round-3 m4: the earlier "absolute refresh lifetime" was wrong.)</em></td><td><code>023b</code></td></tr><tr><td><code>authn.session.idle_ttl</code></td><td>duration</td><td><code>720h</code></td><td><code>&gt;=0</code>; <strong>session</strong> idle window reset by <code>Touch</code> on each rotation; <code>0</code> disables idle logout (absolute only). <strong>Added round 2 (MJ-2)</strong>; enforcement specified round 3 (M1) — <code>SweepExpired</code> + the refresh-validity <code>EXISTS</code> require <code>idle_expires_at &gt; now()</code></td><td><code>023a</code> (<code>Create</code>/<code>Touch</code>/<code>SweepExpired</code>)</td></tr><tr><td><code>authn.session.absolute_ttl</code></td><td>duration</td><td><code>2160h</code></td><td>absolute session lifetime (never extended by rotation)</td><td><code>023a</code>/<code>023b</code></td></tr><tr><td><code>authn.session.grace_seconds</code></td><td>int</td><td><code>30</code></td><td><code>0..=300</code>; <code>0</code> ⇒ strict single-use (§8 Q1)</td><td><code>023b</code></td></tr><tr><td><code>authn.session.history_days</code></td><td>int</td><td><code>30</code></td><td><code>1..=365</code>; visible ended-session window (§8 Q5)</td><td><code>023a</code> (read model)</td></tr><tr><td><code>authn.session.location.enabled</code></td><td>bool</td><td><code>true</code></td><td>tenant policy can disable location display (§8 Q4)</td><td><code>023a</code>/<code>023c</code> read</td></tr><tr><td><code>authn.session.reuse_eraser</code></td><td>enum <code>family_grant</code>\</td><td><code>all_user</code></td><td><code>all_user</code></td><td>eraser size on reuse (§8 Q6)</td></tr><tr><td><code>authn.token.access_token_format</code></td><td>set ⊆ <code>{opaque,jwt}</code></td><td><code>{opaque}</code></td><td><strong>amended 2026-10-17 (§8.1 #6)</strong>: a <em>set</em>, not the scalar enum of <code>016</code>; client <code>access_token_type</code> must be a member; <code>{jwt}</code> = JWT-only. <code>023d</code> enforces</td><td><code>023d</code></td></tr><tr><td><code>authn.token.jwt_access_ttl</code></td><td>duration</td><td><code>5m</code></td><td>hard <strong>cap 5m</strong> (<code>&gt;5m</code> ⇒ reject/clamp, fail-closed); only when format=<code>jwt</code></td><td><code>023d</code></td></tr><tr><td><code>authn.token.introspection_cache_ttl</code></td><td>duration</td><td><code>0</code> (off)</td><td><code>0..=60s</code>; never beyond token <code>exp</code>; default <strong>off</strong> so the stale-allow window is zero unless an operator opts in (§8.1 #4)</td><td><code>023d</code></td></tr></tbody></table></div>
+<p>All keys are <strong>fail-closed</strong>: unset/unreadable ⇒ the default above and, for any tightening key, the <strong>most restrictive</strong> value consistent with the profile (mirrors <code>017</code> §5.6). New keys are registered in the same change as their first read.</p>
+<blockquote><p><strong>Registration touchpoints (round-3 m6).</strong> Every new key above is registered in <code>modules/authn/internal/token/policy.go</code> <code>RegisterConfig</code> (decode + validate + default) and read in <code>FromEffective</code>, alongside the existing <code>jws_algs</code>/<code>access_ttl</code>/<code>refresh_ttl</code> entries (<code>policy.go:88-112</code> <code>RegisterConfig</code>, <code>:124-155</code> <code>FromEffective</code>) — the same file for all nine keys, so there is no per-key ambiguity. Session keys (<code>absolute_ttl</code>, <code>idle_ttl</code>, <code>grace_seconds</code>, <code>history_days</code>, <code>location.enabled</code>, <code>reuse_eraser</code>) are read by <code>internal/session</code>'s <code>Effective</code> resolver (<code>023a</code> §7.6); token keys (<code>access_token_format</code>, <code>jwt_access_ttl</code>, <code>introspection_cache_ttl</code>) by <code>internal/token</code>/<code>opstorage</code> (<code>023d</code> §7.1).</p></blockquote>
+<blockquote><p><strong><code>id_ttl</code> — not a key (round-3 M3).</strong> There is <strong>no</strong> <code>authn.session.id_ttl</code> registry key; the id_token lifetime is the <strong>env</strong> <code>IDTokenTTL</code> (<code>opstorage</code> default <code>15m</code>). <code>017</code> §5.6's table listed it as existing and is corrected in the same change.</p></blockquote>
+<h3>5.4 Token storage &amp; hashing</h3>
+<ul>
+<li><strong>No <em>access</em>/authorization-code token is stored raw.</strong> Opaque access/authorization-code values are stored as the existing library credential id (<code>016</code> §7.4) with <code>session_id</code>/lineage alongside; the value is <strong>never logged</strong>. JWT access-token <strong><code>jti</code></strong> (not the token) is the denylist key (<code>023d</code>).</li>
+<li><strong>Refresh token storage — amended 2026-10-17 (§8.1 #1).</strong> The refresh <strong>value</strong> is a random 32-byte base64url string; the stored <code>authn.refresh_tokens.id</code> is its <strong>sha256 hex</strong> (lookup by hash, <code>parent_id</code> = parent hash). This supersedes <code>016</code> §7.4's "raw value as id". The value is never logged.</li>
+<li><code>authn.jwt_denylist</code> rows are <code>(tenant_id, jti, expires_at)</code> and are <strong>pruned by <code>expires_at</code></strong> (bounded growth); a JWT is rejected if its <code>jti</code> is present and unexpired.</li>
+</ul>
+<h3>5.5 Audit &amp; events</h3>
+<ul>
+<li><strong>In-tx audit (normative now):</strong> every session/token/grant mutation writes an <code>audit.audit_log</code> row on the <strong>same tx</strong> via <code>auditcontract.AuditRecorder</code> (<code>016</code> §7.11). Minimum new actions: <code>authn.session.created</code>, <code>authn.session.create_failed</code>, <code>authn.session.ended</code>, <code>authn.session.revoked</code>, <code>authn.token.refresh_rotated</code>, <code>authn.token.reuse_detected</code>, <code>authn.token.policy_clamped</code>, <code>authn.grant.revoked</code>, and the logout delivery trio <code>authn.logout.delivered</code>, <code>authn.logout.skipped{reason}</code>, <code>authn.logout.delivery_failed</code>. <em>(Taxonomy completed round-3 mn-3: the earlier minimum omitted the actions the sub-designs rely on — <code>023a</code> §7.8 create-failure, <code>023c</code> §7.4 delivery, <code>023d</code> §7.2 policy clamp.)</em> <strong>No token/ secret/PII material</strong> enters a row (device text is not put in audit payloads).</li>
+<li><strong>Events deferred to <code>M2.7</code>:</strong> the <code>iam.v1.session.*</code> / <code>iam.v1.token.*</code> <strong>event</strong> taxonomy and any <code>authn</code> outbox. M2.2 does <strong>not</strong> add an outbox (module ownership; <code>M2.7</code> owns the authN event contract + PII boundary). This is denominated, not forgotten. <strong>Landed in <code>034a</code> (M2.7):</strong> the taxonomy shipped as <strong><code>authn.v1.*</code></strong> — the <code>iam.v1.session.*</code>/<code>iam.v1.token.*</code> spelling here is a recorded deviation (SH-D1/Q-A1: one prefix per owning module; <code>iam.v1.*</code> is directory's live stream) — with the authn-owned outbox + subject-routed relay.</li>
+<li>Logs: <code>session_id</code>/<code>family_id</code> are safe correlation ids; raw IP/UA are <strong>never</strong> logged (§5.6).</li>
+</ul>
+<h3>5.6 PII classification (drives <code>023a</code> storage/purge and <code>022b</code> render)</h3>
+<ul>
+<li><strong>IP address, raw User-Agent, and derived location are PII.</strong> Store <strong>parsed</strong> device fields (family/version/OS/device-type/mobile) — never the raw UA indefinitely (optional <code>raw_ua_hash</code> for correlation only). Location is <strong>approximate</strong> (country/city), <code>NULL</code>-able, and sourced from trusted proxy/CDN headers (<strong>decision §8 Q4</strong>), never precise coordinates, never used for auth.</li>
+<li><strong>Retention:</strong> <code>session_devices</code> PII columns are <strong>redacted/purged</strong> when the session ages past <code>authn.session.history_days</code> (data still needed for security/audit is retained in <em>session</em> rows without device PII). The self-service read model <strong>never</strong> exposes another principal's device data (RLS + owner check in the contract).</li>
+</ul>
+<h3>5.7 Migration &amp; verification conventions</h3>
+<ul>
+<li>Migration <code>000002</code> is additive and idempotent; <code>down</code> drops the new tables/columns but <strong>keeps the <code>authn</code> schema and cluster roles</strong> (mirrors <code>000001</code> down).</li>
+<li>Verification (recorded in each sub-design §10): <code>make check</code> + <code>make test-integration</code> (both schemas + authn migrate up/down/up, provision-logins, <code>-tags=integration -p 1 ./...</code>), plus the RLS/reuse/logout integration tests enumerated in <code>023a</code>–<code>023d</code>.</li>
+</ul>
+</section>
+<section id="6-standards-adherence">
+<h2>6. Standards adherence</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Standard</th><th>How this design adheres</th><th>Applies later</th></tr></thead><tbody><tr><td>RFC 9700 (OAuth 2.0 Security BCP §4.14.2)</td><td>rotate-on-use refresh; short access TTL; no HS*; sender-constraining reserved</td><td>PoP/DPoP (<code>M2.x</code>/<code>M3.3</code>)</td></tr><tr><td>OAuth 2.1 draft-13 §4.3.1</td><td>refresh grant lineage (<code>family_id</code>) + reuse revocation</td><td>—</td></tr><tr><td>RFC 7662 introspection</td><td>opaque default validated by introspection; cache never beyond <code>exp</code></td><td>—</td></tr><tr><td>RFC 7009 revocation</td><td><code>/revoke</code> client-authenticated, cascades within a grant</td><td>—</td></tr><tr><td>OIDC RP-Initiated Logout 1.0</td><td><code>/end_session</code> with <code>id_token_hint</code>/<code>post_logout_redirect_uri</code>/<code>sid</code></td><td>—</td></tr><tr><td>OIDC Back-Channel Logout 1.0</td><td>signed <code>logout_token</code> (<code>sub</code> or <code>sid</code>), <code>typ</code> <code>logout+jwt</code>-style</td><td>front-channel intentionally omitted</td></tr><tr><td>RFC 9449 (DPoP)</td><td>reserved seam for JWT/refresh sender-constraining</td><td><code>016</code> Q13</td></tr><tr><td>RFC 9068 (JWT Profile for OAuth 2.0 Access Tokens)</td><td>referenced by the JWT-AT option (<code>023d</code>); <strong>honest gap:</strong> the pinned engine signs JWT ATs with <code>typ: JWT</code> (same <code>SignerFromKey</code> as id_tokens, <code>op/signer.go:24</code>), so <code>at+jwt</code>-style <code>typ</code> differentiation is <strong>not</strong> available in M2.2; integrators MUST validate <code>aud</code>/<code>exp</code> and MUST NOT accept an AT where an id_token is expected (<code>023d</code> §5/§6)</td><td>distinct AT signer/<code>typ</code> = later</td></tr><tr><td>GDPR / IP as personal data (CJEU C-582/14)</td><td>IP/UA/location treated as PII; parsed-only; bounded retention; tenant policy toggle</td><td><code>M6.1</code> retention mapping</td></tr><tr><td>STRUCTURE rules 2/3/4/6/8, ADR 002</td><td>one owner per store; tenant_id+region; RLS FORCE; in-tx audit; idempotent SQL; composite FK</td><td>—</td></tr><tr><td>WCAG 2.2 AA</td><td>inherited from <code>022b</code> B8/B9 (contract only here)</td><td><code>M2.5</code></td></tr></tbody></table></div>
+<p><strong>Honest gaps:</strong> front-channel logout omitted deliberately; sender-constraining not shipped in M2.2; <code>authn</code> outbox/events deferred to <code>M2.7</code>.</p>
+</section>
+<section id="7-attack-vectors-design-perspective">
+<h2>7. Attack vectors (design perspective)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Vector</th><th>Why it applies</th><th>Mitigation</th><th>Residual</th></tr></thead><tbody><tr><td>1</td><td>Refresh-token replay/theft</td><td>durable takeover</td><td>rotate-on-use + reuse detection → eraser (<code>023b</code>)</td><td>grace window widens exposure slightly</td></tr><tr><td>2</td><td>Rotation races multi-instance</td><td>false logouts</td><td>atomic CAS + bounded grace (<code>023b</code>)</td><td>rare retryable conflict</td></tr><tr><td>3</td><td>Revocation not propagated</td><td>stolen device stays logged in</td><td>back-channel logout + short TTL (<code>023c</code>/<code>023d</code>)</td><td>JWT/inactive-RP window (documented)</td></tr><tr><td>4</td><td>Cross-tenant session read</td><td>multi-tenant breach</td><td>RLS FORCE + owner check in contract (<code>023a</code>)</td><td>—</td></tr><tr><td>5</td><td>PII leakage (IP/UA/location)</td><td>GDPR, logs</td><td>parsed-only, no logging, bounded retention, tenant toggle (§5.6)</td><td>—</td></tr><tr><td>6</td><td><code>jti</code> denylist unbounded growth</td><td>DoS/storage</td><td>rows pruned at token <code>exp</code> (<code>023d</code>)</td><td>—</td></tr><tr><td>7</td><td>Back-channel SSRF/endpoint abuse</td><td>OP posts to client URIs</td><td>only <strong>registered</strong> <code>backchannel_logout_uri</code> (https), timeouts, no redirects (<code>023c</code>)</td><td>—</td></tr><tr><td>8</td><td>"Revoke all" over-revocation</td><td>user lockout</td><td>current session excluded; scoped to user (<code>023c</code>)</td><td>eraser <code>all_user</code> is intentionally broad (§8 Q6)</td></tr><tr><td>9</td><td>Session fixation</td><td>pre-set id</td><td>server-minted <code>sid</code> (uuidv7); never accept client-supplied id (<code>023a</code>)</td><td>—</td></tr><tr><td>10</td><td>Enumeration via session list</td><td>info leak</td><td>list is self-only (owner scope), RLS-enforced (<code>023a</code>)</td><td>—</td></tr></tbody></table></div>
+</section>
+<section id="8-counter-questions-decisions">
+<h2>8. Counter-questions &amp; decisions</h2>
+<p>Recorded user decisions (2026-10-17) resolving the research report's open questions. <code>Q3</code>/<code>Q6</code> <strong>deviate</strong> from the research recommendation — kept as the user chose, with the trade-off flagged.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Question</th><th>Decision</th><th>Resulting change</th></tr></thead><tbody><tr><td>Q1</td><td>Refresh concurrency/grace strategy</td><td><strong>B — bounded time-based grace</strong> (default <code>30s</code>, <code>authn.session.grace_seconds</code>, <code>0..=300</code>; never extends absolute lifetime)</td><td><code>023b</code> algorithm + key in §5.3</td></tr><tr><td>Q2</td><td>Back-channel logout now or later</td><td><strong>A — ship in M2.2</strong></td><td><code>023c</code> adds <code>backchannel_logout_uri</code> to client registration + <code>logout_token</code> delivery</td></tr><tr><td>Q3</td><td>JWT access-token opt-in timing</td><td><strong>B — ship JWT opt-in in M2.2</strong> <em>(deviation from research "defer")</em></td><td><code>023d</code> implements JWT path; <code>access_token_format=jwt</code> per tenant/client</td></tr><tr><td>Q3b</td><td>JWT constraining (PoP not built)</td><td><strong>Ship now: short TTL (≤5m cap) + <code>jti</code> denylist + trusted/confidential clients only</strong>; document revocation-propagation window; DPoP/mTLS later</td><td><code>023d</code> TTL cap + <code>jwt_denylist</code></td></tr><tr><td>Q4</td><td>Location PII default</td><td><strong>A — approximate location from trusted proxy/CDN headers, else "Unknown"</strong>; no geo-IP DB; tenant toggle (<code>authn.session.location.enabled</code>)</td><td><code>023a</code> device columns; <code>022b</code> B8 render</td></tr><tr><td>Q5</td><td>Visible session-history window</td><td><strong>A — 30-day default, tenant-configurable</strong> (<code>authn.session.history_days</code>); active sessions always shown</td><td><code>023a</code> read model</td></tr><tr><td>Q6</td><td>Reuse-detection eraser size</td><td><strong>C — all tokens for the user</strong> <em>(deviation from research "family+grant")</em>; <code>authn.session.reuse_eraser</code> default <code>all_user</code></td><td><code>023b</code> eraser; ⚠️ trade-off flagged below</td></tr><tr><td>Q7</td><td>Refresh token at rest</td><td><strong>hash <code>sha256(value)</code> as the id</strong> (amends <code>016</code> §7.4)</td><td><code>023b</code> §0/§7.2/§7.4; <code>016</code> §7.4 note</td></tr><tr><td>Q8</td><td>Access-token format key</td><td><strong>widen to a set ⊆ <code>{opaque,jwt}</code>, default <code>{opaque}</code></strong> (amends <code>016</code> scalar + <code>017</code> type)</td><td><code>023d</code> §7.2; §5.3</td></tr><tr><td>Q9</td><td>Grant population</td><td><strong>auto-create grant on first token issuance</strong> (no consent screen in <code>016</code>)</td><td><code>023a</code> §7.7</td></tr><tr><td>Q10</td><td><code>offline_access</code> on logout/revoke</td><td><strong>revoke it</strong></td><td><code>023c</code> §7.6</td></tr><tr><td>Q11</td><td>Back-channel retries</td><td><strong>bounded in-process (3×, 1s/4s/16s) + audit</strong>; <code>M2.7</code> reuses via outbox</td><td><code>023c</code> §7.4</td></tr><tr><td>Q12</td><td>Insecure logout URI</td><td><strong>default off (https-only); <code>AUTHN_LOGOUT_ALLOW_INSECURE=1</code> ⇒ http for loopback/private only</strong></td><td><code>023c</code> §7.4/§7.7</td></tr><tr><td>Q13</td><td>Introspection cache default</td><td><strong>off</strong> (<code>introspection_cache_ttl=0</code>)</td><td><code>023d</code> §7.5; §5.3</td></tr><tr><td>Q14</td><td>Location trusted headers</td><td><strong>configurable names, default off</strong> (<code>TRUSTED_PROXY_HEADERS</code>)</td><td><code>023a</code> §7.3</td></tr><tr><td>Split</td><td>Design structure</td><td><strong>umbrella + <code>023a</code>–<code>023d</code></strong></td><td>§3</td></tr></tbody></table></div>
+<blockquote><p>⚠️ <strong>Flagged trade-off (Q6 = C).</strong> Revoking <strong>all</strong> of a user's tokens on any single reuse is stricter than every vendor studied and means <em>one leaked/replayed refresh token signs the user out of every device and app</em>. Rationale accepted: reuse detection is a strong theft signal and the eraser is made tenant-configurable (<code>family_grant</code> available). Worst case is user inconvenience, not data loss. Re-open if abuse/lockout reports appear.</p></blockquote>
+<p>Open for the grills: whether <code>reuse_eraser</code> should also key on <strong>AAL/<code>amr</code></strong> (e.g. only escalate to <code>all_user</code> when the reused grant was a password-only/<code>aal1</code> session); and the exact back-channel retry/backoff policy (<code>023c</code>).</p>
+<h3>8.1 Open questions raised during drafting (need a user answer or grill resolution)</h3>
+<p>These surfaced while specifying the sub-designs against the actual <code>016</code> code and the engine source. Each carries a <strong>recommended</strong> answer; they are not yet decided.</p>
+<ol>
+<li><strong>Hash refresh tokens at rest — DECIDED 2026-10-17: store <code>sha256(value)</code> as the id.</strong> The raw 32-byte value is a random base64url string returned to the client; the row id is the sha256 hex of it (lookup by hash; <code>parent_id</code> = parent hash). Opaque <strong>access</strong> tokens were already safe (AES-GCM <code>id:subject</code>, <code>op.CreateBearerToken</code>). <strong>This amends approved <code>016</code> §7.4</strong> (which stored the raw value as the id); pre-production, so no live-value migration. See <code>023b</code> §0/§7.2/§7.4.</li>
+<li><strong><code>offline_access</code> on user logout / grant revoke — DECIDED 2026-10-17: revoke it.</strong> User logout and <code>RevokeGrant</code> revoke <code>offline_access</code> refresh tokens too; admin/security paths (eraser, GTG) revoke everything regardless (<code>023c</code> §7.6 option (a)).</li>
+<li><strong>Back-channel retries without an <code>authn</code> outbox — DECIDED 2026-10-17: bounded in-process retries.</strong> 3× backoff (1s/4s/16s) + audit now (<code>023c</code> §7.4); <code>M2.7</code> reuses the path via the outbox. Keeps back-channel logout in M2.2 (Q2 = A) without pre-empting the authn event contract.</li>
+<li><strong>Introspection cache default — DECIDED 2026-10-17: off.</strong> <code>authn.token.introspection_cache_ttl</code> defaults to <code>0</code> (disabled) so the stale-allow window is zero unless an operator opts in (<code>023d</code> §7.5); §5.3 aligned.</li>
+<li><strong><code>AUTHN_LOGOUT_ALLOW_INSECURE</code> — DECIDED 2026-10-17: env-gated, default off, loopback-only.</strong> With the flag off, <code>backchannel_logout_uri</code> must be <strong>https</strong>. With <code>AUTHN_LOGOUT_ALLOW_INSECURE=1</code>, <strong>http is permitted only for loopback/private hosts</strong> (dev test RPs); non-loopback stays https-only. This composes with the M7 public-IP dial guard (<code>023c</code> §6/§7.4): a URI may be http <em>and</em> must resolve to a loopback/private address, or https and a public address.</li>
+<li><strong>Access-token format cardinality — DECIDED 2026-10-17: widen the key to a set.</strong> The approved <code>016</code> key <code>authn.token.access_token_format</code> (scalar <code>opaque</code>|<code>jwt</code>) cannot express "tenant allows JWT, only confidential clients opt in". <strong>Decision:</strong> the key becomes a <strong>set</strong> ⊆ <code>{opaque,jwt}</code> with default <code>{opaque}</code> (<code>{jwt}</code> means JWT-only); a client's <code>access_token_type</code> must be a member of the tenant set, and JWT additionally requires a confidential client and honours the ≤5 m cap. <strong>Amends <code>016</code>'s scalar key shape and <code>017</code>'s registry type</strong> for this key. See <code>023d</code> §7.2.</li>
+<li><strong>Grant (<code>authn.grants</code>) population — DECIDED 2026-10-17: auto-create on token issuance.</strong> The engine renders <strong>no consent screen</strong> (<code>016</code>), so <code>023a</code> §7.7's "<code>UpsertGrant</code> on consent" had no call site in M2.2. <strong>Decision:</strong> a grant is <strong>auto-created/updated on first successful token issuance</strong> for <code>(subject, client_id)</code> (implicit consent for registered/first-party clients), scopes unioned, <code>last_used_at</code> on token use; the real consent screen is deferred and reuses the same <code>UpsertGrant</code>. <code>023a</code> §7.7 updated.</li>
+<li><strong>Location trust model — DECIDED 2026-10-17: configurable header names, default off.</strong> The trusted country/city header names are <strong>env-configured</strong> (no hard-coded Cloudflare assumption); location is read only when <code>TRUSTED_PROXY_HEADERS=1</code> and the request arrives from a trusted hop. <code>023a</code> §7.3.</li>
+</ol>
+<p><code>023</code> §0 note on the <code>sid</code> claim: the engine does <strong>not</strong> put <code>sid</code> on id_tokens; <code>023c</code> adds it via the id-token-only <code>CanSetUserinfoFromRequest</code> hook (verified <code>op/token.go:247</code>).</p>
+</section>
+<section id="9-grill-verdict">
+<h2>9. Grill verdict</h2>
+<p><strong>Round 1 — independent <code>design-critic</code> (2026-10-17): REWORK.</strong> Corrections <strong>applied in-place</strong> (each is marked with a "Correction (critic …)" callout in the sub-design). <strong>Record reconciliation (critic MJ-8, round 2):</strong> the round-1 header originally claimed "5 blockers + 9 majors + 11 minors" but only the 16 rows below were persisted, and the round-1 report was not committed to the repo, so the remaining claimed items (M1, m2, m5–m11) are not recoverable. Round 2 therefore re-derived every finding independently from the current text + engine source (its new findings are listed below); the round-1 count is corrected here to match the persisted table.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Finding</th><th>Where fixed</th></tr></thead><tbody><tr><td><strong>B1</strong> refresh lookup had <code>consumed_at IS NULL</code>, disabling grace/reuse (engine calls <code>TokenRequestByRefreshToken</code> <em>before</em> rotation)</td><td><code>023b</code> §7.3</td></tr><tr><td><strong>B2</strong> reuse returned <code>op.ErrInvalidRefreshToken</code> from the rotation path (unmapped) → use <code>oidc.ErrInvalidGrant()</code></td><td><code>023b</code> §7.5/§7.9</td></tr><tr><td><strong>B3</strong> <code>TerminateSessionFromRequest</code> declared with a <strong>value</strong> <code>op.EndSessionRequest</code> → does not satisfy <code>CanTerminateSessionFromRequest</code> (pointer <code>*EndSessionRequest</code>) and falls back to the stub</td><td><code>023c</code> §7.3</td></tr><tr><td><strong>B4</strong> <code>req.IDTokenHintClaims.SessionID</code> nil-panics when no <code>id_token_hint</code> (<code>*oidc.IDTokenClaims</code> is nil) → <code>sidFromHint</code> guard</td><td><code>023c</code> §7.3</td></tr><tr><td><strong>B5</strong> no <code>auth_requests.session_id</code> column / no session-creation call site</td><td><code>023a</code> §7.4/§7.8 (column ✓; call site <strong>re-fixed round 2 → MJ-4</strong>)</td></tr><tr><td><strong>M2</strong> scalar <code>access_token_format</code> cannot express per-client opt-in</td><td>flagged → §8.1 #6 (<strong>user decision</strong>); applied round 2 → <strong>MJ-5</strong></td></tr><tr><td><strong>M3</strong> denylist insert must filter <code>token_type='jwt'</code></td><td><code>023b</code> §7.5</td></tr><tr><td><strong>M4</strong> back-channel fan-out ran before <code>COMMIT</code> → move after commit</td><td><code>023b</code> §7.5, <code>023c</code> §7.4</td></tr><tr><td><strong>M5</strong> <code>introspection_cache_ttl</code> default inconsistent (10s vs off) → default <code>0</code></td><td><code>023</code> §5.3</td></tr><tr><td><strong>M6</strong> fan-out needs a consumer-declared notifier seam (opstorage ↛ provider)</td><td><code>023c</code> §7.1</td></tr><tr><td><strong>M7</strong> back-channel SSRF: block loopback/private/metadata IPs at dial</td><td><code>023c</code> §6/§7.4</td></tr><tr><td><strong>M8</strong> UA-only device detection limitation (no Client-Hints)</td><td><code>023a</code> §5</td></tr><tr><td><strong>M9</strong> <code>grants</code> have no call site (engine renders no consent)</td><td>flagged → §8.1 #7 (<strong>user decision</strong>)</td></tr><tr><td><strong>m1</strong> <code>GetRefreshTokenInfo</code> wrongly credited for client binding</td><td><code>023b</code> §7.6 (claim corrected round 2 → <strong>MJ-1</strong>)</td></tr><tr><td><strong>m3</strong> <code>session_clients</code> missing from §1.1</td><td><code>023</code> §1.1</td></tr><tr><td><strong>m4</strong> "never store a raw token" contradicted the refresh-token open question</td><td><code>023</code> §5.4</td></tr></tbody></table></div>
+<p><strong>Round 2 — independent <code>design-critic</code> (2026-10-17): REWORK.</strong> Fresh quote-backed pass over the corrected set + the engine source; recovered the missing findings and found new correctness defects. Corrections applied in-place (callouts in the sub-designs):</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Finding</th><th>Where fixed</th></tr></thead><tbody><tr><td><strong>BL-1</strong> under §8.1 #1 hashing, <code>/revoke</code>'s <code>GetRefreshTokenInfo</code> still looked up the <strong>raw</strong> value → silent no-op revocation</td><td><code>023c</code> §7.5 (hash before <code>WHERE id=…</code>)</td></tr><tr><td><strong>BL-2</strong> eraser's denylist <code>INSERT … SELECT</code> ran <strong>after</strong> the <code>UPDATE … SET revoked</code> in the same tx → matched zero rows; JWT ATs survived reuse detection</td><td><code>023b</code> §7.5 (denylist first)</td></tr><tr><td><strong>MJ-1</strong> false engine claim: <code>ValidateRefreshTokenRequest</code> <strong>does</strong> compare <code>client_id</code> (<code>op/token_refresh.go:72-74</code>)</td><td><code>023b</code> §7.6</td></tr><tr><td><strong>MJ-2</strong> idle expiry dead: no <code>Touch</code> call site, no idle config key, <code>access_ttl</code> misuse</td><td><code>023</code> §5.3 (<code>idle_ttl</code>), <code>023a</code> §7.6</td></tr><tr><td><strong>MJ-3</strong> expiry never flipped <code>active</code> → expired sessions shown/treated active</td><td><code>023a</code> §7.6 (<code>SweepExpired</code>)</td></tr><tr><td><strong>MJ-4</strong> B5 call site pointed at <code>internal/provider</code> (no auth-request completion there) → <code>opstorage.SetAuthRequestAuthorized</code> + seam widening</td><td><code>023a</code> §7.8</td></tr><tr><td><strong>MJ-5</strong> §8.1 #6 decided but no ALTER/col-type/Go touchpoints (<code>tenant_token_policy.access_token_format</code>)</td><td><code>023a</code> §7.4/§7.5, <code>023d</code> §7.1/§7.2</td></tr><tr><td><strong>MJ-6</strong> <code>reuse_eraser=family_grant</code> wrote no denylist rows; "family's sessions" was prose not SQL</td><td><code>023b</code> §7.5</td></tr><tr><td><strong>MJ-7</strong> RFC 9068 absent; JWT AT <code>typ</code>/signer indistinguishable from id_token (confusion vector)</td><td><code>023</code> §6, <code>023d</code> §5/§6</td></tr><tr><td><strong>MJ-8</strong> round-1 count vs table mismatch; 9 items unrecoverable</td><td>this section (reconciled)</td></tr><tr><td><strong>MJ-9</strong> Store API not implementable (<code>tenancy.Resolver</code> nonexistent, <code>NewSession</code>/<code>Session</code> undefined, ambiguous audit contract)</td><td><code>023a</code> §7.6</td></tr><tr><td><strong>mn-1</strong> <code>Store.End(id,…)</code> arity</td><td><code>023b</code> §7.5, <code>023c</code> §7.5/§7.6</td></tr><tr><td><strong>mn-2</strong> audit <code>no_endpoint</code>/<code>insecure_uri</code> broke <code>authn.&lt;domain&gt;.&lt;action&gt;</code> convention</td><td><code>023c</code> §7.4 (<code>authn.logout.skipped{reason}</code>)</td></tr><tr><td><strong>mn-3</strong> introspection cache TTL 10s vs 60s inconsistency</td><td><code>023d</code> §2/§6</td></tr><tr><td><strong>mn-4</strong> <code>op/userinfo.go:103,111</code> line refs off</td><td><code>023d</code> §0</td></tr><tr><td><strong>mn-5</strong> <code>CanGetPrivateClaimsFromRequest</code> replaces (not adds to) <code>GetPrivateClaimsFromScopes</code> on the JWT path</td><td><code>023d</code> §7.3</td></tr><tr><td><strong>mn-6</strong> <code>CanSetUserinfoFromRequest</code>/<code>sid</code> omitted when post-strip scopes are empty</td><td><code>023c</code> §7.2</td></tr><tr><td><strong>mn-7</strong> <code>TouchGrant</code> has no call site/mechanism</td><td><code>023a</code> §7.7</td></tr><tr><td><strong>mn-8</strong> <code>refreshTokenRow</code> needs <code>session_id</code>; no <code>models.go</code> in layout</td><td><code>023c</code> §7.2, <code>023d</code> §7.3</td></tr><tr><td><strong>mn-9</strong> device/location resolution sealed without a seam</td><td><code>023a</code> §7.3 (<code>LocationResolver</code> seam)</td></tr><tr><td><strong>mn-10</strong> "trusted hop" undefined (spoofable headers with flag on)</td><td><code>023a</code> §7.3</td></tr></tbody></table></div>
+<p><strong>Not closed until two consecutive clean rounds or the user stops the loop</strong> (user control, as with UX.3). Remaining <strong>user decisions</strong> (all in §8.1): #1 refresh-hash-at-rest (changes <code>016</code>), #2/#3/#5 logout/retry/env (recommended values), #4 introspection cache (now defaulted off), #6 format cardinality, #7 grant population, #8 location header config — <strong>all resolved 2026-10-17 (see §8.1)</strong>.</p>
+<p><strong>Round 3 — independent <code>design-critic</code> (2026-10-17): REWORK.</strong> Targeted re-review of the round-2 changed sections + the engine/repo source. Confirmed closed: BL-2, MJ-1, MJ-6, MJ-7, MJ-8, mn-2, mn-3, mn-5, mn-6, mn-7, mn-8, mn-9, mn-10. Found two blockers, five majors, six minors — <strong>all applied in-place</strong>;</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Finding</th><th>Where fixed</th></tr></thead><tbody><tr><td><strong>B1</strong> Store-API arity contradiction: <code>023a</code> §7.6 defines tenant-free <code>End(ctx,id,reason)</code> but <code>023b</code>/<code>023c</code> called <code>End(ctx,$t,id,reason)</code> (round-2 mn-1 over-corrected)</td><td><code>023b</code> §7.5; <code>023c</code> §7.3/§7.5/§7.6 (tenant-free restored; tenant from ctx)</td></tr><tr><td><strong>B2</strong> BL-1 half-closed: <code>GetRefreshTokenInfo</code>'s <strong>return value</strong> feeds <code>RevokeToken</code> (<code>storage.go:58</code>) and was left as the raw value → silent no-op persists</td><td><code>023c</code> §7.5 (return the <strong>hash</strong>; <code>RevokeToken</code> not blanket-hashed)</td></tr><tr><td><strong>M1</strong> <code>Touch</code> had no call site in <code>023b</code> §7.4 and <code>idle_expires_at</code> was read nowhere → <code>idle_ttl</code> inert</td><td><code>023b</code> §7.4 (Touch in tx) + §7.3 (EXISTS on <code>idle_expires_at</code>), <code>023a</code> §7.6 (<code>Touch</code>/<code>SweepExpired</code>)</td></tr><tr><td><strong>M2</strong> MJ-5 touchpoints incomplete: registration is <code>token/policy.go</code> <code>RegisterConfig</code>+<code>FromEffective</code>, DTO read <code>opstorage/client.go:52-56</code>; existing integration fixtures break</td><td><code>023d</code> §7.1/§7.7</td></tr><tr><td><strong>M3</strong> false fact: <code>authn.session.id_ttl</code> does not exist (id_token TTL is env <code>IDTokenTTL</code>, 15m)</td><td><code>023</code> §0/§5.3, <code>017</code> §5.6</td></tr><tr><td><strong>M4</strong> MJ-9 regressed: duplicate <code>SessionSummary</code>, undefined <code>sessionIDForAuthRequest</code>/<code>sessionIDFromRequest</code>, dep list omitted <code>issuer</code>/<code>tenantconfig</code></td><td><code>023a</code> §7.1/§7.6, <code>023c</code> §7.2, <code>023d</code> §7.3</td></tr><tr><td><strong>M5</strong> Authorizer seam left as an either/or; false claim that the firewall governs <code>internal/session</code> imports</td><td><code>023a</code> §7.8 (one widened signature; firewall wording corrected)</td></tr><tr><td><strong>m1</strong> <code>ALTER … TYPE text[] USING ARRAY[col]</code> non-idempotent (2-D array on re-run)</td><td><code>023a</code> §7.4/§7.5 (guarded by <code>information_schema</code> type check)</td></tr><tr><td><strong>m2</strong> <code>op/userinfo.go</code> line refs stale (<code>:42</code>/<code>:103-107</code> → <code>:19</code>/<code>:91</code>)</td><td><code>023d</code> §0</td></tr><tr><td><strong>m3</strong> audit taxonomy omitted <code>logout.skipped/delivered/delivery_failed</code>, <code>token.policy_clamped</code>, <code>session.create_failed</code></td><td><code>023</code> §5.5</td></tr><tr><td><strong>m4</strong> <code>refresh_ttl</code> described as "absolute" but used as sliding idle</td><td><code>023</code> §5.3</td></tr><tr><td><strong>m5</strong> <code>RevokeAllOthers</code> return type <code>error</code> vs no-return</td><td><code>023c</code> §7.6</td></tr><tr><td><strong>m6</strong> config registration touchpoints for the 9 new keys under-specified</td><td><code>023</code> §5.3 (registration note)</td></tr></tbody></table></div>
+<p><strong>Round 3 additions surfaced for the user (assessed, not settled):</strong> <code>authn.session.idle_ttl</code> (sensible, now enforceable), <code>contract.LocationResolver</code> seam (meets SPI rule 5), <code>AUTHN_TRUSTED_PROXY_CIDRS</code> (default-empty, closes mn-10). These are choices in §8.1 — <strong>all resolved 2026-10-17</strong>.</p>
+<p><strong>Round 4 — independent <code>design-critic</code> (2026-10-17): REWORK.</strong> Targeted confirmation re-review of the round-3 changed sections against the engine + repo source. Round-3 findings re-verified: <strong>genuinely closed</strong> — B1, B2, M1, M3, M5, m1, m3, m4, m5, m6 (verified in code/engine); <strong>NOT closed</strong> — M4 (its round-3 fix referenced a non-existent type), M2 (touchpoint/fixture list still incomplete). Found one new blocker + two new majors + three new minors:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Finding</th><th>Where fixed</th></tr></thead><tbody><tr><td><strong>BLOCKER-1</strong> <code>session.Store</code> mutating methods took <strong>no <code>pgx.Tx</code></strong> yet the design mandated same-tx composition in ≥6 places (rotation successor+Touch, eraser revokes, <code>Store.Create</code> inside <code>SetAuthRequestAuthorized</code>'s tx, grants on the token-insert tx). The audit seam itself is <code>RecordAudit(ctx, tx pgx.Tx, e)</code> (<code>modules/audit/contract/recorder.go:13-14</code>) and "RLS via <code>tenancy.Begin</code> inside each method" + "on the caller's tx" are mutually impossible</td><td><code>023a</code> §7.6 (all mutating methods take <code>tx pgx.Tx</code>; self-owned-tx list stated), §7.7/§7.8; <code>023b</code> §7.4/§7.5; <code>023c</code> §7.6</td></tr><tr><td><strong>M4 (reopened)</strong> <code>case *AuthRequest:</code> names a type that does not exist (<code>opstorage</code> has <code>authRequestRow</code>, <code>models.go:120</code>) → compile error / impossible type-switch; scan sites for the new <code>session_id</code> field also unspecified</td><td><code>023c</code> §7.2 (<code>*authRequestRow</code> + <code>authRequestColumns</code>/<code>scanAuthRequest</code> + <code>TokenRequestByRefreshToken</code> scan sites)</td></tr><tr><td><strong>MAJOR-2</strong> <code>contract.SessionWriter</code> said to be implemented in two places (<code>023a</code> §7.1 "internal/session" vs <code>023c</code> §7.1/§7.6 <code>opstorage/sessionops.go</code>)</td><td><code>023a</code> §7.1 (SessionReader = <code>internal/session.Store</code>; SessionWriter = <code>internal/opstorage</code>)</td></tr><tr><td><strong>MINOR-1</strong> <code>op/userinfo.go</code> refs wrong again: <code>:19</code> is blank; <code>SetUserinfoFromToken</code> call is <code>:42</code>; <code>token_intospection.go</code> call <code>:41</code></td><td><code>023d</code> §0</td></tr><tr><td><strong>MINOR-2</strong> <code>policy.go</code> refs out of range: declaration <code>:98</code>, <code>FromEffective</code> read <code>:149-152</code> (file is 155 lines)</td><td><code>023d</code> §7.1</td></tr><tr><td><strong>MINOR-3</strong> fixture list omitted <code>tenantconfig_integration_test.go:237</code> (the <code>:236</code> loop body)</td><td><code>023d</code> §7.1/§7.7</td></tr><tr><td><strong>MINOR-4</strong> <code>023a</code> §7.6 "tenant is <strong>never a caller argument</strong>" contradicted the tenant args on grants / <code>SetAuthRequestAuthorized</code></td><td><code>023a</code> §7.6 ("never derived from request input"; tenant from ctx)</td></tr><tr><td><strong>MINOR-5</strong> <code>LocationResolver</code> claimed "+ registry" but specified only the interface</td><td><code>023a</code> §7.3 (<code>RegisterLocationResolver</code>/<code>NewLocationResolver</code>, <code>libs/spi</code>-style)</td></tr></tbody></table></div>
+<p><strong>Round 5 — independent <code>design-critic</code> (2026-10-17): REWORK.</strong> Targeted confirmation re-review of the round-4 changed sections against the engine + repo source. Round-4 findings re-verified: <strong>all 8 genuinely closed</strong> — BLOCKER-1 (tx-threading across all five md + html pairs), M4-reopened, MAJOR-2, MINOR-1…5. Found <strong>no blocker</strong>, but <strong>3 new majors + 7 new minors</strong>, all quote-verified against source:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Finding</th><th>Where fixed</th></tr></thead><tbody><tr><td><strong>MAJOR-1</strong> <code>023d</code> §7.3 declares <code>GetPrivateClaimsFromRequest(ctx, req op.TokenRequest, …)</code> then calls <code>sessionIDFromRequest(s, ctx, req)</code>, but the helper was defined taking <code>op.IDTokenRequest</code> — <code>op.TokenRequest</code> (<code>op/token.go:17-21</code>) is a <strong>subset</strong> of <code>op.IDTokenRequest</code> (<code>op/token.go:192-198</code>), so the value is <strong>not assignable</strong> (compile error introduced by the round-4 amendment)</td><td><code>023d</code> §7.3; <code>023c</code> §7.2 (helper param → <code>op.TokenRequest</code>; both call sites compile)</td></tr><tr><td><strong>MAJOR-2</strong> logout (<code>/end_session</code>) ended only the session <strong>row</strong> — no token revocation / denylist — so an opaque AT (to <code>access_ttl</code>) and JWT AT (to the 5 m cap) survived logout; contradicts <code>023c</code> §8 test 10, <code>023d</code> §6 vector 2, and the <code>offline_access</code> open question</td><td><code>023c</code> §7.3 (new <code>endSessionTx</code> containment: JWT denylist first per MJ-6, then refresh/access revoke, then <code>Store.End</code>; logout + SessionWriter share it; the <code>023b</code> eraser mirrors the shape)</td></tr><tr><td><strong>MAJOR-3</strong> <code>contract.SessionReader</code> requires <code>ListSessions</code>/<code>ListGrants</code>, but <code>Store</code> only has <code>List(ctx, subject, includeEnded)</code> — no such methods exist, so the §7.8 M2.5 injection would not compile</td><td><code>023a</code> §7.2/§7.6 (two adapter methods: <code>ListSessions</code> = <code>List(ctx, subject, true)</code>; <code>ListGrants</code>)</td></tr><tr><td><strong>MINOR-1</strong> <code>023a</code> live test plan said <code>Touch(ctx,id)</code></td><td><code>023a</code> §8 test 5 (<code>Touch(ctx, tx, id)</code>)</td></tr><tr><td><strong>MINOR-2</strong> tx-take enumeration omitted <code>RevokeGrant</code>; §7.6 API block omitted the grant trio</td><td><code>023a</code> §7.6</td></tr><tr><td><strong>MINOR-3</strong> confres fixture refs omitted <code>:267</code>/<code>:285</code>/<code>:293</code> (the literals the change edits)</td><td><code>023d</code> §7.1/§7.7</td></tr><tr><td><strong>MINOR-4</strong> <code>023d.html</code> §7.3 note still said bare <code>AuthRequest</code></td><td><code>023d.html</code> §7.3</td></tr><tr><td><strong>MINOR-5</strong> <code>023a</code> §7.1 file list omitted <code>contract/location.go</code> + <code>internal/session/grants.go</code></td><td><code>023a</code> §7.1</td></tr><tr><td><strong>MINOR-6</strong> <code>SetAuthRequestAuthorized</code> labeled "an <code>op.Storage</code> method" (repo comment <code>authrequest.go:229-232</code> says it is <strong>not</strong>)</td><td><code>023a</code> §7.8</td></tr><tr><td><strong>MINOR-7</strong> <code>op.CreateJWT</code> span <code>op/token.go:142-187</code> (<code>func</code> is <code>:145</code>)</td><td><code>023d</code> §0</td></tr></tbody></table></div>
+<p><strong>Round 1/2/3/4/5 in sum:</strong> the architecture is stable; every round found <em>specification</em> defects (contracts, arity, tx-threading, line refs, idempotency), never a design-level reversal. Round 5 closed all round-4 findings and surfaced three localized majors (a parameter-type compile error introduced by the round-4 fix, a logout containment gap, and a reader-interface mismatch). Per the ≥2-clean-rounds rule, a round 6 (targeted at the round-5 changed sections) is warranted before the user gate.</p>
+<p><strong>Round 6 — independent <code>design-critic</code> (2026-10-17): APPROVED WITH CHANGES.</strong> Targeted confirmation re-review of the round-5 changed sections <strong>and md↔html parity</strong>, against the engine + repo source. Round-5 findings re-verified: genuinely closed — MAJOR-1, MAJOR-2 (substance), MAJOR-3, MINOR-1, MINOR-3 (depth-verified against fixtures), MINOR-4, MINOR-5, MINOR-6, MINOR-7; MINOR-2 half-closed (the §7.6 API block). The four md↔html parity fixes were all verified. No design-level defect: <strong>1 new major + 4 new minors</strong>, all quote-verified:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Finding</th><th>Where fixed</th></tr></thead><tbody><tr><td><strong>F1 (MAJOR)</strong> <code>023c</code> §7.3b passed <code>t</code> (<code>tenancy.Tenant</code>) to <code>SessionEnded(ctx, tenant, sessionID, subject string)</code> — a compile error introduced by the round-5 MAJOR-2 rewrite</td><td><code>023c</code> §7.3b md+html → <code>t.ID</code></td></tr><tr><td><strong>F2 (MINOR)</strong> <code>023a</code> §7.6 API block lacked <code>UpsertGrant</code>/<code>TouchGrant</code>/<code>RevokeGrant</code> while the round-5 record claimed they were added</td><td><code>023a</code> §7.6 (three signatures added)</td></tr><tr><td><strong>F3 (MINOR)</strong> "the <code>023b</code> eraser shares <code>endSessionTx</code>" is false — its <code>family_grant</code> denylist is scope-filtered by subject+client, not <code>session_id</code></td><td>reworded to "mirrors the shape" in <code>023c</code> §7.3 + <code>023</code> §9 + the html companions</td></tr><tr><td><strong>F4 (MINOR)</strong> nullable <code>session_id</code> scanned into a non-pointer <code>string</code></td><td><code>023c</code> §7.2 → <code>COALESCE(session_id, '')</code> at both scan sites</td></tr><tr><td><strong>F5 (MINOR)</strong> stale refs: <code>policy.go:88-120,160-164</code> (file is 155 lines); <code>op/token_refresh.go:115,144</code> (<code>:144</code> is the def)</td><td><code>023</code> §5.3 (<code>:88-112</code>/<code>:124-155</code>); <code>023b</code> §7.3 (<code>:115,129,138</code>)</td></tr></tbody></table></div>
+<p><strong>Round 1–6 in sum:</strong> the architecture is stable; every round found <em>specification</em> defects (contracts, arity, tx-threading, line refs, idempotency), never a design-level reversal. Round 6 is the <strong>first non-REWORK verdict</strong> (APPROVED WITH CHANGES) — the drift is converging on localized record/wording/type-annotation edits. Per the ≥2-clean-rounds rule, a round 7 (targeted at the round-6 changed sections) is warranted before the user gate.</p>
+<h3>Round 7 (2026-10-17) — independent <code>design-critic</code>: <strong>APPROVED WITH CHANGES</strong></h3>
+<p>Targeted re-review of the round-6 changed sections <strong>and md↔html parity</strong>. Round-6 findings re-verified against repo/engine source: <strong>F1, F2, F3, F5 genuinely closed</strong>; <strong>F4 closed in md but not mirrored in <code>023c.html</code></strong>. Three new findings — all html/record sync, <strong>zero md-spec changes</strong>:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Finding</th><th>Where fixed</th></tr></thead><tbody><tr><td><strong>F1 (html sync)</strong> <code>023c.html</code> §7.2 scan-site note lacked the <code>COALESCE(session_id, '')</code> the md body and the html's own round-6 entry require</td><td><code>023c.html</code> §7.2 → both scan sites carry <code>COALESCE(session_id, '') AS session_id</code></td></tr><tr><td><strong>F2 (html sync, pre-existing)</strong> <code>023c.html</code> §7.1/§7.4 declared <code>SessionEnded(…) error</code> (md = void, "MUST be non-blocking"), <code>authn.bc_logout.sent</code> (md taxonomy = <code>authn.logout.delivered</code>/<code>delivery_failed</code>), timeout <code>5s</code> (md = <code>3s</code>)</td><td><code>023c.html</code> §7.1/§7.4 synced to the md contract</td></tr><tr><td><strong>F3 (record label)</strong> F5 "Where fixed" cells said "<code>023b</code> §7.2"; the corrected ref lives in the <strong>§7.3</strong> B1 callout</td><td><code>023</code> §9, <code>023b</code> §12, <code>023d</code> §12 (md+html) → "§7.3"</td></tr></tbody></table></div>
+<p>Non-blocking: added <code>scopes []string</code> to <code>023a</code> §7.7 prose signature; reworded the eraser-mirror parenthetical to "denylist-first containment in one tx". Confirmed no compile/type errors in the md spec (<code>endSessionTx</code>/<code>endAllForSubjectTx</code> call sites, the <code>COALESCE</code>'d helper) and engine refs verified (<code>op/token_refresh.go:115,129,138</code>, <code>:144</code> = def; <code>policy.go</code> 155 lines).</p>
+<p><strong>Round 1–7 in sum:</strong> the architecture has never required a design-level reversal; findings remain specification/record/parity fixes. Rounds 6–7 are both non-REWORK and all round-7 findings are html/record sync — one further confirmation round is expected to reach two consecutive clean rounds.</p>
+<h3>Round 8 (2026-10-17) — independent <code>design-critic</code>: <strong>APPROVED WITH CHANGES</strong></h3>
+<p>Targeted confirmation. Round-7 fixes (F1 COALESCE, F2 notifier-contract sync, F3 label, F4 <code>scopes []string</code>) <strong>all verified closed</strong>. Two new <strong>minor</strong> wording/record findings (zero md-spec/behavior change):</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Finding</th><th>Where fixed</th></tr></thead><tbody><tr><td><strong>B1</strong> <code>023c.html</code> §7.5 described <code>/revoke</code> on a refresh token as revoking "the whole session (family)", but the md specifies a <strong>grant-scoped</strong> cascade — every access token of the same <code>(subject, client_id, session_id)</code>; session row and other clients untouched</td><td><code>023c.html</code> §7.5 reworded to the md cascade</td></tr><tr><td><strong>B2</strong> stale <code>offline_access</code> "open question" framing despite parent §8.1 #2 ("DECIDED: revoke it")</td><td><code>023c</code> §3 row + §7.6 bullet + §7.7 item-1 (md) and <code>023c.html</code> offline-access bullet → "DECIDED 2026-10-17 (parent §8.1 #2): revoke it"</td></tr></tbody></table></div>
+<p><strong>Round 1–8 in sum:</strong> no design-level reversal ever required. Rounds 6, 7, 8 are all non-REWORK and every finding is html/record wording sync; the md design spec has been stable since round 6. One more clean confirmation round reaches the ≥2-consecutive-clean-rounds gate.</p>
+<h3>Round 9 (2026-10-17) — independent <code>design-critic</code>: <strong>APPROVED</strong></h3>
+<p>Confirmation pass. <strong>B1 + B2 verified closed.</strong> Full fresh pass over the umbrella + four sub-designs (md↔html): no new compile/type, arity, contract, dangling-ref, idempotency, or md↔html divergence surfaced. First clean round.</p>
+<h3>Round 10 (2026-10-17) — independent <code>design-critic</code>: <strong>APPROVED</strong></h3>
+<p>Second consecutive clean round. Verified the only delta since round 9 is the round-9 records themselves; re-checked cross-doc <code>Store</code> contracts (all call sites) and ran a full fresh md+html pass — no defects. <strong>Gate met: two consecutive clean rounds (9, 10); the set is ready for the user approval gate.</strong></p>
+</section>
+<section id="10-approval-record">
+<h2>10. Approval record</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead><tbody><tr><td>2026-10-17</td><td>opencode</td><td>DRAFT umbrella + 4 sub-designs written from the M2.2 research report</td><td>this doc; <code>docs/research/2026-10-17-technical-sessions-and-tokens.md</code></td></tr><tr><td>2026-10-17</td><td>user</td><td>Q1–Q6 (+Q3b) resolved (Q3/Q6 deviate; recorded §8)</td><td>chat</td></tr><tr><td>2026-10-17</td><td>design-critic</td><td><strong>REWORK</strong> round 1 (corrections applied, marked in-line; table re-reconciled round 2 per MJ-8)</td><td>§9 table</td></tr><tr><td>2026-10-17</td><td>user</td><td><strong>§8.1 #1–#8 all resolved</strong> (hash refresh; format set; grant auto-create; offline_access revoked; in-process retries; loopback-only insecure; cache off; configurable location headers)</td><td>§8.1; sub-designs</td></tr><tr><td>2026-10-17</td><td>design-critic</td><td><strong>REWORK</strong> round 2 (2 blockers BL-1/BL-2 + MJ-1…MJ-9 + mn-1…mn-10) — corrections applied, marked in-line</td><td>§9 (round-2) table</td></tr><tr><td>2026-10-17</td><td>design-critic</td><td><strong>REWORK</strong> round 3 (2 blockers B1/B2 + M1…M5 + m1…m6) — corrections applied in-place</td><td>§9 (round-3) table</td></tr><tr><td>2026-10-17</td><td>design-critic</td><td><strong>REWORK</strong> round 4 (BLOCKER-1 tx-threading + M4-reopened + MAJOR-2 + MINOR-1…5) — corrections applied in-place</td><td>§9 (round-4) table</td></tr><tr><td>2026-10-17</td><td>design-critic</td><td><strong>REWORK</strong> round 5 (MAJOR-1 param-type compile error + MAJOR-2 logout token containment + MAJOR-3 SessionReader adapters + MINOR-1…7) — corrections applied in-place</td><td>§9 (round-5) table</td></tr><tr><td>2026-10-17</td><td>design-critic</td><td><strong>APPROVED WITH CHANGES</strong> round 6 (F1 <code>SessionEnded</code> tenant type + F2 grant trio in API block + F3 "shares"→"mirrors" + F4 nullable <code>session_id</code> COALESCE + F5 stale refs) — corrections applied in-place</td><td>§9 (round-6) table</td></tr><tr><td>2026-10-17</td><td>design-critic</td><td><strong>APPROVED WITH CHANGES</strong> round 7 (F1 <code>023c.html</code> §7.2 COALESCE sync + F2 <code>023c.html</code> §7.1/§7.4 notifier-contract sync + F3 F5-record section label) — all applied; zero md-spec changes</td><td>§9 (round-7)</td></tr><tr><td>2026-10-17</td><td>design-critic</td><td><strong>APPROVED WITH CHANGES</strong> round 8 (B1 <code>023c.html</code> §7.5 revoke-cascade wording + B2 <code>023c</code> <code>offline_access</code> open-question labels) — all applied; zero md-spec changes</td><td>§9 (round-8)</td></tr><tr><td>2026-10-17</td><td>design-critic</td><td><strong>APPROVED</strong> round 9 (B1/B2 verified closed; full fresh pass clean) — first clean round</td><td>§9 (round-9)</td></tr><tr><td>2026-10-17</td><td>design-critic</td><td><strong>APPROVED</strong> round 10 (no delta since round 9; full pass clean) — <strong>second consecutive clean round; ≥2-clean gate met</strong></td><td>§9 (round-10)</td></tr><tr><td>2026-10-17</td><td>user</td><td><strong>Status → <code>APPROVED</code></strong> — design set approved after two consecutive clean rounds (9, 10); all §8/§8.1 decisions resolved</td><td>this doc; chat</td></tr></tbody></table></div>
+</section>
+<section id="11-consequences-rollback">
+<h2>11. Consequences &amp; rollback</h2>
+<ul>
+<li><strong>Becomes harder / to watch:</strong> an added revision to the token tables (columns) means the rotation hot path gains a CAS write and a lineage column — watch write latency and lock contention (<code>023b</code> gives the exact statement + index). The <code>jti</code> denylist and <code>session_devices</code> PII purge are new background/pruning surfaces to monitor.</li>
+<li><strong>Rollback:</strong> migration <code>000002.down</code> drops the new tables/columns, reverting to the <code>016</code> shape (tokens still work; sessions/rotation/denylist features disappear). Each sub-design adds its own rollback line (feature flags via <code>017</code> keys: e.g. set <code>authn.session.grace_seconds=0</code>, <code>access_token_format=opaque</code>, <code>authn.session.location.enabled=false</code>).</li>
+<li><strong>Proof (Done-when demo):</strong> log in twice (two sessions) → the sessions list shows both, "revoke all other sessions" ends the other; a replayed refresh token triggers reuse detection → the user's sessions/tokens are revoked (per <code>reuse_eraser</code>) and an <code>authn.token.reuse_detected</code> audit row is written in-tx; a revoked session's tokens fail introspection; a back-channel logout <code>POST</code> is delivered to a registered test client. Demonstrated + recorded in the sub-designs' §10 verify records.</li>
+</ul>
+</section>
+<section id="12-build-status">
+<h2>12. Build status</h2>
+<p><strong>Built and verified 2026-10-20</strong> (<code>023a</code>–<code>023d</code> merged into <code>modules/authn</code> + <code>cmd/asmita</code>).</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Sub-design</th><th>Status</th><th>§11 verify record</th></tr></thead><tbody><tr><td><code>023a</code> session data model</td><td><code>IMPLEMENTED</code></td><td>pass (<code>make check</code> + <code>make test-integration</code> green)</td></tr><tr><td><code>023b</code> refresh rotation + reuse eraser</td><td><code>IMPLEMENTED</code></td><td>pass (+ §8.1 deviations)</td></tr><tr><td><code>023c</code> revocation &amp; logout</td><td><code>IMPLEMENTED</code></td><td>pass (+ §8.1 deviations)</td></tr><tr><td><code>023d</code> access-token strategy</td><td><code>IMPLEMENTED</code></td><td>pass (+ §8.1 deviations)</td></tr></tbody></table></div>
+<p>Proof-gate demo evidence (per §11 above): two-session login + list/current marking, "revoke all others", refresh replay ⇒ reuse eraser (revoke + <code>authn.token.reuse_detected</code> in-tx), revoked-session tokens fail introspection (<code>active:false</code>, incl. the JWT denylist path), back-channel logout <code>POST</code> delivered to a registered test client (<code>cmd/asmita/logout_integration_test.go</code>). Migration replayed up→down→up (<code>TestAuthnMigrationUpDownUp</code>). Full run: <code>make check</code> <strong>exit 0</strong>, <code>make test-integration</code> <strong>exit 0</strong>.</p>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita · M2.2 design review pack · generated 2026-10-17</span>
-    <span>Markdown source of truth: <code>docs/designs/M2-authentication/023-sessions-and-tokens.md</code></span>
+    <span>Asmita · design 023 · generated 2026-11-27</span>
+    <span>Markdown source of truth: <code>docs/designs/M2-authentication/023-sessions-and-tokens.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var t=document.getElementById('themeBtn');
-  if(!t)return;
-  function cur(){var a=document.documentElement.getAttribute('data-theme');if(a)return a;return window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
-  t.addEventListener('click',function(){document.documentElement.setAttribute('data-theme',cur()==='dark'?'light':'dark');});
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
 })();
 (function(){
   var links=[].slice.call(document.querySelectorAll('nav.toc a'));
@@ -598,3 +398,4 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </script>
 </body>
 </html>
+

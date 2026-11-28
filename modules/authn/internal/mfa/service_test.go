@@ -18,6 +18,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/keystore"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 )
 
 var (
@@ -120,8 +121,8 @@ func (f *fakeStore) MarkTOTPVerified(ctx context.Context, t tenancy.Tenant, user
 	if f.audit == nil {
 		return nil
 	}
-	return recordAuditPayload(ctx, f.audit, &fakeTx{}, t, userID, "authn.mfa.enrolled",
-		map[string]any{"method": "totp"})
+	return recordAuditPayload(ctx, f.audit, nil, &fakeTx{}, t, userID, "authn.mfa.enrolled",
+		outbox.SubjectMFAEnrolled, map[string]any{"method": "totp"})
 }
 
 func (f *fakeStore) SaveBackupCodes(ctx context.Context, t tenancy.Tenant, userID string, hashes []string) error {
@@ -129,8 +130,8 @@ func (f *fakeStore) SaveBackupCodes(ctx context.Context, t tenancy.Tenant, userI
 	if f.audit == nil {
 		return nil
 	}
-	return recordAuditPayload(ctx, f.audit, &fakeTx{}, t, userID, "authn.mfa.backup_codes_issued",
-		map[string]any{"count": len(hashes)})
+	return recordAuditPayload(ctx, f.audit, nil, &fakeTx{}, t, userID, "authn.mfa.backup_codes_issued",
+		"", map[string]any{"count": len(hashes)})
 }
 
 func (f *fakeStore) GetUnusedBackupCodeHashes(_ context.Context, _ tenancy.Tenant, userID string) ([]string, error) {
@@ -155,8 +156,8 @@ func (f *fakeStore) UseBackupCode(ctx context.Context, t tenancy.Tenant, userID,
 	if f.audit == nil {
 		return nil
 	}
-	return recordAuditPayload(ctx, f.audit, &fakeTx{}, t, userID, "authn.mfa.verified",
-		map[string]any{"method": "backup"})
+	return recordAuditPayload(ctx, f.audit, nil, &fakeTx{}, t, userID, "authn.mfa.verified",
+		outbox.SubjectMFAVerified, map[string]any{"method": "backup"})
 }
 
 // GetTOTPStatus mirrors the real read: absent or pending (unverified) reads as
@@ -179,8 +180,8 @@ func (f *fakeStore) DeleteTOTP(ctx context.Context, t tenancy.Tenant, userID str
 	if f.audit == nil {
 		return nil
 	}
-	return recordAuditPayload(ctx, f.audit, &fakeTx{}, t, userID, "authn.mfa.removed",
-		map[string]any{"method": "totp"})
+	return recordAuditPayload(ctx, f.audit, nil, &fakeTx{}, t, userID, "authn.mfa.removed",
+		outbox.SubjectMFARemoved, map[string]any{"method": "totp"})
 }
 
 // BackupCodesSaved mirrors the real read: an active set exists and every
@@ -242,7 +243,7 @@ func newHarness(t *testing.T) *harness {
 	t.Helper()
 	rec := &fakeAudit{}
 	store := newFakeStore(rec)
-	svc := NewService(store, nil, testMaster(), seedArgon2id(t), rec,
+	svc := NewService(store, nil, testMaster(), seedArgon2id(t), rec, nil,
 		slog.New(slog.NewTextHandler(io.Discard, nil)))
 	tx := &fakeTx{}
 	svc.beginTx = func(context.Context, tenancy.Tenant) (pgx.Tx, error) { return tx, nil }
@@ -585,8 +586,8 @@ func TestIssueBackupCodes(t *testing.T) {
 // through the shared helper both the Service and the store write with.
 func TestRecordAuditPayloadMetadataOnly(t *testing.T) {
 	recorder := &fakeAudit{}
-	if err := recordAuditPayload(context.Background(), recorder, &fakeTx{}, testTenant,
-		testSubject, "authn.mfa.verified", map[string]any{"method": "backup"}); err != nil {
+	if err := recordAuditPayload(context.Background(), recorder, nil, &fakeTx{}, testTenant,
+		testSubject, "authn.mfa.verified", "", map[string]any{"method": "backup"}); err != nil {
 		t.Fatalf("recordAuditPayload: %v", err)
 	}
 	if len(recorder.entries) != 1 {

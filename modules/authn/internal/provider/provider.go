@@ -12,6 +12,7 @@ import (
 
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 )
 
 const tokenEndpointPath = "/oauth/token"
@@ -71,10 +72,13 @@ func New(cfg Config, resolver *issuer.Resolver, storage *opstorage.Storage) (*Pr
 	}
 	p := &Provider{engine: engine, resolver: resolver}
 	p.logout = newLogoutFanout(storage, resolver, cfg.Log, cfg.AllowInsecureLogout, nil)
-	// Session ends (logout, revoke, reuse eraser) fan out to RPs after commit.
-	storage.SetNotifier(p.logout)
 	return p, nil
 }
+
+// LogoutDeliverer exposes the fan-out as the outbox relay's deliver seam
+// (034a §3.6/§3.7): OPRoutes returns it to wireAuthn, which passes it to the
+// relay as a constructor value — never a package-global (§8 Q-A8).
+func (p *Provider) LogoutDeliverer() outbox.LogoutDeliverer { return p.logout }
 
 // Handler is the engine's own router, mounted under the tenant prefix by
 // internal/mount.

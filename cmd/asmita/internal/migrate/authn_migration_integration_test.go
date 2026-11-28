@@ -684,6 +684,152 @@ func TestAuthnMFAStepCheck(t *testing.T) {
 	}
 }
 
+// I1 (034a §4): migration 000015 (authn outbox) replays up → down → up and
+// carries the rule-4/8 posture: RLS ENABLE+FORCE, the outbox_tenant policy,
+// the pending partial index and the tenant_app/system_batch grants.
+func TestAuthnOutboxMigrationReplay(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set (start with: make dev)")
+	}
+
+	s := migrate.Schema{
+		Name: "authn",
+		FS:   os.DirFS("../../../../modules/authn/migrations"),
+		Dir:  ".",
+	}
+
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = migrate.Up(ctx, dsn, s) // best effort: leave the schema up
+		_ = conn.Close(ctx)
+	})
+
+	version := func() int {
+		t.Helper()
+		var v int
+		if err := conn.QueryRow(ctx, "SELECT version FROM authn.schema_migrations").Scan(&v); err != nil {
+			t.Fatalf("read schema version: %v", err)
+		}
+		return v
+	}
+	tableExists := func(name string) bool {
+		t.Helper()
+		var n int
+		if err := conn.QueryRow(ctx,
+			"SELECT count(*) FROM information_schema.tables WHERE table_schema='authn' AND table_name=$1",
+			name).Scan(&n); err != nil {
+			t.Fatalf("query table %s: %v", name, err)
+		}
+		return n == 1
+	}
+	// outboxPosture asserts the rule-4/8 shape of authn.outbox.
+	outboxPosture := func(stage string) {
+		t.Helper()
+		if !tableExists("outbox") {
+			t.Fatalf("[%s] authn.outbox missing", stage)
+		}
+		var relrowsecurity bool
+		if err := conn.QueryRow(ctx, `
+			SELECT c.relrowsecurity FROM pg_class c
+			JOIN pg_namespace n ON n.oid = c.relnamespace
+			WHERE n.nspname = 'authn' AND c.relname = 'outbox'`).Scan(&relrowsecurity); err != nil {
+			t.Fatalf("[%s] read relrowsecurity: %v", stage, err)
+		}
+		if !relrowsecurity {
+			t.Errorf("[%s] relrowsecurity = false, want t (FORCE RLS)", stage)
+		}
+		var policies int
+		if err := conn.QueryRow(ctx,
+			`SELECT count(*) FROM pg_policies WHERE schemaname='authn' AND tablename='outbox' AND policyname='outbox_tenant'`).
+			Scan(&policies); err != nil {
+			t.Fatalf("[%s] read pg_policies: %v", stage, err)
+		}
+		if policies != 1 {
+			t.Errorf("[%s] outbox_tenant policies = %d, want 1", stage, policies)
+		}
+		grant := func(role, priv string) int {
+			t.Helper()
+			var n int
+			if err := conn.QueryRow(ctx, `
+				SELECT count(*) FROM information_schema.role_table_grants
+				WHERE table_schema='authn' AND table_name='outbox' AND grantee=$1 AND privilege_type=$2`,
+				role, priv).Scan(&n); err != nil {
+				t.Fatalf("[%s] grant %s/%s: %v", stage, role, priv, err)
+			}
+			return n
+		}
+		if grant("tenant_app", "INSERT") != 1 {
+			t.Errorf("[%s] tenant_app INSERT grant missing", stage)
+		}
+		for _, priv := range []string{"SELECT", "INSERT", "UPDATE", "DELETE"} {
+			if grant("system_batch", priv) != 1 {
+				t.Errorf("[%s] system_batch %s grant missing", stage, priv)
+			}
+		}
+		var idx int
+		if err := conn.QueryRow(ctx,
+			`SELECT count(*) FROM pg_indexes WHERE schemaname='authn' AND indexname='authn_outbox_pending_idx'`).
+			Scan(&idx); err != nil {
+			t.Fatalf("[%s] read index: %v", stage, err)
+		}
+		if idx != 1 {
+			t.Errorf("[%s] authn_outbox_pending_idx missing", stage)
+		}
+	}
+
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+	if version() < 15 {
+		t.Fatalf("schema version = %d, want >= 15 (000015)", version())
+	}
+	outboxPosture("up")
+	for _, c := range []struct {
+		col  string
+		typ  string
+		null string
+	}{
+		{"next_attempt_at", "timestamp with time zone", "NO"},
+		{"attempts", "integer", "NO"},
+		{"published_at", "timestamp with time zone", "YES"},
+	} {
+		var dflt, typ, nullable string
+		if err := conn.QueryRow(ctx, `
+			SELECT is_nullable, coalesce(column_default,''), data_type
+			FROM information_schema.columns
+			WHERE table_schema='authn' AND table_name='outbox' AND column_name=$1`,
+			c.col).Scan(&nullable, &dflt, &typ); err != nil {
+			t.Fatalf("shape %s: %v", c.col, err)
+		}
+		if typ != c.typ || nullable != c.null {
+			t.Errorf("outbox.%s shape = (type=%q, nullable=%q), want (%q, %q)",
+				c.col, typ, nullable, c.typ, c.null)
+		}
+	}
+
+	// Down steps HEAD only: 15 → 14 drops exactly the outbox table.
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down: %v", err)
+	}
+	if version() != 14 {
+		t.Fatalf("version after down = %d, want 14", version())
+	}
+	if tableExists("outbox") {
+		t.Fatal("authn.outbox survived the 000015 down")
+	}
+
+	// Replay up: the idempotent DDL restores table, policy and grants.
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up (replay): %v", err)
+	}
+	outboxPosture("replay")
+}
+
 // I1 (033 §6.2): migration 000011 (session bootstrap) replays up → down → up —
 // both columns exist after up with their specified shape, the single down
 // removes exactly them (tables survive), and the replay restores them.

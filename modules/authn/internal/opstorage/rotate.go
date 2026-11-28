@@ -21,6 +21,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/token"
 )
 
@@ -249,7 +250,8 @@ func (s *Storage) eraseReuse(ctx context.Context, tx pgx.Tx, tenant tenancy.Tena
 	}
 	// The entity is the family id, not the presented row id: the token hash is
 	// at-rest material and has no business leaving the authn schema.
-	if err := s.recordAudit(ctx, tx, tenant, "authn.token.reuse_detected", r.clientID, r.familyID, payload); err != nil {
+	if err := s.recordMutation(ctx, tx, tenant, "authn.token.reuse_detected", r.clientID, r.familyID,
+		outbox.SubjectTokenReuse, payload); err != nil {
 		return nil, err
 	}
 
@@ -430,11 +432,13 @@ func (s *Storage) createTokens(ctx context.Context, request op.TokenRequest, cur
 			if eerr != nil {
 				return "", "", time.Time{}, eerr
 			}
+			// In-tx, before containment commits (034a §3.6).
+			if err := s.appendLogoutDeliveries(ctx, tx, tenant, ended, r.subject); err != nil {
+				return "", "", time.Time{}, err
+			}
 			if cerr = tx.Commit(ctx); cerr != nil {
 				return "", "", time.Time{}, cerr
 			}
-			// Only after containment is durable (critic M4).
-			s.notifySessionEnded(ctx, tenant.ID, ended, r.subject)
 			return "", "", time.Time{}, oidc.ErrInvalidGrant()
 		}
 		familyID, generation, parentID = r.familyID, r.generation+1, &r.id
@@ -497,8 +501,8 @@ func (s *Storage) createTokens(ctx context.Context, request op.TokenRequest, cur
 		if err != nil {
 			return "", "", time.Time{}, err
 		}
-		if err := s.recordAudit(ctx, tx, tenant, "authn.token.refresh_rotated",
-			m.GetClientID(), familyID, payload); err != nil {
+		if err := s.recordMutation(ctx, tx, tenant, "authn.token.refresh_rotated",
+			m.GetClientID(), familyID, outbox.SubjectTokenRefreshed, payload); err != nil {
 			return "", "", time.Time{}, err
 		}
 	}

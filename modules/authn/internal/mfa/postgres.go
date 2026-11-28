@@ -11,22 +11,24 @@ import (
 
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 )
 
 // PostgresStore implements Store over the authn schema. Every method opens its
 // own tenancy tx (tenancy.Begin — SET LOCAL app.tenant_id/region, FORCE RLS);
 // mutations write their in-tx audit row in the same tx (rule 3).
 type PostgresStore struct {
-	pool  *pgxpool.Pool
-	audit auditcontract.AuditRecorder
-	log   *slog.Logger
+	pool   *pgxpool.Pool
+	audit  auditcontract.AuditRecorder
+	outbox EventAppender
+	log    *slog.Logger
 }
 
-func NewPostgresStore(pool *pgxpool.Pool, audit auditcontract.AuditRecorder, log *slog.Logger) *PostgresStore {
+func NewPostgresStore(pool *pgxpool.Pool, audit auditcontract.AuditRecorder, log *slog.Logger, outbox EventAppender) *PostgresStore {
 	if log == nil {
 		log = slog.Default()
 	}
-	return &PostgresStore{pool: pool, audit: audit, log: log}
+	return &PostgresStore{pool: pool, audit: audit, outbox: outbox, log: log}
 }
 
 // GetTOTPSecret reads the sealed secret + verified flag (032d §5.5).
@@ -93,7 +95,7 @@ func (s *PostgresStore) MarkTOTPVerified(ctx context.Context, t tenancy.Tenant, 
 		return ErrNotFound
 	}
 	if err := s.recordPayload(ctx, tx, t, userID, "authn.mfa.enrolled",
-		map[string]any{"method": "totp"}); err != nil {
+		outbox.SubjectMFAEnrolled, map[string]any{"method": "totp"}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -121,7 +123,7 @@ func (s *PostgresStore) SaveBackupCodes(ctx context.Context, t tenancy.Tenant, u
 		}
 	}
 	if err := s.recordPayload(ctx, tx, t, userID, "authn.mfa.backup_codes_issued",
-		map[string]any{"count": len(hashes)}); err != nil {
+		"", map[string]any{"count": len(hashes)}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -180,19 +182,20 @@ func (s *PostgresStore) UseBackupCode(ctx context.Context, t tenancy.Tenant, use
 		return ErrCodeUsed
 	}
 	if err := s.recordPayload(ctx, tx, t, userID, "authn.mfa.verified",
-		map[string]any{"method": "backup"}); err != nil {
+		outbox.SubjectMFAVerified, map[string]any{"method": "backup"}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
 }
 
 // recordPayload appends an in-tx, metadata-only audit row through the shared
-// helper (service.go); a nil recorder is a no-op (tests).
-func (s *PostgresStore) recordPayload(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, subject, action string, payload map[string]any) error {
+// helper (service.go); a nil recorder is a no-op (tests). eventSubject != ""
+// pairs the outbox fact row on the same tx/event_id (034a §3.5 E9).
+func (s *PostgresStore) recordPayload(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, subject, action, eventSubject string, payload map[string]any) error {
 	if s.audit == nil {
 		return nil
 	}
-	return recordAuditPayload(ctx, s.audit, tx, t, subject, action, payload)
+	return recordAuditPayload(ctx, s.audit, s.outbox, tx, t, subject, action, eventSubject, payload)
 }
 
 // GetTOTPStatus reads verified_at; no row ⇒ (TOTPStatus{}, nil) — off (the
@@ -237,7 +240,7 @@ func (s *PostgresStore) DeleteTOTP(ctx context.Context, t tenancy.Tenant, userID
 		return tx.Commit(ctx)
 	}
 	if err := s.recordPayload(ctx, tx, t, userID, "authn.mfa.removed",
-		map[string]any{"method": "totp"}); err != nil {
+		outbox.SubjectMFARemoved, map[string]any{"method": "totp"}); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

@@ -109,7 +109,7 @@ payload keys ⊆ SH-D3 allowlist; `entity` = the audit row's entity):
 | E6 | `token.refresh_rotated` | `internal/opstorage/rotate.go:500` | `authn.token.refresh_rotated` | reuse the audit payload already built there |
 | E7 | `token.reuse_detected` | `internal/opstorage/rotate.go:252` | `authn.token.reuse_detected` | reuse audit payload |
 | E8 | `token.revoked` | `internal/opstorage/token.go:419` | `authn.token.revoked` | `{}` |
-| E9 | `mfa.enrolled` / `mfa.verified` / `mfa.removed` | **four** sites, two helpers: `mfa/postgres.go:95` (`enrolled`) and `:239` (`removed`) via `s.recordPayload` (`postgres.go:191`); `mfa/postgres.go:182` (backup-code verify) and `mfa/service.go:310` (TOTP verify) — both funnel into `recordAuditPayload` (`service.go:348`, the single choke point that mints the id) | matching `authn.mfa.*` | `{method:"totp"}` for enrolled; `{}` otherwise |
+| E9 | `mfa.enrolled` / `mfa.verified` / `mfa.removed` | **four** sites, two helpers: `mfa/postgres.go:95` (`enrolled`) and `:239` (`removed`) via `s.recordPayload` (`postgres.go:191`); `mfa/postgres.go:182` (backup-code verify) and `mfa/service.go:310` (TOTP verify) — both funnel into `recordAuditPayload` (`service.go:348`, the single choke point that mints the id) | matching `authn.mfa.*` | **byte-equal to the audit payload (SH-D3)**: `{method:"totp"}` for enrolled/removed, `{method:"totp"\|"backup"}` for verified (M2.7 critic correction — an earlier draft's "`{}` otherwise" contradicted SH-D3 and the shipped audit payloads) |
 | E10 | `logout.deliver` | **seven sites** — every tx that ends sessions, appended **before `tx.Commit`** replacing the post-commit `notifySessionEnded` call: `opstorage/logout.go:173` (`TerminateSessionFromRequest`), `:207` (`TerminateSession`), `opstorage/rotate.go:437` (refresh-reuse eraser), `opstorage/sessionops.go:58/94/140/161` (`Revoke`/`RevokeAllOthers`/`RevokeGrant`/`RevokeAllForSubject`) — all via the new `appendLogoutDeliveries` helper (§3.6) | skip-leg audits `authn.logout.skipped` moved in-tx (§3.6) | `{session_id, client_id, subject, tenant_slug}` (work-row payload — never published) |
 | E11 | `login.succeeded` | **`034b` §3.1** — funnel `SetAuthRequestAuthorized` (`opstorage/authrequest.go:287`) | `authn.login.succeeded` (034b) | `{client_id, amr, aal, acr}` |
 | E12 | `login.failed` | **`034b` §3.1** — F1/F2 via `FailSignInAttempt` + F3/F4 via `RecordLoginFailure` (Q-A6=B, Q-A6b=A: the whole family, both seams) | `authn.login.failed` (034b) | `{reason, attempts?, identifier_fp?}` — byte-equal to the audit payload (SH-D3; `identifier_fp` per Q-B9=A, `""` ⇒ key omitted) |
@@ -531,8 +531,11 @@ reach into `internal/`.**
   **same `event_id`**; rollback drops both (no orphan).
 - **I3** RLS: `tenant_app` INSERT with foreign `app.tenant_id` denied (`WITH CHECK`); drain on
   `system_batch` succeeds (rule 4 — mirrors `013` §4.2).
-- **I4** claim concurrency: two concurrent `Pump`s over 50 rows → no double-claim
-  (`FOR UPDATE SKIP LOCKED`), total published exactly 50.
+- **I4** claim concurrency: two concurrent `Pump`s over 50 rows → every row published (DB
+  `published_at` = 50) and, driven through the **real** inbox publisher, **exactly 50
+  `audit.inbox` rows** — at-least-once + `event_id` dedupe (Q-A10=a: the §3.4 claim carries no
+  lease, so a double-publish in the claim→mark window is structural and must collapse at the
+  consumer boundary).
 - **I5** publish → `audit.inbox` row with `event_id UNIQUE`; re-publish attempt rejected
   (consumer dedupe).
 - **I6** `appendLogoutDeliveries` in-tx (one session, two members — one with a URI, one empty):
@@ -595,6 +598,8 @@ risk: the table only ever holds pending/terminal queue rows.
 | **Q-A7** | `next_attempt_at` column — divergence from directory's schema. | **(a) include** ✅ (needed for F4-conformant backoff; harmless default `now()` for facts) · (b) omit (fixed 500 ms retry — too aggressive for a failing RP). **Answered: (a) — 2026-11-24 (user).** | research F4 |
 | **Q-A8** | Deliverer flow: **(a)** `OPRoutes` returns the deliverer and `wireAuthn` starts the relay right after it (explicit constructor value, §3.7) · (b) process-global `outbox.SetDeliverer` registry with `wireAuthnRelay` as a separate main-level call. | **(a)** — `cmd/asmita` tests build several OPs per process; a process-global deliverer would make one env's relay deliver through *another* env's provider (wrong signing key/resolver/storage) or fail on double-set; (a) also fixes the ordering (provider exists before the first claim) by construction. Cost: `OPRoutes` gains one return (3 call sites, mechanical). **Answered: (a) — 2026-11-24 (user).** | §3.6/§3.7; `cmd/asmita/*_test.go` multi-env pattern; STRUCTURE rule 5 |
 | **Q-A9** | E1–E3 payload reconciliation (GRILL #2 C2a-1): the emission table's keys vs today's audit payloads `{}`/`{}`/`{count}`. | **(a) enrich `entry.Payload` before `RecordAudit` at the three sites** (E1 `client_id`+`amr`+`aal`+`acr` · E2 `reason` · E3 keep `count`, pass `reason` through) so audit **and** event carry the table's keys · (b) events carry the keys, audits stay `{}` (breaks the E6/E7 "reuse the audit payload" pattern + SH-D3 byte-equality) · (c) events carry `{}`/`{count}` (consumers lose `reason`/`amr`; E1 stops matching E11). **(a)** — additive metadata-only keys (SH-D3), richer audit viewer rows for free, no schema change, no test asserts `{}` (grep 2026-11-22), and E1 then matches E11's `login.succeeded` keys. **Answered: (a) — 2026-11-24 (user).** | `session/store.go:708,253-258,504-511,573`; SH-D3; `025` §4b |
+| **Q-A10** | I4 assertion vs the pinned claim SQL (build-time divergence): §4 I4 asserted "two concurrent `Pump`s → total published exactly 50", but the §3.4 claim carries **no lease** — its `FOR UPDATE` locks release at claim-commit, *before* `markPublished`, so a second `Pump` re-claims in that window (live run: every row published 2×). Directory's relay has the identical shape; production runs one relay goroutine per process; the contract is at-least-once + `event_id` dedupe. | **(a) weaken I4 to the at-least-once guarantee** — every row published (DB `published_at` = 50) + concurrent pumps through the **real** inbox publisher yield exactly 50 `audit.inbox` rows (consumer dedupe collapses doubles) · (b) lease in the claim SQL (`next_attempt_at = now() + poll`) making exactly-50 `Publish` calls true — amends the §3.4 pinned SQL and, to keep the mirror honest, directory's relay too · (c) replace I4 with a lock-hold SKIP-LOCKED test (drops concurrent-Pump coverage). **(a) — 2026-11-26 (user).** Pinned SQL untouched; the inbox assertion is the stronger end-to-end claim (consumers see each event once). | §3.4 SQL, §4 I4, `directory/internal/outbox/relay.go`, STRUCTURE rule 3 |
+| **Q-A11** | E2's `typ=logout+jwt` assertion vs the shipped mint: §4 E2 asserts `typ=logout+jwt`, but the `023c`-shipped mint signs via `op.SignerFromKey`, which hardcodes `WithType("JWT")` — so today's header is `typ=JWT`. | **(a) fix the mint** — sign logout_tokens with our own jose signer `WithType("logout+jwt")` (`provider.logout.mint`; one mint site, jose already firewall-allowed in `internal/provider`), making E2 pass as written · (b) weaken E2 to `typ=JWT` and amend `023`'s "`logout+jwt`-style" wording · (c) assert only that a `typ` exists. **(a) — 2026-11-27 (user).** Back-Channel Logout 1.0 §2.1 **RECOMMENDS** `typ=logout+jwt` (RFC 8725 §3.11 cross-JWT confusion); `023` line 275 already says "`logout+jwt`-style"; no existing test asserts `typ=JWT`. **Changes shipped `023c` behavior — recorded here** (id_tokens unaffected; single mint site). | `provider/logout.go` `mint`, `zitadel/oidc` `op/signer.go` (`WithType("JWT")`), Back-Channel Logout 1.0 §2.1, `023` line 275, `scripts/check-boundaries.sh:113` |
 
 ## 9. Grills
 
@@ -718,10 +723,19 @@ risk: the table only ever holds pending/terminal queue rows.
 
 | Check | Result | When |
 | --- | --- | --- |
-| `make check` (build + vet + lint + boundary + unit; exit status) | _pending_ | |
-| `make test-integration` (exit status; I1–I6, E1–E2 green) | _pending_ | |
-| `make docs-links` (exit status) | _pending_ | |
-| Done-when half *"events audited in-tx"* — E1/E2 evidence (shared `event_id`, one tx) | _pending_ | |
+| `make check` (build + vet + lint + boundary + unit; exit status) | **exit 0** — 0 lint issues, 0 `FAIL` | 2026-11-28 |
+| `make test-integration` (exit status; I1–I6, E1–E2 green) | **exit 0** — 46 pkgs `ok`, 0 `FAIL` (`cmd/asmita` 71.303s incl. E1 + E2); `go vet -tags=integration ./...` clean in `cmd/asmita` | 2026-11-28 |
+| `make docs-links` (exit status) | **exit 0** — 485 links (193 class L, 292 class C) | 2026-11-28 |
+| Done-when half *"events audited in-tx"* — E1/E2 evidence (shared `event_id`, one tx) | **green.** E1 `TestE1LoginFactsFlowThroughOutbox`: real Flows `/login` (`loginStub:false`) → `session.created` + `token.issued` ≥ 1, every outbox row LEFT JOINs its audit row on the shared `event_id` (owner pool), loop-pump to `inbox == total`, second pump adds 0 (0.54s standalone 2026-11-27; green again in-suite 2026-11-28). E2 `TestE2LogoutDeliverOverRelay`, both subtests: success ⇒ exactly 1 deliver row + 1 RP POST with verified envelope (`typ=logout+jwt`, `aud=[webClientID]`, `sid`); RP-500 burns the pinned `{1s,4s,16s}` inner ladder → `attempts ≥ 1`, future `next_attempt_at`, `published_at` NULL, then post-dated requeue + recovered RP + a **fresh relay instance** ⇒ exactly +1 POST, fresh token ≠ first, published (restart persistence; 21.78s standalone 2026-11-27; green in-suite 2026-11-28) | 2026-11-27 + 2026-11-28 |
+| Done-when half *"no token material in logs/audit"* | **green** — `TestAuditPayloadsCarryNoSecrets` + the I10 log-capture asserts pass in the same suite run | 2026-11-28 |
+
+**Post-critic re-verify note (2026-11-28):** the first `make test-integration` after §12's F1
+correction went red for a non-code reason — F1's new `validate` requirement made test envs fail at
+`OPRoutes` **before** the env's tenant-delete cleanup was registered, leaking a tenant that owns
+the shared `authn.SeedSubject`; every later process then took `ensureSignInFixture`'s
+"sibling env" branch and seeded no credential (all sign-ins 303 back to `/login`). Reclaimed the
+fixture (children-first delete) and moved both cleanups ahead of the failure points (**F4**);
+all three gates were re-run to exit 0 on the final tree (this table).
 
 ## 11. File manifest (planned)
 
@@ -745,3 +759,56 @@ compile-caught) · `modules/authn/README.md` + forward-ref status notes (§5).
 **Not touched** (vs. an earlier draft): `internal/outbox/registry.go` (no registry — Q-A8 A) ·
 `internal/mount/mount.go` (the deps thread lives in `OPRoutes`, not mount) · `cmd/asmita/main.go`
 (the relay folded into `wireAuthn`; main.go's `wireAuthn` call is unchanged).
+
+## 12. Implementation critic (post-build — `implementation-critic`)
+
+**Method.** The `implementation-critic` subagent was unavailable again (provider free-usage limit,
+2026-11-27); following the `033` §12 / `032ea` / `032eb` / `032ed` precedent the review ran
+**in-session against the diff**, on the two axes — (A) best practices (structure/boundaries, Go
+quality, idempotent SQL, tx/audit/outbox, minimal code) and (B) integration/merge (contract and
+event compatibility, no duplication of `libs/`/module logic, cross-module impact, same-change
+docs, regressions). `file:line` evidence quoted below. **Caveat recorded honestly: the generator
+ran its own review — weaker separation than an independent agent**, and the user reviews the verdict.
+
+**Verdict: APPROVED WITH CHANGES** — 4 findings applied (F1–F4), 2 dispositions recorded (D1–D2);
+`go build` + `go vet` (module + `cmd/asmita -tags=integration`) re-run green after the corrections,
+then the full §10 gates.
+
+### Findings
+
+| # | Sev | Finding (file:line) | Disposition |
+| --- | --- | --- | --- |
+| F1 | blocker (latent) | `modules/authn/authn.go` `validate()` required only `TenantPool`, yet `OPRoutes` builds `appender := outbox.NewStore(deps.SystemPool)` (`authn.go:155`) unconditionally and threads it into `session.New` / `mfa.NewPostgresStore` / `opstorage.Deps.Outbox` — a nil pool defers a nil dereference from startup to the first emission instead of failing closed. The one test call site, `cmd/asmita/confres_integration_test.go:171`, constructed `authn.Deps` **without** `SystemPool` and passed only because nothing drained. | **Applied:** `validate()` now returns `authn: system pool is required` when `deps.SystemPool == nil` (comment cites `034a` §3.3, deny-closed); the confres test Deps literal gained `SystemPool: sys`. |
+| F2 | docs | `docs/STRUCTURE.md` env inventory (§ "Environment variables") listed `AUDIT_RELAY_*` and `DIRECTORY_RELAY_*` rows but not the two keys this task adds: `AUTHN_RELAY_POLL_MS` / `AUTHN_RELAY_BATCH` (read in `cmd/asmita/authn.go:78-79` with the audit fallback ladder) — env-only config must be inventoried in the same change. | **Applied:** new row added after the directory-relay row (`034a` §3.7 reference, defaults = audit values). |
+| F3 | docs (design/impl mismatch) | `034a` §3.1 E9's payload cell read "`{method:"totp"}` for enrolled; `{}` otherwise", contradicting **SH-D3** (`034` §3: "Event payload = audit payload") and the shipped audit payloads — all four sites pass one `map[string]any` to audit **and** event: `{method:"totp"}` (enrolled `postgres.go:95`, removed `:239`), `{method:"backup"}` (backup-code verify `:182`), `{method: method}` (TOTP verify `service.go:320`). The build is byte-equal by construction (SH-D3-correct); the cell was stale shorthand. | **Applied:** E9 cell rewritten to "**byte-equal to the audit payload (SH-D3)** … (M2.7 critic correction — an earlier draft's '`{}` otherwise' contradicted SH-D3 and the shipped audit payloads)". No code change. |
+| F4 | test harness (exposed by F1) | `cmd/asmita/authn_integration_test.go`: the env's tenant-delete cleanup (`DELETE … directory.tenants`, old line 259) was registered **after** `authn.OPRoutes` (line 245), and `confres_integration_test.go` had the same shape (cleanup line 188 after `OPRoutes` line 171, with `EnsureSeedUser(authn.SeedSubject)` even earlier). F1 made `OPRoutes` fail there, so the cleanups never registered: the leaked tenant kept owning the shared `authn.SeedSubject`, and `ensureSignInFixture`'s "sibling env in the same test" branch (`authn_integration_test.go:348`) then saw a live tenant in **every later process** and skipped the fixture — all sign-ins 303'd back to `/login` (E1 + the whole account surface red regardless of any code change; confirmed by reverting F1 with the DB still poisoned, and by `directory.tenants` holding 197 leaked test tenants). | **Applied:** both `t.Cleanup` blocks moved to immediately after their seed steps (any failure past `EnsureTenant` now reclaims) + the stuck fixture reclaimed by the children-first delete replicating `clearSeedSubject`. All three gates re-run to exit 0 on the final tree (§10). |
+
+### Reviewed clean (no finding)
+
+Claim SQL gating (`($3 OR subject <> deliver) AND ($4 OR subject = deliver)` — deliverOK gates
+work rows, factOK gates facts) · claim bumps `attempts` only, never `next_attempt_at`
+(`relay.go:198-210`), so publish-failure facts retry on the poll interval while failed
+deliveries take the `{30s,2m,10m,1h}` ladder (`reschedule`) with `attempts<10` dead-letter →
+lag `Fail` · nil postures (nil publisher ⇒ facts wait / deliveries run; nil deliverer ⇒ work rows
+wait; nil appender/`Outbox` ⇒ audit-only) · `recordMutation` audit-first, shared `event_id`,
+`""`/nil ⇒ byte-identical to the old `recordAudit` · all **seven** E10 sites append before
+`tx.Commit`, `notifySessionEnded`/`SetNotifier` fully removed (grep: only comments/test notes) ·
+`RevokeGrant` in-tx `logoutTargetsTx` after the membership DELETE resolves the same (post-delete)
+rows the old post-commit lookup saw — same semantics, same commit point (`sessionops.go:120-142`) ·
+`authn.logout.skipped` payload byte-identical to shipped `023c` (`{client_id, sid, reason}`) ·
+`DeliverLogout`: incomplete payload → error (→ ladder → dead-letter, visible), `client_gone`
+self-healing → nil → publish, `no_endpoint`/`insecure_uri` skips in `deliver()` with in-tx audits ·
+Q-A11 `typ=logout+jwt` signer in `mint()` (jose firewalled to `internal/provider`) · E9 +
+`remember.go` audit-only `""` subjects · migration `000015` up/down idempotent (rule 11) ·
+payloads/logs metadata-only — no token material, no identifiers beyond subject id (M2.7
+Done-when) · no new Go deps · boundary firewall intact · Phase 6 docs (README §Outbox, forward
+refs `016`/`023`/`023c`/`032d`) + HTML siblings.
+
+### Dispositions (no change)
+
+- **D1** — `LagChecker`/`Store` carry no nil-pool guard: the composition root always passes
+  `systemPool` (`cmd/asmita/authn.go:77`), matching the `013` directory-lag precedent; a query
+  error already returns `StatusFail`.
+- **D2** — a fact-row publish error aborts the rest of the claimed batch early; claimed rows keep
+  `attempts` inflated by ≤1 and retry next poll (at-least-once, no loss) — same shape as the
+  `013` relay.

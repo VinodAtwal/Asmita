@@ -1,7 +1,7 @@
 // User/admin revocation operations behind the M2.5 session & connected-apps
-// pages (D023c §7.6). Each op owns one transaction: containment, audit, commit,
-// then the post-commit back-channel fan-out. The subject always comes from the
-// verified session context — never from request input — and every write is
+// pages (D023c §7.6). Each op owns one transaction: containment, audit, the
+// in-tx logout-deliver rows (034a §3.6), commit. The subject always comes from
+// the verified session context — never from request input — and every write is
 // RLS-scoped to the caller's tenant.
 package opstorage
 
@@ -52,11 +52,10 @@ func (w writer) Revoke(ctx context.Context, subject, sessionID string) error {
 	if err := s.endSessionTx(ctx, tx, tenant, sessionID, subject, "revoked"); err != nil {
 		return err
 	}
-	if err := tx.Commit(ctx); err != nil {
+	if err := s.appendLogoutDeliveries(ctx, tx, tenant, []string{sessionID}, subject); err != nil {
 		return err
 	}
-	s.notifySessionEnded(ctx, tenant.ID, []string{sessionID}, subject)
-	return nil
+	return tx.Commit(ctx)
 }
 
 // RevokeAllOthers ends every other session of the subject, keeping the current
@@ -88,11 +87,10 @@ func (w writer) RevokeAllOthers(ctx context.Context, subject, currentSessionID s
 	if _, err := s.deps.Sessions.EndOtherSessions(ctx, tx, subject, currentSessionID, "revoked"); err != nil {
 		return err
 	}
-	if err := tx.Commit(ctx); err != nil {
+	if err := s.appendLogoutDeliveries(ctx, tx, tenant, others, subject); err != nil {
 		return err
 	}
-	s.notifySessionEnded(ctx, tenant.ID, others, subject)
-	return nil
+	return tx.Commit(ctx)
 }
 
 // RevokeGrant revokes the subject's grant on one client: the grant row, every
@@ -133,12 +131,12 @@ func (w writer) RevokeGrant(ctx context.Context, subject, clientID string) error
 		tenant.ID, clientID, subject); err != nil {
 		return err
 	}
-	if err := tx.Commit(ctx); err != nil {
+	// After the DELETE, before commit: in-tx resolution sees the same rows the
+	// post-commit lookup saw (the membership is already gone on this tx too).
+	if err := s.appendLogoutDeliveries(ctx, tx, tenant, sids, subject); err != nil {
 		return err
 	}
-	// Fan out the sessions that had this client, before the membership went.
-	s.notifySessionEnded(ctx, tenant.ID, sids, subject)
-	return nil
+	return tx.Commit(ctx)
 }
 
 // RevokeAllForSubject is the subject-wide containment: every session and every
@@ -155,11 +153,10 @@ func (w writer) RevokeAllForSubject(ctx context.Context, subject string) error {
 	if err != nil {
 		return err
 	}
-	if err := tx.Commit(ctx); err != nil {
+	if err := s.appendLogoutDeliveries(ctx, tx, tenant, ended, subject); err != nil {
 		return err
 	}
-	s.notifySessionEnded(ctx, tenant.ID, ended, subject)
-	return nil
+	return tx.Commit(ctx)
 }
 
 // ownedSession reports whether the session exists for this subject in this
@@ -188,7 +185,7 @@ func (s *Storage) otherSessionIDs(ctx context.Context, tx pgx.Tx, tenantID, subj
 	return scanIDs(rows)
 }
 
-// memberSessionIDs lists a subject's sessions, for the post-commit fan-out.
+// memberSessionIDs lists a subject's sessions, for the in-tx deliver rows.
 func (s *Storage) memberSessionIDs(ctx context.Context, tx pgx.Tx, tenantID, subject string) ([]string, error) {
 	rows, err := tx.Query(ctx, `
 		SELECT id FROM authn.sessions WHERE tenant_id = $1 AND subject = $2`,

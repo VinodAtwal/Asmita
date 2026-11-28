@@ -3,12 +3,19 @@
 package opstorage
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/zitadel/oidc/v3/pkg/oidc"
 	"github.com/zitadel/oidc/v3/pkg/op"
+
+	auditstore "github.com/VinodAtwal/Asmita/modules/audit"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
 
 // 023c §8 #3: TerminateSessionFromRequest with a sid ends exactly that session
@@ -296,4 +303,222 @@ func (e *rotateEnv) accessRevoked(t *testing.T, accessID string) bool {
 		t.Fatalf("read access token %s: %v", accessID, err)
 	}
 	return revoked
+}
+
+// I6 (034a §4): appendLogoutDeliveries runs inside the session-end tx. One
+// session with two members — one with a back_channel_logout_uri, one without —
+// yields exactly one authn.v1.logout.deliver work row, one
+// authn.logout.skipped{reason:"no_endpoint"} audit and the session.ended audit
+// in ONE tx (a rollback drops all three); a ctx without an issuer slug writes
+// nothing at all. The seven-site conversion itself is proven by deletion:
+// notifySessionEnded/SetNotifier are gone, so a missed caller fails go build.
+func TestAppendLogoutDeliveriesInTx(t *testing.T) {
+	t.Run("committed writes all three kinds", func(t *testing.T) {
+		e := newDeliverEnv(t)
+		req, sess := e.login(t, "dlv-uri")
+		e.exchange(t, req, "dlv-uri") // binds the session_clients membership (token.go)
+		e.addMember(t, sess, "dlv-nourl")
+
+		if err := e.st.TerminateSession(e.ctx, e.subject, "dlv-uri"); err != nil {
+			t.Fatalf("TerminateSession: %v", err)
+		}
+
+		// Exactly one deliver row, for the member that HAS an endpoint.
+		deliveries := e.deliverPayloads(t)
+		if len(deliveries) != 1 {
+			t.Fatalf("deliver rows = %d, want 1", len(deliveries))
+		}
+		d := deliveries[0]
+		if d.SessionID != sess || d.ClientID != "dlv-uri" || d.Subject != e.subject || d.TenantSlug != "t" {
+			t.Errorf("delivery = %+v, want {session:%s client:dlv-uri subject:%s slug:t}",
+				d, sess, e.subject)
+		}
+		// The empty-endpoint member is audited skipped, not delivered.
+		if n := e.auditCount(t, "authn.logout.skipped"); n != 1 {
+			t.Errorf("authn.logout.skipped rows = %d, want 1", n)
+		}
+		if reason := e.latestAuditPayloadField(t, "authn.logout.skipped", "reason"); reason != "no_endpoint" {
+			t.Errorf("skipped reason = %q, want no_endpoint", reason)
+		}
+		// The session-end audit committed alongside them (same tx).
+		if n := e.auditCount(t, "authn.session.ended"); n != 1 {
+			t.Errorf("authn.session.ended rows = %d, want 1", n)
+		}
+		if e.sessionActive(t, sess) {
+			t.Error("session still active after TerminateSession")
+		}
+	})
+
+	t.Run("rollback drops all three", func(t *testing.T) {
+		e := newDeliverEnv(t)
+		req, sess := e.login(t, "dlv-uri")
+		e.exchange(t, req, "dlv-uri") // binds the session_clients membership (token.go)
+		e.addMember(t, sess, "dlv-nourl")
+
+		// Replay TerminateSession's body on a tx we never commit: the four
+		// calls that must be atomic together.
+		tx, tenant, err := e.st.begin(e.ctx)
+		if err != nil {
+			t.Fatalf("begin: %v", err)
+		}
+		defer func() { _ = tx.Rollback(e.ctx) }()
+
+		sids, err := e.st.clientSessionIDs(e.ctx, tx, tenant.ID, e.subject, "dlv-uri")
+		if err != nil {
+			t.Fatalf("clientSessionIDs: %v", err)
+		}
+		if len(sids) != 1 {
+			t.Fatalf("sids = %v, want the one session", sids)
+		}
+		for _, sid := range sids {
+			if err := e.st.endSessionTx(e.ctx, tx, tenant, sid, e.subject, "logout"); err != nil {
+				t.Fatalf("endSessionTx: %v", err)
+			}
+		}
+		payload, err := json.Marshal(map[string]any{"reason": "logout", "client_id": "dlv-uri"})
+		if err != nil {
+			t.Fatalf("marshal: %v", err)
+		}
+		if err := e.st.recordAudit(e.ctx, tx, tenant, "authn.session.logout", "dlv-uri", e.subject, payload); err != nil {
+			t.Fatalf("recordAudit: %v", err)
+		}
+		if err := e.st.appendLogoutDeliveries(e.ctx, tx, tenant, sids, e.subject); err != nil {
+			t.Fatalf("appendLogoutDeliveries: %v", err)
+		}
+		// Inside the tx the end is visible (tenant_app can read sessions) —
+		// proof the writes above executed before we throw them away.
+		var active bool
+		if err := tx.QueryRow(e.ctx, `SELECT active FROM authn.sessions WHERE id=$1`, sids[0]).Scan(&active); err != nil {
+			t.Fatalf("in-tx session read: %v", err)
+		}
+		if active {
+			t.Error("session still active inside the replay tx")
+		}
+		if err := tx.Rollback(e.ctx); err != nil {
+			t.Fatalf("rollback: %v", err)
+		}
+
+		// Nothing survives: no deliver row, no skipped audit, no end audit,
+		// and the session itself is back to active.
+		if n := len(e.deliverPayloads(t)); n != 0 {
+			t.Errorf("deliver rows after rollback = %d, want 0", n)
+		}
+		if n := e.auditCount(t, "authn.logout.skipped"); n != 0 {
+			t.Errorf("skipped audits after rollback = %d, want 0", n)
+		}
+		if n := e.auditCount(t, "authn.session.ended"); n != 0 {
+			t.Errorf("ended audits after rollback = %d, want 0", n)
+		}
+		if !e.sessionActive(t, sess) {
+			t.Error("session end survived the rollback")
+		}
+	})
+
+	t.Run("ctx without issuer slug writes nothing", func(t *testing.T) {
+		e := newDeliverEnv(t)
+		req, sess := e.login(t, "dlv-uri")
+		e.exchange(t, req, "dlv-uri") // binds the session_clients membership (token.go)
+		e.addMember(t, sess, "dlv-nourl")
+
+		tx, tenant, err := e.st.begin(e.ctx)
+		if err != nil {
+			t.Fatalf("begin: %v", err)
+		}
+		defer func() { _ = tx.Rollback(e.ctx) }()
+
+		// context.Background() carries no issuer slug (034a §3.6): log + skip.
+		if err := e.st.appendLogoutDeliveries(context.Background(), tx, tenant,
+			[]string{sess}, e.subject); err != nil {
+			t.Fatalf("appendLogoutDeliveries (no slug): %v", err)
+		}
+		if err := tx.Rollback(e.ctx); err != nil {
+			t.Fatalf("rollback: %v", err)
+		}
+		if n := len(e.deliverPayloads(t)); n != 0 {
+			t.Errorf("deliver rows without a slug = %d, want 0", n)
+		}
+		if n := e.auditCount(t, "authn.logout.skipped"); n != 0 {
+			t.Errorf("skipped audits without a slug = %d, want 0 (slug check precedes the loop)", n)
+		}
+	})
+}
+
+// newDeliverEnv is the I6 harness: a rotate env whose Storage carries the
+// outbox appender (newRotateEnv's is nil) and one deliverable client — the
+// other keeps an empty backchannel_logout_uri.
+func newDeliverEnv(t *testing.T) *rotateEnv {
+	t.Helper()
+	e := newRotateEnv(t, "dlv-user", "dlv-uri", "dlv-nourl")
+	audit := auditstore.NewStore(e.tenantPool)
+	e.st = New(Config{AccessTokenTTL: 15 * time.Minute, RefreshTokenTTL: 720 * time.Hour},
+		Deps{Pool: e.tenantPool, Audit: audit, Log: noopLogger(),
+			Sessions: session.New(e.tenantPool, audit, nil, nil, nil),
+			Outbox:   outbox.NewStore(e.sysPool)})
+	if _, err := e.sysPool.Exec(e.ctx, `
+		UPDATE authn.clients SET backchannel_logout_uri = 'https://rp.test/logout'
+		WHERE tenant_id = $1 AND client_id = 'dlv-uri'`, e.tenant.ID); err != nil {
+		t.Fatalf("set backchannel_logout_uri: %v", err)
+	}
+	return e
+}
+
+// addMember binds a second client to an existing session — the one-session,
+// two-members shape I6 needs.
+func (e *rotateEnv) addMember(t *testing.T, sessionID, clientID string) {
+	t.Helper()
+	if _, err := e.sysPool.Exec(e.ctx, `
+		INSERT INTO authn.session_clients (tenant_id, region, session_id, client_id)
+		VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+		e.tenant.ID, e.tenant.Region, sessionID, clientID); err != nil {
+		t.Fatalf("add member %s: %v", clientID, err)
+	}
+}
+
+// deliverPayloads reads this tenant's logout-deliver work rows through the
+// owner pool (tenant_app holds INSERT only on authn.outbox).
+func (e *rotateEnv) deliverPayloads(t *testing.T) []LogoutDelivery {
+	t.Helper()
+	rows, err := e.ownerPool.Query(e.ctx, `
+		SELECT payload FROM authn.outbox
+		WHERE tenant_id = $1 AND subject = 'authn.v1.logout.deliver'
+		ORDER BY recorded_at, event_id`, e.tenant.ID)
+	if err != nil {
+		t.Fatalf("read deliver rows: %v", err)
+	}
+	defer rows.Close()
+	var out []LogoutDelivery
+	for rows.Next() {
+		var raw []byte
+		if err := rows.Scan(&raw); err != nil {
+			t.Fatalf("scan deliver row: %v", err)
+		}
+		var d LogoutDelivery
+		if err := json.Unmarshal(raw, &d); err != nil {
+			t.Fatalf("unmarshal deliver payload: %v", err)
+		}
+		out = append(out, d)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("deliver rows: %v", err)
+	}
+	return out
+}
+
+// latestAuditPayloadField reads one field of the newest audit payload for an
+// action (owner pool — tenant_app has INSERT only on audit.audit_log).
+func (e *rotateEnv) latestAuditPayloadField(t *testing.T, action, field string) string {
+	t.Helper()
+	var raw []byte
+	if err := e.ownerPool.QueryRow(e.ctx, `
+		SELECT payload FROM audit.audit_log
+		WHERE tenant_id = $1 AND action = $2
+		ORDER BY occurred_at DESC LIMIT 1`, e.tenant.ID, action).Scan(&raw); err != nil {
+		t.Fatalf("read latest %s payload: %v", action, err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		t.Fatalf("unmarshal %s payload: %v", action, err)
+	}
+	s, _ := m[field].(string)
+	return s
 }

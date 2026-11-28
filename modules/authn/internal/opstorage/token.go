@@ -15,6 +15,7 @@ import (
 
 	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/token"
 )
 
@@ -183,7 +184,8 @@ func (s *Storage) insertAccessToken(ctx context.Context, tx pgx.Tx, tenant tenan
 	if err != nil {
 		return "", time.Time{}, err
 	}
-	if err := s.recordAudit(ctx, tx, tenant, "authn.token.issued", m.GetClientID(), id, payload); err != nil {
+	if err := s.recordMutation(ctx, tx, tenant, "authn.token.issued", m.GetClientID(), id,
+		outbox.SubjectTokenIssued, payload); err != nil {
 		return "", time.Time{}, err
 	}
 	return id, expiration, nil
@@ -416,7 +418,8 @@ func sessionArg(sessionID *string) []any {
 }
 
 func (s *Storage) auditRevoked(ctx context.Context, tx pgx.Tx, tenant tenancy.Tenant, clientID, tokenID string) error {
-	return s.recordAudit(ctx, tx, tenant, "authn.token.revoked", clientID, tokenID, nil)
+	return s.recordMutation(ctx, tx, tenant, "authn.token.revoked", clientID, tokenID,
+		outbox.SubjectTokenRevoked, nil)
 }
 
 func (s *Storage) commitOr500(ctx context.Context, tx pgx.Tx) *oidc.Error {

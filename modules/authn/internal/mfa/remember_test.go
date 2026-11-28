@@ -31,7 +31,7 @@ func rememberCtx(seconds int) context.Context {
 func newFaultyAuditService(t *testing.T) *Service {
 	t.Helper()
 	rec := &fakeAudit{failErr: errors.New("audit recorder down")}
-	svc := NewService(newFakeStore(rec), nil, testMaster(), seedArgon2id(t), rec,
+	svc := NewService(newFakeStore(rec), nil, testMaster(), seedArgon2id(t), rec, nil,
 		slog.New(slog.NewTextHandler(io.Discard, nil)))
 	svc.beginTx = func(context.Context, tenancy.Tenant) (pgx.Tx, error) { return &fakeTx{}, nil }
 	return svc
