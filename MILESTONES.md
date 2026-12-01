@@ -461,6 +461,7 @@
 > (`034b` §10): `make check` exit 0 (40 pkgs, 0 lint issues) · `make test-integration` exit 0
 > (47 pkgs) · `make docs-links` exit 0 (485 links) · canary K1–K6 + control PASS ·
 > I7 replay PASS · taxonomy T1–T8 PASS · ACR grep 0/0. Commit `23a6db6`.
+> **GH #84** (closed at slice 1) commented with the slice-2 evidence.
 > Carry-forwards unchanged (keystore "one active key" `016` §13 #17 before M2.8;
 > `authn.login.identifier_label` → M5.1; `031` §11.6 `app_metadata` index).
 
