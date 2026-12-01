@@ -445,7 +445,24 @@
 > change leaked the shared `SeedSubject`'s tenant). Verify green 2026-11-28 (`034a` §10):
 > `make check` exit 0 · `make test-integration` exit 0 (46 pkgs, cmd 71.3s incl. E1+E2) ·
 > `make docs-links` exit 0 (485 links). Commit `4c6fb3c`; **GH #84 closed with evidence**.
-> Remaining: **slice 2 `034b`** (login events E11/E12 + F1–F7) — M2.7 row stays `[~]` until then.
+> **M2.7 slice 2 (`034b`) `[x]` 2026-12-01 — M2.7 CLOSED** — login taxonomy + PII boundary
+> built + verified: `opstorage` seams (`FailSignInAttempt`/`RecordLoginFailure`/`updateSignInTx`,
+> in-tx actor resolution), F1–F7 taxonomy (`invalid_credentials`/`rate_limited`/`invalid_code`),
+> the §3.1 success hook in `SetAuthRequestAuthorized` (one fact per session creation),
+> outbox subjects `authn.v1.login.{succeeded,failed}` (E11/E12), ACR unification to
+> `urn:asmita:aal1|aal2` (zero-grep clean in `*.go` + authn README), `cmd/asmita/log.go`
+> `ReplaceAttr` deny-set scrub + Layer-2 `LogValuer` convention, PII canary K1–K8 over the
+> three stores + negative control, `RecordRateLimited` SH-D4 override, migration
+> `000003_audit_index` (viewer index, up/down/up replay). §5 same-change docs across
+> `016`/`032d`/`032ea`/`033`/`025` (§4b + §4.2)/UX `022`/`024` wording + both READMEs.
+> In-session `implementation-critic` (subagent unavailable) found 6 findings, all applied
+> (`034b` §10: orphan comment, in-tx list, §4.2 rows, `acr_test.go` literal, 3 stale
+> `UpdateSignIn` seam assertions, gofmt) — no design change. Verify green 2026-12-01
+> (`034b` §10): `make check` exit 0 (40 pkgs, 0 lint issues) · `make test-integration` exit 0
+> (47 pkgs) · `make docs-links` exit 0 (485 links) · canary K1–K6 + control PASS ·
+> I7 replay PASS · taxonomy T1–T8 PASS · ACR grep 0/0. Commit `23a6db6`.
+> Carry-forwards unchanged (keystore "one active key" `016` §13 #17 before M2.8;
+> `authn.login.identifier_label` → M5.1; `031` §11.6 `app_metadata` index).
 
 ## GitHub tracking
 
@@ -600,7 +617,7 @@ with attribute collection, SAML-SP.
 | 2.4 | TOTP MFA (legacy fallback) + per-tenant MFA policy (off/required) | 2.1 | policy enforced; TOTP verify + backup codes | [x] |
 | 2.5 | Registration / login / account flows incl. **attribute collection** (the secondary-forms surface): render contract consumed by our own UI, server-side validation as the only authority | UX.6, 1.3, 2.2 | flows collect profile attributes per schema; validation rejections are server-side and safe | [x] |
 | 2.6 | Federation: SAML-SP login (small lib, patch vigilance) | 2.1 | IdP-initiated + SP-initiated flows; metdata exchange fixtures | [x] |
-| 2.7 | Session & authentication audit events + PII boundary (authN events never expose secrets) | 2.2 | events audited in-tx; no token material in logs/audit | [~] |
+| 2.7 | Session & authentication audit events + PII boundary (authN events never expose secrets) | 2.2 | events audited in-tx; no token material in logs/audit | [x] |
 | 2.8 | Token/JWKS security review: rotation drill, key storage, key-id handling | 2.1 | JWKS rotation exercised; no hardcoded keys in repo/docs | [ ] |
 
 **Proof gate**: OIDC login round-trip with passkey + MFA by tenant policy; registration collects
