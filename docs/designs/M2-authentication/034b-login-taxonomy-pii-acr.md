@@ -666,21 +666,84 @@ schema down-side effects, no config.
 
 ## 10. Verify record
 
-To be filled at build close: `make check` (exit code) · `make test-integration` (exit code,
-F1–F7/I1–I8 results) · `make docs-links` (exit code) · canary I1 evidence (three stores
-scanned, zero hits + negative control) · K7/K8 correlation+pairing proof · ACR grep
-(`urn:asmita:acr` = 0 **in `*.go` + `modules/authn/README.md`** — `docs/designs/**` and
-`docs/research/**` excluded per §3.5's R8-1 scope) · I7 migration replay. No milestone tick
-without this record.
+**Date: 2026-12-01** (build close; sub-agents unavailable — the independent implementation
+critic ran **in-session** over the full diff, precedent `033` §12).
+
+| Command | Result |
+| --- | --- |
+| `make check` | **exit 0** — build + vet + boundary + gofmt + lint (0 issues, every module) + unit tests, **40 packages ok, 0 FAIL** |
+| `make test-integration` | **exit 0** — **47 packages ok, 0 FAIL** (incl. `cmd/asmita` 74.8s with I4/I5/I6, `internal/migrate` I7 replay) |
+| `make docs-links` | **exit 0** — 485 links (class L 193, class C 292) |
+
+**Canary I1–I3 (§3.4, three stores scanned, zero hits):** `TestPIICanary` **PASS** —
+K1 failed login · K2/K3 login+tokens · K4 TOTP manual key · K5 backup code · K6 recovery code,
+each asserting the canary appears in **none** of the slog sink / `audit.audit_log` /
+`authn.outbox` (`strpos`, not `LIKE`); `TestPIICanaryNegativeControl` **PASS** (the detector
+proves it can fail — the zeroes are a boundary, not a blind spot). K7 (distinct
+`X-Request-ID`s landing on the two login rows, `op_id` non-empty) and K8 (`audit_log.id ==
+outbox.event_id` for both facts) ride K1/K2 inside the same run.
+
+**ACR zero-grep (R8-1 scope):** `urn:asmita:acr` · `acrPassword` · `acrMFA` = **0** in
+`*.go` **and** 0 in `modules/authn/README.md` (grep exit 1 on both); `docs/designs/**` and
+`docs/research/**` excluded as dated records per §3.5. A stray literal in `acr_test.go`'s
+header comment was caught by this grep at close and reworded (critic finding 4).
+
+**I7 migration replay:** `TestAuditIndexMigrationReplay` **PASS** (up → down → up, both
+indexes present via `pg_indexes`, dirty-state recovery).
+
+**Taxonomy (T1–T8):** `TestTaxonomyTableData` **PASS** (49-row table: no duplicate action,
+every non-override row S1-compliant, **exactly the three ⚠️ overrides** Q-B10=a) ·
+`TestLoginFamilyTaxonomyExecuted` **PASS** (succeeded derives Success + paired fact;
+failed derives Failed on both seams) · `TestFailSignInAttemptSingleTx` ·
+`TestRecordLoginFailureLeavesAttemptsAlone` **PASS** · scrub T6/T8 unit tests **PASS** ·
+T7 `TestACRConstantsAreAALVocabulary` **PASS**.
+
+**F1–F7 legs (module + cmd):** stub — `TestStubLoginWritesFunnelRow` **PASS** (exactly one
+`authn.login.succeeded` + one paired fact; replay writes no second row; **acr `""` = C2b-10** —
+the prod `/login` mount gate makes the stub unreachable in cmd, so the I5 stub leg lives in
+`loginstub/handler_integration_test.go`) · passkey — `TestCeremonyLoginVerificationFailedAudited`
++ `TestRecordAuthenticationFailed` **PASS** (F5, entity = ceremony id, actor falls back to
+`system`; I5's *row* is proven on the password/stub/SAML legs which run the real store, the
+funnel firing **once** is proven at the seam via `recordingAuthorizer.calls==1`, and the acr
+pair values at the seam: aal2 discoverable / aal1 UP-only) · SAML — `TestI15_ACSRateLimited`
+**PASS** (F6: 429 stands, one `{reason:"rate_limited"}` row, entity `""`, no PII) + I4 ACS
+**one** `authn.login.succeeded` with paired fact + `session.created.acr` == session row (I6,
+aal1) + T5 replay `outcome:"denied"` · TOTP — `TestMFARoundTripChallenge` invalid_code row +
+pair, F4 `TestMFALimiter` **exactly 2** `rate_limited` rows each carrying `identifier_fp`
+(loop 429 + trailing still-limited POST) with 2 paired facts · F7 — `TestRecoveryRequestThrottle`
+**PASS** (`outcome:"failure"` + `recipient_fp`, zero address hits) · F8 — directory-outage
+default branch writes no login row · I4 registration bypass — `TestLoginFunnelRegistrationWritesNoLoginRow`
+**PASS**.
+
+**Critic findings applied (in-session, all in-scope):** (1) `recovery/service.go` orphaned
+`auditOnly` doc comment above `RecordRateLimited` → comment restored to its function; (2)
+authn README in-tx list missing `authn.login.{succeeded,failed}` → added with F1/F2 context;
+(3) `025` §4b claimed "§4.2 gains" the login payload rows but §4.2's table lacked them →
+rows added so the claim is true; (4) the `acr_test.go` header literal (zero-grep catch);
+(5) three stale flow unit tests still asserting the pre-F1/F2 `UpdateSignIn` seam
+(`TestMFAPostWrongCodeIncrementsAttempts`, `TestMFAPostBackupEmptyCodeIsUniformFailure`,
+`TestWriteTimeNotFoundIsCallbackRedirect`) → moved to `failures`/`failErr`; (6) gofmt on
+`loginfailure_test.go`. No finding changed the approved design.
+
+**Discharges recorded at close:** `023` §5.5 SH-D1 note already landed at commit `4c6fb3c`
+(line 248) — discharged, **no edit**; `STRUCTURE.md` §5 = **no-op** (git status shows no
+`go.mod` change — no new dependency); the SAML test env now wires the **real** outbox posture
+(`outbox.NewStore(sysP)` on both the session store and `opstorage.Deps`) — a test-harness
+decision so I5/I6 can assert the pairs, no production change.
 
 ## 11. Manifest (files created/modified)
 
-**Created:** `cmd/asmita/log.go` (`newJSONLogger`, `scrubAttr`) · `cmd/asmita/pii_canary_integration_test.go`
-(K1–K8, I1–I3) · `modules/audit/migrations/000003_audit_index.{up,down}.sql` (golang-migrate
-pair) · `cmd/asmita/internal/migrate/audit_migration_integration_test.go` (I7 — **new** audit
-replay harness) · `modules/authn/internal/opstorage/loginfailure_test.go` (T1–T2) · unit test
-files for T3–T8 · I4–I6 additions to the existing flow harnesses
-(`cmd/asmita/{signin,mfa,saml,recovery}_integration_test.go` — the flows already have homes there).
+**Created:** `cmd/asmita/log.go` (`newJSONLogger`, `scrubAttr`, `scrubKey`) · `cmd/asmita/log_test.go`
+(T6 deny-set/nesting + T8 planted-secret) · `cmd/asmita/pii_canary_integration_test.go`
+(K1–K8, I1–I3 + negative control) · `modules/audit/migrations/000003_audit_index.{up,down}.sql`
+(golang-migrate pair) · `cmd/asmita/internal/migrate/audit_migration_integration_test.go`
+(I7 — **new** audit replay harness) · `modules/authn/internal/opstorage/loginfailure_test.go`
+(T1 single-tx · T2 attempts-untouched · T5a taxonomy-table invariants · T5b login family
+executed) · `modules/authn/internal/flows/acr_test.go` (T7) ·
+`modules/authn/internal/loginstub/handler_integration_test.go` (the I5 stub leg — the prod
+mount gate makes the stub unreachable in cmd) · I4–I6 additions to the existing flow
+harnesses (`cmd/asmita/{signin,mfa,saml,recovery}_integration_test.go` — the flows already
+have homes there).
 
 **Modified:** `modules/authn/internal/opstorage/signin.go` (`updateSignInTx` extract,
 `FailSignInAttempt`, `RecordLoginFailure`) · `modules/authn/internal/opstorage/authrequest.go`
@@ -697,7 +760,13 @@ files for T3–T8 · I4–I6 additions to the existing flow harnesses
 `flows/{mfa_test.go,account_stepup_test.go}` (identifier refs) ·
 `cmd/asmita/{mfa_integration_test,account_mfa_integration_test,session_bootstrap_integration_test}.go`
 (assertions + seed SQL) · `webauthn/session_cookie_integration_test.go` (seed literal) ·
-`modules/authn/README.md:166` · docs per §5.
+`modules/authn/README.md:166` · docs per §5 · **test-harness changes for the F1/F2 seam swap and
+the new taxonomy rows:** `flows/signin_test.go` + `flows/mfa_test.go` + `flows/recover_test.go`
+(fakes grew `failures`/`failErr`/`fakeRecovery.RecordRateLimited`; stale `UpdateSignIn`
+assertions moved), `recovery/service_test.go` (T3/T5), `webauthn/{ceremony,store}_integration_test.go`
+(I5/T4), `saml/saml_integration_test.go` (I5/I6 + I15 + T5, real-outbox test posture),
+`outbox/store_integration_test.go` (ACR literal), `cmd/asmita/{signin,mfa,recovery,authn}_integration_test.go`
+(I4–I6 rows + JSON log sink), `modules/authn/internal/loginstub/` (I5 stub leg).
 
 **Untouched (explicit):** `audit_log` RLS/grants · `025` UI · step transitions · A9b/A10
 limiter rows · invite flow · `go.mod` (no deps) · any shipped action name.

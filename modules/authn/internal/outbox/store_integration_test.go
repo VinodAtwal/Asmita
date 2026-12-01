@@ -103,7 +103,7 @@ func (e *testEnv) event(t *testing.T, subject string) evbus.Event {
 	return evbus.Event{
 		ID: id, Type: subject, Source: Source,
 		CorrID: "corr-1", OpID: "op-1", TenantID: e.tid, Region: "local",
-		Payload: []byte(`{"client_id":"c1","amr":["pwd"],"aal":1,"acr":"urn:asmita:acr:pwd"}`),
+		Payload: []byte(`{"client_id":"c1","amr":["pwd"],"aal":1,"acr":"urn:asmita:aal1"}`),
 	}
 }
 

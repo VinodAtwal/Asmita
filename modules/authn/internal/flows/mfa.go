@@ -17,6 +17,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/ui"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/mfa"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/notify"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
@@ -100,7 +101,7 @@ func (h *handler) mfaPOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tenant, _ := issuer.TenantFromContext(r.Context())
-	if !h.mfaLimiterAllow(w, r, tenant.ID, st.Subject) {
+	if !h.mfaLimiterAllow(w, r, tenant.ID, st.Subject, st.ID, notify.Fingerprint(st.Identifier)) {
 		return
 	}
 	// Deny-closed policy gate (D10/D14) — Verify re-reads it itself.
@@ -145,9 +146,10 @@ func (h *handler) mfaPOST(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, publicPath(r, "/consent", r.URL.RawQuery), http.StatusSeeOther)
 	case errors.Is(err, mfa.ErrFactorRejected):
 		attempts := st.Attempts + 1
-		code := "invalid_code"
-		patch := opstorage.SignInStep{Attempts: &attempts, LastError: &code}
-		if err := h.deps.SignIn.UpdateSignIn(r.Context(), tenant, st.ID, patch); err != nil {
+		// 034b §3.1 F2: same one-tx attempt patch + authn.login.failed audit +
+		// paired fact as F1 (Q-A6=B), same notFound-redirect / else-500 shape.
+		if err := h.deps.SignIn.FailSignInAttempt(r.Context(), tenant, st.ID, "invalid_code",
+			attempts, notify.Fingerprint(st.Identifier)); err != nil {
 			if errors.Is(err, opstorage.ErrAuthRequestNotFound) {
 				http.Redirect(w, r, h.deps.Callback(r.Context(), st.ID), http.StatusSeeOther)
 				return
@@ -239,7 +241,8 @@ func (h *handler) enrolTOTPPOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tenant, _ := issuer.TenantFromContext(r.Context())
-	if !h.mfaLimiterAllow(w, r, tenant.ID, st.Subject) {
+	// A9b: an authenticated self-service throttle — no login row, no event.
+	if !h.mfaLimiterAllow(w, r, tenant.ID, st.Subject, "", "") {
 		return
 	}
 	pol, ok := h.mfaPolicy(w, r)
@@ -321,7 +324,8 @@ func (h *handler) enrolCodesPOST(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tenant, _ := issuer.TenantFromContext(r.Context())
-	if !h.mfaLimiterAllow(w, r, tenant.ID, st.Subject) {
+	// A10: an authenticated self-service throttle — no login row, no event.
+	if !h.mfaLimiterAllow(w, r, tenant.ID, st.Subject, "", "") {
 		return
 	}
 	switch r.PostFormValue("action") {
@@ -405,14 +409,31 @@ func (h *handler) mfaPolicy(w http.ResponseWriter, r *http.Request) (mfa.Policy,
 }
 
 // mfaLimiterAllow answers 429 directly when the subject's window is spent —
-// no state write (032d §5.9, the 032c D9 pattern).
-func (h *handler) mfaLimiterAllow(w http.ResponseWriter, r *http.Request, tenantID, subject string) bool {
+// the throttle never mutates the row (032d §5.9, the 032c D9 pattern). A
+// non-empty authRequestID marks an A4 login challenge: after the 429 stands it
+// additionally writes the authn.login.failed throttle row (audit + paired
+// fact, own tx) — a write failure is logged and never promoted (034b §3.1 F4).
+// A9b/A10 pass "" — an authenticated self-service throttle is not a login
+// (no row, no event).
+func (h *handler) mfaLimiterAllow(w http.ResponseWriter, r *http.Request, tenantID, subject, authRequestID, identifierFP string) bool {
 	if h.deps.MFALimiter.Allow(mfaKey(tenantID, subject)) {
 		return true
 	}
 	w.Header().Set("Retry-After", mfaRetryAfter)
 	h.terminalError(w, r, http.StatusTooManyRequests, "slow_down",
 		"Too many attempts. Please wait a few minutes and try again.")
+	if authRequestID != "" {
+		// GRILL #6 R6-2: the tenant is re-derived from the request context —
+		// widening tenantID to tenancy.Tenant is out of the pin.
+		tenant, ok := issuer.TenantFromContext(r.Context())
+		if !ok {
+			h.deps.Log.ErrorContext(r.Context(), "flows: tenant missing from context on MFA throttle")
+			return false
+		}
+		if err := h.deps.SignIn.RecordLoginFailure(r.Context(), tenant, authRequestID, "rate_limited", identifierFP); err != nil {
+			h.deps.Log.ErrorContext(r.Context(), "flows: MFA throttle audit write failed", "error", err)
+		}
+	}
 	return false
 }
 

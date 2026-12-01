@@ -14,11 +14,12 @@ const (
 	amrOtp      = "otp"
 	queryParam  = "authRequestID"
 
-	// acrPassword/acrMFA are the achieved-ACR constants published by
-	// finalize (032d D10): computed from the ROW's achieved AAL, never from
-	// the request's asked-for acr_values (016 §7.6a).
-	acrPassword = "urn:asmita:acr:pwd"
-	acrMFA      = "urn:asmita:acr:mfa"
+	// acrAAL1/acrAAL2 are the achieved-ACR constants published by finalize
+	// (032d D10): computed from the ROW's achieved AAL, never from the
+	// request's asked-for acr_values (016 §7.6a). One RP-visible vocabulary
+	// shared with WebAuthn/SAML (034b §3.5, Q-B5=A — 032d R6 discharged).
+	acrAAL1 = "urn:asmita:aal1" // password-only (1.3.6.1.5.5.7.1.1 not yet reached)
+	acrAAL2 = "urn:asmita:aal2" // MFA achieved (passkey or TOTP)
 )
 
 type handler struct {

@@ -127,6 +127,11 @@ func (h *handler) recoverPOST(w http.ResponseWriter, r *http.Request) {
 	if !h.deps.RecoveryRequestLimiter.Allow(loginKey(t.ID, v.email)) {
 		h.renderRecover(w, r, http.StatusTooManyRequests, v, nil, false,
 			ui.Alert{Variant: "danger", Body: recoveryThrottle})
+		// 034b §3.1 F7 (Q-B3=A): the throttle audit lands AFTER the response
+		// stands — a write failure is logged, never promoted (R7-1).
+		if err := h.deps.Recovery.RecordRateLimited(r.Context(), t, v.email); err != nil {
+			h.deps.Log.ErrorContext(r.Context(), "flows: recovery throttle audit write failed", "error", err)
+		}
 		return
 	}
 	if !validEmailAddress(v.email) {

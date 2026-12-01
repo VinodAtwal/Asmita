@@ -13,6 +13,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/ui"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/mfa"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/notify"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
 	directorycontract "github.com/VinodAtwal/Asmita/modules/directory/contract"
 )
@@ -212,12 +213,19 @@ func (h *handler) continueStep(w http.ResponseWriter, r *http.Request, st opstor
 // ErrInvalidCredentials, and a directory outage that counts nothing.
 func (h *handler) verifyStep(w http.ResponseWriter, r *http.Request, st opstorage.SignInState) {
 	tenant, _ := issuer.TenantFromContext(r.Context())
-	// D9: the limiter answers 429 directly — nothing is written, so no state
-	// goes stale and the window expiry always frees the key.
+	// D9: the limiter answers 429 directly — the row stays untouched so no
+	// state goes stale and the window expiry always frees the key.
 	if !h.deps.LoginLimiter.Allow(loginKey(tenant.ID, st.Identifier)) {
 		w.Header().Set("Retry-After", loginRetryAfter)
 		h.terminalError(w, r, http.StatusTooManyRequests, "slow_down",
 			"Too many attempts. Please wait a few minutes and try again.")
+		// 034b §3.1 F3: the throttle row (audit + paired event, own tx) is
+		// written AFTER the 429 stands — a write failure is logged and NEVER
+		// promoted to a 500 (a throttle must not become a server error).
+		if err := h.deps.SignIn.RecordLoginFailure(r.Context(), tenant, st.ID, "rate_limited",
+			notify.Fingerprint(st.Identifier)); err != nil {
+			h.deps.Log.ErrorContext(r.Context(), "flows: login throttle audit write failed", "error", err)
+		}
 		return
 	}
 	if h.deps.Credentials == nil {
@@ -292,9 +300,11 @@ func (h *handler) verifyStep(w http.ResponseWriter, r *http.Request, st opstorag
 		http.Redirect(w, r, publicPath(r, stepRoute(proof.NextStep), r.URL.RawQuery), http.StatusSeeOther)
 	case errors.Is(err, directorycontract.ErrInvalidCredentials):
 		attempts := st.Attempts + 1
-		code := "invalid_credentials"
-		patch := opstorage.SignInStep{Attempts: &attempts, LastError: &code}
-		if err := h.deps.SignIn.UpdateSignIn(r.Context(), tenant, st.ID, patch); err != nil {
+		// 034b §3.1 F1: attempt patch + authn.login.failed audit + paired
+		// authn.v1.login.failed fact in ONE tx (rule 3, Q-A6=B); error
+		// handling mirrors the UpdateSignIn call it replaces.
+		if err := h.deps.SignIn.FailSignInAttempt(r.Context(), tenant, st.ID, "invalid_credentials",
+			attempts, notify.Fingerprint(st.Identifier)); err != nil {
 			if errors.Is(err, opstorage.ErrAuthRequestNotFound) {
 				http.Redirect(w, r, h.deps.Callback(r.Context(), st.ID), http.StatusSeeOther)
 				return

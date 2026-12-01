@@ -225,8 +225,9 @@ submit. **Onboarding flow (parent S5 / Q4, user decision 2026-10-20):** v1 offer
 is the base set, and a **client-level override** may narrow it further (subset-only — a client can
 never enable a flow the tenant disallowed, per `017` §4 D5 / §5 nesting rule); resolution is
 **fail-closed** to the safe default. Each offered flow renders **only where its backing capability
-exists in v1** — **admin-set temporary password** is available now; **invite email** only once the
-delivery seam ships (`M2.7`); **passkey-first / passwordless** only once passkeys exist (`M2.3`); the
+exists in v1** — **admin-set temporary password** is available now; **invite email** once the
+delivery seam ships (substrate **built in S4b** — `034b` §3.7 C11; the invite *flow* stays M5.1's
+onboarding-picker surface); **passkey-first / passwordless** only once passkeys exist (`M2.3`); the
 UI never offers a flow it cannot complete. Required profile attributes render from the compiled
 `M1.3` schema (server-side validation is the only authority — `019` §5.6).
 
@@ -418,7 +419,8 @@ values. No shape changed; the widget remains the sanctioned *time · actor · ac
 **Q4 amendment (2026-10-20, `UX.4` user decision):** C4's initial-credential block became a
 config-driven **onboarding-flow picker** — offered set = **org/tenant default narrowed by an
 optional client override** (`017` §4 D5 / §5 nesting rule; **fail-closed**), each flow rendering
-**only where its backing capability exists** (temp password now; invite at `M2.7`; passkey-first at
+**only where its backing capability exists** (temp password now; invite once the delivery seam
+ships — substrate **built in S4b**, `034b` §3.7 C11; passkey-first at
 `M2.3`; an unavailable flow is **disabled with a reason**, never hidden). Recorded in parent `024`
 §9 Q4/§8.1 S5; needs a new registered **`D017` key** (onboarding-flow set) — a **G1** dependency.
 

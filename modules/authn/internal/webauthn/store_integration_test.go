@@ -698,3 +698,69 @@ func TestConcurrentStoreWrites(t *testing.T) {
 		t.Errorf("count = %d, want %d", n2, n)
 	}
 }
+
+// T4 (034b §4): RecordAuthenticationFailed appends exactly one
+// authn.webauthn.authentication_failed row per assertion failure — entity is
+// the CEREMONY id (the forensics join back), actor is the subject or "system"
+// when a discoverable login has not resolved one yet, and the payload carries
+// {reason} only.
+func TestRecordAuthenticationFailed(t *testing.T) {
+	e := newWAEnv(t)
+	ctx := context.Background()
+
+	if err := e.store.RecordAuthenticationFailed(ctx, e.tenant, "ceremony-42", "alice", "verification_failed"); err != nil {
+		t.Fatalf("RecordAuthenticationFailed: %v", err)
+	}
+	if err := e.store.RecordAuthenticationFailed(ctx, e.tenant, "ceremony-43", "", "verification_failed"); err != nil {
+		t.Fatalf("RecordAuthenticationFailed (unknown subject): %v", err)
+	}
+
+	rowsFor := func(ceremony string) int {
+		t.Helper()
+		var n int
+		if err := e.owner.QueryRow(ctx,
+			`SELECT count(*) FROM audit.audit_log
+			 WHERE tenant_id = $1 AND action = $2 AND subject = $3`,
+			e.tenant.ID, "authn.webauthn.authentication_failed", ceremony).Scan(&n); err != nil {
+			t.Fatalf("count %s rows: %v", ceremony, err)
+		}
+		return n
+	}
+	if n := rowsFor("ceremony-42"); n != 1 {
+		t.Fatalf("rows for ceremony-42 = %d, want 1", n)
+	}
+	var actor string
+	var raw []byte
+	if err := e.owner.QueryRow(ctx,
+		`SELECT actor, payload FROM audit.audit_log
+		 WHERE tenant_id = $1 AND action = $2 AND subject = $3`,
+		e.tenant.ID, "authn.webauthn.authentication_failed", "ceremony-42").Scan(&actor, &raw); err != nil {
+		t.Fatalf("read row: %v", err)
+	}
+	if actor != "alice" {
+		t.Errorf("actor = %q, want alice (the resolved subject)", actor)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		t.Fatalf("decode payload: %v", err)
+	}
+	if len(payload) != 1 || payload["reason"] != "verification_failed" {
+		t.Errorf("payload = %v, want {reason: verification_failed} only", payload)
+	}
+	if _, has := payload["outcome"]; has {
+		t.Error("outcome present — the row derives (failed → Failed)")
+	}
+
+	if n := rowsFor("ceremony-43"); n != 1 {
+		t.Fatalf("rows for ceremony-43 = %d, want 1", n)
+	}
+	if err := e.owner.QueryRow(ctx,
+		`SELECT actor FROM audit.audit_log
+		 WHERE tenant_id = $1 AND action = $2 AND subject = $3`,
+		e.tenant.ID, "authn.webauthn.authentication_failed", "ceremony-43").Scan(&actor); err != nil {
+		t.Fatalf("read unknown-subject row: %v", err)
+	}
+	if actor != "system" {
+		t.Errorf("actor = %q, want \"system\" (subject unknown at loginFinish)", actor)
+	}
+}

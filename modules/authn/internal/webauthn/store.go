@@ -231,6 +231,31 @@ func (s *PasskeyStore) RecordRegistrationFailed(ctx context.Context, t tenancy.T
 	return tx.Commit(ctx)
 }
 
+// RecordAuthenticationFailed (034b §3.1 F5) appends the audit row for an
+// assertion that did not verify — the pair of `authn.webauthn.authenticated`.
+// entity is the CEREMONY id (always in scope at both loginFinish failure sites
+// and the stable forensics join back to the ceremony row, which carries
+// auth_request_id/subject); actor is the subject, or "system" when a
+// discoverable login has not resolved one yet. Deliberately diverges from
+// RecordRegistrationFailed, whose entity is the subject — registration always
+// knows its subject, an authentication failure may not.
+func (s *PasskeyStore) RecordAuthenticationFailed(ctx context.Context, t tenancy.Tenant, id, subject, reason string) error {
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	actor := subject
+	if actor == "" {
+		actor = "system"
+	}
+	if err := s.recordPayload(ctx, tx, t, actor, "authn.webauthn.authentication_failed", id,
+		map[string]any{"reason": reason}); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
 // TouchCredential writes back the mutable fields on a successful login
 // (sign_count, clone_warning, flags/user_verified, backup_state, last_used_at),
 // compares the observed counter against the stored one to emit the clone-warning

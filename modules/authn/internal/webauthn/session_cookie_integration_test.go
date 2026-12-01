@@ -35,7 +35,7 @@ func insertCookieSession(t *testing.T, e *waEnv, subject string) string {
 INSERT INTO authn.sessions
   (tenant_id, region, id, subject, client_id, active, authenticated_at, issued_at, last_active_at,
    idle_expires_at, expires_at, aal, acr, amr, auth_method, remember_me, version)
-VALUES ($1,$2,$3,$4,'test-client',true,$5,$5,$5,$6,$7,1,'urn:asmita:acr:pwd','{pwd}','pwd',false,0)`,
+VALUES ($1,$2,$3,$4,'test-client',true,$5,$5,$5,$6,$7,1,'urn:asmita:aal1','{pwd}','pwd',false,0)`,
 		e.tenant.ID, e.tenant.Region, id, subject, now, now.Add(12*time.Hour), now.Add(30*24*time.Hour))
 	require.NoError(t, err, "insert session")
 	return id

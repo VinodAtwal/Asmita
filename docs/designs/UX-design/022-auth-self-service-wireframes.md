@@ -72,7 +72,9 @@ shell contract, the navigation model, the state triad, the step-up (A13) reuse, 
 Family A auth-flow wireframes (`UX.2`, `021` — some components are shared, all are referenced, none
 re-specified); the console/operator shells and pages (`UX.4`); the consolidated handoff spec (`UX.6`);
 the per-grant **last-used recording** build dependency behind B9 (`R` Q6), the custom-CSS sanitizer
-implementation (`M5.1`/`019` §5.7), and the email delivery/template ownership (`M2.7`).
+implementation (`M5.1`/`019` §5.7), and the email delivery/template ownership (delivery substrate
+**built in S4b** — `034b` §3.7 C10 discharges the old `M2.7` pointer; the *template* ownership
+stays out of scope here).
 
 ---
 
@@ -586,7 +588,7 @@ Asked one at a time; each with a recommended answer. Q1–Q8 are **drawn from th
 | Q4 | **B5 passkey cap** — maximum count, and restricted-recovery state? | **Configurable** (user decision 2026-10-17): the maximum is a per-tenant `D017` config key, **default 10, fail-closed to the default when unset**; reaching the cap disables add with an explanation; a soft prompt to add a second key. **No** restricted-recovery state in v1 — warn instead (`R` §5) |
 | Q5 | **B8 session device naming fidelity** — geolocation? user-visible rename? | **Approximate location (IP-derived) on by default** for the user's own sessions (user decision 2026-10-17; overrides F12); tenant policy can disable; device = parsed User-Agent label + last-active; **no user-visible rename for v1** (`R` §6) |
 | Q6 | **B9 scope wording source, and is per-grant last-used in scope?** | A **plain-language scope catalogue owned by `authn`** (grouped); **last-used tracking is a build dependency** — confirm whether it ships in the first authn build or is deferred (flag to `M2.1`/`M2.2`) (`R` §7) |
-| Q7 | **B4 delivery & copy** — flow, and who owns email delivery/templates? | **Verify-before-change with a pending state and two nonces**; **`authn` owns delivery** (`M2.7`); anti-enumeration copy confirmed (`R` §4) |
+| Q7 | **B4 delivery & copy** — flow, and who owns email delivery/templates? | **Verify-before-change with a pending state and two nonces**; **`authn` owns delivery** (substrate **built in S4b** — `034b` §3.7 C10; the old `M2.7` pointer was stale); anti-enumeration copy confirmed (`R` §4) |
 | Q8 | **Confirmation-dialog component** — one reusable `alertdialog`, or ad-hoc per page? | **One reusable `alertdialog`** (role, focus-Cancel, focus-return, specific labels) shared by **B5/B6/B7/B8/B9/B10** (B4 uses step-up + pending only), built on `020b` primitives (`R` §8) |
 | Q9 | **Account nav grouping** — keep the frozen 10-item list (`019` §5.3), or group it into the research-recommended 5 task groups (Overview / Profile / Sign-in & security / Activity / Danger zone)? | **Keep the frozen 10-item list** — `019` §5.3/`020c` §3.3 freeze nav, and `UX.3` may not silently change it. If grouping is wanted, it is an **`019` amendment** the user must approve, not a `UX.3` change. Flagged by this draft (research §9 recommends grouping) |
 | Q10 | **Passkey rename (B5)** — support rename in v1? | **Support rename in v1** (explicit action), consistent with `R` §5 and to avoid ambiguity in the method list. (folds F10/N4) |

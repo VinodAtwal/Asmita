@@ -336,8 +336,14 @@ func TestMFAPostWrongCodeIncrementsAttempts(t *testing.T) {
 	if got := rec.Header().Get("Location"); !strings.HasPrefix(got, "/t/acme/mfa") {
 		t.Fatalf("Location = %q, want PRG back to /mfa", got)
 	}
-	if len(env.signin.updates) != 1 || env.signin.updates[0].Attempts == nil || *env.signin.updates[0].Attempts != 1 {
-		t.Fatalf("updates = %+v, want attempts=1", env.signin.updates)
+	// 034b F2: the rejected code goes through FailSignInAttempt (patch +
+	// login row in one tx), never UpdateSignIn.
+	if len(env.signin.failures) != 1 || env.signin.failures[0].reason != "invalid_code" ||
+		env.signin.failures[0].attempts != 1 {
+		t.Fatalf("failures = %+v, want one invalid_code attempt=1", env.signin.failures)
+	}
+	if len(env.signin.updates) != 0 {
+		t.Fatalf("updates = %+v, want none (F2 replaced UpdateSignIn)", env.signin.updates)
 	}
 }
 
@@ -450,9 +456,12 @@ func TestMFAPostBackupEmptyCodeIsUniformFailure(t *testing.T) {
 	if got := rec.Header().Get("Location"); !strings.Contains(got, "mode=backup") {
 		t.Fatalf("Location = %q, want the mode preserved across PRG", got)
 	}
-	if len(env.signin.updates) != 1 || env.signin.updates[0].Attempts == nil ||
-		*env.signin.updates[0].Attempts != 1 {
-		t.Fatalf("updates = %+v, want attempts=1 (uniform failure)", env.signin.updates)
+	if len(env.signin.failures) != 1 || env.signin.failures[0].reason != "invalid_code" ||
+		env.signin.failures[0].attempts != 1 {
+		t.Fatalf("failures = %+v, want one invalid_code attempt=1 (uniform failure)", env.signin.failures)
+	}
+	if len(env.signin.updates) != 0 {
+		t.Fatalf("updates = %+v, want none (F2 replaced UpdateSignIn)", env.signin.updates)
 	}
 }
 
@@ -685,8 +694,8 @@ func TestFinalizeACRFromAchievedAAL(t *testing.T) {
 		aal  int
 		want string
 	}{
-		{"AAL1", 1, acrPassword},
-		{"AAL2", 2, acrMFA},
+		{"AAL1", 1, acrAAL1},
+		{"AAL2", 2, acrAAL2},
 	} {
 		st := seedMFAState("req-1", "consent")
 		st.AAL = tc.aal

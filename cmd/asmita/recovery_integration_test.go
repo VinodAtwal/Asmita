@@ -323,6 +323,21 @@ func TestRecoveryRequestThrottle(t *testing.T) {
 	rec := e.a11(email)
 	require.Equal(t, http.StatusTooManyRequests, rec.Code, "the 11th attempt must be throttled")
 	require.Contains(t, rec.Body.String(), "Too many attempts")
+
+	// 034b §4 I4 (F7): the throttle writes authn.recovery.rate_limited with the
+	// SH-D4 explicit outcome override and a recipient FINGERPRINT — never the
+	// address (audit-only; no fact row on this path).
+	require.Equal(t, 1, e.countAudit(t,
+		`SELECT count(*) FROM audit.audit_log
+		  WHERE tenant_id = $1 AND action = 'authn.recovery.rate_limited'
+		    AND payload->>'outcome' = 'failure'
+		    AND payload ? 'recipient_fp'`,
+		e.tenantID), "the throttle must write its outcome-override row")
+	require.Zero(t, e.countAudit(t,
+		`SELECT count(*) FROM audit.audit_log
+		  WHERE tenant_id = $1 AND action = 'authn.recovery.rate_limited'
+		    AND payload::text LIKE '%'||$2||'%'`,
+		e.tenantID, email), "the rate_limited row must never carry the address")
 }
 
 // --- I13 --------------------------------------------------------------------

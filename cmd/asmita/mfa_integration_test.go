@@ -279,7 +279,7 @@ func TestMFAInterpositionEnrolment(t *testing.T) {
 
 // I6 (032d §6): the full round-trip under mfa.required=required — enrolment,
 // then a second login that lands on A4, verifies a live code, and finishes
-// with amr=[pwd otp] / aal=2 on the row and acr=urn:asmita:acr:mfa on the
+// with amr=[pwd otp] / aal=2 on the row and acr=urn:asmita:aal2 on the
 // issued id_token. I11's three audit actions are asserted at the end: the
 // enrolment writes enrolled + backup_codes_issued, the A4 verify writes
 // verified — all metadata-only.
@@ -296,6 +296,25 @@ func TestMFARoundTripChallenge(t *testing.T) {
 	rec := e.do(http.MethodGet, landing, nil, nil)
 	require.Equal(t, http.StatusOK, rec.Code, "A4 status=%d body=%s", rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `autocomplete="one-time-code"`)
+
+	// 034b §4 I4 (F2): a rejected challenge code writes the attempt patch +
+	// authn.login.failed (reason invalid_code) + its paired fact in ONE tx.
+	rec = e.do(http.MethodPost, landing, e.browser(), url.Values{
+		"authRequestID": {reqID}, "code": {totpCode(t, en.manual, 1000)},
+	})
+	require.Equal(t, http.StatusSeeOther, rec.Code, "wrong code must PRG back: %d %s", rec.Code, rec.Body.String())
+	require.Contains(t, rec.Header().Get("Location"), "/mfa", "a rejected code must return to A4")
+	require.Equal(t, "mfa", e.stepOf(t, reqID), "a rejected code must not advance the step")
+	require.Equal(t, 1, e.countAudit(t,
+		`SELECT count(*) FROM audit.audit_log
+		  WHERE tenant_id = $1 AND action = 'authn.login.failed'
+		    AND payload->>'reason' = 'invalid_code'`,
+		e.tenantID), "the rejected code must write its failed row")
+	require.Equal(t, 1, e.countAuthn(t,
+		`SELECT count(*) FROM authn.outbox
+		  WHERE tenant_id = $1 AND subject = 'authn.v1.login.failed'
+		    AND payload->>'reason' = 'invalid_code'`,
+		e.tenantID), "the rejected code's fact must be paired in the outbox")
 
 	// A live code verifies → consent, with the proof on the row.
 	rec = e.do(http.MethodPost, landing, e.browser(), url.Values{
@@ -337,8 +356,34 @@ func TestMFARoundTripChallenge(t *testing.T) {
 	}
 	require.NoError(t, json.Unmarshal(raw, &claims))
 	require.Equal(t, []string{"pwd", "otp"}, claims.AMR)
-	require.Equal(t, "urn:asmita:acr:mfa", claims.ACR)
+	require.Equal(t, "urn:asmita:aal2", claims.ACR)
 	require.NotZero(t, claims.AuthTime, "auth_time missing from the id_token")
+
+	// 034b §4 I5/I6 — TOTP leg: one funnel row for the session, and the ACR
+	// pair value consistent across the session row and the session.created
+	// payload (the enrolment round never finalizes, so this env has exactly
+	// one session).
+	require.Equal(t, 1, e.countAudit(t,
+		`SELECT count(*) FROM audit.audit_log
+		  WHERE tenant_id = $1 AND action = 'authn.login.succeeded'`,
+		e.tenantID), "exactly one funnel row for the session")
+	require.Equal(t, 1, e.loginFactPair(t, "authn.v1.login.succeeded"))
+	var sessACR string
+	if err := e.sys.QueryRow(context.Background(),
+		`SELECT acr FROM authn.sessions WHERE tenant_id = $1`,
+		e.tenantID).Scan(&sessACR); err != nil {
+		t.Fatalf("read session acr: %v", err)
+	}
+	require.Equal(t, "urn:asmita:aal2", sessACR, "session.acr must match the id_token")
+	var createdACR string
+	if err := e.sys.QueryRow(context.Background(),
+		`SELECT payload->>'acr' FROM authn.outbox
+		  WHERE tenant_id = $1 AND subject = 'authn.v1.session.created'`,
+		e.tenantID).Scan(&createdACR); err != nil {
+		t.Fatalf("read session.created acr: %v", err)
+	}
+	require.Equal(t, "urn:asmita:aal2", createdACR,
+		"the session.created payload must carry the same pair value as the session")
 
 	// I11 — in-tx audit, metadata-only payloads.
 	for _, a := range []struct{ action, payload string }{
@@ -519,6 +564,30 @@ func TestMFALimiter(t *testing.T) {
 		"authRequestID": {reqID}, "code": {totpCode(t, en.manual, 1000)},
 	})
 	require.Equal(t, http.StatusTooManyRequests, rec.Code)
+
+	// F4 (034b §3.1): the A4 limiter 429 also writes the login row — the only
+	// second-factor site that passes the auth request id and the identifier
+	// fingerprint (A9b/A10 are self-service throttles with no login row) — with
+	// a paired fact. Two 429s happened above (the loop's and the trailing
+	// still-limited POST), so two rows; the throttle writes no attempt columns.
+	require.Equal(t, 2, e.countAudit(t,
+		`SELECT count(*) FROM audit.audit_log
+		  WHERE tenant_id = $1 AND action = 'authn.login.failed'
+		    AND payload->>'reason' = 'rate_limited'
+		    AND payload ? 'identifier_fp'`,
+		e.tenantID), "each A4 limiter 429 writes one rate_limited row with the fingerprint")
+	require.Equal(t, 2, e.countAuthn(t,
+		`SELECT count(*) FROM authn.outbox
+		  WHERE tenant_id = $1 AND subject = 'authn.v1.login.failed'
+		    AND payload->>'reason' = 'rate_limited'`,
+		e.tenantID), "each rate_limited row is paired in the outbox")
+	require.Equal(t,
+		e.countAuthn(t,
+			`SELECT count(*) FROM authn.outbox
+			  WHERE tenant_id = $1 AND subject = 'authn.v1.login.failed'`,
+			e.tenantID),
+		e.loginFactPair(t, "authn.v1.login.failed"),
+		"every failed fact must share its event_id with one audit row")
 }
 
 // I13 (032d §6): required + totp.enabled=false is deny-closed — the A2 success

@@ -22,6 +22,8 @@ type fakeRecovery struct {
 	confirmURLs []string
 	floors      int
 
+	rateLimited []string // A11 throttles, in order (034b §3.1 F7)
+
 	consumeSubject string
 	consumeErr     error
 	consumes       []string
@@ -59,6 +61,11 @@ func (f *fakeRecovery) RevokeEnvelope(tenancy.Tenant, string) (string, error) {
 }
 
 func (f *fakeRecovery) CheckRevokeEnvelope(tenancy.Tenant, string, string) bool { return f.envOK }
+
+func (f *fakeRecovery) RecordRateLimited(_ context.Context, _ tenancy.Tenant, email string) error {
+	f.rateLimited = append(f.rateLimited, email)
+	return nil
+}
 
 // recoverEnv is one flows handler with the recovery seams wired.
 type recoverEnv struct {

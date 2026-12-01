@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>024a — Dashboard, users &amp; groups (UX.4) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.4 (sub-design a): the dashboard and users/groups/memberships wireframes (pages C1–C6) — count cards and audit teaser, user list with filters, user detail with anchored sections, create user, group list and group members." />
+<title>024a — Dashboard, users &amp; groups wireframes (UX.4, pages C1–C6) — Asmita design</title>
+<meta name="description" content="024a — Dashboard, users &amp; groups wireframes (UX.4, pages C1–C6)" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -94,40 +94,24 @@ section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em
 h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
 h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
 p{max-width:var(--measure);}
-.lead-p{color:var(--text-muted);max-width:var(--measure);}
-.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
-.panel h3{margin-top:0;}
-.panel p{max-width:none;}
-.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-.kpi .n{font-size:var(--step-3);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
-.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
 code,pre,.mono{font-family:var(--font-mono);}
 code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
-pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
 pre code{background:none;padding:0;}
 .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
 table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
 table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
 table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
 table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
-table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
 td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
-.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
-.verdict h3{margin-top:0;}
-ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
-ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
-ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
-ol.q .rec b{color:var(--text);}
 .callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .callout p{max-width:none;}
 .note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
-.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
-.checklist li{padding-left:1.6rem;position:relative;}
-.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
 footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
@@ -135,88 +119,73 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
   .actions,nav.toc,.skip-link{display:none!important;}
   .layout{display:block;padding:0;}
-  main section{break-inside:avoid;}
+  main section,.page{break-inside:avoid;}
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task UX.4 · sub-design a</span>
-    </div>
-    <h1 class="title">024a — Dashboard, users &amp; groups wireframes</h1>
-    <p class="lede">Pages C1–C6 — the dashboard counts + recent-activity panel, the users list with search and filters, user detail (profile, credentials, roles, groups, danger zone), create user, the groups list, and group detail with membership management. Design-only.</p>
-    <div class="crumbs" aria-label="UX.4 design set">
-      <a href="024-console-wireframes.html">024 Umbrella</a>
-      <a href="024a-users-groups-memberships.html" aria-current="page">024a Users &amp; groups</a>
-      <a href="024b-roles-permissions.html">024b Roles</a>
-      <a href="024c-attribute-schema-config.html">024c Attribute schema</a>
-      <a href="024d-tenant-settings-branding.html">024d Settings &amp; branding</a>
-      <a href="024e-security-sessions-console.html">024e Security</a>
-      <a href="024f-provisioning-compliance.html">024f Provisioning</a>
-      <a href="024g-operator-console.html">024g Operator</a>
-    </div>
-    <div class="metaline">
-      <span>Part: <code>UX</code></span>
-      <span>Parent: <code>024</code></span>
-      <span>Pages: <code>C1</code>–<code>C6</code></span>
-      <span>Feeds: <code>M5.1</code>, <code>M1.2</code>/<code>M1.5</code>, <code>M1.3</code></span>
-      <span>Source: <code>docs/designs/UX-design/024a-users-groups-memberships.md</code></span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 024a <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>024a — Dashboard, users &amp; groups wireframes (UX.4, pages C1–C6)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why-we-re-building-this">Why we're building this</a></li>
-      <li><a href="#c1-dashboard-counts-recent-audit">C1 — Dashboard (counts + recent audit)</a></li>
-      <li><a href="#c2-users-list-search-filter">C2 — Users list (+ search/filter)</a></li>
-      <li><a href="#c3-user-detail-edit">C3 — User detail / edit</a></li>
-      <li><a href="#c4-create-user">C4 — Create user</a></li>
-      <li><a href="#c5-groups-list">C5 — Groups list</a></li>
-      <li><a href="#c6-group-detail-members">C6 — Group detail / members</a></li>
-      <li><a href="#c1-c6-cross-checks">C1–C6 cross-checks</a></li>
-      <li><a href="#approval-record">Approval record</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why-we-re-building-this">0. Why we&#x27;re building this</a></li>
+    <li><a href="#c1-dashboard-counts-recent-audit">C1 — Dashboard (counts + recent audit)</a></li>
+    <li><a href="#c2-users-list-search-filter">C2 — Users list (+ search/filter)</a></li>
+    <li><a href="#c3-user-detail-edit">C3 — User detail / edit</a></li>
+    <li><a href="#c4-create-user">C4 — Create user</a></li>
+    <li><a href="#c5-groups-list">C5 — Groups list</a></li>
+    <li><a href="#c6-group-detail-members">C6 — Group detail / members</a></li>
+    <li><a href="#c1-c6-cross-checks">C1–C6 cross-checks</a></li>
+    <li><a href="#13-approval-record">13. Approval record</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <div class="note">
-<p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Wireframes drawn (C1–C6); self-grill round 1 recorded in the parent (<code>024</code> §8.1); independent <code>design-critic</code> round recorded 2026-10-19 in the parent (<code>024</code> §8.2, APPROVED WITH CHANGES, findings applied).</p>
-<p><strong>Not yet approved.</strong></p>
-<p><strong>Parent</strong>: <a href="024-console-wireframes.html"><code>024-console-wireframes.md</code></a> — read §0–§7 first (the shared <code>ConsolePageData</code> contract, four page patterns, state triad, confirmation ladder, render-time RBAC posture and standards all live there).</p>
-<p><strong>Pages</strong>: C1, C2, C3, C4, C5, C6 · <strong>Feeds</strong>: <code>M5.1</code> (all), <code>M1.2</code>/<code>M1.5</code> (directory CRUD), <code>M1.3</code> (profile attributes on C3/C4), <code>M3.1</code>/<code>M3.4</code> (role + attribute visibility), <code>UX.6</code>.</p>
-<p><strong>Research</strong>: <code>R</code> (upstream console IA — list/detail/danger grouping, render-time authz).</p>
-</div>
-
-    <p>All wireframes are drawn <strong>inside the console shell</strong> (<code>020c</code> §3.4: top bar tenant + user menu · persistent left nav · breadcrumb page header · content region · fixed help slot) and use <strong><code>020b</code> components by name only</strong> — no component is invented here (parent constraint 4). All example data is fictional on <code>.example</code> (parent constraint 9).</p>
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Wireframes drawn (C1–C6); self-grill round 1 recorded in the parent (<code>024</code> §8.1); independent <code>design-critic</code> round recorded 2026-10-19 in the parent (<code>024</code> §8.2, APPROVED WITH CHANGES, findings applied); user approval pending. <strong>Not yet approved.</strong> <strong>Parent</strong>: <a href="024-console-wireframes.md"><code>024-console-wireframes.md</code></a> — read §0–§7 first (the shared <code>ConsolePageData</code> contract, four page patterns, state triad, confirmation ladder, render-time RBAC posture and standards all live there). <strong>Pages</strong>: C1, C2, C3, C4, C5, C6 · <strong>Feeds</strong>: <code>M5.1</code> (all), <code>M1.2</code>/<code>M1.5</code> (directory CRUD), <code>M1.3</code> (profile attributes on C3/C4), <code>M3.1</code>/<code>M3.4</code> (role + attribute visibility), <code>UX.6</code>. <strong>Research</strong>: <code>R</code> (upstream console IA — list/detail/danger grouping, render-time authz).</p></blockquote>
+<p>All wireframes are drawn <strong>inside the console shell</strong> (<code>020c</code> §3.4: top bar tenant + user menu · persistent left nav · breadcrumb page header · content region · fixed help slot) and use <strong><code>020b</code> components by name only</strong> — no component is invented here (parent constraint 4). All example data is fictional on <code>.example</code> (parent constraint 9).</p>
 <p>Convention: <code>+--+</code> card/panel edges, <code>[ ]</code> input, <code>[====]</code> primary button, <code>( )</code> secondary/link button, <code>▼</code> the page <code>&lt;h1&gt;</code>, <code>⋯</code> repeated rows, <code>→</code> annotation. Layout changes per state are drawn; transient states are annotated. Frames are 84 columns (nav 23 · content 57).</p>
-
-    <section id="why-we-re-building-this">
-      <h2><span class="num">01</span>Why we're building this</h2>
+<hr />
+<section id="0-why-we-re-building-this">
+<h2>0. Why we're building this</h2>
 <h3>Problem statement</h3>
 <p>The dashboard and the users/groups surfaces (C1–C6) are the console's front door and its most-used CRUD — and they have no wireframe. <code>M5.1</code> must render list/search/filter, detail/edit, create and membership flows for the two resources every other console page references (roles assign users, sessions belong to users, provisioning imports users), plus the dashboard counts and the audit teaser. Without a design, each page's table shape, filter model, relation-list layout and destructive ladder is improvised on the surface where <strong>a wrong default is an authorization defect</strong> (a rendered-but-unauthorised "Create user" button, a redacted attribute shown blank, a delete without the typed-phrase ladder).</p>
 <h3>Value</h3>
 <p>Fixing the <strong>list-page pattern (P1), detail-page pattern (P2), form pattern (P3) and danger zone (P4)</strong> once on these six pages gives the remaining eleven console pages (<code>024b</code>–<code>024f</code>) a proven template, and bakes in render-time RBAC, <code>M3.4</code> redaction, PRG + idempotency, and the empty/loading/ error triad where reviewers look first. <code>M5.1</code> then builds <em>render decisions</em> instead of re-architecting the CRUD shape mid-build.</p>
 <h3>Criticality &amp; priority</h3>
 <p><em>Product</em>, part of <code>UX.4</code>, <strong>now</strong> — these pages are the C-family core of the <code>M5.1</code> proof gate ("an admin manages a tenant's users/groups/roles/attribute schema in the UI and sees it in the audit log"). Blast radius if absent/wrong: users/groups CRUD is where <strong>privilege is granted and revoked</strong> (memberships feed role assignment), so an improvised design risks unauthorised controls, missing confirmation ladders on irreversible deletes, and a filter/table shape that cannot carry <code>M3.4</code> redaction. <strong>Task id + Depends → Done when:</strong> <code>UX.4</code> · <code>UX.0</code>, <code>UX.1</code> → <em>wireframes approved; feeds 5.1 + 5.5</em>. Design-only; parallel-safe with <code>UX.2</code>/<code>UX.3</code>/<code>UX.5</code>.</p>
-    </section>
-    <section id="c1-dashboard-counts-recent-audit">
-      <h2><span class="num">02</span>C1 — Dashboard (counts + recent audit)</h2>
+<hr />
+</section>
+<section id="c1-dashboard-counts-recent-audit">
+<h2>C1 — Dashboard (counts + recent audit)</h2>
 <p><code>GET /t/{tenant}/admin</code> · UI owner <code>M5.1</code> · <code>019</code> §5.1 C1 · pattern P1-lite</p>
 <p><strong>Purpose.</strong> Landing page after sign-in: four count cards (from directory contracts), a <strong>recent activity</strong> panel that <strong>links to C13</strong> (never a second audit query shape — parent §6.6), and two primary creation shortcuts. Counts are honest: a failed count renders an alert + retry, <strong>never zeros</strong> (parent attack 10).</p>
 <p><strong>Slots.</strong> <code>Title</code> "Dashboard" · four <code>a-card</code> stat tiles (Users, Groups, Active sessions, Roles) · "Recent activity" panel (last 5 audit rows rendering the sanctioned <code>025</code> §3 S1 subset <strong>time · actor · action</strong> — actor as the <strong>raw actor id</strong>, never an email; action as the <strong>human label</strong>, per the same row contract C13 uses; link "View audit log" → C13) · quick actions <code>Create user</code> / <code>Create group</code> (render-time RBAC: not rendered without Users/Groups · Write) · <code>LiveRegion</code> for the count/audit fragment swap · fixed help slot.</p>
@@ -244,9 +213,10 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 +-------------------+-------------------------------------------------+
    (cards at zero render "0", never hidden; audit panel empty → "No activity yet")</code></pre>
 <p><strong>States (V2).</strong> loading = cards + panel <code>a-skeleton</code> (<code>aria-busy</code>, skeleton <code>aria-hidden</code>). empty = counts render <code>0</code>; recent-audit panel shows the empty note. error = count failure renders <code>a-alert</code> danger + "Retry" (a genuine fault — red is legitimate, parent §5.3); a whole-page failure is the D5 surface (<code>UX.5</code>), not an empty 200.</p>
-    </section>
-    <section id="c2-users-list-search-filter">
-      <h2><span class="num">03</span>C2 — Users list (+ search/filter)</h2>
+<hr />
+</section>
+<section id="c2-users-list-search-filter">
+<h2>C2 — Users list (+ search/filter)</h2>
 <p><code>GET /t/{tenant}/admin/users</code> · UI owner <code>M5.1</code> · <code>019</code> §5.1 C2 · pattern <strong>P1</strong></p>
 <p><strong>Purpose.</strong> The canonical list page: <code>a-table-toolbar</code> (search <code>type="search"</code> + status filter + group filter + result count) over an <code>a-table</code> with server-side pagination (<code>a-pagination</code> mandatory from the first ship — parent §8.1 S3) and a <strong>Create user</strong> primary action in the page header (render-time RBAC). Row action is <strong>View</strong> (→ C3); destructive row actions live on the detail page (one danger zone per resource, P4), not scattered in rows.</p>
 <p><strong>Slots.</strong> <code>Title</code> "Users" + <code>Create user</code> CTA · <code>Toolbar</code> search ("Search name or email"), <code>Status</code> select (all/active/disabled/pending), <code>Group</code> select, result count "248 users" · <code>Table</code> columns: User (name + email), Status (<code>a-badge</code> — always with text, C6), MFA, Created, Last active, action <code>View</code> · <code>a-pagination</code> · <code>LiveRegion</code> announces the filtered count on each htmx swap · fixed help slot.</p>
@@ -272,9 +242,10 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 +-------------------+-------------------------------------------------+
    ([ Create user ] only if Users·Write renders — parent §6.3)</code></pre>
 <p><strong>States (V2).</strong> loading = toolbar kept, rows <code>a-skeleton</code>. empty = <strong>filter-result</strong> empty: <code>a-empty-state</code> "No users match these filters" + <code>( Clear filters )</code> (parent §5.2 — the users table is never truly empty). error = toolbar + <code>a-form-summary</code>/<code>a-alert</code> above the table, table area not rendered as empty success (parent attack 10). Row-status is text + dot, never colour-only (C6).</p>
-    </section>
-    <section id="c3-user-detail-edit">
-      <h2><span class="num">04</span>C3 — User detail / edit</h2>
+<hr />
+</section>
+<section id="c3-user-detail-edit">
+<h2>C3 — User detail / edit</h2>
 <p><code>GET/POST /t/{tenant}/admin/users/{id}</code> · UI owner <code>M5.1</code> · <code>019</code> §5.1 C3 · patterns <strong>P2 + P4</strong></p>
 <p><strong>Purpose.</strong> One page, <strong>anchored sections</strong> (parent §8.1 S4 / Q3 — not tabs in v1): breadcrumb + <code>&lt;h1&gt;</code> (name + <code>a-badge</code> status) → <strong>summary strip first</strong> (<code>019</code> §3.2: state before controls) → anchor row (Profile · Credentials · Roles · Groups · Sessions — the danger zone is deliberately <strong>not</strong> an anchor target; it is the separated final section, P4) → sections → <strong>separated danger zone</strong>. Profile attributes render per the compiled <code>M1.3</code> schema through <code>a-attribute-list</code>; sensitive values redacted as <code>[hidden]</code>, never blank (<code>M3.4</code>, parent §7.1). Edit is inline per section (each section is its own <code>&lt;form&gt;</code> → htmx fragment → PRG/<code>200</code>).</p>
 <p><strong>Slots.</strong> <code>Title</code> name + status badge · summary strip (<code>a-panel</code> key/value: status, email, MFA, created, last active) · anchor nav · <strong>Profile</strong> (<code>a-attribute-list</code>, editable per schema + read-only system fields) · <strong>Credentials</strong> (<code>Reset password</code> → sends user to recovery — no plaintext ever; <code>Require change at next sign-in</code> checkbox; <code>Deactivate</code>/<code>Reactivate</code>) · <strong>Roles</strong> (assigned roles list + <code>Add role</code> → <code>a-combobox</code>; remove per row) · <strong>Groups</strong> (membership list + add/remove) · <strong>Sessions</strong> (count + link to C9 filtered by this user) · <strong>Danger zone</strong> (<code>Delete user</code> — destructive ladder, typed phrase <code>alice@northwind.example</code>) · <code>Notice</code> after mutation · <code>LiveRegion</code>.</p>
@@ -308,12 +279,17 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 +-------------------+------------------------------------------------─+
    (Delete → a-confirm-dialog--danger + typed phrase; Cancel is default focus)</code></pre>
 <p><strong>States (V2).</strong> loading = summary + sections <code>a-skeleton</code>. empty = relation lists (Roles, Groups) show inline <code>a-empty-state</code> "No roles assigned" + add CTA (parent §5.2). error = <code>a-form-summary</code> at top (focused) <strong>and</strong> field error inside <code>a-field</code> (C3); a redacted attribute renders <code>[hidden]</code> never an empty cell. A user id from another tenant → D2/D404 (<code>019</code> §5.2), never a partial render.</p>
-    </section>
-    <section id="c4-create-user">
-      <h2><span class="num">05</span>C4 — Create user</h2>
+<hr />
+</section>
+<section id="c4-create-user">
+<h2>C4 — Create user</h2>
 <p><code>GET/POST /t/{tenant}/admin/users/new</code> · UI owner <code>M5.1</code> · <code>019</code> §5.1 C4 · pattern <strong>P3</strong></p>
-<p><strong>Purpose.</strong> Full-page <code>&lt;form&gt;</code> → <strong>PRG</strong> (303 to C3 on success) with the <code>M1.5</code> idempotency key on submit. <strong>Onboarding flow (parent S5 / Q4, user decision 2026-10-20):</strong> v1 offers an explicit <strong>onboarding-flow picker</strong> — the admin chooses <em>how</em> the account is onboarded. Which flows are <strong>offered is resolved from config</strong> (<code>017</code> <code>Effective</code>, client-narrowed): the <strong>org/tenant default</strong> is the base set, and a <strong>client-level override</strong> may narrow it further (subset-only — a client can never enable a flow the tenant disallowed, per <code>017</code> §4 D5 / §5 nesting rule); resolution is <strong>fail-closed</strong> to the safe default. Each offered flow renders <strong>only where its backing capability exists in v1</strong> — <strong>admin-set temporary password</strong> is available now; <strong>invite email</strong> only once the delivery seam ships (<code>M2.7</code>); <strong>passkey-first / passwordless</strong> only once passkeys exist (<code>M2.3</code>); the UI never offers a flow it cannot complete. Required profile attributes render from the compiled <code>M1.3</code> schema (server-side validation is the only authority — <code>019</code> §5.6).</p>
-<p><strong>Slots.</strong> <code>Title</code> "Create user" · <code>Forms</code> grouped: <strong>Account</strong> (email, username, display name) · <strong>Onboarding</strong> (flow picker — <code>a-radio</code>/<code>a-select</code> of the <strong>resolved</strong> flow set, pre-selected to the org default; each option shows a one-line description; flows whose capability is absent render disabled with a reason, not hidden) · <strong>Initial credential</strong> (rendered for the <em>temporary-password</em> flow: temporary password with <code>Generate</code> secondary button + strength hint, <code>Require change at first sign-in</code> checkbox, on by default) · <strong>Profile</strong> (required schema attributes; optional behind a disclosure) · <strong>Username helper text</strong> (user decision 2026-10-22, <code>032a</code> §8 Q3): the username input renders a persistent hint explaining the rule — <em>"Can't contain @ — @ is reserved for email addresses (you can sign in with either your username or your email)"</em> — so the restriction is visible <strong>before</strong> submit, not only as the server-side 422 (<code>identifiers.ErrUsernameAtSign</code>); the server stays the only authority. · <code>Submit</code> <code>Create user</code> + <code>( Cancel )</code> · <code>Error</code> summary + field errors · <code>LiveRegion</code>.</p>
+<p><strong>Purpose.</strong> Full-page <code>&lt;form&gt;</code> → <strong>PRG</strong> (303 to C3 on success) with the <code>M1.5</code> idempotency key on submit. <strong>Onboarding flow (parent S5 / Q4, user decision 2026-10-20):</strong> v1 offers an explicit <strong>onboarding-flow picker</strong> — the admin chooses <em>how</em> the account is onboarded. Which flows are <strong>offered is resolved from config</strong> (<code>017</code> <code>Effective</code>, client-narrowed): the <strong>org/tenant default</strong> is the base set, and a <strong>client-level override</strong> may narrow it further (subset-only — a client can never enable a flow the tenant disallowed, per <code>017</code> §4 D5 / §5 nesting rule); resolution is <strong>fail-closed</strong> to the safe default. Each offered flow renders <strong>only where its backing capability exists in v1</strong> — <strong>admin-set temporary password</strong> is available now; <strong>invite email</strong> once the delivery seam ships (substrate <strong>built in S4b</strong> — <code>034b</code> §3.7 C11; the invite <em>flow</em> stays M5.1's onboarding-picker surface); <strong>passkey-first / passwordless</strong> only once passkeys exist (<code>M2.3</code>); the UI never offers a flow it cannot complete. Required profile attributes render from the compiled <code>M1.3</code> schema (server-side validation is the only authority — <code>019</code> §5.6).</p>
+<p><strong>Slots.</strong> <code>Title</code> "Create user" · <code>Forms</code> grouped: <strong>Account</strong> (email, username, display name) · <strong>Onboarding</strong> (flow picker — <code>a-radio</code>/<code>a-select</code> of the <strong>resolved</strong> flow set, pre-selected to the org default; each option shows a one-line description; flows whose capability is absent render disabled with a reason, not hidden) · <strong>Initial credential</strong> (rendered for the <em>temporary-password</em> flow: temporary password with <code>Generate</code> secondary button + strength hint, <code>Require change at first sign-in</code> checkbox, on by default) · <strong>Profile</strong> (required schema attributes; optional behind a disclosure) · <strong>Username helper text</strong> (user decision 2026-10-22, <code>032a</code> §8 Q3): the username input renders a persistent hint explaining the rule — <em>"Can't contain @ — @ is reserved for email addresses (you can sign in with either your username or your email)"</em> — so the restriction is visible <strong>before</strong> submit, not only as the server-side 422 (<code>identifiers.ErrUsernameAtSign</code>); the server stays the only authority. · <code>Submit</code> <code>Create user</code></p>
+<ul>
+<li><code>( Cancel )</code> · <code>Error</code></li>
+</ul>
+<p>summary + field errors · <code>LiveRegion</code>.</p>
 <p><strong>Wireframe</strong></p>
 <pre><code>+---------------------------------------------------------------------+
 | ◧ Northwind IAM   ·   northwind.example                   admin ▾    |
@@ -342,12 +318,13 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 |                   |  [=== Create user ===]  ( Cancel )               |
 |                   |   Need help?  Console documentation               |
 +-------------------+-------------------------------------------------+
-+   (success → 303 → C3 + a-alert "User created"; submit button busy, inputs stay enabled)
-+   (flow options + default come from Effective config; a client may narrow the set only)</code></pre>
+   (success → 303 → C3 + a-alert "User created"; submit button busy, inputs stay enabled)
+   (flow options + default come from Effective config; a client may narrow the set only)</code></pre>
 <p><strong>States (V2).</strong> loading = button <code>a-button</code> busy (label + spinner; only submit disables — C5). empty = n/a (form). error = <code>a-form-summary</code> at top (<code>role="alert"</code>, focused) + inline field errors; conflict copy "A user with that email already exists." (amber/neutral, parent §5.3 — red is reserved for faults); validation copy names field + rule — for the username field the rule is the <code>@</code> restriction (<code>032a</code> §8 Q3): inline error <em>"Usernames can't contain @ — @ is reserved for email addresses."</em> mirroring the persistent hint above. A duplicate submit with the same idempotency key returns the same result (<code>M1.5</code>), never a second user. A flow whose capability is absent is <strong>disabled with a reason</strong> (never hidden) so the admin understands why it is unavailable; selecting a flow whose backing capability later disappears fails closed to the safe default.</p>
-    </section>
-    <section id="c5-groups-list">
-      <h2><span class="num">06</span>C5 — Groups list</h2>
+<hr />
+</section>
+<section id="c5-groups-list">
+<h2>C5 — Groups list</h2>
 <p><code>GET /t/{tenant}/admin/groups</code> · UI owner <code>M5.1</code> · <code>019</code> §5.1 C5 · pattern <strong>P1</strong></p>
 <p><strong>Purpose.</strong> Same list pattern as C2 (proving P1 is a pattern, not a page): search + member-count column, <code>Create group</code> in the header, <strong>View</strong> per row → C6. Groups are the membership unit roles and policies attach to, so the list stays scan-first: name, description, members, created.</p>
 <p><strong>Slots.</strong> <code>Title</code> "Groups" + <code>Create group</code> CTA · <code>Toolbar</code> search + result count · <code>Table</code> columns: Group (name + description), Members, Created, action <code>View</code> · <code>a-pagination</code> · <code>LiveRegion</code> · fixed help slot.</p>
@@ -371,9 +348,10 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 | Settings          |   Need help?  Console documentation               |
 +-------------------+-------------------------------------------------+</code></pre>
 <p><strong>States (V2).</strong> loading = rows <code>a-skeleton</code>. empty = <code>a-empty-state</code> "No groups yet" + primary <code>Create group</code> CTA (parent §5.2). error = <code>a-alert</code> + retry above the table; never an empty 200 (parent attack 10).</p>
-    </section>
-    <section id="c6-group-detail-members">
-      <h2><span class="num">07</span>C6 — Group detail / members</h2>
+<hr />
+</section>
+<section id="c6-group-detail-members">
+<h2>C6 — Group detail / members</h2>
 <p><code>GET/POST /t/{tenant}/admin/groups/{id}</code> · UI owner <code>M5.1</code> · <code>019</code> §5.1 C6 · patterns <strong>P2 + P4</strong></p>
 <p><strong>Purpose.</strong> Detail with the <strong>members relation table</strong> as the primary section: add member via <code>a-combobox</code> (search users), remove per row behind a <strong>light confirm</strong> (<code>a-confirm-dialog</code> — removing a member is reversible). Rename/description is its own section <code>&lt;form&gt;</code>. <strong>Delete group</strong> sits in the separated danger zone behind the <strong>destructive ladder</strong> (typed phrase: group name) — deleting a group is irreversible membership loss (parent §6.2).</p>
 <p><strong>Slots.</strong> <code>Title</code> group name + member count · summary strip (members, created, description) · <strong>Members</strong> <code>a-table</code> (User, Added, per-row <code>Remove</code>) + add-member form (<code>a-combobox</code> + <code>Add member</code>) · <strong>Details</strong> form (name, description) · <strong>Danger zone</strong> <code>Delete group</code> (typed phrase) · <code>Notice</code> · <code>LiveRegion</code> announces "Member removed".</p>
@@ -403,83 +381,56 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 +-------------------+-------------------------------------------------+
    (Remove → light confirm; Delete → typed phrase "Engineering", Cancel default focus)</code></pre>
 <p><strong>States (V2).</strong> loading = members table <code>a-skeleton</code>. empty = inline <code>a-empty-state</code> "No members yet" + the add form (parent §5.2). error = add/remove failure restores the row + <code>a-alert</code>; name conflict "A group with that name already exists." (amber). A group id from another tenant → D2/D404, never a partial render.</p>
-    </section>
-    <section id="c1-c6-cross-checks">
-      <h2><span class="num">08</span>C1–C6 cross-checks</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Check</th><th>C1</th><th>C2</th><th>C3</th><th>C4</th><th>C5</th><th>C6</th></tr></thead>
-<tbody>
-<tr><td>V1 wireframe drawn (boxed, named slots, default state)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V2a loading state drawn/annotated</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V2b empty state drawn where reachable (§5.2)</td><td>✓</td><td>✓</td><td>✓</td><td>n/a</td><td>✓</td><td>✓</td></tr>
-<tr><td>V2c error channel (summary + field) drawn</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V3 only <code>020b</code> §3 components / <code>022</code> §9.2 <code>a-confirm-dialog</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V4 destructive ladder + typed phrase (C3, C6)</td><td>n/a</td><td>n/a</td><td>✓</td><td>n/a</td><td>n/a</td><td>✓</td></tr>
-<tr><td>V5 PRG + <code>M1.5</code> idempotency + only submit disables</td><td>n/a</td><td>n/a</td><td>✓</td><td>✓</td><td>n/a</td><td>✓</td></tr>
-<tr><td>V7 render-time RBAC stated (forbidden control not rendered)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V8 no real tenant/PII — all examples on <code>.example</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>Help slot fixed in the same position</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-    <section id="approval-record">
-      <h2><span class="num">09</span>Approval record</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead>
-<tbody>
-      <tr><td>2026-10-20</td><td><strong>user</strong></td><td><strong>APPROVED</strong> — all open questions answered; decisions applied to md + HTML companions</td><td>chat</td></tr>
-    </tbody>
-</table>
-</div>
+<hr />
+</section>
+<section id="c1-c6-cross-checks">
+<h2>C1–C6 cross-checks</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Check</th><th>C1</th><th>C2</th><th>C3</th><th>C4</th><th>C5</th><th>C6</th></tr></thead><tbody><tr><td>V1 wireframe drawn (boxed, named slots, default state)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V2a loading state drawn/annotated</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V2b empty state drawn where reachable (§5.2)</td><td>✓</td><td>✓</td><td>✓</td><td>n/a</td><td>✓</td><td>✓</td></tr><tr><td>V2c error channel (summary + field) drawn</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V3 only <code>020b</code> §3 components / <code>022</code> §9.2 <code>a-confirm-dialog</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V4 destructive ladder + typed phrase (C3, C6)</td><td>n/a</td><td>n/a</td><td>✓</td><td>n/a</td><td>n/a</td><td>✓</td></tr><tr><td>V5 PRG + <code>M1.5</code> idempotency + only submit disables</td><td>n/a</td><td>n/a</td><td>✓</td><td>✓</td><td>n/a</td><td>✓</td></tr><tr><td>V7 render-time RBAC stated (forbidden control not rendered)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V8 no real tenant/PII — all examples on <code>.example</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>Help slot fixed in the same position</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="13-approval-record">
+<h2>13. Approval record</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead><tbody><tr><td>2026-10-20</td><td><strong>user</strong></td><td><strong>APPROVED</strong> — all open questions answered; deviations applied to md + HTML companions</td><td>chat; parent <code>024</code> §11</td></tr></tbody></table></div>
 <p>Grilling record lives in the parent: self-grill <code>024</code> §8.1, independent <code>design-critic</code> round <code>024</code> §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are recorded in <code>024</code> §8.3.</p>
 <p><strong>Cross-design reconciliation (2026-10-19, <code>UX.4</code>⇄<code>UX.5</code>):</strong> C1's recent-activity rows were reconciled to the <code>025</code> §3 S1 audit row contract that <code>024</code> §6.6 binds them to — the actor cell now renders the <strong>raw actor id</strong> (never an email, per S1) and the action cell the <strong>human label</strong> (raw token in the drawer), replacing the earlier <code>admin@northwind.example</code> / <code>user.updated</code> example values. No shape changed; the widget remains the sanctioned <em>time · actor · action</em> subset.</p>
-<p><strong>Q4 amendment (2026-10-20, <code>UX.4</code> user decision):</strong> C4&rsquo;s initial-credential block became a config-driven <strong>onboarding-flow picker</strong> — offered set = <strong>org/tenant default narrowed by an optional client override</strong> (<code>017</code> §4 D5 / §5 nesting rule; <strong>fail-closed</strong>), each flow rendering <strong>only where its backing capability exists</strong> (temp password now; invite at <code>M2.7</code>; passkey-first at <code>M2.3</code>; an unavailable flow is <strong>disabled with a reason</strong>, never hidden). Recorded in parent <code>024</code> §9 Q4/§8.1 S5; needs a new registered <strong><code>D017</code> key</strong> (onboarding-flow set) — a <strong>G1</strong> dependency.</p>
-<p><strong>Username <code>@</code> amendment (2026-10-22, user decision — <code>032a</code> §8 Q3):</strong> C4&rsquo;s <code>Username</code> input gains a persistent <strong>helper text</strong> explaining <em>why</em> the rule exists ("Can't contain @ — @ is reserved for email addresses (you can sign in with either your username or your email)") plus the matching inline validation copy; the server enforces it via <code>identifiers.ErrUsernameAtSign</code> (422, write-path guard). Wireframe + Slots + States updated in md + HTML. No other shape changed; this is the UI half of the <code>032a</code> Q3 decision — the console remains server-authoritative (the hint advises, the API decides). Self-service B4 needs no hint (its username field is read-only).</p>
-    </section>
-
-  </main>
+<p><strong>Q4 amendment (2026-10-20, <code>UX.4</code> user decision):</strong> C4's initial-credential block became a config-driven <strong>onboarding-flow picker</strong> — offered set = <strong>org/tenant default narrowed by an optional client override</strong> (<code>017</code> §4 D5 / §5 nesting rule; <strong>fail-closed</strong>), each flow rendering <strong>only where its backing capability exists</strong> (temp password now; invite once the delivery seam ships — substrate <strong>built in S4b</strong>, <code>034b</code> §3.7 C11; passkey-first at <code>M2.3</code>; an unavailable flow is <strong>disabled with a reason</strong>, never hidden). Recorded in parent <code>024</code> §9 Q4/§8.1 S5; needs a new registered <strong><code>D017</code> key</strong> (onboarding-flow set) — a <strong>G1</strong> dependency.</p>
+<p><strong>Username <code>@</code> amendment (2026-10-22, user decision — <code>032a</code> §8 Q3):</strong> C4's <code>Username</code> input gains a persistent <strong>helper text</strong> explaining <em>why</em> the rule exists ("Can't contain @ — @ is reserved for email addresses (you can sign in with either your username or your email)") plus the matching inline validation copy; the server enforces it via <code>identifiers.ErrUsernameAtSign</code> (422, write-path guard). Wireframe + Slots + States updated in md + HTML. No other shape changed; this is the UI half of the <code>032a</code> Q3 decision — the console remains server-authoritative (the hint advises, the API decides). Self-service B4 needs no hint (its username field is read-only).</p>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita — 024a Dashboard, users &amp; groups · task UX.4 · generated 2026-10-17</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/024a-users-groups-memberships.md</code></span>
+    <span>Asmita · design 024a · generated 2026-12-01</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/024a-users-groups-memberships.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var root=document.documentElement;
-  var btn=document.getElementById('themeBtn');
-  var saved=null;
-  try{saved=localStorage.getItem('asmita-theme');}catch(e){}
-  if(saved){root.setAttribute('data-theme',saved);}
-  if(btn){btn.addEventListener('click',function(){
-    var cur=root.getAttribute('data-theme');
-    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
-    var next = cur==='dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme',next);
-    try{localStorage.setItem('asmita-theme',next);}catch(e){}
-  });}
-
-  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
-  var map={};
-  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s){map[id]=a;} });
-  if('IntersectionObserver' in window){
-    var obs=new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if(en.isIntersecting && map[en.target.id]){
-          links.forEach(function(a){a.classList.remove('active');});
-          map[en.target.id].classList.add('active');
-        }
-      });
-    },{rootMargin:'-20% 0px -70% 0px',threshold:0});
-    Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
-  }
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
 })();
 </script>
 </body>
 </html>
+

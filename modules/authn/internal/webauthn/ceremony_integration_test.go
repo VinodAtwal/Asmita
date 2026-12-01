@@ -41,8 +41,10 @@ func (f *fixedSessions) Resolve(context.Context, *http.Request) (string, time.Ti
 }
 
 // recordingAuthorizer captures the session-completion seam call (026c §7.3 step 5).
+// calls counts invocations so 034b §4 I5 can prove the funnel fired exactly once.
 type recordingAuthorizer struct {
 	called        bool
+	calls         int
 	authRequestID string
 	subject       string
 	amr           []string
@@ -52,6 +54,7 @@ type recordingAuthorizer struct {
 }
 
 func (a *recordingAuthorizer) SetAuthRequestAuthorized(_ context.Context, _ tenancy.Tenant, id, subject string, amr []string, acr string, aal int, _ time.Time, _ session.SessionInput) (session.Session, error) {
+	a.calls++
 	a.called, a.authRequestID, a.subject, a.amr, a.acr, a.aal = true, id, subject, amr, acr, aal
 	if a.err != nil {
 		return session.Session{}, a.err
@@ -257,6 +260,14 @@ func TestCeremonyDiscoverableRoundTrip(t *testing.T) {
 	// §8.1 #4: the bound id comes from the ceremony, not the client.
 	if e.authz.authRequestID != "req-1" {
 		t.Errorf("authRequestID = %q, want req-1 (ceremony-bound)", e.authz.authRequestID)
+	}
+	// 034b §4 I5 (passkey leg): the ceremony completed through the ONE funnel
+	// seam exactly once. The harness's recording seam stands in for opstorage
+	// here, so the authn.v1.login.succeeded ROW is proven on the password,
+	// stub and SAML legs (which run the real store); the acr pair values are
+	// proven at this seam by this test (aal2) and TestCeremonyUPOnlyAAL1 (aal1).
+	if e.authz.calls != 1 {
+		t.Errorf("authorizer calls = %d, want exactly 1 (one funnel row per session)", e.authz.calls)
 	}
 }
 
@@ -573,5 +584,59 @@ func TestCeremonySignCountSignal(t *testing.T) {
 	// (a clone signal must never block a legitimate login).
 	if !e.authz.called {
 		t.Fatal("login with a static counter was not completed (must never block)")
+	}
+}
+
+// 034b §4 I4 (F5): a login assertion that does not verify leaves exactly one
+// authn.webauthn.authentication_failed audit row (entity = ceremony id,
+// reason verification_failed) and never reaches the funnel seam.
+func TestCeremonyLoginVerificationFailedAudited(t *testing.T) {
+	e := newCeremonyEnv(t)
+	auth := newPlatformAuthenticator()
+	cred := virtualwebauthn.NewCredential(virtualwebauthn.KeyTypeEC2)
+	e.register(t, auth, cred)
+
+	rec := e.do(t, http.MethodPost, "/webauthn/login/begin", `{"auth_request_id":"req-f5"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login/begin = %d: %s", rec.Code, rec.Body.String())
+	}
+	opts, err := virtualwebauthn.ParseAssertionOptions(rec.Body.String())
+	if err != nil {
+		t.Fatalf("parse assertion options: %v", err)
+	}
+	// Same credential id, DIFFERENT key material: the signature can never
+	// verify against the stored public key.
+	rogue := virtualwebauthn.NewCredential(virtualwebauthn.KeyTypeEC2)
+	rogue.ID = cred.ID
+	resp := virtualwebauthn.CreateAssertionResponse(e.rp(), *auth, rogue, *opts)
+
+	rec = e.do(t, http.MethodPost, "/webauthn/login/finish?auth_request_id=req-f5", resp)
+	if rec.Code != http.StatusUnauthorized {
+		t.Fatalf("rogue finish = %d, want 401: %s", rec.Code, rec.Body.String())
+	}
+	if e.authz.called {
+		t.Fatal("the funnel seam must never complete a failed assertion")
+	}
+
+	// The F5 row: exactly one, reason verification_failed.
+	var n int
+	if err := e.owner.QueryRow(context.Background(),
+		`SELECT count(*) FROM audit.audit_log
+		  WHERE tenant_id = $1 AND action = 'authn.webauthn.authentication_failed'`,
+		e.tenant.ID).Scan(&n); err != nil {
+		t.Fatalf("count authentication_failed: %v", err)
+	}
+	if n != 1 {
+		t.Fatalf("authentication_failed rows = %d, want 1", n)
+	}
+	var reason string
+	if err := e.owner.QueryRow(context.Background(),
+		`SELECT payload->>'reason' FROM audit.audit_log
+		  WHERE tenant_id = $1 AND action = 'authn.webauthn.authentication_failed'`,
+		e.tenant.ID).Scan(&reason); err != nil {
+		t.Fatalf("read reason: %v", err)
+	}
+	if reason != "verification_failed" {
+		t.Errorf("reason = %q, want verification_failed", reason)
 	}
 }

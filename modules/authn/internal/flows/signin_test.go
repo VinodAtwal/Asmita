@@ -34,10 +34,22 @@ type fakeSignIn struct {
 	proofErr  error
 	denyErr   error
 	authErr   error
+	failErr   error // injected for FailSignInAttempt
+	recordErr error // injected for RecordLoginFailure
 	updates   []opstorage.SignInStep
 	proofs    []opstorage.SignInProof
 	auths     []authCall
 	denies    []string
+	failures  []loginFailureCall // FailSignInAttempt records
+	records   []loginFailureCall // RecordLoginFailure records
+}
+
+// loginFailureCall is one recorded authn.login.failed write.
+type loginFailureCall struct {
+	id           string
+	reason       string
+	attempts     int // -1 when the throttle path touched no attempt column
+	identifierFP string
 }
 
 type authCall struct {
@@ -92,6 +104,36 @@ func (f *fakeSignIn) UpdateSignIn(_ context.Context, _ tenancy.Tenant, id string
 	if p.LastError != nil {
 		st.LastError = *p.LastError
 	}
+	return nil
+}
+
+// FailSignInAttempt mirrors UpdateSignIn's not-found contract and applies the
+// attempt patch alongside its recorded failure call (034b §3.1 F1/F2).
+func (f *fakeSignIn) FailSignInAttempt(_ context.Context, _ tenancy.Tenant, id, reason string, attempts int, identifierFP string) error {
+	if f.failErr != nil {
+		return f.failErr
+	}
+	st, ok := f.states[id]
+	if !ok || st.Done || st.Expired {
+		return opstorage.ErrAuthRequestNotFound
+	}
+	st.Attempts = attempts
+	st.LastError = reason
+	f.failures = append(f.failures, loginFailureCall{id: id, reason: reason, attempts: attempts, identifierFP: identifierFP})
+	return nil
+}
+
+// RecordLoginFailure records the throttle row WITHOUT touching the attempt
+// columns (034b §3.1 F3/F4).
+func (f *fakeSignIn) RecordLoginFailure(_ context.Context, _ tenancy.Tenant, id, reason string, identifierFP string) error {
+	if f.recordErr != nil {
+		return f.recordErr
+	}
+	st, ok := f.states[id]
+	if !ok || st.Done || st.Expired {
+		return opstorage.ErrAuthRequestNotFound
+	}
+	f.records = append(f.records, loginFailureCall{id: id, reason: reason, attempts: -1, identifierFP: identifierFP})
 	return nil
 }
 
@@ -862,6 +904,11 @@ func TestLoginPOSTVerifyDirectoryOutageCountsNothing(t *testing.T) {
 	if !strings.Contains(env.logs.String(), "credential verification failed") {
 		t.Fatal("the directory failure must be logged")
 	}
+	// 034b §3.1 F8: the default branch is log-only — an infrastructure fault is
+	// not an authentication failure, so no authn.login.failed row is attempted.
+	if len(env.signin.failures) != 0 || len(env.signin.records) != 0 {
+		t.Fatalf("F8 default branch wrote login rows: %+v / %+v", env.signin.failures, env.signin.records)
+	}
 }
 
 // --- U17: the limiter answers 429 directly and writes nothing ---------------
@@ -1075,10 +1122,11 @@ func TestWriteTimeNotFoundIsCallbackRedirect(t *testing.T) {
 		map[string]string{"action": "verify", "password": "hunter2"}, originOK)
 	requireRedirect(t, rec2, "https://op.test/authorize/callback?id=req-1")
 
-	// verify failure: the attempts write misses.
+	// verify failure: the attempts write misses (034b F1 — FailSignInAttempt,
+	// not UpdateSignIn).
 	env3 := newTestEnv(t, nil, st)
 	env3.creds.err = directorycontract.ErrInvalidCredentials
-	env3.signin.updateErr = opstorage.ErrAuthRequestNotFound
+	env3.signin.failErr = opstorage.ErrAuthRequestNotFound
 	rec3 := env3.do(t, http.MethodPost, loginURL("req-1"),
 		map[string]string{"action": "verify", "password": "wrong"}, originOK)
 	requireRedirect(t, rec3, "https://op.test/authorize/callback?id=req-1")

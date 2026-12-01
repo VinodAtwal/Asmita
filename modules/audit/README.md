@@ -17,7 +17,9 @@
   (default = the inbox table); expose `audit.outbox.lag` for readiness.
 - **Does not**: never opens its own connection for a *write* — the caller supplies the tx
   (`Store.Record`/`Store.RecordAudit(ctx, tx, …)`); no RLS of its own yet (rule 8 stand-in via
-  env config; `tenant_app` gets INSERT-only on `audit_log`, 012 §8 Q17); no broker, no
+  env config; `tenant_app` gets INSERT-only on `audit_log`, 012 §8 Q17) — **disposition decided
+  `034b` Q-B6=B: defer `audit_log` RLS to M5.1**, which owns the read seam (the index migration
+  below is additive only: no data rewrite, no RLS/GRANT change); no broker, no
   consumers, no retention, no export API (M5+); no reading another module's schema.
 
 ## Schema & data
@@ -26,7 +28,8 @@
 | --- | --- |
 | Schema name | `audit` (one owner: this module; see D001/D006) |
 | Tables | `audit_log` (append-only trail; immutable by trigger `audit_log_immutable`), `outbox` (pending events, `published_at` NULL until delivered), `inbox` (broker stand-in; `event_id` UNIQUE = consumer-side dedupe). Every row carries `tenant_id` + `region`. (`demo_probes` was the M0 stand-in, dropped at M1.5.) |
-| Migrations | `migrations/` (golang-migrate, per-schema via `make migrate schema=audit`); migrate.go enables server-side multi-statement (simple protocol) so `$$` trigger bodies work |
+| Indexes | `ix_audit_log_tenant_occurred (tenant_id, occurred_at DESC)` + partial `ix_audit_log_tenant_corr (tenant_id, corr_id) WHERE corr_id IS NOT NULL AND corr_id <> ''` (migration `000003_audit_index`, M2.7 `034b` §3.6) — serves `025` §3's per-tenant viewer query (today only the PK existed ⇒ per-tenant seq scan) and the incident-response "all events for one request" lookup; `''`-when-unset corr_ids are not indexed (`016` §7.11) |
+| Migrations | `migrations/` (golang-migrate, per-schema via `make migrate schema=audit`); migrate.go enables server-side multi-statement (simple protocol) so `$$` trigger bodies work. `000001` schema → `000002` grants → `000003` viewer indexes (all `IF NOT EXISTS`, additive) |
 | Cross-module access | never — events only; `contract/` entry DTO + recorder interface for the audit seam |
 
 ## Contracts
@@ -94,4 +97,5 @@ are not `require`d. No new third-party deps.
 | Outbox-lag checker | `checker.go` |
 | Schema + trigger | `migrations/000001_audit_schema.up.sql` |
 | Grant + demo removal (M1.5) | `migrations/000002_admin_crud.*` |
+| Viewer indexes (M2.7 `034b` §3.6) | `migrations/000003_audit_index.{up,down}.sql` |
 | Integration suite (`-tags=integration`) | `store_integration_test.go` |

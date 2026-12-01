@@ -2,6 +2,7 @@ package recovery
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"log/slog"
@@ -438,5 +439,64 @@ func TestUnwiredSeamsFailClosed(t *testing.T) {
 	}
 	if err := svc.Revoke(context.Background(), svcTenant, "user-1"); err == nil {
 		t.Fatal("Revoke with no revoker must error")
+	}
+}
+
+// T3 (034b §4): RecordRateLimited writes the SH-D4 override literally —
+// authn.recovery.rate_limited with {recipient_fp, outcome:"failure"} — because
+// `rate_limited` alone derives Success, and the raw address never reaches the
+// payload (only its fingerprint).
+func TestRecordRateLimitedCarriesOutcomeOverride(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	if err := h.svc.RecordRateLimited(context.Background(), svcTenant, "alice@example.com"); err != nil {
+		t.Fatalf("RecordRateLimited: %v", err)
+	}
+	rows := h.audit.byAction("authn.recovery.rate_limited")
+	if len(rows) != 1 {
+		t.Fatalf("authn.recovery.rate_limited rows = %d, want 1", len(rows))
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(rows[0].Payload, &payload); err != nil {
+		t.Fatalf("decode payload: %v", err)
+	}
+	if payload["outcome"] != "failure" {
+		t.Errorf("outcome = %v, want \"failure\" (rate_limited alone derives Success)", payload["outcome"])
+	}
+	if want := notify.Fingerprint("alice@example.com"); payload["recipient_fp"] != want {
+		t.Errorf("recipient_fp = %v, want %s", payload["recipient_fp"], want)
+	}
+	if strings.Contains(string(rows[0].Payload), "alice@example.com") {
+		t.Error("payload contains the raw address (PII stays out of the audit trail)")
+	}
+	if rows[0].Actor != "system" || rows[0].Entity != "tenant/"+svcTenant.ID {
+		t.Errorf("actor/entity = %q/%q, want system/tenant/%s", rows[0].Actor, rows[0].Entity, svcTenant.ID)
+	}
+}
+
+// T5 (034b §3.2 ⚠️ row, Q-B10=a): the recovery.requested MISS path carries the
+// explicit override — every one of its rows means "no code issued", yet S1
+// derives Success from `requested`.
+func TestRecoveryRequestedMissOverridesOutcome(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.ids.err = directorycontract.ErrUserNotFound
+	if err := h.svc.Request(context.Background(), svcTenant, "nobody@example.com",
+		"https://id.test/t/acme/recover/confirm", func() {}); err != nil {
+		t.Fatalf("Request: %v", err)
+	}
+	rows := h.audit.byAction("authn.recovery.requested")
+	if len(rows) != 1 {
+		t.Fatalf("authn.recovery.requested rows = %d, want 1", len(rows))
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(rows[0].Payload, &payload); err != nil {
+		t.Fatalf("decode payload: %v", err)
+	}
+	if payload["outcome"] != "failure" {
+		t.Errorf("outcome = %v, want \"failure\" (requested alone derives Success)", payload["outcome"])
+	}
+	if strings.Contains(string(rows[0].Payload), "nobody@example.com") {
+		t.Error("payload contains the raw address (PII stays out of the audit trail)")
 	}
 }

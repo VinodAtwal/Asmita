@@ -64,14 +64,18 @@ write are `authn.token.issued` / `authn.token.refresh_rotated` / `authn.token.re
 `authn.token.revoked` / `authn.token.policy_clamped` / `authn.session.created` /
 `authn.session.ended` / `authn.session.logout` / `authn.session.revoke_denied` /
 `authn.grant.revoked` / `authn.logout.{skipped,delivered,delivery_failed}` /
-`authn.client.auth_failed` — metadata-only (no token/secret material, no PII).
+`authn.client.auth_failed` / `authn.login.succeeded` (the session-create tx) /
+`authn.login.failed` (the attempt-patch tx at F1/F2) — metadata-only (no token/secret
+material, no PII).
 
 **Shipped subjects (`034a` §3.1, E1–E10):** `authn.v1.session.{created,ended,revoked}`,
 `authn.v1.grant.revoked`, `authn.v1.token.{issued,refresh_rotated,reuse_detected,revoked}`,
 `authn.v1.mfa.{enrolled,verified,removed}` (E9), and the work-row subject
 `authn.v1.logout.deliver` (E10 — **never published**; routed to the back-channel executor).
-`authn.v1.login.{succeeded,failed}` are declared and reserved for `034b` §3.1 (E11/E12); every
-other failure fact stays audit-only until a consumer needs it (`034a` §3.1 non-emissions).
+`authn.v1.login.{succeeded,failed}` are **emitted since M2.7 slice 2** (`034b` §3.1, E11/E12:
+`succeeded` pairs the funnel's in-tx `authn.login.succeeded` audit, `failed` pairs every flows
+sign-in failure/throttle row); every other failure fact stays audit-only until a consumer needs
+it (`034a` §3.1 non-emissions).
 
 **SAML audit actions** (M2.6 `031` §7.4 — a closed set; an implementer must not invent names):
 
@@ -118,8 +122,22 @@ saw the codes), not a security-relevant mutation.
 | `authn.recovery.reset` | A12 completed: the directory password was set and the code was consumed |
 | `authn.recovery.reset_abandoned` | A12 reached the engine but the directory rejected the password (policy); the code was released |
 | `authn.recovery.revoked_all` | the post-reset `POST /recover/revoke` ended every session + token for the subject |
+| `authn.recovery.rate_limited` | the A11/A12 throttle fired (M2.7 `034b` F7 — audit-only, **no** fact row; payload `{"recipient_fp":…,"outcome":"failure"}`, never the address) |
 
 No row ever carries the address, the code, the link or the password.
+
+**Login audit actions** (M2.7 `034b` §3.2 — a closed set, in-tx, one `event_id` with the
+`authn.v1.login.*` outbox fact):
+
+| Action | When |
+| --- | --- |
+| `authn.login.succeeded` | the funnel authorized a sign-in — one tx with session creation; payload `{client_id, amr, aal, acr}`, never a token or the identifier |
+| `authn.login.failed` | every flows sign-in failure/throttle site; payload `{reason, attempts?, identifier_fp?}` with `reason` ∈ the closed set `invalid_credentials` \| `rate_limited` \| `invalid_code` |
+
+The passkey and SAML legs of the same event carry their own actions
+(`authn.webauthn.authentication_failed`, `authn.saml.login_failed`) — all three render as the one
+human label "Sign-in failed" (`025` §4b). `identifier_fp` is a 12-hex `notify.Fingerprint`, never
+the identifier itself (`""` ⇒ the key is omitted).
 
 ### Outbox (M2.7 `034a`)
 
@@ -156,6 +174,7 @@ No row ever carries the address, the code, the link or the password.
 - **Keys are never minted on the request path** — created by `system_batch` (`seed-oidc-conformance`, tenant provisioning); the request path is SELECT-only. `KeySet` returns active + `retiring`; forced rotation sets the old key `retired` immediately.
 - **Import firewall (016 §7.13)**: the engine and JOSE libs may only be imported by the isolated packages; `modules/authn/firewall_test.go` negative-tests the guard.
 - **In-tx audit (016 §7.11)**: every issue/rotate/revoke/logout/failure row shares the mutation tx; no token/secret material ever enters a row.
+- **Log scrub is deny-set at the single build site (M2.7 `034b` §3.3)**: `cmd/asmita/log.go`'s `newJSONLogger` installs `scrubAttr` as the handler's `ReplaceAttr` — exact keys `token`/`secret`/`password`/`passphrase`/`code`/`authorization`/`cookie`/`bearer`/`jwt` plus suffixes `_token`/`_secret`/`_password`/`_passphrase`/`_jwt`/`_cookie`/`_authorization`/`_code` are replaced with `"[redacted]"` (key kept, value dropped; nesting handled — `ReplaceAttr` sees every leaf key). Non-matching attrs pass through; no message-side regex (Q-B4=A). **Layer 2 convention**: any authn type that holds a secret and is ever passed to a logger implements `slog.LogValuer` returning a redacted form (stdlib pattern) — no such type is logged today, and the §3.4 canary proves no identifier/PII reaches a `msg`.
 - **Containment order is denylist-first (`023c` critic BL-2)**: on revoke / session end / the reuse eraser the JWT `jwt_denylist` row is inserted **before** the access rows are marked `revoked`, because the denylist `SELECT` predicate requires `NOT revoked`. Revoking the rows first would leave JWTs valid until `exp`.
 - **Refresh rotation + reuse eraser (`023b`)**: one live refresh per family; a consumed row presented again (outside the `grace_seconds` window measured from `first_used_at`, which never slides) is reuse — audit `authn.token.reuse_detected`, denylist, revoke the family (`family_grant`) or the whole subject (`all_user`), end the affected sessions, then notify. A retry inside the window only increments `used_times`.
 - **Access-token strategy (`023d`)**: `authn.token.access_token_format` is a **set** ⊆ `{opaque,jwt}` (default `{opaque}`) — opaque is centrally revocable and stays the default; a client `access_token_type` outside the tenant's set is rejected at load (`ErrUnsupportedFormat`). A **JWT** access token additionally requires a **confidential** client (`app_type=web` + secret), is hard-capped at **5m** (`jwt_access_ttl`, clamped + `authn.token.policy_clamped` audit), carries `sub` (standard) and `sid` (session anchor, via `CanGetPrivateClaimsFromRequest`) and its `jti` equals `access_tokens.id`. Revocation is enforced at introspection **and** userinfo by one `isDenied` lookup that covers both formats (opaque is governed by `revoked`). No `at+jwt` `typ`: the pinned engine signs JWT ATs with the id_token signer/`kid` set, so integrators **MUST** validate `aud`/`exp` and never accept an AT where an id_token is expected (023d §6 #9).
@@ -186,7 +205,7 @@ No row ever carries the address, the code, the link or the password.
 - **Step-up is time-based and deny-closed (`033` D12)**: `DefaultStepUpChecker.Check` treats a nil session and an unknown action as *required*, otherwise `time.Since(sess.AuthTime) > 5 min` (`stepUpFreshness`, a constant — no policy key yet). AAL is never a shortcut, and a `Check` **error** is a deny (log + 500), never "not required". Triggering is PRG: the action POST 303s to `GET <page>?stepup=<action>`, the modal posts `/reauth` with a server-validated `resume`, and success 303s to `<resume>?stepup=done` so the user re-triggers the action.
 - **`/reauth` never resolves an identifier and never distinguishes failures (`033` D13/D23)**: it validates `action` (must be a fixed-table key) and `resume` (must stay under `/account`, no scheme/host/`..`/`\`) **before** spending the limiter, then calls `Credentials.VerifyPasswordForSubject` — the subject is already known from the session. Every failure class (wrong password, inactive, no credential, unknown id) is the same `ErrInvalidCredentials` and the same fixed copy; GET is 405.
 - **Logout is a fault-aware sweep (`033` D19)**: `POST /logout` checks origin, then resolves — a resolve fault is a 500 with **no sweep** (a fault must never look like success); no session ⇒ sweep + 303; otherwise `EndSession(ctx,id,"logout")` (fault ⇒ 500, no sweep) then sweep + 303. The signed-out state renders in `shell-auth`, because account-nav links would dead-end.
-- **Remember-device skips the challenge, never enrolment (`033` D18)**: the cookie is `v1.<unix-exp>.<b64url(HMAC-SHA256(master,"remember|"+tenant+"|"+subject+"|"+exp))>` — the subject is recomputed from the session, never carried, so the cookie holds no PII. Issued only when A4's opt-in is ticked **and** `mfa.remember_seconds > 0`; accepted only at the challenge interposition (`mfa` → `consent`), so a subject without a verified secret still enrols. A remembered login honestly stays AAL1 / `amr=["pwd"]` / `urn:asmita:acr:pwd`. `remember_seconds = 0` disables issue **and** accept.
+- **Remember-device skips the challenge, never enrolment (`033` D18)**: the cookie is `v1.<unix-exp>.<b64url(HMAC-SHA256(master,"remember|"+tenant+"|"+subject+"|"+exp))>` — the subject is recomputed from the session, never carried, so the cookie holds no PII. Issued only when A4's opt-in is ticked **and** `mfa.remember_seconds > 0`; accepted only at the challenge interposition (`mfa` → `consent`), so a subject without a verified secret still enrols. A remembered login honestly stays AAL1 / `amr=["pwd"]` / `urn:asmita:aal1`. `remember_seconds = 0` disables issue **and** accept.
 - **The account surface is a link list in v1 (`019` B1 deviation, `033` §5.6)**: `/account` renders the shipped-route nav only — the state summary (MFA on/off, session and passkey counts) is deferred to `032e`, and the per-factor status lives on the B6/B7 cards. `handleAccount` resolves the session **once** and passes it down; an unknown sub-path is a 404, an unauthenticated caller the `login_required` error page.
 - **The sign-in state machine lives on the pending auth request (`032c` D2)**: `authn.auth_requests.step` ∈ `identifier → credential → (mfa) → consent → done`, six additive columns from `000009`, never a cookie and never a second table. `flows` (the HTML surface) reads/writes it **only** through the `opstorage.SignInStore` seam; every POST is PRG (303 that leaves row state to re-read), and a stale-tab POST changes nothing and is sent to the row's current step (`032c` D24).
 - **`/login` dispatches to Flows whenever Flows is mounted (`032c` D4)**: the `AUTHN_LOGIN_STUB` handler is reachable only as the **nil-Flows** fallback (dev/conformance), never in the production posture. The id (`?authRequestID=`) is the required entry point: an absent/unknown/expired id is a 404 `error.html`.

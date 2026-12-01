@@ -2,6 +2,7 @@ package opstorage
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"slices"
@@ -15,6 +16,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
 
@@ -347,6 +349,17 @@ func (s *Storage) SetAuthRequestAuthorized(ctx context.Context, tenant tenancy.T
 	}
 	if tag.RowsAffected() == 0 {
 		return session.Session{}, notFoundError{msg: "authn: auth request not found", authReq: true}
+	}
+	// 034b §3.1 (Q-B1=A): ONE funnel for every login path — the success audit
+	// and the paired authn.v1.login.succeeded fact ride this transaction
+	// (rule 3, SH-D2). All four callers are logins (consent finalize, WebAuthn,
+	// SAML ACS, login stub); reauth/step-up and registration never reach here.
+	payload, _ := json.Marshal(map[string]any{
+		"client_id": clientID, "amr": amr, "aal": aal, "acr": acr,
+	})
+	if err := s.recordMutation(ctx, tx, tenant, "authn.login.succeeded",
+		subject, sess.ID, outbox.SubjectLoginSucceeded, payload); err != nil {
+		return session.Session{}, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return session.Session{}, err

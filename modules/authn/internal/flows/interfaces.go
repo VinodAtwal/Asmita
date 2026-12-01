@@ -95,6 +95,16 @@ type CredentialVerifier interface {
 type SignInStore interface {
 	SignInState(ctx context.Context, t tenancy.Tenant, id string) (opstorage.SignInState, error)
 	UpdateSignIn(ctx context.Context, t tenancy.Tenant, id string, p opstorage.SignInStep) error
+	// FailSignInAttempt (034b §3.1 F1/F2) writes the attempt patch + the
+	// authn.login.failed audit row + its paired authn.v1.login.failed fact in
+	// ONE transaction (rule 3, Q-A6=B). identifierFP is the caller's
+	// notify.Fingerprint — opstorage never sees the raw identifier; "" omits
+	// the payload key.
+	FailSignInAttempt(ctx context.Context, t tenancy.Tenant, id, reason string, attempts int, identifierFP string) error
+	// RecordLoginFailure (034b §3.1 F3/F4) writes the same audit + paired fact
+	// WITHOUT touching the attempt columns (a throttle writes nothing to the
+	// row) — own transaction.
+	RecordLoginFailure(ctx context.Context, t tenancy.Tenant, id, reason string, identifierFP string) error
 	SetSignInProof(ctx context.Context, t tenancy.Tenant, id string, p opstorage.SignInProof) error
 	DenyAuthRequest(ctx context.Context, t tenancy.Tenant, id, reason string) (string, error)
 	SetAuthRequestAuthorized(ctx context.Context, t tenancy.Tenant, id, subject string, amr []string, acr string, aal int, authTime time.Time, device session.SessionInput) (session.Session, error)
@@ -174,6 +184,12 @@ type Recovery interface {
 	// CheckRevokeEnvelope reports whether value authorises Revoke for exactly
 	// this tenant + subject and has not expired.
 	CheckRevokeEnvelope(t tenancy.Tenant, subject, value string) bool
+	// RecordRateLimited (034b §3.1 F7, Q-B3=A) audits the A11 request
+	// throttle: authn.recovery.rate_limited with {recipient_fp,
+	// outcome:"failure"} (SH-D4's explicit override). It takes the RAW email —
+	// recovery fingerprints it internally, so PII stays in the package that
+	// already owns it.
+	RecordRateLimited(ctx context.Context, t tenancy.Tenant, email string) error
 }
 
 // Deps holds dependencies for the flows handler.

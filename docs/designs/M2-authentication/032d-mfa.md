@@ -1138,7 +1138,10 @@ single-use) + I1/I2 (corrected schema) — demonstrated live before close.
 - **R6 — ACR scope:** only the flows `finalize` path publishes the new constants; webauthn/SAML
   direct-authorize paths keep their existing (empty) ACR until M2.7 unifies the vocabulary — an
   RP requiring `acr_values` may see differing values per login method in the interim (documented
-  in `016` §7.6a follow-up).
+  in `016` §7.6a follow-up). **Discharged by `034b` §3.5 (M2.7):** the vocabulary is now the
+  single pair `urn:asmita:aal1` / `urn:asmita:aal2` everywhere (flows `finalize` included) — the
+  interim divergence this row recorded no longer exists; this row is kept as the historical
+  record (dated).
 - **R7 — New dep:** `skip2/go-qrcode` enters `modules/authn/go.mod` (STRUCTURE §5 same change);
   confined to one render helper; swappable behind `qrDataURI` if ever needed.
 - **R8 — `000010` drops MFA tables on already-applied DBs:** both are pre-production and empty in

@@ -9,6 +9,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/base64"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"fmt"
@@ -36,6 +37,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/issuer"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/keystore"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/opstorage"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/saml"
 	"github.com/VinodAtwal/Asmita/modules/authn/internal/session"
 )
@@ -385,7 +387,11 @@ func newSAMLEnvWith(t *testing.T, opts samlEnvOpts) *samlEnv {
 	if opts.failSessionAudit {
 		sessionAudit = failingAudit{err: errors.New("session audit write failed (test)")}
 	}
-	sessStore := session.New(tenantP, sessionAudit, nil, nil, nil)
+	// 034a §3.3: the env runs the REAL outbox posture — both the session store
+	// (session.created) and the storage (login.succeeded) append their facts in
+	// the same tx as their audit rows (034b §4 I5/I6 assert the pairs).
+	fact := outbox.NewStore(sysP)
+	sessStore := session.New(tenantP, sessionAudit, nil, nil, fact)
 
 	// The SP-initiated path completes through the REAL OIDC seam; the
 	// recording wrapper only observes the arguments.
@@ -397,6 +403,7 @@ func newSAMLEnvWith(t *testing.T, opts samlEnvOpts) *samlEnv {
 	}, opstorage.Deps{
 		Pool:     tenantP,
 		Audit:    audit,
+		Outbox:   fact,
 		Sessions: sessStore,
 	})}
 
@@ -626,6 +633,34 @@ func TestI4_ACSSuccessSPInitiated(t *testing.T) {
 	if acr != "urn:asmita:aal1" {
 		t.Fatalf("session acr %q", acr)
 	}
+	// 034b §4 I5/I6 — SAML leg: the ACS funnels through the real
+	// SetAuthRequestAuthorized, so exactly one authn.login.succeeded row with
+	// its audit twin exists, and the session.created payload carries the same
+	// pair value as the session row.
+	if n := e.countAudit(t, ctx, "authn.login.succeeded"); n != 1 {
+		t.Fatalf("authn.login.succeeded rows = %d, want 1", n)
+	}
+	var pairs int
+	if err := e.owner.QueryRow(ctx,
+		`SELECT count(*) FROM authn.outbox o
+		   JOIN audit.audit_log a ON a.id = o.event_id
+		  WHERE o.tenant_id = $1 AND o.subject = 'authn.v1.login.succeeded'`,
+		e.tenant.ID).Scan(&pairs); err != nil {
+		t.Fatalf("pair count: %v", err)
+	}
+	if pairs != 1 {
+		t.Fatalf("paired facts = %d, want 1", pairs)
+	}
+	var createdACR string
+	if err := e.sysP.QueryRow(ctx,
+		`SELECT payload->>'acr' FROM authn.outbox
+		  WHERE tenant_id = $1 AND subject = 'authn.v1.session.created'`,
+		e.tenant.ID).Scan(&createdACR); err != nil {
+		t.Fatalf("read session.created acr: %v", err)
+	}
+	if createdACR != acr {
+		t.Fatalf("session.created acr %q, want the session's %q", createdACR, acr)
+	}
 	// 033 I21b/D21: the ACS is a completion site, so the response mints the
 	// browser-session cookie (no Max-Age — remember exists only on A2).
 	assertSessionCookie(t, rec2)
@@ -734,6 +769,22 @@ func TestI6_Replay(t *testing.T) {
 	}
 	if e.countAudit(t, ctx, saml.ActionRelayStateReplayed) == 0 {
 		t.Fatalf("missing replay audit")
+	}
+	// T5 (034b §3.2 ⚠️ row, Q-B10=a): the replayed row carries the explicit
+	// override — `replayed` alone derives Success, but this write is a denial.
+	var raw []byte
+	if err := e.owner.QueryRow(ctx,
+		`SELECT payload FROM audit.audit_log
+		 WHERE tenant_id = $1 AND action = $2 ORDER BY occurred_at DESC LIMIT 1`,
+		e.tenant.ID, saml.ActionRelayStateReplayed).Scan(&raw); err != nil {
+		t.Fatalf("read replay payload: %v", err)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		t.Fatalf("decode replay payload: %v", err)
+	}
+	if payload["outcome"] != "denied" {
+		t.Errorf("outcome = %v, want \"denied\"", payload["outcome"])
 	}
 }
 
@@ -961,5 +1012,66 @@ func TestI12_GoxmldsigVersion(t *testing.T) {
 	}
 	if major < 1 || (major == 1 && minor < 6) {
 		t.Fatalf("goxmldsig %s is below the v1.6.0 floor (CVE-2026-33487)", version)
+	}
+}
+
+// 034b §4 I4 (F6): the ACS limiter answers 429 BEFORE the assertion is parsed
+// and writes the authn.saml.login_failed rate_limited row after the response
+// stands (entity "" — the limiter fires before the AuthnRequest resolves).
+// The limiter is acsRateLimit/acsRateWindow per tenant‖source; every httptest
+// request shares the default RemoteAddr, so the count accumulates on one key.
+func TestI15_ACSRateLimited(t *testing.T) {
+	e := newSAMLEnv(t)
+	ctx := issuer.WithTenant(context.Background(), e.tenant, samlTestSlug)
+	urls := saml.URLsFor(e.resolver, samlTestSlug)
+
+	var rec *httptest.ResponseRecorder
+	attempts := 0
+	for i := 0; i < 61; i++ {
+		attempts++
+		req := httptest.NewRequest(http.MethodPost, urls.ACS,
+			strings.NewReader("SAMLResponse=&RelayState=x"))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req = e.withTenant(req)
+		rec = httptest.NewRecorder()
+		e.handler.ServeHTTP(rec, req)
+		if rec.Code == http.StatusTooManyRequests {
+			break
+		}
+	}
+	if rec == nil || rec.Code != http.StatusTooManyRequests {
+		code := 0
+		if rec != nil {
+			code = rec.Code
+		}
+		t.Fatalf("ACS attempt %d = %d, want 429 at the acsRateLimit", attempts, code)
+	}
+
+	// Exactly one rate_limited row, metadata-only (reason only, no payload PII).
+	var n int
+	if err := e.owner.QueryRow(ctx,
+		`SELECT count(*) FROM audit.audit_log
+		  WHERE tenant_id = $1 AND action = 'authn.saml.login_failed'
+		    AND payload->>'reason' = 'rate_limited'`,
+		e.tenant.ID).Scan(&n); err != nil {
+		t.Fatalf("count rate_limited: %v", err)
+	}
+	if n != 1 {
+		t.Fatalf("rate_limited rows = %d, want 1", n)
+	}
+	var payload []byte
+	if err := e.owner.QueryRow(ctx,
+		`SELECT payload FROM audit.audit_log
+		  WHERE tenant_id = $1 AND action = 'authn.saml.login_failed'
+		    AND payload->>'reason' = 'rate_limited'`,
+		e.tenant.ID).Scan(&payload); err != nil {
+		t.Fatalf("read rate_limited payload: %v", err)
+	}
+	var got map[string]any
+	if err := json.Unmarshal(payload, &got); err != nil {
+		t.Fatalf("decode rate_limited payload: %v", err)
+	}
+	if len(got) != 1 || got["reason"] != "rate_limited" {
+		t.Fatalf("rate_limited payload = %v, want only {reason}", got)
 	}
 }

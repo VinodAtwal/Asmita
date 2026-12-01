@@ -60,7 +60,7 @@ func TestDefaultStepUpChecker(t *testing.T) {
 	if need, err := c.Check(ctx, testTenant, &session.Session{AuthTime: stale}, ActionBackupCodesRegen); err != nil || !need {
 		t.Errorf("stale: need=%v err=%v, want true,nil", need, err)
 	}
-	if need, err := c.Check(ctx, testTenant, &session.Session{AuthTime: stale, AAL: 2, ACR: acrMFA},
+	if need, err := c.Check(ctx, testTenant, &session.Session{AuthTime: stale, AAL: 2, ACR: acrAAL2},
 		ActionTOTPDisable); err != nil || !need {
 		t.Errorf("AAL2+stale: need=%v err=%v, want true,nil (AAL is not a shortcut)", need, err)
 	}

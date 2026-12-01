@@ -132,10 +132,10 @@ func (h *handler) finalize(w http.ResponseWriter, r *http.Request, st opstorage.
 	if st.AuthTime != nil {
 		authTime = *st.AuthTime
 	}
-	acr := acrPassword // achieved AAL 1 — computed from the ROW's achieved
+	acr := acrAAL1 // achieved AAL 1 — computed from the ROW's achieved
 	// proof (032d D10), never from the request's asked-for acr_values (016 §7.6a).
 	if st.AAL >= 2 {
-		acr = acrMFA
+		acr = acrAAL2
 	}
 	sess, err := h.deps.SignIn.SetAuthRequestAuthorized(r.Context(), st.Tenant, st.ID, st.Subject,
 		st.AMR, acr, st.AAL, authTime, h.deviceInput(r))

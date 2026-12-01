@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>024 — Console wireframes (UX.4) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.4: the umbrella and shared contract for the Family C admin console (pages C1–C16, C13 in UX.5) and Family E operator console (pages E1–E6) — the ConsolePageData payload, four page patterns, state triad, RBAC/confirmation/secrets posture, standards and attack vectors. Children: 024a–024g." />
+<title>024 — Console wireframes (UX.4) — umbrella &amp; shared contract — Asmita design</title>
+<meta name="description" content="024 — Console wireframes (UX.4) — umbrella &amp; shared contract" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -94,40 +94,24 @@ section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em
 h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
 h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
 p{max-width:var(--measure);}
-.lead-p{color:var(--text-muted);max-width:var(--measure);}
-.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
-.panel h3{margin-top:0;}
-.panel p{max-width:none;}
-.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-.kpi .n{font-size:var(--step-3);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
-.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
 code,pre,.mono{font-family:var(--font-mono);}
 code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
-pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
 pre code{background:none;padding:0;}
 .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
 table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
 table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
 table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
 table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
-table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
 td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
-.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
-.verdict h3{margin-top:0;}
-ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
-ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
-ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
-ol.q .rec b{color:var(--text);}
 .callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .callout p{max-width:none;}
 .note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
-.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
-.checklist li{padding-left:1.6rem;position:relative;}
-.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
 footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
@@ -135,111 +119,84 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
   .actions,nav.toc,.skip-link{display:none!important;}
   .layout{display:block;padding:0;}
-  main section{break-inside:avoid;}
+  main section,.page{break-inside:avoid;}
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task UX.4 · umbrella</span>
-    </div>
-    <h1 class="title">024 — Console wireframes</h1>
-    <p class="lede">The umbrella and shared contract for the Family C and Family E wireframe set — the shared ConsolePageData payload, the four page patterns, the state triad, render-time RBAC, the confirmation ladder and the standards/attack contract. Design-only.</p>
-    <div class="crumbs" aria-label="UX.4 design set">
-      <a href="024-console-wireframes.html" aria-current="page">024 Umbrella</a>
-      <a href="024a-users-groups-memberships.html">024a Users &amp; groups</a>
-      <a href="024b-roles-permissions.html">024b Roles</a>
-      <a href="024c-attribute-schema-config.html">024c Attribute schema</a>
-      <a href="024d-tenant-settings-branding.html">024d Settings &amp; branding</a>
-      <a href="024e-security-sessions-console.html">024e Security</a>
-      <a href="024f-provisioning-compliance.html">024f Provisioning</a>
-      <a href="024g-operator-console.html">024g Operator</a>
-    </div>
-    <div class="metaline">
-      <span>Part: <code>UX</code></span>
-      <span>Depends: <code>UX.0</code>, <code>UX.1</code></span>
-      <span>Feeds: <code>M5.1</code>, <code>M5.5</code>, <code>UX.6</code></span>
-      <span>Pages: <code>C1</code>–<code>C16</code> (C13 → UX.5), <code>E1</code>–<code>E6</code></span>
-      <span>Source: <code>docs/designs/UX-design/024-console-wireframes.md</code></span>
-      <span>Research: <code>docs/research/2026-10-16-technical-iam-ui-ia-and-rendering.md</code></span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 024 <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>024 — Console wireframes (UX.4) — umbrella &amp; shared contract</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why-we-re-building-this">Why we're building this</a></li>
-      <li><a href="#scope">Scope</a></li>
-      <li><a href="#constraints-inherited-none-may-be-re-litigated-here">Constraints (inherited — none may be re-litigated here)</a></li>
-      <li><a href="#ia-mapping-inventory-sub-design">IA mapping (inventory → sub-design)</a></li>
-      <li><a href="#shared-console-render-contract-what-every-c-e-page-receives">Shared console render contract (what every C/E page receives)</a></li>
-      <li><a href="#the-state-triad-every-page-must-draw">The state triad every page must draw</a></li>
-      <li><a href="#cross-cutting-behaviours-fixed-here-reused-by-every-sub-design">Cross-cutting behaviours (fixed here, reused by every sub-design)</a></li>
-      <li><a href="#standards-attack-vectors">Standards &amp; attack vectors</a></li>
-      <li><a href="#grilling-record">Grilling record</a></li>
-      <li><a href="#open-questions">Open questions</a></li>
-      <li><a href="#test-plan-how-the-user-reviews-this-design">Test plan (how the user reviews this design)</a></li>
-      <li><a href="#approval-record">Approval record</a></li>
-      <li><a href="#consequences-rollback">Consequences &amp; rollback</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why-we-re-building-this">0. Why we&#x27;re building this</a></li>
+    <li><a href="#1-scope">1. Scope</a></li>
+    <li><a href="#2-constraints-inherited-none-may-be-re-litigated-here">2. Constraints (inherited — none may be re-litigated here)</a></li>
+    <li><a href="#3-ia-mapping-inventory-sub-design">3. IA mapping (inventory → sub-design)</a></li>
+    <li><a href="#4-shared-console-render-contract-what-every-c-e-page-receives">4. Shared console render contract (what every C/E page receives)</a></li>
+    <li><a href="#5-the-state-triad-every-page-must-draw">5. The state triad every page must draw</a></li>
+    <li><a href="#6-cross-cutting-behaviours-fixed-here-reused-by-every-sub-design">6. Cross-cutting behaviours (fixed here, reused by every sub-design)</a></li>
+    <li><a href="#7-standards-attack-vectors">7. Standards &amp; attack vectors</a></li>
+    <li><a href="#8-grilling-record">8. Grilling record</a></li>
+    <li><a href="#9-open-questions">9. Open questions</a></li>
+    <li><a href="#10-test-plan-how-the-user-reviews-this-design">10. Test plan (how the user reviews this design)</a></li>
+    <li><a href="#11-approval-record">11. Approval record</a></li>
+    <li><a href="#12-consequences-rollback">12. Consequences &amp; rollback</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <div class="note">
-<p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Self-grill round 1 recorded (§8.1); independent <code>design-critic</code> round recorded 2026-10-19 — APPROVED WITH CHANGES, findings 1–13 applied (§8.2).</p>
-<p><strong>Part</strong>: <code>UX</code> · <strong>Task</strong>: <code>UX.4</code> · <strong>Depends</strong>: <code>UX.0</code> (<code>019</code>), <code>UX.1</code> (<code>020</code>/<code>020a</code>/<code>020b</code>/<code>020c</code>)</p>
-<p><strong>Feeds</strong>: <code>M5.1</code> (admin console, C1–C16 minus C13), <code>M5.5</code> (operator console, E1–E6), <code>M3.1</code> (roles/permissions contract), <code>M1.3</code> (attribute schema admin), <code>G1</code>/<code>017</code> (tenant settings, branding), <code>M4</code> (SCIM console), <code>M6.1</code> (compliance console), and <code>UX.6</code> (handoff spec).</p>
-<p><strong>Research</strong>: <code>R</code> = <code>docs/research/2026-10-16-technical-iam-ui-ia-and-rendering.md</code> (upstream console IA — ZITADEL/Keycloak feature areas, group-by-consequence, render-time authz). <em>Gap: no dedicated console-patterns deep-research report exists yet (<code>UX.2</code>/<code>UX.3</code> each had one) — flagged in §8.1 S2 and §9 Q-review; the design is grounded in <code>R</code>, the <code>019</code>/<code>020</code> contracts and upstream knowledge.</em></p>
-</div>
-
-    <p><strong>This doc is the deliverable for <code>UX.4</code>: the wireframe set for Family C (admin console, pages C1–C16) and Family E (operator/platform console, pages E1–E6).</strong> It is split into an umbrella (here — the shared contract every console/operator page obeys) plus seven grouping sub-designs, each independently reviewable and approvable:</p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Sub-design</th><th>Pages</th><th>Covers</th></tr></thead>
-<tbody>
-<tr><td><a href="024a-users-groups-memberships.html"><code>024a-users-groups-memberships.md</code></a></td><td>C1–C6</td><td>Dashboard, users list/detail/create, groups list/detail + memberships</td></tr>
-<tr><td><a href="024b-roles-permissions.html"><code>024b-roles-permissions.md</code></a></td><td>C7</td><td>Roles &amp; permissions — catalog, role detail, assignments</td></tr>
-<tr><td><a href="024c-attribute-schema-config.html"><code>024c-attribute-schema-config.md</code></a></td><td>C8</td><td>Attribute schema — versions, attribute editor, publish</td></tr>
-<tr><td><a href="024d-tenant-settings-branding.html"><code>024d-tenant-settings-branding.md</code></a></td><td>C14</td><td>Tenant settings — config, policies, branding &amp; appearance (+ custom CSS)</td></tr>
-<tr><td><a href="024e-security-sessions-console.html"><code>024e-security-sessions-console.md</code></a></td><td>C9–C12</td><td>Tenant sessions, signing keys/token policy, identity providers, OIDC clients</td></tr>
-<tr><td><a href="024f-provisioning-compliance.html"><code>024f-provisioning-compliance.md</code></a></td><td>C15–C16</td><td>SCIM provisioning console, compliance evidence console</td></tr>
-<tr><td><a href="024g-operator-console.html"><code>024g-operator-console.md</code></a></td><td>E1–E6</td><td>Operator/platform console (own origin <code>ops.{host}/platform/*</code>)</td></tr>
-</tbody>
-</table>
-</div>
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Self-grill round 1 recorded (§8.1); independent <code>design-critic</code> round recorded 2026-10-19 — APPROVED WITH CHANGES, findings 1–13 applied (§8.2); user approval pending. <strong>Not yet approved.</strong> <strong>Part</strong>: <code>UX</code> · <strong>Task</strong>: <code>UX.4</code> · <strong>Depends</strong>: <code>UX.0</code> (<code>019</code>), <code>UX.1</code> (<code>020</code>/<code>020a</code>/<code>020b</code>/<code>020c</code>) <strong>Feeds</strong>: <code>M5.1</code> (admin console, C1–C16 minus C13), <code>M5.5</code> (operator console, E1–E6), <code>M3.1</code> (roles/permissions contract), <code>M1.3</code> (attribute schema admin), <code>G1</code>/<code>017</code> (tenant settings, branding), <code>M4</code> (SCIM console), <code>M6.1</code> (compliance console), and <code>UX.6</code> (handoff spec). <strong>Research</strong>: <code>R</code> = <code>docs/research/2026-10-16-technical-iam-ui-ia-and-rendering.md</code> (upstream console IA — ZITADEL/Keycloak feature areas, group-by-consequence, render-time authz). <em>Gap: no dedicated console-patterns deep-research report exists yet (<code>UX.2</code>/<code>UX.3</code> each had one) — flagged in §8.1 S2 and §9 Q-review; the design is grounded in <code>R</code>, the <code>019</code>/<code>020</code> contracts and upstream knowledge.</em></p></blockquote>
+<p><strong>This doc is the deliverable for <code>UX.4</code>: the wireframe set for Family C (admin console, pages C1–C16) and Family E (operator/platform console, pages E1–E6).</strong> It is split into an umbrella (here — the shared contract every console/operator page obeys) plus seven grouping sub-designs, each independently reviewable and approvable:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Sub-design</th><th>Pages</th><th>Covers</th></tr></thead><tbody><tr><td><a href="024a-users-groups-memberships.md"><code>024a-users-groups-memberships.md</code></a></td><td>C1–C6</td><td>Dashboard, users list/detail/create, groups list/detail + memberships</td></tr><tr><td><a href="024b-roles-permissions.md"><code>024b-roles-permissions.md</code></a></td><td>C7</td><td>Roles &amp; permissions — catalog, role detail, assignments</td></tr><tr><td><a href="024c-attribute-schema-config.md"><code>024c-attribute-schema-config.md</code></a></td><td>C8</td><td>Attribute schema — versions, attribute editor, publish</td></tr><tr><td><a href="024d-tenant-settings-branding.md"><code>024d-tenant-settings-branding.md</code></a></td><td>C14</td><td>Tenant settings — config, policies, branding &amp; appearance (+ custom CSS)</td></tr><tr><td><a href="024e-security-sessions-console.md"><code>024e-security-sessions-console.md</code></a></td><td>C9–C12</td><td>Tenant sessions, signing keys/token policy, identity providers, OIDC clients</td></tr><tr><td><a href="024f-provisioning-compliance.md"><code>024f-provisioning-compliance.md</code></a></td><td>C15–C16</td><td>SCIM provisioning console, compliance evidence console</td></tr><tr><td><a href="024g-operator-console.md"><code>024g-operator-console.md</code></a></td><td>E1–E6</td><td>Operator/platform console (own origin <code>ops.{host}/platform/*</code>)</td></tr></tbody></table></div>
 <p><strong>C13 (audit log viewer)</strong> is in the <code>019</code> inventory as Family C but its wireframe belongs to <strong><code>UX.5</code></strong> (audit viewer + error/empty/loading states — <code>MILESTONES.md</code> UX.5 row); this set cross-references it and does not redraw it.</p>
-
-    <section id="why-we-re-building-this">
-      <h2><span class="num">01</span>Why we're building this</h2>
+<hr />
+<section id="0-why-we-re-building-this">
+<h2>0. Why we're building this</h2>
 <h3>Problem statement</h3>
 <p>Family C (the tenant admin console, C1–C16) and Family E (the operator/platform console, E1–E6) are the largest surface in the product and have <strong>no wireframe at all</strong>. <code>M5.1</code> (admin console) and <code>M5.5</code> (operator console) must render user/group/membership CRUD, the roles/permission catalog (<code>M3.1</code>), the attribute-schema editor (<code>M1.3</code>), tenant settings + per-tenant branding including custom CSS (<code>G1</code>/<code>017</code>, <code>019</code> §5.7), the SCIM provisioning console (<code>M4</code>) and the compliance evidence console (<code>M6.1</code>) — plus the cross-tenant operator console. Without a designed set, every page's list/detail/form shape, every destructive-confirmation ladder, every RBAC-gated control and every empty/error state is improvised by whichever engineer builds it first, on the two surfaces where a wrong default is a <strong>security defect</strong> (privilege escalation via a rendered-but-unauthorised control, a tenant cross-over reachable from the operator shell, a custom-CSS box that sanitises nothing) as much as a cosmetic one.</p>
 <h3>Value</h3>
 <p>A single, evidence-based wireframe set turns the Family C/E inventory in <code>019</code> §5.1 into concrete, reviewable screens on the approved <code>020</code> token/component/shell contract. It settles the console architecture once — <strong>one list-page pattern, one detail-page pattern, one confirmation ladder, render-time RBAC with no optimistic defaults, secrets behind reveal-once</strong> — so that <code>M5.1</code>/<code>M5.5</code> build <em>render decisions</em> rather than re-architectures, and it bakes in the WCAG 2.2 AA, deny-closed and PII requirements that are expensive to retrofit. It is the "design done" input that unblocks <code>UX.6</code> and, with it, the <code>M5.1</code>/<code>M5.5</code> builds.</p>
 <h3>Criticality &amp; priority</h3>
 <p><em>Product</em>, part of <code>UX.4</code>, <strong>now</strong> — it is the design gate for the <code>M5</code> console proof gate ("an admin manages a tenant's users/groups/roles/attribute schema in the UI and sees it in the audit log — through console and SDK; an operator manages tenants across the platform in the <code>ops</code> console"). Blast radius if absent/wrong: the console is where <strong>privilege is granted and revoked</strong> and where tenant branding/custom CSS is authored, so a weak design is an authorization, isolation and injection defect at the same time (controls rendered without a render-time RBAC check, the operator shell visually confused with a tenant console, custom CSS with no sanitizer affordance), and a late change to the list/detail/confirmation architecture re-ripples through all sixteen console pages and six operator pages. <strong>Task id + Depends → Done when:</strong> <code>UX.4</code> · <code>UX.0</code>, <code>UX.1</code> → <em>wireframes approved; feeds 5.1 + 5.5</em>. Design-only; parallel-safe with <code>UX.2</code>/<code>UX.3</code>/<code>UX.5</code>.</p>
-    </section>
-    <section id="scope">
-      <h2><span class="num">02</span>Scope</h2>
+<hr />
+</section>
+<section id="1-scope">
+<h2>1. Scope</h2>
 <p><strong>In scope:</strong> the wireframe (layout, slots, states, copy principles, component/token usage) for every Family C page C1–C16 <strong>except C13</strong> (→ <code>UX.5</code>) and every Family E page E1–E6, plus the shared console contract they all obey (§3–§7 below) — the IA→sub-design map, the <code>ConsolePageData</code> payload, the four page patterns (list/detail/form/danger), the state triad, the RBAC/deny-closed posture, the custom-CSS rendering posture, and the standards/attack contract.</p>
 <p><strong>Out of scope (deferred):</strong> the <em>implementation</em> of any page (<code>M5.1</code>/<code>M5.5</code> own that); Family A/B wireframes (<code>UX.2</code>/<code>021</code>, <code>UX.3</code>/<code>022</code> — referenced, never redrawn); the C13 audit viewer and the D-family error/empty/loading wireframes (<code>UX.5</code>); the consolidated handoff spec (<code>UX.6</code>); the custom-CSS <strong>sanitizer implementation</strong> (<code>M5.1</code>, spec bound by <code>019</code> §5.7 + <code>020a</code> §9); the admin-API re-mount under <code>/t/{tenant}/admin/v1/*</code> (<code>019</code> §5.2, owned by <code>M5.1</code>/<code>M5.2</code>/<code>M3.3</code>); and any data contract not yet designed (<code>M3.1</code> catalog, <code>M4</code> SCIM, <code>M6.1</code> export, <code>M5.4</code> onboarding — drawn at design level, flagged where they bind).</p>
-    </section>
-    <section id="constraints-inherited-none-may-be-re-litigated-here">
-      <h2><span class="num">03</span>Constraints (inherited — none may be re-litigated here)</h2>
+<hr />
+</section>
+<section id="2-constraints-inherited-none-may-be-re-litigated-here">
+<h2>2. Constraints (inherited — none may be re-litigated here)</h2>
 <ol>
 <li><strong><code>019</code> §5.1 owns the page inventory, ids, routes and owner.</strong> This doc does not add, remove, rename or re-parent any page; it draws them. Where a wireframe needs a <strong>detail-route or copy refinement</strong> the <code>019</code> §5.2 index-level route map does not spell out (e.g. <code>…/users/{user}</code> vs <code>…/admin/users/{id}</code>), it is recorded as an amendment in §8.3 rather than applied silently. UI ownership follows <code>019</code> §5.4: <code>M5.1</code> renders C1–C16 (minus C13 → <code>UX.5</code>); <code>M5.5</code> renders E1–E6 — all through the shells <code>020c</code> owns and the shared contract defined in §4. Data/contract ownership stays with the earlier task (<code>019</code> §8 Q4): <code>M3.1</code> owns C7's catalog, <code>M1.3</code> owns C8's schema, <code>M2.x</code> own C9–C12, <code>G1</code>/<code>017</code> own C14, <code>M4</code> owns C15's jobs, <code>M6.1</code> owns C16's export, <code>M5.4</code> owns E4's onboarding.</li>
 <li><strong><code>020c</code> §3.4 owns the console shell</strong> (top bar tenant+user menu · persistent left nav · breadcrumb page header · content region) and <strong><code>020c</code> §3.5 owns the operator shell</strong> (own origin, default theme, platform mark, three-item nav). Every wireframe below is drawn <em>inside</em> one of those two shells and does not re-specify it.</li>
@@ -251,43 +208,17 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>Every mutation is audited append-only in-tx</strong> (<code>M1.7</code>, STRUCTURE rule 7) and most writes carry the <code>M1.5</code> idempotency-key contract; the wireframes do not draw the audit row but assume it, and C13/C16/E6 read it back.</li>
 <li><strong>No tenant/PII data in any artifact</strong> (STRUCTURE rule 7). Every name, slug, email, hostname and URL shown in the wireframes is a <strong>fictional example</strong> on a reserved example TLD (<code>.example</code>). Real tenant data never appears in a design doc or its HTML companion.</li>
 </ol>
-    </section>
-    <section id="ia-mapping-inventory-sub-design">
-      <h2><span class="num">04</span>IA mapping (inventory → sub-design)</h2>
+<hr />
+</section>
+<section id="3-ia-mapping-inventory-sub-design">
+<h2>3. IA mapping (inventory → sub-design)</h2>
 <p>Quoted from <code>019</code> §5.1; owner = UI owner (<code>019</code> §5.4/Q4). No page is invented here — every wireframe below maps to an inventory row.</p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>#</th><th>Page</th><th>Route (path mode)</th><th>Sub-design</th><th>UI owner</th></tr></thead>
-<tbody>
-<tr><td>C1</td><td>Dashboard (counts + recent audit)</td><td><code>GET /t/{tenant}/admin</code></td><td>024a</td><td><code>M5.1</code></td></tr>
-<tr><td>C2</td><td>Users list (+ search/filter)</td><td><code>GET /t/{tenant}/admin/users</code></td><td>024a</td><td><code>M5.1</code></td></tr>
-<tr><td>C3</td><td>User detail / edit</td><td><code>GET/POST …/admin/users/{id}</code></td><td>024a</td><td><code>M5.1</code></td></tr>
-<tr><td>C4</td><td>Create user</td><td><code>GET/POST …/admin/users/new</code></td><td>024a</td><td><code>M5.1</code></td></tr>
-<tr><td>C5</td><td>Groups list</td><td><code>GET …/admin/groups</code></td><td>024a</td><td><code>M5.1</code></td></tr>
-<tr><td>C6</td><td>Group detail / members</td><td><code>GET/POST …/admin/groups/{id}</code></td><td>024a</td><td><code>M5.1</code></td></tr>
-<tr><td>C7</td><td>Roles &amp; permissions (catalog + assignment)</td><td><code>GET/POST …/admin/roles</code></td><td>024b</td><td><code>M5.1</code> (data <code>M3.1</code>)</td></tr>
-<tr><td>C8</td><td>Attribute schema (versions / publish)</td><td><code>GET/POST …/admin/attribute-schema</code></td><td>024c</td><td><code>M5.1</code> (data <code>M1.3</code>)</td></tr>
-<tr><td>C9</td><td>Sessions (tenant-wide / revoke)</td><td><code>GET/POST …/admin/sessions</code></td><td>024e</td><td><code>M5.1</code> (data <code>M2.2</code>)</td></tr>
-<tr><td>C10</td><td>Security — signing keys / token policy</td><td><code>GET/POST …/admin/security/keys</code></td><td>024e</td><td><code>M5.1</code> (data <code>M2.8</code>/<code>G1</code>)</td></tr>
-<tr><td>C11</td><td>Security — identity providers</td><td><code>GET/POST …/admin/security/idp</code></td><td>024e</td><td><code>M5.1</code> (data <code>M2.6</code>)</td></tr>
-<tr><td>C12</td><td>Security — clients (OIDC apps)</td><td><code>GET/POST …/admin/security/clients</code></td><td>024e</td><td><code>M5.1</code> (data <code>M2.1</code>)</td></tr>
-<tr><td>C13</td><td>Audit log viewer</td><td><code>GET …/admin/audit</code></td><td><strong><code>UX.5</code></strong></td><td><code>UX.5</code> + <code>M5.1</code></td></tr>
-<tr><td>C14</td><td>Settings — tenant config + branding</td><td><code>GET/POST …/admin/settings[ /branding ]</code></td><td>024d</td><td><code>M5.1</code> (data <code>G1</code>/<code>017</code>)</td></tr>
-<tr><td>C15</td><td>Provisioning — SCIM import / sync / diff</td><td><code>GET/POST …/admin/provisioning[/{job}]</code></td><td>024f</td><td><code>M5.1</code> (data <code>M4</code>)</td></tr>
-<tr><td>C16</td><td>Compliance — evidence export / audit pack</td><td><code>GET/POST …/admin/compliance</code></td><td>024f</td><td><code>M5.1</code> (data <code>M6.1</code>)</td></tr>
-<tr><td>E1</td><td>Operator sign-in</td><td><code>GET/POST /platform/login</code> (<code>ops.{host}</code>)</td><td>024g</td><td><code>M5.5</code></td></tr>
-<tr><td>E2</td><td>Tenants list</td><td><code>GET /platform/tenants</code></td><td>024g</td><td><code>M5.5</code></td></tr>
-<tr><td>E3</td><td>Tenant detail / status</td><td><code>GET /platform/tenants/{id}</code></td><td>024g</td><td><code>M5.5</code></td></tr>
-<tr><td>E4</td><td>Create / onboard tenant</td><td><code>GET/POST /platform/tenants/new</code></td><td>024g</td><td><code>M5.5</code> (data <code>M5.4</code>)</td></tr>
-<tr><td>E5</td><td>Platform health</td><td><code>GET /platform/health</code></td><td>024g</td><td><code>M5.5</code></td></tr>
-<tr><td>E6</td><td>Platform audit (cross-tenant)</td><td><code>GET /platform/audit</code></td><td>024g</td><td><code>M5.5</code></td></tr>
-</tbody>
-</table>
-</div>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Page</th><th>Route (path mode)</th><th>Sub-design</th><th>UI owner</th></tr></thead><tbody><tr><td>C1</td><td>Dashboard (counts + recent audit)</td><td><code>GET /t/{tenant}/admin</code></td><td>024a</td><td><code>M5.1</code></td></tr><tr><td>C2</td><td>Users list (+ search/filter)</td><td><code>GET /t/{tenant}/admin/users</code></td><td>024a</td><td><code>M5.1</code></td></tr><tr><td>C3</td><td>User detail / edit</td><td><code>GET/POST …/admin/users/{id}</code></td><td>024a</td><td><code>M5.1</code></td></tr><tr><td>C4</td><td>Create user</td><td><code>GET/POST …/admin/users/new</code></td><td>024a</td><td><code>M5.1</code></td></tr><tr><td>C5</td><td>Groups list</td><td><code>GET …/admin/groups</code></td><td>024a</td><td><code>M5.1</code></td></tr><tr><td>C6</td><td>Group detail / members</td><td><code>GET/POST …/admin/groups/{id}</code></td><td>024a</td><td><code>M5.1</code></td></tr><tr><td>C7</td><td>Roles &amp; permissions (catalog + assignment)</td><td><code>GET/POST …/admin/roles</code></td><td>024b</td><td><code>M5.1</code> (data <code>M3.1</code>)</td></tr><tr><td>C8</td><td>Attribute schema (versions / publish)</td><td><code>GET/POST …/admin/attribute-schema</code></td><td>024c</td><td><code>M5.1</code> (data <code>M1.3</code>)</td></tr><tr><td>C9</td><td>Sessions (tenant-wide / revoke)</td><td><code>GET/POST …/admin/sessions</code></td><td>024e</td><td><code>M5.1</code> (data <code>M2.2</code>)</td></tr><tr><td>C10</td><td>Security — signing keys / token policy</td><td><code>GET/POST …/admin/security/keys</code></td><td>024e</td><td><code>M5.1</code> (data <code>M2.8</code>/<code>G1</code>)</td></tr><tr><td>C11</td><td>Security — identity providers</td><td><code>GET/POST …/admin/security/idp</code></td><td>024e</td><td><code>M5.1</code> (data <code>M2.6</code>)</td></tr><tr><td>C12</td><td>Security — clients (OIDC apps)</td><td><code>GET/POST …/admin/security/clients</code></td><td>024e</td><td><code>M5.1</code> (data <code>M2.1</code>)</td></tr><tr><td>C13</td><td>Audit log viewer</td><td><code>GET …/admin/audit</code></td><td><strong><code>UX.5</code></strong></td><td><code>UX.5</code> + <code>M5.1</code></td></tr><tr><td>C14</td><td>Settings — tenant config + branding</td><td><code>GET/POST …/admin/settings[ /branding ]</code></td><td>024d</td><td><code>M5.1</code> (data <code>G1</code>/<code>017</code>)</td></tr><tr><td>C15</td><td>Provisioning — SCIM import / sync / diff</td><td><code>GET/POST …/admin/provisioning[/{job}]</code></td><td>024f</td><td><code>M5.1</code> (data <code>M4</code>)</td></tr><tr><td>C16</td><td>Compliance — evidence export / audit pack</td><td><code>GET/POST …/admin/compliance</code></td><td>024f</td><td><code>M5.1</code> (data <code>M6.1</code>)</td></tr><tr><td>E1</td><td>Operator sign-in</td><td><code>GET/POST /platform/login</code> (<code>ops.{host}</code>)</td><td>024g</td><td><code>M5.5</code></td></tr><tr><td>E2</td><td>Tenants list</td><td><code>GET /platform/tenants</code></td><td>024g</td><td><code>M5.5</code></td></tr><tr><td>E3</td><td>Tenant detail / status</td><td><code>GET /platform/tenants/{id}</code></td><td>024g</td><td><code>M5.5</code></td></tr><tr><td>E4</td><td>Create / onboard tenant</td><td><code>GET/POST /platform/tenants/new</code></td><td>024g</td><td><code>M5.5</code> (data <code>M5.4</code>)</td></tr><tr><td>E5</td><td>Platform health</td><td><code>GET /platform/health</code></td><td>024g</td><td><code>M5.5</code></td></tr><tr><td>E6</td><td>Platform audit (cross-tenant)</td><td><code>GET /platform/audit</code></td><td>024g</td><td><code>M5.5</code></td></tr></tbody></table></div>
 <p><strong>Scope decision recorded (§8.1 S1, open as Q1):</strong> the <code>MILESTONES.md</code> UX.4 row enumerates a <em>subset</em> of Family C (users/groups/memberships, roles, schema, settings/branding, SCIM, compliance + operator), while <code>019</code> §6 assigns the <strong>whole</strong> Family C + E set to <code>UX.4</code>. This set follows <code>019</code> and also draws <strong>C1</strong> (dashboard) and <strong>C9–C12</strong> (sessions/security) as sub-design <code>024e</code>; C13 stays with <code>UX.5</code>. The user may trim <code>024a</code>'s C1 or <code>024e</code> (C9–C12) at review (§9 Q1/Q2) — trimming leaves those pages undesigned and must be logged as a <code>019</code>/<code>UX.6</code> gap.</p>
-    </section>
-    <section id="shared-console-render-contract-what-every-c-e-page-receives">
-      <h2><span class="num">05</span>Shared console render contract (what every C/E page receives)</h2>
+<hr />
+</section>
+<section id="4-shared-console-render-contract-what-every-c-e-page-receives">
+<h2>4. Shared console render contract (what every C/E page receives)</h2>
 <p>Each page is one template over a <strong>single, shared <code>ConsolePageData</code></strong>, which — exactly as <code>022</code> §4 fixed for Family B — <strong>is the <code>Page.Data</code> payload</strong> (<code>020c</code> §4 <code>Page{Title,Branding,Nonce,Data,Nav}</code>); page title, branding, nonce and nav live on <code>Page</code>, <strong>not</strong> here. Defining the payload once keeps <code>024a</code>–<code>024g</code> short: each sub-design only specifies the slots a page fills and the states it draws.</p>
 <pre><code>ConsolePageData {                 // == 020c §4 Page.Data — used by BOTH shells (C and E)
     ID          : PageID          // C1..C16 / E1..E6 — drives analytics, focus target
@@ -318,9 +249,10 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </ul>
 <p><strong>i18n (as <code>021</code> §4 / <code>022</code> §4).</strong> Every copy string in <code>024a</code>–<code>024g</code> is <strong>illustrative English source text</strong>, not a literal requirement. <code>M5.1</code>/<code>M5.5</code> own the string catalogues; this doc fixes the <em>phrasing principles</em> (plain-language consequences, honest latency, non-enumerating conflicts), not exact wording.</p>
 <p><strong>Data-contract caveat.</strong> Several pages render contracts whose designs do not exist yet (<code>M3.1</code> catalog, <code>M4</code> SCIM jobs, <code>M6.1</code> export, <code>M5.4</code> onboarding). The wireframes name the <strong>shape</strong> the UI needs (columns, states, actions); each feeding task's design must satisfy it or raise a finding against this set before <code>M5.1</code>/<code>M5.5</code> build. Nothing here invents a database column.</p>
-    </section>
-    <section id="the-state-triad-every-page-must-draw">
-      <h2><span class="num">06</span>The state triad every page must draw</h2>
+<hr />
+</section>
+<section id="5-the-state-triad-every-page-must-draw">
+<h2>5. The state triad every page must draw</h2>
 <p>Every wireframe in <code>024a</code>–<code>024g</code> explicitly draws <strong>three non-happy states</strong> in addition to the default (<code>019</code> §5.6 requires empty + loading on every list page).</p>
 <h3>5.1 Loading (<code>State: submitting</code> / fragment swap)</h3>
 <ul>
@@ -342,23 +274,12 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 <li><strong>Field inline</strong> — inside the <code>a-field</code> wrapper for field-at-fault errors. <strong>Not <code>a-inline-error</code></strong> (that is the D-family error-page component, <code>020b</code> §3.4).</li>
 </ol>
 <p><strong>Copy taxonomy (binding, drawn per page):</strong></p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Class</th><th>Copy rule</th><th>Example</th></tr></thead>
-<tbody>
-<tr><td>Validation</td><td>names the field + the rule, so the admin can self-fix</td><td>"Redirect URI must be an absolute https:// URL."</td></tr>
-<tr><td>Conflict (uniqueness)</td><td>states the conflict plainly, offers the next step</td><td>"A group with that name already exists."</td></tr>
-<tr><td>Authorization (D2)</td><td>never implies the resource's existence beyond need; always offers a way back</td><td>"You don't have permission to do this. Ask a tenant admin for the Users · Write permission."</td></tr>
-<tr><td>Integrity/deny-closed failure (C8 publish, C10 rotate)</td><td>red is legitimate here — a genuine system fault or a deny</td><td>"Publishing failed a schema integrity check. No version was changed. Review the schema and try again."</td></tr>
-<tr><td>Job failure (C15 import, E4 onboarding, C16 build)</td><td>names the job, the failed step and the recovery path; partial progress is stated honestly</td><td>"Import stopped at row 214: duplicate externalId. 213 users were imported. Download the error report."</td></tr>
-<tr><td>Rate-limited / locked</td><td>coarse, human, no retry-count leak</td><td>"Too many attempts. Try again in a few minutes."</td></tr>
-</tbody>
-</table>
-</div>
+<div class="tablewrap"><table class="data"><thead><tr><th>Class</th><th>Copy rule</th><th>Example</th></tr></thead><tbody><tr><td>Validation</td><td>names the field + the rule, so the admin can self-fix</td><td>"Redirect URI must be an absolute https:// URL."</td></tr><tr><td>Conflict (uniqueness)</td><td>states the conflict plainly, offers the next step</td><td>"A group with that name already exists."</td></tr><tr><td>Authorization (D2)</td><td>never implies the resource's existence beyond need; always offers a way back</td><td>"You don't have permission to do this. Ask a tenant admin for the Users · Write permission."</td></tr><tr><td>Integrity/deny-closed failure (C8 publish, C10 rotate)</td><td>red is legitimate here — a genuine system fault or a deny</td><td>"Publishing failed a schema integrity check. No version was changed. Review the schema and try again."</td></tr><tr><td>Job failure (C15 import, E4 onboarding, C16 build)</td><td>names the job, the failed step and the recovery path; partial progress is stated honestly</td><td>"Import stopped at row 214: duplicate externalId. 213 users were imported. Download the error report."</td></tr><tr><td>Rate-limited / locked</td><td>coarse, human, no retry-count leak</td><td>"Too many attempts. Try again in a few minutes."</td></tr></tbody></table></div>
 <p><strong>Red is reserved for genuine faults and denials.</strong> Expected admin outcomes (unique-constraint on a name the admin can change, a filter that matches nothing) are amber/neutral. This keeps red meaningful on the pages where it matters.</p>
-    </section>
-    <section id="cross-cutting-behaviours-fixed-here-reused-by-every-sub-design">
-      <h2><span class="num">07</span>Cross-cutting behaviours (fixed here, reused by every sub-design)</h2>
+<hr />
+</section>
+<section id="6-cross-cutting-behaviours-fixed-here-reused-by-every-sub-design">
+<h2>6. Cross-cutting behaviours (fixed here, reused by every sub-design)</h2>
 <h3>6.1 The four page patterns</h3>
 <p>Every C/E page is one of four shapes; naming them once is what keeps the sub-designs short.</p>
 <ul>
@@ -389,252 +310,96 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 </ul>
 <h3>6.6 Audit visibility</h3>
 <p>Every mutation on C/E is audited append-only in-tx (<code>M1.7</code>); the UI does not draw the audit row, but C13 (<code>UX.5</code>) and E6 (<code>024g</code>) read it back, and job pages (C15, E4, C16) surface the job's own history. A "recent activity" affordance on C1 links to C13 — it never renders a second audit query shape.</p>
-    </section>
-    <section id="standards-attack-vectors">
-      <h2><span class="num">08</span>Standards &amp; attack vectors</h2>
+<hr />
+</section>
+<section id="7-standards-attack-vectors">
+<h2>7. Standards &amp; attack vectors</h2>
 <h3>7.1 Standards adherence (what the wireframes must satisfy)</h3>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Standard</th><th>Requirement</th><th>Where it binds</th></tr></thead>
-<tbody>
-<tr><td><strong>WCAG 2.2 AA</strong> 3.3.1 / 3.3.2 / 3.3.3</td><td>error id, visible labels, suggestion</td><td>§5.3, C1–C3</td></tr>
-<tr><td><strong>WCAG 2.2 AA</strong> 3.2.3 / 3.2.6</td><td>consistent navigation + help</td><td>§4 C8, frozen nav</td></tr>
-<tr><td><strong>WCAG 2.2 AA</strong> 4.1.3</td><td>status messages on HTMX swaps / long jobs</td><td>§4 C4, §5.1</td></tr>
-<tr><td><strong>WCAG 2.2 AA</strong> 1.4.1 / 1.4.3 / 1.4.11</td><td>not colour-only; contrast on controls/tables</td><td>§4 C6, <code>020a</code> §6.1</td></tr>
-<tr><td><strong>WCAG 2.2 AA</strong> 2.4.7 / 2.4.11</td><td>focus visible + not obscured (dialogs, drawers)</td><td>§6.2</td></tr>
-<tr><td><strong>WCAG 2.2 AA</strong> 2.5.8</td><td>target size ≥24×24 on row actions, nav, buttons</td><td><code>020b</code> §5</td></tr>
-<tr><td><strong>OWASP</strong> (authz, CSRF, XSS)</td><td>render-time RBAC + server re-check; same-origin CSRF posture; auto-escaped templates</td><td>§6.3, attacks 1/6/7</td></tr>
-<tr><td><strong>CSP Level 3</strong> (strict, <code>020</code> S6)</td><td>no <code>unsafe-inline</code>/<code>unsafe-eval</code>; nonce'd style only</td><td>constraint 6, attack 8</td></tr>
-<tr><td><strong>NIST SP 800-63-4</strong> (admin surfaces)</td><td>re-auth considered for privilege grants (deferred, §6.2)</td><td>§9 Q8</td></tr>
-<tr><td><strong>GDPR / <code>M1.3</code> sensitivity</strong></td><td>redacted attributes render <code>[hidden]</code>, never blank (<code>020b</code> <code>a-attribute-list</code>)</td><td>C2/C3 (<code>M3.4</code>)</td></tr>
-</tbody>
-</table>
-</div>
+<div class="tablewrap"><table class="data"><thead><tr><th>Standard</th><th>Requirement</th><th>Where it binds</th></tr></thead><tbody><tr><td><strong>WCAG 2.2 AA</strong> 3.3.1 / 3.3.2 / 3.3.3</td><td>error id, visible labels, suggestion</td><td>§5.3, C1–C3</td></tr><tr><td><strong>WCAG 2.2 AA</strong> 3.2.3 / 3.2.6</td><td>consistent navigation + help</td><td>§4 C8, frozen nav</td></tr><tr><td><strong>WCAG 2.2 AA</strong> 4.1.3</td><td>status messages on HTMX swaps / long jobs</td><td>§4 C4, §5.1</td></tr><tr><td><strong>WCAG 2.2 AA</strong> 1.4.1 / 1.4.3 / 1.4.11</td><td>not colour-only; contrast on controls/tables</td><td>§4 C6, <code>020a</code> §6.1</td></tr><tr><td><strong>WCAG 2.2 AA</strong> 2.4.7 / 2.4.11</td><td>focus visible + not obscured (dialogs, drawers)</td><td>§6.2</td></tr><tr><td><strong>WCAG 2.2 AA</strong> 2.5.8</td><td>target size ≥24×24 on row actions, nav, buttons</td><td><code>020b</code> §5</td></tr><tr><td><strong>OWASP</strong> (authz, CSRF, XSS)</td><td>render-time RBAC + server re-check; same-origin CSRF posture; auto-escaped templates</td><td>§6.3, attacks 1/6/7</td></tr><tr><td><strong>CSP Level 3</strong> (strict, <code>020</code> S6)</td><td>no <code>unsafe-inline</code>/<code>unsafe-eval</code>; nonce'd style only</td><td>constraint 6, attack 8</td></tr><tr><td><strong>NIST SP 800-63-4</strong> (admin surfaces)</td><td>re-auth considered for privilege grants (deferred, §6.2)</td><td>§9 Q8</td></tr><tr><td><strong>GDPR / <code>M1.3</code> sensitivity</strong></td><td>redacted attributes render <code>[hidden]</code>, never blank (<code>020b</code> <code>a-attribute-list</code>)</td><td>C2/C3 (<code>M3.4</code>)</td></tr></tbody></table></div>
 <h3>7.2 Attack vectors this design defends against</h3>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>#</th><th>Vector</th><th>Control in this design</th></tr></thead>
-<tbody>
-<tr><td>1</td><td><strong>Privilege escalation via UI-only gating</strong> — a rendered button the principal should not have</td><td>§6.3: render-time RBAC (not rendered) + server re-check on submit; direct POST rejected; PDP-down ⇒ D2</td></tr>
-<tr><td>2</td><td><strong>Cross-tenant access via path tampering</strong> (IDOR on <code>/users/{id}</code>)</td><td><code>019</code> §5.2 deny-closed tenant rule; query tenant from verified <code>TenantCtx</code>, never the path segment</td></tr>
-<tr><td>3</td><td><strong>Operator/tenant confusion</strong> — an operator acting on the wrong surface, or a tenant session reaching <code>ops.{host}</code></td><td>distinct operator shell (own origin, default theme, platform mark, 3-item nav); separate identity; cross-tenant pages label the tenant explicitly in the page header</td></tr>
-<tr><td>4</td><td><strong>Custom-CSS overlay / control-hiding on the console</strong></td><td>C14 draws the guarded authoring surface; scoped + sanitised per <code>019</code> §5.7; authorization controls are never inside the custom-CSS wrapper's restyleable set without the sanitizer guarantee (spec bound by <code>M5.1</code>/<code>020a</code> §9)</td></tr>
-<tr><td>5</td><td><strong>Irreversible accidental deletion</strong> (user/group/role/client/tenant)</td><td>§6.2 destructive ladder with typed phrase; suspend/deactivate preferred and reversible where the model allows</td></tr>
-<tr><td>6</td><td><strong>CSRF on state-changing POSTs</strong></td><td>same-origin + <code>SameSite</code>/CSRF posture owned by <code>M5.1</code>/<code>M5.5</code> (<code>020b</code> §8); every mutation a real <code>&lt;form&gt;</code></td></tr>
-<tr><td>7</td><td><strong>XSS via reflected admin-entered values</strong> (names, redirect URIs, schema fields, CSS)</td><td>all dynamic text via <code>html/template</code> auto-escaping; no <code>style=</code>/<code>hx-on:</code>; custom CSS sanitised before storage/render</td></tr>
-<tr><td>8</td><td><strong>Secret leakage</strong> — SCIM token / client secret in URLs, logs, live regions, or persistent DOM</td><td>§6.4 <code>a-secret</code> reveal-once; never in URL/log/notice; copy-chip clears</td></tr>
-<tr><td>9</td><td><strong>Clickjacking of destructive dialogs</strong></td><td><code>frame-ancestors 'none'</code> (<code>020</code> S6)</td></tr>
-<tr><td>10</td><td><strong>Silent deny</strong> — a PDP/DB outage rendering an empty-but-200 page that reads as "no data"</td><td>§6.3: outage ⇒ D2/<code>a-inline-error</code>, never an empty success state; list pages distinguish <em>error</em> from <em>empty</em></td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-    <section id="grilling-record">
-      <h2><span class="num">09</span>Grilling record</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Vector</th><th>Control in this design</th></tr></thead><tbody><tr><td>1</td><td><strong>Privilege escalation via UI-only gating</strong> — a rendered button the principal should not have</td><td>§6.3: render-time RBAC (not rendered) + server re-check on submit; direct POST rejected; PDP-down ⇒ D2</td></tr><tr><td>2</td><td><strong>Cross-tenant access via path tampering</strong> (IDOR on <code>/users/{id}</code>)</td><td><code>019</code> §5.2 deny-closed tenant rule; query tenant from verified <code>TenantCtx</code>, never the path segment</td></tr><tr><td>3</td><td><strong>Operator/tenant confusion</strong> — an operator acting on the wrong surface, or a tenant session reaching <code>ops.{host}</code></td><td>distinct operator shell (own origin, default theme, platform mark, 3-item nav); separate identity; cross-tenant pages label the tenant explicitly in the page header</td></tr><tr><td>4</td><td><strong>Custom-CSS overlay / control-hiding on the console</strong></td><td>C14 draws the guarded authoring surface; scoped + sanitised per <code>019</code> §5.7; authorization controls are never inside the custom-CSS wrapper's restyleable set without the sanitizer guarantee (spec bound by <code>M5.1</code>/<code>020a</code> §9)</td></tr><tr><td>5</td><td><strong>Irreversible accidental deletion</strong> (user/group/role/client/tenant)</td><td>§6.2 destructive ladder with typed phrase; suspend/deactivate preferred and reversible where the model allows</td></tr><tr><td>6</td><td><strong>CSRF on state-changing POSTs</strong></td><td>same-origin + <code>SameSite</code>/CSRF posture owned by <code>M5.1</code>/<code>M5.5</code> (<code>020b</code> §8); every mutation a real <code>&lt;form&gt;</code></td></tr><tr><td>7</td><td><strong>XSS via reflected admin-entered values</strong> (names, redirect URIs, schema fields, CSS)</td><td>all dynamic text via <code>html/template</code> auto-escaping; no <code>style=</code>/<code>hx-on:</code>; custom CSS sanitised before storage/render</td></tr><tr><td>8</td><td><strong>Secret leakage</strong> — SCIM token / client secret in URLs, logs, live regions, or persistent DOM</td><td>§6.4 <code>a-secret</code> reveal-once; never in URL/log/notice; copy-chip clears</td></tr><tr><td>9</td><td><strong>Clickjacking of destructive dialogs</strong></td><td><code>frame-ancestors 'none'</code> (<code>020</code> S6)</td></tr><tr><td>10</td><td><strong>Silent deny</strong> — a PDP/DB outage rendering an empty-but-200 page that reads as "no data"</td><td>§6.3: outage ⇒ D2/<code>a-inline-error</code>, never an empty success state; list pages distinguish <em>error</em> from <em>empty</em></td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="8-grilling-record">
+<h2>8. Grilling record</h2>
 <p><em>(self-grill round 1 is §8.1; the independent <code>design-critic</code> round is §8.2 — recorded 2026-10-19)</em></p>
 <h3>8.1 Self-grill (design-grill answers 0–17)</h3>
 <p>Run 2026-10-17 with the <code>design-grill</code> skill against the eight-doc draft. Wireframe design-only, so the DB/event/OpenAPI answers are legitimately <em>none</em>; the substance sits in the extensiveness (§0) and seam (§0b) checks. The grill surfaced eleven findings (<strong>S1–S11</strong>), all applied before this record.</p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>#</th><th>Answer</th></tr></thead>
-<tbody>
-<tr><td>0</td><td><strong>Extensiveness.</strong> Per-page boxed wireframes exist for all 21 pages (C1–C12, C14–C16, E1–E6; C13 → <code>UX.5</code>), and the umbrella fixes the <code>ConsolePageData</code> payload, four page patterns, state triad, RBAC/confirmation/secret postures and a review checklist V1–V8. A fresh <code>M5.1</code>/<code>M5.5</code> implementer would still have to invent: (a) the C7 data shape (no <code>M3.1</code> design yet), (b) the C15 job/diff data shape (no <code>M4</code> design yet), (c) the E4 onboarding step model (no <code>M5.4</code> design yet), (d) admin step-up policy. <strong>S3/S6/S7/S8 + Q3–Q8 close the design-level contract</strong>; the residue is each feeding task's own design, correctly out of scope for a wireframe set.</td></tr>
-<tr><td>0b</td><td><strong>Seams (consumed, not invented).</strong> (i) RBAC decisions from the <code>M3.2</code> <code>Check</code> seam; (ii) attribute render/schema from <code>M1.3</code> compiled schema + <code>M3.4</code> redaction; (iii) tenant config/branding from <code>tenant_config</code> + <code>Effective</code> (<code>G1</code>/<code>017</code>); (iv) sessions/keys/clients/IdPs from <code>M2.x</code> contracts; (v) SCIM jobs from <code>M4</code>; (vi) evidence from <code>M6.1</code>; (vii) onboarding from <code>M5.4</code>. No <em>new</em> SPI seam. <strong>Sealed:</strong> no pluggable console page-registration (the <code>019</code> route set is the v1 contract — sealed because it is the URL/bookmark contract, not a runtime provider set); the operator shell is deliberately not brandable (isolation cue).</td></tr>
-<tr><td>1</td><td>Goal: approved wireframes for C1–C16 (minus C13) + E1–E6 + the shared console contract. Non-goal: implementing any page or data contract. Interface: <code>ConsolePageData</code> (§4). Touches: design docs only. Extension surface: branding (<code>019</code> §5.7), schema attributes (<code>M1.3</code>), RBAC catalog (<code>M3.1</code>) — all consumed seams.</td></tr>
-<tr><td>2</td><td><strong>Alternatives.</strong> (a) <em>Four named page patterns P1–P4</em> (chosen) vs <em>page-by-page bespoke layouts</em> (rejected: drift, 21 pages of inconsistency). (b) <em>Single <code>ConsolePageData</code> for both shells</em> (chosen) vs separate C and E payloads (rejected: E has five pages, the struct is <code>Page.Data</code>-shaped already; extract at second real divergence, rule 10). (c) <em>Anchored sections on C3</em> (chosen, Q3) vs tabs (rejected for v1: more moving parts, print/AT-hostile; <code>a-tabs</code> remains available without redesign). (d) <em>Form-based schema editor</em> (chosen, Q6) vs raw JSON textarea (rejected: loses server-side field validation affordances, invites paste-borne errors). (e) <em>Include C1/C9–C12</em> per <code>019</code> §6 (chosen, S1) vs milestone-row subset (rejected: leaves Family C undesigned and <code>UX.6</code> incomplete; the user may trim — Q1).</td></tr>
-<tr><td>3</td><td><strong>10× break.</strong> Not throughput-bound. The scale limit is <strong>page count × pattern variance</strong>: at ~12+ nav items the frozen flat nav (<code>019</code> D4) becomes cramped (already flagged in <code>019</code> self-grill #3 — revisit Keycloak-style tiers); at many concurrent admin users, list pages need server-side pagination from the first ship (designed: <code>a-pagination</code> is mandatory on P1, not an afterthought). Both flagged, not solved now.</td></tr>
-<tr><td>4</td><td><strong>Contracts.</strong> Events: none. OpenAPI: none. DB: none. Cross-task commitments: C7/C8/C15/C16/E4 wireframes pin the <strong>UI-facing shape</strong> each feeding design must satisfy (columns/states/actions) — flagged to <code>M3.1</code>/<code>M1.3</code>/<code>M4</code>/<code>M6.1</code>/<code>M5.4</code>; C14 pins the <code>ui.branding.*</code> authoring surface already declared in <code>019</code> §0b; C10 pins the keystore state vocabulary (<code>active</code>/<code>next</code>/<code>retiring</code>/<code>retired</code>) already shipped in <code>M2.1</code>.</td></tr>
-<tr><td>5</td><td>Nothing becoming non-immutable. All C/E mutations are audited append-only (<code>M1.7</code>); C8 publish writes a new immutable schema version (never edits one); suspend/deactivate are status flips, not row drops.</td></tr>
-<tr><td>6</td><td>No rows — design only. Every rendered resource is tenant-scoped (<code>tenant_id</code>+<code>region</code>) in the feeding modules; E pages are cross-tenant by design and carry the operator's separate identity.</td></tr>
-<tr><td>7</td><td><strong>PEP/PDP.</strong> §6.3 pins PEP = <code>M3.3</code> guard on every C route + the operator guard on E routes; PDP = <code>M3.2</code> <code>Check</code>; deny-closed on timeout/error (D2); render ≠ enforce; no optimistic defaults. Admin step-up deferred with rationale (§6.2, Q8).</td></tr>
-<tr><td>8</td><td><strong>Secrets/PII.</strong> Fictional example data only (constraint 9). The two secret surfaces (C12 client secret, C15 SCIM token) are <code>a-secret</code> reveal-once (§6.4). Session lists (C9) default to device + last-active, IP only per tenant policy (consistent with <code>022</code> F12). Attribute values on C2/C3 obey <code>M3.4</code> redaction (<code>[hidden]</code>, never blank).</td></tr>
-<tr><td>9</td><td>No other service's DB — pages are served by the <code>M5.1</code>/<code>M5.5</code> surfaces through <code>contract</code> interfaces, never a cross-schema read (<code>019</code> §5.1 serving-modules note).</td></tr>
-<tr><td>10</td><td>No DB write / outbox in UX.4; the feeding tasks' in-tx audit+outbox rules are assumed, not restated.</td></tr>
-<tr><td>11</td><td>No new <code>go.mod</code>; templates live in the already-approved <code>libs/ui</code> (<code>020</code> §0c, <code>020c</code>).</td></tr>
-<tr><td>12</td><td>Seams: see 0b — consume, don't invent; explicitly no page-registration seam (sealed, URL-contract rationale); operator shell non-brandable by design.</td></tr>
-<tr><td>13</td><td>No new dependency (stdlib + <code>libs/ui</code> + existing seams).</td></tr>
-<tr><td>14</td><td>No code — minimal diff is the eight docs.</td></tr>
-<tr><td>15</td><td><strong>Verify/rollback.</strong> V1–V8 checklist is the review proof; <code>UX.6</code> renders the set. Rollback: docs only — nothing in the codebase breaks. The expensive-to-reverse commitments are architectural (four patterns, confirmation ladder, <code>a-secret</code> on the two secret surfaces) and bind <code>M5.1</code>/<code>M5.5</code>.</td></tr>
-<tr><td>16</td><td>Serves <strong><code>UX.4</code></strong> (<em>wireframes approved; feeds 5.1 + 5.5</em>).</td></tr>
-<tr><td>17</td><td><strong>Buildable from the doc alone?</strong> For the pages whose data already exists (C1–C6, C8, C9–C12, C14): yes. For C7/C15/C16/E4: the <em>page</em> is fully specified, but the feeding contract design (<code>M3.1</code>/<code>M4</code>/<code>M6.1</code>/<code>M5.4</code>) must still land and satisfy the named shape — flagged, not improvised (S3/S6/S7/S8). Residual improvisation after that is <code>M5.1</code>/<code>M5.5</code>'s own task design (template wiring, htmx endpoints, i18n keys) — correctly out of scope.</td></tr>
-</tbody>
-</table>
-</div>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Answer</th></tr></thead><tbody><tr><td>0</td><td><strong>Extensiveness.</strong> Per-page boxed wireframes exist for all 21 pages (C1–C12, C14–C16, E1–E6; C13 → <code>UX.5</code>), and the umbrella fixes the <code>ConsolePageData</code> payload, four page patterns, state triad, RBAC/confirmation/secret postures and a review checklist V1–V8. A fresh <code>M5.1</code>/<code>M5.5</code> implementer would still have to invent: (a) the C7 data shape (no <code>M3.1</code> design yet), (b) the C15 job/diff data shape (no <code>M4</code> design yet), (c) the E4 onboarding step model (no <code>M5.4</code> design yet), (d) admin step-up policy. <strong>S3/S6/S7/S8 + Q3–Q8 close the design-level contract</strong>; the residue is each feeding task's own design, correctly out of scope for a wireframe set.</td></tr><tr><td>0b</td><td><strong>Seams (consumed, not invented).</strong> (i) RBAC decisions from the <code>M3.2</code> <code>Check</code> seam; (ii) attribute render/schema from <code>M1.3</code> compiled schema + <code>M3.4</code> redaction; (iii) tenant config/branding from <code>tenant_config</code> + <code>Effective</code> (<code>G1</code>/<code>017</code>); (iv) sessions/keys/clients/IdPs from <code>M2.x</code> contracts; (v) SCIM jobs from <code>M4</code>; (vi) evidence from <code>M6.1</code>; (vii) onboarding from <code>M5.4</code>. No <em>new</em> SPI seam. <strong>Sealed:</strong> no pluggable console page-registration (the <code>019</code> route set is the v1 contract — sealed because it is the URL/bookmark contract, not a runtime provider set); the operator shell is deliberately not brandable (isolation cue).</td></tr><tr><td>1</td><td>Goal: approved wireframes for C1–C16 (minus C13) + E1–E6 + the shared console contract. Non-goal: implementing any page or data contract. Interface: <code>ConsolePageData</code> (§4). Touches: design docs only. Extension surface: branding (<code>019</code> §5.7), schema attributes (<code>M1.3</code>), RBAC catalog (<code>M3.1</code>) — all consumed seams.</td></tr><tr><td>2</td><td><strong>Alternatives.</strong> (a) <em>Four named page patterns P1–P4</em> (chosen) vs <em>page-by-page bespoke layouts</em> (rejected: drift, 21 pages of inconsistency). (b) <em>Single <code>ConsolePageData</code> for both shells</em> (chosen) vs separate C and E payloads (rejected: E has five pages, the struct is <code>Page.Data</code>-shaped already; extract at second real divergence, rule 10). (c) <em>Anchored sections on C3</em> (chosen, Q3) vs tabs (rejected for v1: more moving parts, print/AT-hostile; <code>a-tabs</code> remains available without redesign). (d) <em>Form-based schema editor</em> (chosen, Q6) vs raw JSON textarea (rejected: loses server-side field validation affordances, invites paste-borne errors). (e) <em>Include C1/C9–C12</em> per <code>019</code> §6 (chosen, S1) vs milestone-row subset (rejected: leaves Family C undesigned and <code>UX.6</code> incomplete; the user may trim — Q1).</td></tr><tr><td>3</td><td><strong>10× break.</strong> Not throughput-bound. The scale limit is <strong>page count × pattern variance</strong>: at ~12+ nav items the frozen flat nav (<code>019</code> D4) becomes cramped (already flagged in <code>019</code> self-grill #3 — revisit Keycloak-style tiers); at many concurrent admin users, list pages need server-side pagination from the first ship (designed: <code>a-pagination</code> is mandatory on P1, not an afterthought). Both flagged, not solved now.</td></tr><tr><td>4</td><td><strong>Contracts.</strong> Events: none. OpenAPI: none. DB: none. Cross-task commitments: C7/C8/C15/C16/E4 wireframes pin the <strong>UI-facing shape</strong> each feeding design must satisfy (columns/states/actions) — flagged to <code>M3.1</code>/<code>M1.3</code>/<code>M4</code>/<code>M6.1</code>/<code>M5.4</code>; C14 pins the <code>ui.branding.*</code> authoring surface already declared in <code>019</code> §0b; C10 pins the keystore state vocabulary (<code>active</code>/<code>next</code>/<code>retiring</code>/<code>retired</code>) already shipped in <code>M2.1</code>.</td></tr><tr><td>5</td><td>Nothing becoming non-immutable. All C/E mutations are audited append-only (<code>M1.7</code>); C8 publish writes a new immutable schema version (never edits one); suspend/deactivate are status flips, not row drops.</td></tr><tr><td>6</td><td>No rows — design only. Every rendered resource is tenant-scoped (<code>tenant_id</code>+<code>region</code>) in the feeding modules; E pages are cross-tenant by design and carry the operator's separate identity.</td></tr><tr><td>7</td><td><strong>PEP/PDP.</strong> §6.3 pins PEP = <code>M3.3</code> guard on every C route + the operator guard on E routes; PDP = <code>M3.2</code> <code>Check</code>; deny-closed on timeout/error (D2); render ≠ enforce; no optimistic defaults. Admin step-up deferred with rationale (§6.2, Q8).</td></tr><tr><td>8</td><td><strong>Secrets/PII.</strong> Fictional example data only (constraint 9). The two secret surfaces (C12 client secret, C15 SCIM token) are <code>a-secret</code> reveal-once (§6.4). Session lists (C9) default to device + last-active, IP only per tenant policy (consistent with <code>022</code> F12). Attribute values on C2/C3 obey <code>M3.4</code> redaction (<code>[hidden]</code>, never blank).</td></tr><tr><td>9</td><td>No other service's DB — pages are served by the <code>M5.1</code>/<code>M5.5</code> surfaces through <code>contract</code> interfaces, never a cross-schema read (<code>019</code> §5.1 serving-modules note).</td></tr><tr><td>10</td><td>No DB write / outbox in UX.4; the feeding tasks' in-tx audit+outbox rules are assumed, not restated.</td></tr><tr><td>11</td><td>No new <code>go.mod</code>; templates live in the already-approved <code>libs/ui</code> (<code>020</code> §0c, <code>020c</code>).</td></tr><tr><td>12</td><td>Seams: see 0b — consume, don't invent; explicitly no page-registration seam (sealed, URL-contract rationale); operator shell non-brandable by design.</td></tr><tr><td>13</td><td>No new dependency (stdlib + <code>libs/ui</code> + existing seams).</td></tr><tr><td>14</td><td>No code — minimal diff is the eight docs.</td></tr><tr><td>15</td><td><strong>Verify/rollback.</strong> V1–V8 checklist is the review proof; <code>UX.6</code> renders the set. Rollback: docs only — nothing in the codebase breaks. The expensive-to-reverse commitments are architectural (four patterns, confirmation ladder, <code>a-secret</code> on the two secret surfaces) and bind <code>M5.1</code>/<code>M5.5</code>.</td></tr><tr><td>16</td><td>Serves <strong><code>UX.4</code></strong> (<em>wireframes approved; feeds 5.1 + 5.5</em>).</td></tr><tr><td>17</td><td><strong>Buildable from the doc alone?</strong> For the pages whose data already exists (C1–C6, C8, C9–C12, C14): yes. For C7/C15/C16/E4: the <em>page</em> is fully specified, but the feeding contract design (<code>M3.1</code>/<code>M4</code>/<code>M6.1</code>/<code>M5.4</code>) must still land and satisfy the named shape — flagged, not improvised (S3/S6/S7/S8). Residual improvisation after that is <code>M5.1</code>/<code>M5.5</code>'s own task design (template wiring, htmx endpoints, i18n keys) — correctly out of scope.</td></tr></tbody></table></div>
 <p><strong>Findings (all applied before this record):</strong></p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>ID</th><th>Finding</th><th>Fix</th></tr></thead>
-<tbody>
-<tr><td><strong>S1</strong></td><td>Scope conflict: <code>MILESTONES</code> UX.4 row enumerates a Family C <em>subset</em>; <code>019</code> §6 assigns <strong>all</strong> of C1–C16 + E1–E6 to <code>UX.4</code></td><td>Follow <code>019</code>: C1 + C9–C12 drawn as <code>024e</code>; C13 stays <code>UX.5</code>; the conflict is surfaced as <strong>Q1/Q2</strong> for the user to confirm or trim</td></tr>
-<tr><td><strong>S2</strong></td><td>No dedicated console-patterns deep-research report (<code>UX.2</code>/<code>UX.3</code> each had one)</td><td>Design grounded in <code>R</code> (upstream console IA) + <code>019</code>/<code>020</code>/<code>021</code>/<code>022</code> contracts + upstream knowledge; gap recorded in the header — <strong>tracked action: the bounded console-patterns research pass must run before the <code>M5.1</code> build design, result appended to §8.2</strong></td></tr>
-<tr><td><strong>S3</strong></td><td>C7 drawn against an <code>M3.1</code> design that does not exist</td><td>C7 wireframes name the <strong>UI-facing shape only</strong> (role list, permission catalog, assignment); a "contract caveat" note binds <code>M3.1</code> to satisfy it or raise a finding; no column/type invented</td></tr>
-<tr><td><strong>S4</strong></td><td>C3 could be tabs or sections; not decided</td><td><strong>Q3</strong> — recommended anchored sections; <code>a-tabs</code> stays available</td></tr>
-<tr><td><strong>S5</strong></td><td>C4 initial credential: admin-set password vs invite — but the email/notification seam is deferred (<code>019</code> §5.5.4)</td><td><strong>Config-driven onboarding-flow picker (Q4, changed 2026-10-20):</strong> offered set = org/tenant default narrowed by an optional client override (<code>017</code> §4 D5), fail-closed; each flow renders only where its capability exists (temp password now; invite at <code>M2.7</code>; passkey-first at <code>M2.3</code>) — never an unusable option; needs a new <code>D017</code> key (G1)</td></tr>
-<tr><td><strong>S6</strong></td><td>C10 draws key rotation, but <code>016</code> §13 carries an open "one active key" invariant ambiguity pending user decision before <code>M2.8</code> DDL</td><td>C10 draws the shipped keystore vocabulary (active/next/retiring/retired) with <strong>promote-next</strong> and <strong>generate-next</strong> as distinct confirmed actions; annotate that final semantics await the <code>016</code> §13/#17 decision — flagged to <code>M2.8</code></td></tr>
-<tr><td><strong>S7</strong></td><td>C15 import input mechanism unspecified (file / paste / URL)</td><td><code>a-file-upload</code> (CSV/JSON) with <strong>dry-run as the default mode</strong> (<strong>Q11</strong>); paste/URL deferred</td></tr>
-<tr><td><strong>S8</strong></td><td>C16 framework/retention mapping has no data source named</td><td>Mapping rendered from the tenant's <code>017</code> compliance profile via <code>Effective</code>; export bundle is <code>M6.1</code>'s; <strong>Q12</strong></td></tr>
-<tr><td><strong>S9</strong></td><td>Admin session revoke (C9) vs <code>022</code> §6.1 self-service step-up rules — would an admin need step-up?</td><td>§6.2: <strong>no admin step-up in v1</strong>; confirmation + RBAC + audit instead; future <code>D017</code> key may add it without redesign</td></tr>
-<tr><td><strong>S10</strong></td><td><code>ConsolePageData</code> risked duplicating the <code>020c</code> <code>Page</code> struct (the <code>022</code> F2/F17 mistake)</td><td>§4 written as the <strong><code>Page.Data</code> payload</strong>; <code>Shell</code>/<code>Title</code>/<code>Nav</code> deliberately absent</td></tr>
-<tr><td><strong>S11</strong></td><td>Fictional-data / no-PII rule needed restating for a doc full of example tenants</td><td>Constraint 9 + every example on <code>.example</code>; operator examples use a fictional "Asmita Platform" mark, never a real brand</td></tr>
-</tbody>
-</table>
-</div>
+<div class="tablewrap"><table class="data"><thead><tr><th>ID</th><th>Finding</th><th>Fix</th></tr></thead><tbody><tr><td><strong>S1</strong></td><td>Scope conflict: <code>MILESTONES</code> UX.4 row enumerates a Family C <em>subset</em>; <code>019</code> §6 assigns <strong>all</strong> of C1–C16 + E1–E6 to <code>UX.4</code></td><td>Follow <code>019</code>: C1 + C9–C12 drawn as <code>024e</code>; C13 stays <code>UX.5</code>; the conflict is surfaced as <strong>Q1/Q2</strong> for the user to confirm or trim</td></tr><tr><td><strong>S2</strong></td><td>No dedicated console-patterns deep-research report (<code>UX.2</code>/<code>UX.3</code> each had one)</td><td>Design grounded in <code>R</code> (upstream console IA) + <code>019</code>/<code>020</code>/<code>021</code>/<code>022</code> contracts + upstream knowledge; gap recorded in the header — <strong>tracked action: the bounded console-patterns research pass must run before the <code>M5.1</code> build design, result appended to §8.2</strong></td></tr><tr><td><strong>S3</strong></td><td>C7 drawn against an <code>M3.1</code> design that does not exist</td><td>C7 wireframes name the <strong>UI-facing shape only</strong> (role list, permission catalog, assignment); a "contract caveat" note binds <code>M3.1</code> to satisfy it or raise a finding; no column/type invented</td></tr><tr><td><strong>S4</strong></td><td>C3 could be tabs or sections; not decided</td><td><strong>Q3</strong> — recommended anchored sections; <code>a-tabs</code> stays available</td></tr><tr><td><strong>S5</strong></td><td>C4 initial credential: admin-set password vs invite — but the email/notification seam is deferred (<code>019</code> §5.5.4)</td><td><strong>Config-driven onboarding-flow picker (Q4, changed 2026-10-20):</strong> offered set = org/tenant default narrowed by an optional client override (<code>017</code> §4 D5), fail-closed; each flow renders only where its capability exists (temp password now; invite once the delivery seam ships — substrate <strong>built in S4b</strong>, <code>034b</code> §3.7 C11; passkey-first at <code>M2.3</code>) — never an unusable option; needs a new <code>D017</code> key (G1)</td></tr><tr><td><strong>S6</strong></td><td>C10 draws key rotation, but <code>016</code> §13 carries an open "one active key" invariant ambiguity pending user decision before <code>M2.8</code> DDL</td><td>C10 draws the shipped keystore vocabulary (active/next/retiring/retired) with <strong>promote-next</strong> and <strong>generate-next</strong> as distinct confirmed actions; annotate that final semantics await the <code>016</code> §13/#17 decision — flagged to <code>M2.8</code></td></tr><tr><td><strong>S7</strong></td><td>C15 import input mechanism unspecified (file / paste / URL)</td><td><code>a-file-upload</code> (CSV/JSON) with <strong>dry-run as the default mode</strong> (<strong>Q11</strong>); paste/URL deferred</td></tr><tr><td><strong>S8</strong></td><td>C16 framework/retention mapping has no data source named</td><td>Mapping rendered from the tenant's <code>017</code> compliance profile via <code>Effective</code>; export bundle is <code>M6.1</code>'s; <strong>Q12</strong></td></tr><tr><td><strong>S9</strong></td><td>Admin session revoke (C9) vs <code>022</code> §6.1 self-service step-up rules — would an admin need step-up?</td><td>§6.2: <strong>no admin step-up in v1</strong>; confirmation + RBAC + audit instead; future <code>D017</code> key may add it without redesign</td></tr><tr><td><strong>S10</strong></td><td><code>ConsolePageData</code> risked duplicating the <code>020c</code> <code>Page</code> struct (the <code>022</code> F2/F17 mistake)</td><td>§4 written as the <strong><code>Page.Data</code> payload</strong>; <code>Shell</code>/<code>Title</code>/<code>Nav</code> deliberately absent</td></tr><tr><td><strong>S11</strong></td><td>Fictional-data / no-PII rule needed restating for a doc full of example tenants</td><td>Constraint 9 + every example on <code>.example</code>; operator examples use a fictional "Asmita Platform" mark, never a real brand</td></tr></tbody></table></div>
 <p><strong>Verdict (round 1): APPROVED WITH CHANGES</strong> — the eleven findings above; all applied; the changed sections re-grilled clean. The independent <code>design-critic</code> round (§8.2) runs before user review.</p>
 <h3>8.2 Independent critic round (<code>design-critic</code>)</h3>
 <p>Independent design-critic round (2026-10-19): verdict <strong>APPROVED WITH CHANGES</strong>; findings 1–13 applied same day; Status stays <code>DRAFT</code> pending user review. The grilling record lives here; the sub-designs carry only a pointer (§13 of each).</p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>#</th><th>Finding (critic)</th><th>Disposition</th></tr></thead>
-<tbody>
-<tr><td>1</td><td>Detail routes for sub-resources (role detail, C11/C12 editors, C14 tabs) were drawn but never recorded as amendments against the <code>019</code> §5.2 index-level route map; §2 constraint 1 claimed no re-routing</td><td><strong>Applied</strong> — new §8.3 amendment table (R1–R4) records each detail route; constraint 1 rewritten to acknowledge recorded refinements</td></tr>
-<tr><td>2</td><td>C15 has no sync-history/diff view despite <code>M4.6</code>'s "sync history + reconciliation" Done-when and C15's own title ("import / sync / diff")</td><td><strong>Applied</strong> — <code>024f</code> gains a sync-runs list + reconciliation-diff detail view (added/changed/missing per <code>M4.6</code>); decision recorded §8.3</td></tr>
-<tr><td>3</td><td>C15's import uses <code>a-file-upload</code>, but <code>020b</code> §3 <code>a-file-upload</code> is specced for a logo (<code>accept="image/*"</code>) — CSV/JSON upload needed an amendment</td><td><strong>Applied</strong> — amendment A1 (<code>024</code> §8.3, per the <code>022</code> §9.2 precedent) extends <code>a-file-upload</code> to a document kind; <code>024f</code> V3 row + import slot updated</td></tr>
-<tr><td>4</td><td>The <code>019</code> §5.7 custom-CSS exclusion was quoted inconsistently ("sign-in, MFA, consent or the operator console" vs the <code>019</code> enumeration)</td><td><strong>Applied</strong> — the exact <code>019</code> §5.7 enumeration is now used in §6.5, <code>024d</code>'s purpose text and <code>024d</code>'s drawing</td></tr>
-<tr><td>5</td><td>E1 (operator sign-in) was drawn as a bare page with no shell; <code>020c</code> §3.5 pins the operator shell — and login is the one page inside it that is <em>not</em> chrome-framed</td><td><strong>Applied</strong> — E1 drawn in the operator shell's sign-in variant (amendment A2, §8.3); <code>024g</code> updated</td></tr>
-<tr><td>6</td><td>E1 showed no MFA step despite the operator console having its own authN; and E1/E5 were assigned to page patterns loosely</td><td><strong>Applied</strong> — <code>024g</code> adds a real MFA step-2 frame for E1; E1 → P3 (form), E5 → P2-lite (single-panel view) recorded</td></tr>
-<tr><td>7</td><td>C10's <strong>Promote next</strong> / <strong>Generate next</strong> had two placements (keys table row actions <em>and</em> a danger-zone block) — double affordance for the same confirmed action</td><td><strong>Applied</strong> — one placement: below the keys table with the consequence sentence; C10's danger-zone block removed from <code>024e</code>, C10 dropped from the §6.1 P4 list and §10 V4 list</td></tr>
-<tr><td>8</td><td>§6.5/<code>024d</code> paraphrased the <code>019</code> §5.7 exclusion list</td><td><strong>Applied</strong> — exact enumeration quoted (see #4)</td></tr>
-<tr><td>9</td><td>§8.1 S2 recorded the missing console-patterns research pass as a note; it should be a tracked action</td><td><strong>Applied</strong> — S2 now states the pass <strong>must run before the <code>M5.1</code> build design</strong>, result appended to §8.2</td></tr>
-<tr><td>10</td><td>Sub-designs had no approval-record section while AGENTS.md requires one per design doc</td><td><strong>Applied</strong> — each of <code>024a</code>–<code>024g</code> gained a minimal §13 approval record pointing at this umbrella's §8.2/§11</td></tr>
-<tr><td>11</td><td>§10 V3 referenced only <code>022</code> §9.2 component amendments; A1/A2 now also exist</td><td><strong>Applied</strong> — V3 row updated to include this set's §8.3 amendments</td></tr>
-<tr><td>12</td><td>C1 ownership was ambiguous in the scope note (§3 says "trim <code>024e</code>/C1" but C1 is <code>024a</code>)</td><td><strong>Applied</strong> — scope note corrected</td></tr>
-<tr><td>13</td><td>Header promised the critic round as "pending"</td><td><strong>Applied</strong> — header line updated</td></tr>
-</tbody>
-</table>
-</div>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Finding (critic)</th><th>Disposition</th></tr></thead><tbody><tr><td>1</td><td>Detail routes for sub-resources (role detail, C11/C12 editors, C14 tabs) were drawn but never recorded as amendments against the <code>019</code> §5.2 index-level route map; §2 constraint 1 claimed no re-routing</td><td><strong>Applied</strong> — new §8.3 amendment table (R1–R4) records each detail route; constraint 1 rewritten to acknowledge recorded refinements</td></tr><tr><td>2</td><td>C15 has no sync-history/diff view despite <code>M4.6</code>'s "sync history + reconciliation" Done-when and C15's own title ("import / sync / diff")</td><td><strong>Applied</strong> — <code>024f</code> gains a sync-runs list + reconciliation-diff detail view (added/changed/missing per <code>M4.6</code>); decision recorded §8.3</td></tr><tr><td>3</td><td>C15's import uses <code>a-file-upload</code>, but <code>020b</code> §3 <code>a-file-upload</code> is specced for a logo (<code>accept="image/*"</code>) — CSV/JSON upload needed an amendment</td><td><strong>Applied</strong> — amendment A1 (<code>024</code> §8.3, per the <code>022</code> §9.2 precedent) extends <code>a-file-upload</code> to a document kind; <code>024f</code> V3 row + import slot updated</td></tr><tr><td>4</td><td>The <code>019</code> §5.7 custom-CSS exclusion was quoted inconsistently ("sign-in, MFA, consent or the operator console" vs the <code>019</code> enumeration)</td><td><strong>Applied</strong> — the exact <code>019</code> §5.7 enumeration is now used in §6.5, <code>024d</code>'s purpose text and <code>024d</code>'s drawing</td></tr><tr><td>5</td><td>E1 (operator sign-in) was drawn as a bare page with no shell; <code>020c</code> §3.5 pins the operator shell — and login is the one page inside it that is <em>not</em> chrome-framed</td><td><strong>Applied</strong> — E1 drawn in the operator shell's sign-in variant (amendment A2, §8.3); <code>024g</code> updated</td></tr><tr><td>6</td><td>E1 showed no MFA step despite the operator console having its own authN; and E1/E5 were assigned to page patterns loosely</td><td><strong>Applied</strong> — <code>024g</code> adds a real MFA step-2 frame for E1; E1 → P3 (form), E5 → P2-lite (single-panel view) recorded</td></tr><tr><td>7</td><td>C10's <strong>Promote next</strong> / <strong>Generate next</strong> had two placements (keys table row actions <em>and</em> a danger-zone block) — double affordance for the same confirmed action</td><td><strong>Applied</strong> — one placement: below the keys table with the consequence sentence; C10's danger-zone block removed from <code>024e</code>, C10 dropped from the §6.1 P4 list and §10 V4 list</td></tr><tr><td>8</td><td>§6.5/<code>024d</code> paraphrased the <code>019</code> §5.7 exclusion list</td><td><strong>Applied</strong> — exact enumeration quoted (see #4)</td></tr><tr><td>9</td><td>§8.1 S2 recorded the missing console-patterns research pass as a note; it should be a tracked action</td><td><strong>Applied</strong> — S2 now states the pass <strong>must run before the <code>M5.1</code> build design</strong>, result appended to §8.2</td></tr><tr><td>10</td><td>Sub-designs had no approval-record section while AGENTS.md requires one per design doc</td><td><strong>Applied</strong> — each of <code>024a</code>–<code>024g</code> gained a minimal §13 approval record pointing at this umbrella's §8.2/§11</td></tr><tr><td>11</td><td>§10 V3 referenced only <code>022</code> §9.2 component amendments; A1/A2 now also exist</td><td><strong>Applied</strong> — V3 row updated to include this set's §8.3 amendments</td></tr><tr><td>12</td><td>C1 ownership was ambiguous in the scope note (§3 says "trim <code>024e</code>/C1" but C1 is <code>024a</code>)</td><td><strong>Applied</strong> — scope note corrected</td></tr><tr><td>13</td><td>Header promised the critic round as "pending"</td><td><strong>Applied</strong> — header line updated</td></tr></tbody></table></div>
 <h3>8.3 Amendments recorded against inherited contracts (<code>019</code>/<code>020b</code>/<code>020c</code>)</h3>
 <p>Every refinement this set needs against the frozen <code>019</code>/<code>020</code> contracts, recorded here rather than applied silently (precedent: <code>022</code> §9.2). Each is additive — no page, nav item or shell is added, removed or re-parented.</p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>ID</th><th>Contract</th><th>Amendment</th><th>Where it binds</th></tr></thead>
-<tbody>
-<tr><td>R1</td><td><code>019</code> §5.2 route map (C7)</td><td>Role detail = <code>GET/POST …/admin/roles/{role}</code> (list stays <code>…/admin/roles</code>), with the <code>{role}</code> segment conditional on the roles list existing</td><td><code>024b</code></td></tr>
-<tr><td>R2</td><td><code>019</code> §5.2 route map (C11)</td><td>IdP editor = <code>…/admin/security/idp/{id}</code></td><td><code>024e</code></td></tr>
-<tr><td>R3</td><td><code>019</code> §5.2 route map (C12)</td><td>Client editor = <code>…/admin/security/clients/{id}</code></td><td><code>024e</code></td></tr>
-<tr><td>R4</td><td><code>019</code> §5.2 route map (C14)</td><td>Settings tabs = sub-routes of <code>…/admin/settings</code> (e.g. <code>…/settings/branding</code>, already in <code>019</code>)</td><td><code>024d</code></td></tr>
-<tr><td>A1</td><td><code>020b</code> §3 <code>a-file-upload</code> (logo, <code>accept="image/*"</code>)</td><td>Extended to a <strong>document kind</strong> for C15 import: <code>accept=".csv,.json"</code>, no image preview, filename + size + replace/remove affordance only</td><td><code>024f</code></td></tr>
-<tr><td>A2</td><td><code>020c</code> §3.5 operator shell</td><td>E1 renders in the operator shell's <strong>sign-in variant</strong>: platform mark + centered card, no left nav/top bar (the one operator page without chrome)</td><td><code>024g</code></td></tr></tbody>
-</table>
-</div>
-<p><strong>Cross-design reconciliation with <code>UX.5</code> (2026-10-19).</strong> §6.6 binds C1's
-recent-activity affordance and E6's platform-audit rows to the <strong><code>025</code> §3 S1 audit
-row contract</strong> (&ldquo;never a second audit query shape&rdquo;). Reviewing the two sets
-together (integration pass after both critic rounds) surfaced three drawings that had not been
-reconciled to S1: <code>024a</code> C1's recent-activity rows rendered the actor as an
-<strong>email</strong> (<code>admin@northwind.example</code>) and the action as a <strong>raw
-token</strong> (<code>user.updated</code>), and <code>024g</code> E6 rendered the actor as
-<code>admin@…</code> and the action as a resource word (<code>user</code>/<code>role</code>). All
-three were corrected to S1's rules — actor is the <strong>raw actor id</strong> (never an email;
-PII-free rows), action is the <strong>human label</strong> — in <code>024a</code> +
-<code>024g</code> (and their companions); the corrections are also recorded in each sub-design's
-§13. No shape, route or component changed. This is a <em>reconciliation</em>, not a new amendment
-against <code>019</code>/<code>020b</code>/<code>020c</code>.</p>
-    </section>
-    <section id="open-questions">
-      <h2><span class="num">10</span>Open questions</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>ID</th><th>Contract</th><th>Amendment</th><th>Where it binds</th></tr></thead><tbody><tr><td>R1</td><td><code>019</code> §5.2 route map (C7)</td><td>Role detail = <code>GET/POST …/admin/roles/{role}</code> (list stays <code>…/admin/roles</code>), with the <code>{role}</code> segment conditional on the roles list existing</td><td><code>024b</code></td></tr><tr><td>R2</td><td><code>019</code> §5.2 route map (C11)</td><td>IdP editor = <code>…/admin/security/idp/{id}</code></td><td><code>024e</code></td></tr><tr><td>R3</td><td><code>019</code> §5.2 route map (C12)</td><td>Client editor = <code>…/admin/security/clients/{id}</code></td><td><code>024e</code></td></tr><tr><td>R4</td><td><code>019</code> §5.2 route map (C14)</td><td>Settings tabs = sub-routes of <code>…/admin/settings</code> (e.g. <code>…/settings/branding</code>, already in <code>019</code>)</td><td><code>024d</code></td></tr><tr><td>A1</td><td><code>020b</code> §3 <code>a-file-upload</code> (logo, <code>accept="image/*"</code>)</td><td>Extended to a <strong>document kind</strong> for C15 import: <code>accept=".csv,.json"</code>, no image preview, filename + size + replace/remove affordance only</td><td><code>024f</code></td></tr><tr><td>A2</td><td><code>020c</code> §3.5 operator shell</td><td>E1 renders in the operator shell's <strong>sign-in variant</strong>: platform mark + centered card, no left nav/top bar (the one operator page without chrome)</td><td><code>024g</code></td></tr></tbody></table></div>
+<p><strong>Cross-design reconciliation with <code>UX.5</code> (2026-10-19).</strong> §6.6 binds C1's recent-activity affordance and E6's platform-audit rows to the <strong><code>025</code> §3 S1 audit row contract</strong> ("never a second audit query shape"). Reviewing the two sets together (integration pass after both critic rounds) surfaced three drawings that had not been reconciled to S1: <code>024a</code> C1's recent-activity rows rendered the actor as an <strong>email</strong> (<code>admin@northwind.example</code>) and the action as a <strong>raw token</strong> (<code>user.updated</code>), and <code>024g</code> E6 rendered the actor as <code>admin@…</code> and the action as a resource word (<code>user</code>/<code>role</code>). All three were corrected to S1's rules — actor is the <strong>raw actor id</strong> (never an email; PII-free rows), action is the <strong>human label</strong> — in <code>024a</code> + <code>024g</code> (and their companions); the corrections are also recorded in each sub-design's §13. No shape, route or component changed. This is a <em>reconciliation</em>, not a new amendment against <code>019</code>/<code>020b</code>/<code>020c</code>.</p>
+<hr />
+</section>
+<section id="9-open-questions">
+<h2>9. Open questions</h2>
 <p>Asked one at a time to the user; each with a recommended answer.</p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>#</th><th>Question</th><th>Recommended</th></tr></thead>
-<tbody>
-<tr><td>Q1</td><td><strong>Scope of UX.4</strong> — draw the full Family C set per <code>019</code> §6 (incl. C1 dashboard + C9–C12 sessions/security, sub-design <code>024e</code>), or trim to the <code>MILESTONES</code> UX.4 row subset and leave C1/C9–C12 undesigned?</td><td><strong>Full set per <code>019</code></strong> — otherwise <code>UX.6</code>/<code>M5.1</code> inherit a documented hole on four built pages; trimming must be logged as a <code>019</code> amendment</td></tr>
-<tr><td>Q2</td><td><strong>C13 audit viewer</strong> — confirm it belongs to <code>UX.5</code> (per the UX.5 milestone row), not this set?</td><td><strong>Yes, <code>UX.5</code></strong> — <code>024e</code>/<code>024f</code> cross-reference it; <code>UX.5</code> draws it with the D-family states</td></tr>
-<tr><td>Q3</td><td><strong>C3 user detail</strong> — anchored sections on one page, or <code>a-tabs</code> panels?</td><td><strong>Anchored sections</strong> — simpler, print/AT-friendly, one request; <code>a-tabs</code> remains an allowed later upgrade without redesign</td></tr>
-<tr><td>Q4</td><td><strong>C4 create-user initial credential</strong> — admin-set temporary password + force-change flag (v1), with invite-email as a later flow once the deferred email seam exists?</td><td><strong>Changed (2026-10-20): a config-driven onboarding-flow picker.</strong> The UI lets the admin choose the onboarding flow; the <strong>offered set is resolved from config</strong> — an <strong>org/tenant default</strong> narrowed by an optional <strong>client-level override</strong> (subset-only, <code>017</code> §4 D5 / §5 nesting rule), <strong>fail-closed</strong> to the safe default. Each flow renders only where its backing capability exists in v1: <strong>admin-set temporary password now</strong>, <strong>invite email once <code>M2.7</code></strong>, <strong>passkey-first once <code>M2.3</code></strong> — the UI never offers a flow it cannot complete (a disabled option carries the reason). Needs a new registered <strong><code>D017</code> key</strong> (onboarding-flow set) + the existing <code>ClientResolve</code> narrowing helper; recorded as a <strong>G1</strong> dependency.</td></tr>
-<tr><td>Q5</td><td><strong>C7 structure</strong> — two-level (roles list → role detail with permissions + assignments, permission catalog as a read-only table), or one flat page?</td><td><strong>Two-level</strong> — matches Keycloak/ZITADEL consoles; a flat page cannot scale past ~20 roles</td></tr>
-<tr><td>Q6</td><td><strong>C8 schema editing</strong> — form-based attribute table editor (+ <code>a-drawer</code> per attribute), no raw-JSON mode in v1?</td><td><strong>Form-based only</strong> — server-side validation is the only authority (<code>019</code> §5.6); a raw JSON box invites paste-borne schema errors</td></tr>
-<tr><td>Q7</td><td><strong>C12 client secret</strong> — shown once at creation via <code>a-secret</code> (reveal-once), with no secret list afterwards and rotation as a later action?</td><td><strong>Yes</strong> — matches <code>020b</code> <code>a-secret</code> and OWASP; storing a viewable secret would be the defect</td></tr>
-<tr><td>Q8</td><td><strong>C10 rotation semantics</strong> — two separate confirmed actions: <strong>Generate next</strong> (create a staged key) and <strong>Promote next</strong> (make it active, retire the old), pending the <code>016</code> §13 active-key invariant decision?</td><td><strong>Yes</strong> — it draws the shipped four-state keystore without pre-empting the open <code>M2.8</code> decision</td></tr>
-<tr><td>Q9</td><td><strong>E3 operator tenant actions in v1</strong> — Suspend (reversible) + Activate + view config; <strong>no</strong> delete-tenant in v1?</td><td><strong>Yes</strong> — delete is irreversible cross-tenant data loss; the ladder can add it later without redesign</td></tr>
-<tr><td>Q10</td><td><strong>E4 onboarding</strong> — one audited <code>M5.4</code> call rendered as a staged progress page (provision → RLS → seeds) with a result summary (slug, region, console URL)?</td><td><strong>Yes</strong> — matches <code>M5.4</code>'s "one audited call" Done-when; staged display gives latency honesty (§5.1)</td></tr>
-<tr><td>Q11</td><td><strong>C15 import input</strong> — file upload (<code>a-file-upload</code>, CSV/JSON), dry-run as the default mode with an explicit opt-in to live?</td><td><strong>Yes</strong> — dry-run-first is <code>M4.3</code>'s Done-when; upload is the only v1 input (paste/URL later)</td></tr>
-<tr><td>Q12</td><td><strong>C16 evidence bundle</strong> — on-screen summary + framework/retention mapping from the tenant's <code>017</code> compliance profile, with the generated bundle offered as a download (<code>M6.1</code> builds it)?</td><td><strong>Yes</strong> — the console renders <code>Effective</code> compliance config + export status; the bundle format is <code>M6.1</code>'s</td></tr>
-</tbody>
-</table>
-</div>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Question</th><th>Recommended</th></tr></thead><tbody><tr><td>Q1</td><td><strong>Scope of UX.4</strong> — draw the full Family C set per <code>019</code> §6 (incl. C1 dashboard + C9–C12 sessions/security, sub-design <code>024e</code>), or trim to the <code>MILESTONES</code> UX.4 row subset and leave C1/C9–C12 undesigned?</td><td><strong>Full set per <code>019</code></strong> — otherwise <code>UX.6</code>/<code>M5.1</code> inherit a documented hole on four built pages; trimming must be logged as a <code>019</code> amendment</td></tr><tr><td>Q2</td><td><strong>C13 audit viewer</strong> — confirm it belongs to <code>UX.5</code> (per the UX.5 milestone row), not this set?</td><td><strong>Yes, <code>UX.5</code></strong> — <code>024e</code>/<code>024f</code> cross-reference it; <code>UX.5</code> draws it with the D-family states</td></tr><tr><td>Q3</td><td><strong>C3 user detail</strong> — anchored sections on one page, or <code>a-tabs</code> panels?</td><td><strong>Anchored sections</strong> — simpler, print/AT-friendly, one request; <code>a-tabs</code> remains an allowed later upgrade without redesign</td></tr><tr><td>Q4</td><td><strong>C4 create-user initial credential</strong> — admin-set temporary password + force-change flag (v1), with invite-email as a later flow once the deferred email seam exists?</td><td><strong>Changed (2026-10-20): a config-driven onboarding-flow picker.</strong> The UI lets the admin choose the onboarding flow; the <strong>offered set is resolved from config</strong> — an <strong>org/tenant default</strong> narrowed by an optional <strong>client-level override</strong> (subset-only, <code>017</code> §4 D5 / §5 nesting rule), <strong>fail-closed</strong> to the safe default. Each flow renders only where its backing capability exists in v1: <strong>admin-set temporary password now</strong>, <strong>invite email once the delivery seam ships</strong> (substrate <strong>built in S4b</strong> — <code>034b</code> §3.7 C11; the invite <em>flow</em> stays M5.1's onboarding-picker surface), <strong>passkey-first once <code>M2.3</code></strong> — the UI never offers a flow it cannot complete (a disabled option carries the reason). Needs a new registered <strong><code>D017</code> key</strong> (onboarding-flow set) + the existing <code>ClientResolve</code> narrowing helper; recorded as a <strong>G1</strong> dependency.</td></tr><tr><td>Q5</td><td><strong>C7 structure</strong> — two-level (roles list → role detail with permissions + assignments, permission catalog as a read-only table), or one flat page?</td><td><strong>Two-level</strong> — matches Keycloak/ZITADEL consoles; a flat page cannot scale past ~20 roles</td></tr><tr><td>Q6</td><td><strong>C8 schema editing</strong> — form-based attribute table editor (+ <code>a-drawer</code> per attribute), no raw-JSON mode in v1?</td><td><strong>Form-based only</strong> — server-side validation is the only authority (<code>019</code> §5.6); a raw JSON box invites paste-borne schema errors</td></tr><tr><td>Q7</td><td><strong>C12 client secret</strong> — shown once at creation via <code>a-secret</code> (reveal-once), with no secret list afterwards and rotation as a later action?</td><td><strong>Yes</strong> — matches <code>020b</code> <code>a-secret</code> and OWASP; storing a viewable secret would be the defect</td></tr><tr><td>Q8</td><td><strong>C10 rotation semantics</strong> — two separate confirmed actions: <strong>Generate next</strong> (create a staged key) and <strong>Promote next</strong> (make it active, retire the old), pending the <code>016</code> §13 active-key invariant decision?</td><td><strong>Yes</strong> — it draws the shipped four-state keystore without pre-empting the open <code>M2.8</code> decision</td></tr><tr><td>Q9</td><td><strong>E3 operator tenant actions in v1</strong> — Suspend (reversible) + Activate + view config; <strong>no</strong> delete-tenant in v1?</td><td><strong>Yes</strong> — delete is irreversible cross-tenant data loss; the ladder can add it later without redesign</td></tr><tr><td>Q10</td><td><strong>E4 onboarding</strong> — one audited <code>M5.4</code> call rendered as a staged progress page (provision → RLS → seeds) with a result summary (slug, region, console URL)?</td><td><strong>Yes</strong> — matches <code>M5.4</code>'s "one audited call" Done-when; staged display gives latency honesty (§5.1)</td></tr><tr><td>Q11</td><td><strong>C15 import input</strong> — file upload (<code>a-file-upload</code>, CSV/JSON), dry-run as the default mode with an explicit opt-in to live?</td><td><strong>Yes</strong> — dry-run-first is <code>M4.3</code>'s Done-when; upload is the only v1 input (paste/URL later)</td></tr><tr><td>Q12</td><td><strong>C16 evidence bundle</strong> — on-screen summary + framework/retention mapping from the tenant's <code>017</code> compliance profile, with the generated bundle offered as a download (<code>M6.1</code> builds it)?</td><td><strong>Yes</strong> — the console renders <code>Effective</code> compliance config + export status; the bundle format is <code>M6.1</code>'s</td></tr></tbody></table></div>
 <p><em>(Each is presented with a recommendation per the design-as-options rule; the user's answers are recorded here in the same change.)</em></p>
-    </section>
-    <section id="test-plan-how-the-user-reviews-this-design">
-      <h2><span class="num">11</span>Test plan (how the user reviews this design)</h2>
+<hr />
+</section>
+<section id="10-test-plan-how-the-user-reviews-this-design">
+<h2>10. Test plan (how the user reviews this design)</h2>
 <p>There is no code to test; the "done when" is user approval of each wireframe. The review checklist below makes that approval evidence-based rather than a glance.</p>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>#</th><th>Check</th><th>Applies to</th></tr></thead>
-<tbody>
-<tr><td>V1</td><td>Every page C1–C12, C14–C16 and E1–E6 has a drawn wireframe with named slots and a default state (C13 → <code>UX.5</code>)</td><td><code>024a</code>–<code>024g</code></td></tr>
-<tr><td>V2a</td><td>Every page draws a <strong>loading</strong> state</td><td>all</td></tr>
-<tr><td>V2b</td><td>Every <strong>list</strong> page draws an <strong>empty</strong> state; every page draws an <strong>error</strong> state</td><td>§5, all</td></tr>
-<tr><td>V3</td><td>Every page references only <code>a-*</code> components that exist in <code>020b</code> §3 <strong>or</strong> the amendments recorded in <code>022</code> §9.2 (<code>a-confirm-dialog</code>) and §8.3 above (A1 file-upload, A2 operator sign-in variant)</td><td>§4, all</td></tr>
-<tr><td>V4</td><td>Every destructive action uses the §6.2 ladder (typed phrase on irreversible deletes); no destructive button is default-focused</td><td>C3, C6, C7, C12, C14, E3</td></tr>
-<tr><td>V5</td><td>Every mutating page shows PRG + the <code>M1.5</code> idempotency contract and disables <strong>only</strong> the submit button on submit</td><td>P3, C5</td></tr>
-<tr><td>V6</td><td>The two secret surfaces (C12, C15) use <code>a-secret</code> reveal-once and never show a persisted secret</td><td>§6.4</td></tr>
-<tr><td>V7</td><td>Render-time RBAC posture is stated on every page with controls (forbidden control not rendered; direct POST rejected; PDP-down ⇒ D2)</td><td>§6.3</td></tr>
-<tr><td>V8</td><td>No wireframe shows real tenant/PII data; all examples on <code>.example</code>; no custom-CSS-dependent style on Family E; no step-up modal redrawn</td><td>constraint 9, §6.5, §6.2</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-    <section id="approval-record">
-      <h2><span class="num">12</span>Approval record</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead>
-<tbody>
-      <tr><td>2026-10-20</td><td><strong>user</strong></td><td><strong>APPROVED</strong> — all open questions answered; decisions applied to md + HTML companions</td><td>chat</td></tr>
-    </tbody>
-</table>
-</div>
-    </section>
-    <section id="consequences-rollback">
-      <h2><span class="num">13</span>Consequences &amp; rollback</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Check</th><th>Applies to</th></tr></thead><tbody><tr><td>V1</td><td>Every page C1–C12, C14–C16 and E1–E6 has a drawn wireframe with named slots and a default state (C13 → <code>UX.5</code>)</td><td><code>024a</code>–<code>024g</code></td></tr><tr><td>V2a</td><td>Every page draws a <strong>loading</strong> state</td><td>all</td></tr><tr><td>V2b</td><td>Every <strong>list</strong> page draws an <strong>empty</strong> state; every page draws an <strong>error</strong> state</td><td>§5, all</td></tr><tr><td>V3</td><td>Every page references only <code>a-*</code> components that exist in <code>020b</code> §3 <strong>or</strong> the amendments recorded in <code>022</code> §9.2 (<code>a-confirm-dialog</code>) and §8.3 above (A1 file-upload, A2 operator sign-in variant)</td><td>§4, all</td></tr><tr><td>V4</td><td>Every destructive action uses the §6.2 ladder (typed phrase on irreversible deletes); no destructive button is default-focused</td><td>C3, C6, C7, C12, C14, E3</td></tr><tr><td>V5</td><td>Every mutating page shows PRG + the <code>M1.5</code> idempotency contract and disables <strong>only</strong> the submit button on submit</td><td>P3, C5</td></tr><tr><td>V6</td><td>The two secret surfaces (C12, C15) use <code>a-secret</code> reveal-once and never show a persisted secret</td><td>§6.4</td></tr><tr><td>V7</td><td>Render-time RBAC posture is stated on every page with controls (forbidden control not rendered; direct POST rejected; PDP-down ⇒ D2)</td><td>§6.3</td></tr><tr><td>V8</td><td>No wireframe shows real tenant/PII data; all examples on <code>.example</code>; no custom-CSS-dependent style on Family E; no step-up modal redrawn</td><td>constraint 9, §6.5, §6.2</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="11-approval-record">
+<h2>11. Approval record</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead><tbody><tr><td>User review (Status → <code>APPROVED</code>)</td><td><strong>user</strong></td><td><strong>APPROVED</strong> — all open questions answered 2026-10-20; deviations applied to md + HTML companions</td><td>chat, 2026-10-20</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="12-consequences-rollback">
+<h2>12. Consequences &amp; rollback</h2>
 <ul>
 <li><strong>Harder:</strong> committing to four shared patterns (P1–P4) means a page that fits none is a finding, not a freehand layout — that is the point, but it makes genuinely novel pages (E4's staged onboarding, C8's publish flow) carry more up-front specification than a static mockup would.</li>
 <li><strong>Watch:</strong> the C7/C15/C16/E4 wireframes bind designs that do not exist yet (<code>M3.1</code>/<code>M4</code>/<code>M6.1</code>/ <code>M5.4</code>); if a feeding design lands with a different shape, this set must be amended in the same change or <code>M5.1</code>/<code>M5.5</code> will improvise — the contract-caveat notes are the tripwire.</li>
 <li><strong>Revert:</strong> wireframes are documentation — nothing in the codebase breaks if a page is redrawn. The expensive-to-reverse commitments are the architectural ones (the confirmation ladder, the reveal-once rule on the two secret surfaces, the operator-shell isolation posture), which bind <code>M5.1</code>/<code>M5.5</code>.</li>
 <li><strong>Proof:</strong> realised when <code>M5.1</code> renders a console an admin can walk (users → groups → roles → schema publish → branding → SCIM dry-run → compliance pack) and <code>M5.5</code> renders an operator console an operator can walk (tenants → onboarding → health → audit) on the token contract, and the <code>UX.6</code> handoff spec renders the set without a missing screen.</li>
 </ul>
-    </section>
-
-  </main>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita — 024 Console wireframes · task UX.4 · generated 2026-10-17</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/024-console-wireframes.md</code></span>
+    <span>Asmita · design 024 · generated 2026-12-01</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/024-console-wireframes.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var root=document.documentElement;
-  var btn=document.getElementById('themeBtn');
-  var saved=null;
-  try{saved=localStorage.getItem('asmita-theme');}catch(e){}
-  if(saved){root.setAttribute('data-theme',saved);}
-  if(btn){btn.addEventListener('click',function(){
-    var cur=root.getAttribute('data-theme');
-    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
-    var next = cur==='dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme',next);
-    try{localStorage.setItem('asmita-theme',next);}catch(e){}
-  });}
-
-  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
-  var map={};
-  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s){map[id]=a;} });
-  if('IntersectionObserver' in window){
-    var obs=new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if(en.isIntersecting && map[en.target.id]){
-          links.forEach(function(a){a.classList.remove('active');});
-          map[en.target.id].classList.add('active');
-        }
-      });
-    },{rootMargin:'-20% 0px -70% 0px',threshold:0});
-    Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
-  }
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
 })();
 </script>
 </body>
 </html>
+

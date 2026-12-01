@@ -341,7 +341,7 @@ func (h *handler) registerPOST(w http.ResponseWriter, r *http.Request) {
 		Subject:    subject,
 		AMR:        registrationAMR(method),
 		AAL:        1,
-		ACR:        acrPassword,
+		ACR:        acrAAL1,
 		AuthMethod: registrationAuthMethod(method),
 		ClientID:   "",
 		Device:     device.Device,

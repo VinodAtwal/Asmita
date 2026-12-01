@@ -101,11 +101,42 @@ func TestSignInRoundTripAmrAndAuthTime(t *testing.T) {
 	require.NoError(t, err)
 	var claims struct {
 		AMR      []string `json:"amr"`
+		ACR      string   `json:"acr"`
 		AuthTime int64    `json:"auth_time"`
 	}
 	require.NoError(t, json.Unmarshal(payload, &claims))
 	require.Equal(t, []string{"pwd"}, claims.AMR, "amr claims=%s", payload)
 	require.NotZero(t, claims.AuthTime, "auth_time missing from %s", payload)
+
+	// 034b §4 I5/I6 — password leg: the funnel hook fired exactly once with a
+	// paired fact (one row per session creation), and the ACR pair value is
+	// consistent across the id_token, the session row and the session.created
+	// payload (Q-A9(a)).
+	require.Equal(t, "urn:asmita:aal1", claims.ACR, "id_token.acr must be the unified pair value")
+	require.Equal(t, 1, e.countAudit(t,
+		`SELECT count(*) FROM audit.audit_log
+		  WHERE tenant_id = $1 AND action = 'authn.login.succeeded'`,
+		e.tenantID), "exactly one funnel row for the session")
+	require.Equal(t, 1, e.loginFactPair(t, "authn.v1.login.succeeded"),
+		"the funnel fact must share its event_id with one audit row")
+	require.Equal(t, 1, e.countAuthn(t,
+		`SELECT count(*) FROM authn.sessions WHERE tenant_id = $1`, e.tenantID))
+	var sessACR string
+	if err := e.sys.QueryRow(context.Background(),
+		`SELECT acr FROM authn.sessions WHERE tenant_id = $1`,
+		e.tenantID).Scan(&sessACR); err != nil {
+		t.Fatalf("read session acr: %v", err)
+	}
+	require.Equal(t, "urn:asmita:aal1", sessACR, "session.acr must match the id_token")
+	var createdACR string
+	if err := e.sys.QueryRow(context.Background(),
+		`SELECT payload->>'acr' FROM authn.outbox
+		  WHERE tenant_id = $1 AND subject = 'authn.v1.session.created'`,
+		e.tenantID).Scan(&createdACR); err != nil {
+		t.Fatalf("read session.created acr: %v", err)
+	}
+	require.Equal(t, "urn:asmita:aal1", createdACR,
+		"the session.created payload must carry the same pair value as the session")
 }
 
 // I4 — a grant remembered from the token exchange short-circuits A5: the
@@ -335,6 +366,7 @@ func TestSignInVerifyRateLimited(t *testing.T) {
 	target = pathOf(t, rec.Header().Get("Location"))
 
 	var saw429 bool
+	var attemptsAt429 int
 	for i := 0; i < 12; i++ {
 		rec = e.do(http.MethodPost, target, e.browser(), url.Values{
 			"authRequestID": {reqID}, "action": {"verify"}, "password": {"wrong-" + string(rune('a'+i))},
@@ -342,11 +374,65 @@ func TestSignInVerifyRateLimited(t *testing.T) {
 		if rec.Code == http.StatusTooManyRequests {
 			saw429 = true
 			require.Equal(t, "300", rec.Header().Get("Retry-After"))
+			if err := e.sys.QueryRow(context.Background(),
+				`SELECT attempts FROM authn.auth_requests WHERE tenant_id = $1 AND id = $2`,
+				e.tenantID, reqID).Scan(&attemptsAt429); err != nil {
+				t.Fatalf("read attempts at 429: %v", err)
+			}
 			break
 		}
 		require.Equal(t, http.StatusSeeOther, rec.Code, "attempt %d must fail closed, got %d", i+1, rec.Code)
 	}
 	require.True(t, saw429, "12 in-window verify POSTs were never rate limited")
+
+	// 034b §4 I4 (F3): the 429 stands first, then RecordLoginFailure writes the
+	// authn.login.failed row + its paired fact with reason=rate_limited — and
+	// the throttle patches NO attempt column (032c D9).
+	var attemptsAfter int
+	if err := e.sys.QueryRow(context.Background(),
+		`SELECT attempts FROM authn.auth_requests WHERE tenant_id = $1 AND id = $2`,
+		e.tenantID, reqID).Scan(&attemptsAfter); err != nil {
+		t.Fatalf("read attempts after 429: %v", err)
+	}
+	require.Equal(t, attemptsAt429, attemptsAfter, "the throttle must not touch the attempt columns")
+	require.Equal(t, 1, e.countAudit(t,
+		`SELECT count(*) FROM audit.audit_log
+		  WHERE tenant_id = $1 AND action = 'authn.login.failed'
+		    AND payload->>'reason' = 'rate_limited'`,
+		e.tenantID), "the throttle must write exactly one rate_limited row")
+	require.Equal(t, 1, e.countAuthn(t,
+		`SELECT count(*) FROM authn.outbox
+		  WHERE tenant_id = $1 AND subject = 'authn.v1.login.failed'
+		    AND payload->>'reason' = 'rate_limited'`,
+		e.tenantID), "the rate_limited fact must be paired in the outbox")
+	require.Equal(t,
+		e.countAuthn(t,
+			`SELECT count(*) FROM authn.outbox
+			  WHERE tenant_id = $1 AND subject = 'authn.v1.login.failed'`,
+			e.tenantID),
+		e.loginFactPair(t, "authn.v1.login.failed"),
+		"every failed fact must share its event_id with one audit row")
+}
+
+// I5 (034b §4) — registration's direct session bypasses the login funnel: the
+// hook lives inside SetAuthRequestAuthorized, which the A6 path never calls, so
+// a completed registration establishes a session but writes NO login funnel row.
+func TestLoginFunnelRegistrationWritesNoLoginRow(t *testing.T) {
+	e := registerEnv(t)
+	_, subject := e.registerAccount(t, "funnel-reg@example.test", "Funnel Reg", "password", itStrongPassword)
+	require.NotEmpty(t, subject)
+
+	require.Zero(t, e.countAudit(t,
+		`SELECT count(*) FROM audit.audit_log
+		  WHERE tenant_id = $1 AND action IN ('authn.login.succeeded', 'authn.login.failed')`,
+		e.tenantID), "registration's direct session must write no login funnel row")
+	require.Zero(t, e.countAuthn(t,
+		`SELECT count(*) FROM authn.outbox
+		  WHERE tenant_id = $1 AND subject IN ('authn.v1.login.succeeded', 'authn.v1.login.failed')`,
+		e.tenantID), "registration must append no login funnel fact")
+	// The direct session itself is real — only the funnel rows are absent.
+	require.Equal(t, 1, e.countAuthn(t,
+		`SELECT count(*) FROM authn.sessions WHERE tenant_id = $1`, e.tenantID))
 }
 
 // I14 — the prompt=none read guard: a row inserted directly with prompt='none'

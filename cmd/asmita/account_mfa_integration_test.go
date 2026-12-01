@@ -431,7 +431,7 @@ SELECT aal, amr, acr FROM authn.sessions WHERE tenant_id=$1 AND id=$2`,
 	require.Equal(t, 1, aal, "a skipped challenge must not claim AAL2")
 	require.Equal(t, []string{"pwd"}, amr)
 	require.NotNil(t, acr)
-	require.Equal(t, "urn:asmita:acr:pwd", *acr)
+	require.Equal(t, "urn:asmita:aal1", *acr)
 
 	// A different, unenrolled subject on the same browser is never skipped.
 	subjectC := uuid.NewString()

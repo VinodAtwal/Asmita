@@ -230,6 +230,10 @@ func (h *handler) acs(w http.ResponseWriter, r *http.Request) {
 	}
 	if !h.deps.Limiter.Allow(h.sourceKey(r, t.ID)) {
 		httperr.Write(w, http.StatusTooManyRequests, "too_many_requests", "too many saml responses")
+		// 034b §3.1 F6: the throttle audit runs after the response stands —
+		// h.audit has no return value (posture carried), entity "" because the
+		// limiter fires before the AuthnRequest is resolved.
+		h.audit(r.Context(), t, ActionLoginFailed, "", map[string]any{"reason": "rate_limited"})
 		return
 	}
 	// The library does not nil-guard several assertion fields; a hostile but
@@ -283,8 +287,12 @@ func (h *handler) acs(w http.ResponseWriter, r *http.Request) {
 		authRequestID, samlRequestID, err = h.deps.Tracker.Claim(r.Context(), t, relayState)
 		if err != nil {
 			if errors.Is(err, ErrNoPendingRequest) {
+				// 034b §3.2 (Q-B10=a): a blocked replay is a denial — the action
+				// stays (031-shipped) but the payload declares the outcome so
+				// 025 §4's S1 derivation ("replayed" → Success) is overridden.
 				h.audit(r.Context(), t, ActionRelayStateReplayed, "", map[string]any{
 					"idp_entity_id": cfg.EntityID,
+					"outcome":       "denied",
 				})
 			}
 			h.fail(w, r, t, cfg, "", ReasonRelayState, "unknown or consumed relay state", err)

@@ -701,7 +701,16 @@ as the state write. Exact rows (critic finding 11):
 
 `TenantID`/`Region` come from the request's `tenancy.Tenant`; `CorrID` from the gateway
 `X-Request-ID` in context; `OpID` from the OTel span/request id in context (M2.7 owns the full
-taxonomy). No token/secret material ever enters a row.
+taxonomy — landed: `034b` §3.2 completes it as `025` §4b). No token/secret material ever enters
+a row.
+
+**`acr` vocabulary (unified by `034b` §3.5):** the RP-visible `acr` this OP publishes is exactly
+the pair **`urn:asmita:aal1` / `urn:asmita:aal2`** (AAL-derived, set on `authn.sessions.acr`) —
+the earlier flows-local `urn:asmita:acr:pwd` / `urn:asmita:acr:mfa` spelling is superseded
+(`032d` R6 discharged; grep scope pinned in `034b` §3.5 R8-1: zero in `*.go` +
+`modules/authn/README.md`, `docs/designs/**` + `docs/research/**` are dated records). The
+`authn.login.succeeded` audit/outbox payload `{client_id, amr, aal, acr}` carries this same
+`acr` value.
 
 ### 7.12 Conformance recipe (concrete; critic finding 13)
 - Compose/profile `conf/oidc-conformance.yml`: pinned `registry.gitlab.com/openid/conformance-suite`

@@ -130,9 +130,11 @@ func (s *Service) Request(ctx context.Context, t tenancy.Tenant, email, confirmU
 	subject, err := s.ids.ResolveSubject(ctx, t.ID, email)
 	switch {
 	case errors.Is(err, directorycontract.ErrUserNotFound):
-		// Miss branch: no code, no notify, one audit row, same floor.
+		// Miss branch: no code, no notify, one audit row, same floor. The
+		// outcome is declared explicitly (034b §3.2, Q-B10=a): "requested"
+		// alone derives Success, but every row here means no code issued.
 		if err := s.auditOnly(ctx, t, "system", "tenant/"+t.ID, "authn.recovery.requested",
-			map[string]any{"recipient_fp": fp}); err != nil {
+			map[string]any{"recipient_fp": fp, "outcome": "failure"}); err != nil {
 			return err
 		}
 		equalize()
@@ -455,8 +457,19 @@ func (s *Service) codeHash(t tenancy.Tenant, code string) string {
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
+// RecordRateLimited (034b §3.1 F7, Q-B3=A) audits the A11 request throttle:
+// authn.recovery.rate_limited with {recipient_fp, outcome:"failure"} — the
+// SH-D4 explicit override (rate_limited alone derives Success; ASVS V16.3.1
+// wants throttled attempts recorded). The raw email is fingerprinted HERE so
+// PII never leaves the package that already owns it.
+func (s *Service) RecordRateLimited(ctx context.Context, t tenancy.Tenant, email string) error {
+	return s.auditOnly(ctx, t, "system", "tenant/"+t.ID, "authn.recovery.rate_limited",
+		map[string]any{"recipient_fp": notify.Fingerprint(email), "outcome": "failure"})
+}
+
 // auditOnly records one metadata-only row in its own transaction (the miss
 // path and other audit-only facts).
+
 func (s *Service) auditOnly(ctx context.Context, t tenancy.Tenant, actor, entity, action string, payload map[string]any) error {
 	if s.audit == nil {
 		return nil

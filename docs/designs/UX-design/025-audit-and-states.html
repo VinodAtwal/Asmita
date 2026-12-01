@@ -3,33 +3,21 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>025 — Audit viewer &amp; shared states (UX.5) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.5: umbrella &amp; shared contract for the C13 audit log viewer and Family D error/empty/loading states (D2–D8). Design-only, DRAFT." />
+<title>025 — Audit viewer &amp; shared states (UX.5) — umbrella &amp; shared contract — Asmita design</title>
+<meta name="description" content="025 — Audit viewer &amp; shared states (UX.5) — umbrella &amp; shared contract" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
 <style>
 :root{
   color-scheme:light dark;
-  --a-n-0:oklch(100% 0 0); --a-n-1:oklch(99.4% 0.002 264); --a-n-2:oklch(98% 0.003 264);
-  --a-n-3:oklch(96% 0.004 264); --a-n-4:oklch(93% 0.005 264); --a-n-5:oklch(90% 0.006 264);
-  --a-n-8:oklch(70% 0.01 264); --a-n-9:oklch(60% 0.012 264); --a-n-10:oklch(45% 0.014 264);
-  --a-n-11:oklch(38% 0.014 264); --a-n-12:oklch(25% 0.012 264); --a-n-13:oklch(16% 0.010 264);
-  --a-n-14:oklch(10% 0.008 264);
-  --a-p-1:oklch(97% 0.014 257); --a-p-7:oklch(62% 0.197 257); --a-p-8:oklch(55% 0.186 257);
-  --a-p-9:oklch(50% 0.17 257); --a-p-10:oklch(45% 0.153 257); --a-p-11:oklch(38% 0.13 257);
-  --a-surface-page:var(--a-n-3); --a-surface-1:var(--a-n-0); --a-surface-2:var(--a-n-2);
-  --a-border:oklch(90% 0.006 264); --a-border-control:oklch(86% 0.007 264);
-  --a-text:var(--a-n-11); --a-text-muted:var(--a-n-9);
-  --a-color-action:var(--a-p-9); --a-color-on-action:var(--a-n-0); --a-color-action-subtle:var(--a-p-1);
-  --a-success:oklch(48% 0.12 150); --a-success-subtle:oklch(96% 0.03 150);
-  --a-warning:oklch(70% 0.15 80); --a-warning-subtle:oklch(97% 0.04 80);
-  --a-danger:oklch(52% 0.19 25); --a-danger-subtle:oklch(96% 0.03 25);
-  --a-info:oklch(52% 0.14 257); --a-info-subtle:oklch(96% 0.03 257);
-  --a-radius-sm:4px; --a-radius-md:8px;
-  --a-shadow-1:0 1px 2px oklch(0% 0 0 / .06);
-  --a-font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  --a-font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
   --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
   --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
   --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
@@ -37,308 +25,226 @@
   --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
   --leading:1.62; --measure:70ch;
   --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
-  --radius:var(--a-radius-md); --radius-sm:var(--a-radius-sm);
-  --ring:2px solid var(--a-color-action);
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --a-n-0:oklch(6% 0.006 264); --a-n-1:oklch(10% 0.008 264); --a-n-2:oklch(13% 0.009 264);
-    --a-n-4:oklch(22% 0.011 264); --a-n-8:oklch(70% 0.01 264); --a-n-9:oklch(80% 0.008 264);
-    --a-n-11:oklch(93% 0.005 264);
-    --a-surface-page:oklch(6% 0.006 264); --a-surface-1:oklch(16% 0.01 264); --a-surface-2:oklch(25% 0.012 264);
-    --a-border:oklch(28% 0.012 264); --a-border-control:oklch(34% 0.013 264);
-    --a-text:var(--a-n-11); --a-text-muted:var(--a-n-8);
-    --a-color-action:var(--a-p-8); --a-color-action-subtle:oklch(30% 0.05 264);
-    --a-success:oklch(58% 0.13 150); --a-success-subtle:oklch(24% 0.05 150);
-    --a-warning:oklch(78% 0.15 80); --a-warning-subtle:oklch(26% 0.05 80);
-    --a-danger:oklch(62% 0.19 25); --a-danger-subtle:oklch(24% 0.06 25);
-    --a-info:oklch(62% 0.14 257); --a-info-subtle:oklch(24% 0.05 257);
-    --a-shadow-1:0 1px 2px oklch(0% 0 0 / .5);
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
   }
 }
 :root[data-theme="dark"]{
-  --a-n-0:oklch(6% 0.006 264); --a-n-1:oklch(10% 0.008 264); --a-n-2:oklch(13% 0.009 264);
-  --a-n-4:oklch(22% 0.011 264); --a-n-8:oklch(70% 0.01 264); --a-n-9:oklch(80% 0.008 264);
-  --a-n-11:oklch(93% 0.005 264);
-  --a-surface-page:oklch(6% 0.006 264); --a-surface-1:oklch(16% 0.01 264); --a-surface-2:oklch(25% 0.012 264);
-  --a-border:oklch(28% 0.012 264); --a-border-control:oklch(34% 0.013 264);
-  --a-text:var(--a-n-11); --a-text-muted:var(--a-n-8);
-  --a-color-action:var(--a-p-8); --a-color-action-subtle:oklch(30% 0.05 264);
-  --a-success:oklch(58% 0.13 150); --a-success-subtle:oklch(24% 0.05 150);
-  --a-warning:oklch(78% 0.15 80); --a-warning-subtle:oklch(26% 0.05 80);
-  --a-danger:oklch(62% 0.19 25); --a-danger-subtle:oklch(24% 0.06 25);
-  --a-info:oklch(62% 0.14 257); --a-info-subtle:oklch(24% 0.05 257);
-  --a-shadow-1:0 1px 2px oklch(0% 0 0 / .5);
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
 }
 :root[data-theme="light"]{
-  --a-n-0:oklch(100% 0 0); --a-n-1:oklch(99.4% 0.002 264); --a-n-2:oklch(98% 0.003 264);
-  --a-n-4:oklch(93% 0.005 264); --a-n-8:oklch(70% 0.01 264); --a-n-9:oklch(60% 0.012 264);
-  --a-n-11:oklch(38% 0.014 264);
-  --a-surface-page:var(--a-n-3); --a-surface-1:var(--a-n-0); --a-surface-2:var(--a-n-2);
-  --a-border:oklch(90% 0.006 264); --a-border-control:oklch(86% 0.007 264);
-  --a-text:var(--a-n-11); --a-text-muted:var(--a-n-9);
-  --a-color-action:var(--a-p-9); --a-color-action-subtle:var(--a-p-1);
-  --a-success:oklch(48% 0.12 150); --a-success-subtle:oklch(96% 0.03 150);
-  --a-warning:oklch(70% 0.15 80); --a-warning-subtle:oklch(97% 0.04 80);
-  --a-danger:oklch(52% 0.19 25); --a-danger-subtle:oklch(96% 0.03 25);
-  --a-info:oklch(52% 0.14 257); --a-info-subtle:oklch(96% 0.03 257);
-  --a-shadow-1:0 1px 2px oklch(0% 0 0 / .06);
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
 }
 *,*::before,*::after{box-sizing:border-box;}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
-body{margin:0;font:var(--step-0)/var(--leading) var(--a-font-sans);color:var(--a-text);background:var(--a-surface-page);text-rendering:optimizeLegibility;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
 :where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
 :where(p,li){text-wrap:pretty;}
-a{color:var(--a-color-action);text-underline-offset:2px;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
 :focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
-.skip-link{position:absolute;left:-999px;top:0;background:var(--a-color-action);color:var(--a-color-on-action);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
 .skip-link:focus{left:0;}
-.site-header{border-bottom:1px solid var(--a-border);background:var(--a-surface-1);}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
 .wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
 header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
-.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--a-text-muted);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
 .title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
-.lede{max-width:var(--measure);color:var(--a-text-muted);font-size:var(--step-1);}
-.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--a-text-muted);}
-.metaline code{font-family:var(--a-font-mono);font-size:0.92em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
 .crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
-.crumbs a{text-decoration:none;border:1px solid var(--a-border);border-radius:999px;padding:2px 10px;background:var(--a-surface-page);}
-.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--a-border-control);background:var(--a-surface-2);color:var(--a-text);cursor:pointer;}
-.btn:hover{background:var(--a-surface-1);}
-.btn--primary{background:var(--a-color-action);color:var(--a-color-on-action);border-color:transparent;}
-.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--a-border);background:var(--a-surface-page);white-space:nowrap;}
-.badge--draft{color:var(--a-warning);border-color:color-mix(in oklch,var(--a-warning) 45%,var(--a-border));}
-.badge--ok{color:var(--a-success);border-color:color-mix(in oklch,var(--a-success) 45%,var(--a-border));}
-.badge--accent{color:var(--a-color-action);border-color:color-mix(in oklch,var(--a-color-action) 45%,var(--a-border));}
-.badge--danger{color:var(--a-danger);border-color:color-mix(in oklch,var(--a-danger) 45%,var(--a-border));}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
 .layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
 @media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
 nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
-nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--a-text-muted);margin-bottom:var(--s-2);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
 nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
-nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--a-text-muted);text-decoration:none;border-left:2px solid transparent;}
-nav.toc a:hover{color:var(--a-text);background:var(--a-surface-1);}
-nav.toc a.active{color:var(--a-text);border-left-color:var(--a-color-action);background:var(--a-surface-1);font-weight:600;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
 main{min-width:0;}
 section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
 section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
-section>h2 .num{color:var(--a-color-action);font-family:var(--a-font-mono);font-size:0.8em;margin-right:var(--s-2);}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
 h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
 h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
 p{max-width:var(--measure);}
-code,pre,.mono{font-family:var(--a-font-mono);}
-code{font-size:0.92em;background:var(--a-surface-2);padding:1px 5px;border-radius:5px;}
-pre{background:var(--a-surface-1);border:1px solid var(--a-border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.78rem;line-height:1.5;}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
 pre code{background:none;padding:0;}
-.tablewrap{overflow-x:auto;border:1px solid var(--a-border);border-radius:var(--radius);}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
 table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
-table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--a-border);vertical-align:top;}
-table.data thead th{position:sticky;top:0;background:var(--a-surface-2);font-weight:600;z-index:1;}
-table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--a-surface-1) 55%,transparent);}
-.callout{border-left:3px solid var(--a-warning);background:color-mix(in oklch,var(--a-warning) 8%,var(--a-surface-1));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .callout p{max-width:none;}
-.note{border-left:3px solid var(--a-color-action);background:color-mix(in oklch,var(--a-color-action) 8%,var(--a-surface-1));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
-.page{border:1px solid var(--a-border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--a-surface-1);}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
 .page h3{margin-top:0;}
-.meta{font-size:var(--step--1);color:var(--a-text-muted);font-family:var(--a-font-mono);margin:0 0 var(--s-3);}
-.chips{display:flex;gap:var(--s-2);flex-wrap:wrap;margin:var(--s-2) 0;}
-.chip{font-size:var(--step--1);border:1px solid var(--a-border);border-radius:999px;padding:1px 9px;background:var(--a-surface-page);color:var(--a-text-muted);}
-footer.site-footer{border-top:1px solid var(--a-border);color:var(--a-text-muted);font-size:var(--step--1);}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
 @media print{
-  :root{--a-surface-page:#fff;--a-text:#000;--a-surface-1:#fff;--a-surface-2:#f2f2f2;--a-border:#bbb;}
-  nav.toc,.btn{display:none;}
-  body{background:#fff;}
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section,.page{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span>Asmita · UX design</span>
-      <span class="badge badge--ok">APPROVED — user approved 2026-10-20</span>
-      <span class="badge badge--accent">UX.5</span>
-      <button class="btn" id="themeBtn" type="button">Toggle theme</button>
-    </div>
-    <h1 class="title">025 — Audit viewer &amp; shared states (UX.5)</h1>
-    <p class="lede">Umbrella &amp; shared contract for the C13 audit log viewer and Family D
-    (D2–D8): the audit row/outcome contract, the read-path precondition, pagination &amp; filters,
-    the drawer, the error-channel model and the binding copy rules. Design-only — no code.</p>
-    <div class="crumbs">
-      <a href="019-page-inventory-and-ia.html">019 inventory</a>
-      <a href="020-design-foundation.html">020 foundation</a>
-      <a href="021-auth-flow-wireframes.html">021 auth</a>
-      <a href="022-auth-self-service-wireframes.html">022 self-service</a>
-      <a href="024-console-wireframes.html">024 console (peer)</a>
-      <a href="025a-audit-viewer.html">025a C13</a>
-      <a href="025b-error-empty-loading-states.html">025b Family D</a>
-    </div>
-    <div class="metaline">
-      <span>Task <code>UX.5</code> · Depends <code>UX.0</code> → Done when: wireframes + states approved; feeds <code>5.1</code></span>
-      <span>Markdown source: <code>docs/designs/UX-design/025-audit-and-states.md</code></span>
-      <span>2026-10-18</span>
-    </div>
+    <p class="eyebrow">Asmita · design 025 <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>025 — Audit viewer &amp; shared states (UX.5) — umbrella &amp; shared contract</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-<nav class="toc" aria-label="On this page">
-  <div class="toc-title">Contents</div>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
   <ol>
-    <li><a href="#why">0 · Why we're building this</a></li>
-    <li><a href="#scope">1 · Scope</a></li>
-    <li><a href="#constraints">2 · Constraints</a></li>
-    <li><a href="#decisions">3 · Shared decisions S1–S6</a></li>
-    <li><a href="#taxonomy">4 · Audit action taxonomy</a></li>
-    <li><a href="#dmatrix">5 · Family D matrix</a></li>
-    <li><a href="#standards">6 · Standards &amp; attacks</a></li>
-    <li><a href="#grill">7 · Grilling record</a></li>
-    <li><a href="#questions">8 · Open questions</a></li>
-    <li><a href="#testplan">9 · Test plan</a></li>
-    <li><a href="#approval">10 · Approval record</a></li>
-    <li><a href="#consequences">11 · Consequences &amp; rollback</a></li>
+    <li><a href="#0-why-we-re-building-this">0. Why we&#x27;re building this</a></li>
+    <li><a href="#1-scope">1. Scope</a></li>
+    <li><a href="#2-constraints-inherited-none-may-be-re-litigated-here">2. Constraints (inherited — none may be re-litigated here)</a></li>
+    <li><a href="#3-shared-decisions-s1-s6-binding-on-025a-025b">3. Shared decisions (S1–S6 — binding on 025a/025b)</a></li>
+    <li><a href="#4-audit-action-taxonomy-what-c13-will-contain-the-vocabulary-the-filters-labels-bind-to">4. Audit action taxonomy (what C13 will contain — the vocabulary the filters/labels bind to)</a></li>
+    <li><a href="#5-family-d-matrix-what-025b-draws-and-where-each-state-renders">5. Family D matrix (what 025b draws, and where each state renders)</a></li>
+    <li><a href="#6-standards-attack-vectors">6. Standards &amp; attack vectors</a></li>
+    <li><a href="#7-grilling-record">7. Grilling record</a></li>
+    <li><a href="#8-open-questions-recorded-decisions">8. Open questions &amp; recorded decisions</a></li>
+    <li><a href="#9-test-plan-how-the-user-reviews-this-design">9. Test plan (how the user reviews this design)</a></li>
+    <li><a href="#10-approval-record">10. Approval record</a></li>
+    <li><a href="#11-consequences-rollback">11. Consequences &amp; rollback</a></li>
   </ol>
 </nav>
 
 <main id="main">
-
-<section id="why">
-  <h2><span class="num">§0</span>Why we're building this</h2>
-
-  <h3>Problem statement</h3>
-  <p>Two surfaces every admin and support engineer touches have no wireframe. <strong>C13 (audit log
-  viewer)</strong> is the only way to answer &ldquo;who changed what, when, and was it allowed?&rdquo;
-  — yet <code>019</code> §5.1 leaves it a bare route with no interaction model, no column contract and
-  no state drawing. The data exists (<code>audit.audit_log</code>, append-only, <code>M1.7</code>
-  rows), but <strong>no read path exists at all</strong>: <code>tenant_app</code> holds <code>INSERT</code>
-  only, the table has no RLS policy and no query index — so the page would be designed by accident
-  against an API nobody specified.</p>
-  <p><strong>Family D (D2–D8)</strong> — 403, 404, 429, 500, unknown-tenant, empty and loading — is
-  the set of states every page in every family falls into, and <code>019</code> §5.1 assigns
-  <strong>all seven</strong> to <code>UX.5</code>. <code>021</code>/<code>022</code> drew their
-  form-state triads; the full-page error states and the list empty/loading/error states were never
-  drawn.</p>
-
-  <h3>Value</h3>
-  <p>Fixes the audit <strong>row render contract</strong> once — time · actor · action · resource ·
-  outcome · correlation id — so C13, C1's recent-activity widget and C16's evidence rows render one
-  append-only row the same way; pins the <strong>outcome derivation rule</strong> before
-  <code>M3.5</code> writes decision rows; and specifies the seven Family-D states as shared
-  components so <code>M5.1</code>, <code>M2.5</code> and <code>M5.5</code> render one consistent,
-  WCAG 2.2 AA, anti-enumeration error surface.</p>
-
-  <h3>Criticality &amp; priority</h3>
-  <p><em>Product</em>, part of <code>UX.5</code>, <strong>now</strong> — the design gate for the
-  console proof gate (<code>M5</code>'s &ldquo;admin … sees it in the audit log&rdquo;). Blast radius:
-  an audit viewer is the surface a compliance assessor and breach investigator read first — a row
-  that hides the correlation id or mislabels a denied decision is an evidence-quality defect; an
-  audit viewer without a deny-closed read contract is a cross-tenant data-exfil surface; seven
-  improvised error pages are the classic enumeration + inconsistency defect class. <strong>Task id +
-  Depends → Done when:</strong> <code>UX.5</code> · <code>UX.0</code> → <em>wireframes + states
-  approved; feeds 5.1</em>. Design-only; parallel-safe with <code>UX.4</code>.</p>
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Self-grill round 1 recorded in §7.1; independent <code>design-critic</code> round recorded 2026-10-19 in §7.2 (APPROVED WITH CHANGES, findings 1–9 applied); user approval pending (only the user flips this to <code>APPROVED</code>). <strong>Task</strong>: <code>UX.5</code> · <em>Depends</em> <code>UX.0</code> → <em>Done when</em> wireframes + states approved; feeds <code>5.1</code>. <strong>Sub-designs</strong>: <a href="025a-audit-viewer.md"><code>025a-audit-viewer.md</code></a> (page C13) · <a href="025b-error-empty-loading-states.md"><code>025b-error-empty-loading-states.md</code></a> (Family D — D2–D8). <strong>Read first</strong>: <code>019</code> §5.1 (page inventory), §5.2 (tenant rules), §5.6 (page conventions) · <code>020b</code> (component inventory) · <code>020c</code> (shells) · <code>021</code> §5 / <code>022</code> §5 (the state-triad precedent).</p></blockquote>
+<hr />
+<section id="0-why-we-re-building-this">
+<h2>0. Why we're building this</h2>
+<h3>Problem statement</h3>
+<p>Two surfaces that every admin and every support engineer touches have no wireframe.</p>
+<p><strong>C13 (audit log viewer)</strong> is the only way to answer "who changed what, when, and was it allowed?" — yet <code>019</code> §5.1 leaves it a bare <code>GET /t/{tenant}/admin/audit</code> row with no interaction model, no column contract, no filter model and no state drawing. The data exists (<code>audit.audit_log</code>, append-only, <code>M1.7</code> rows; <code>M2.7</code>/<code>M3.5</code> will add session and decision events), but <strong>no read path exists at all</strong> today: <code>tenant_app</code> holds <code>INSERT</code> only (<code>modules/audit/migrations/000002</code>), the table has no RLS policy and no query index — so the page would otherwise be designed by accident against an API nobody specified.</p>
+<p><strong>Family D (D2–D8)</strong> — 403, 404, 429, 500, unknown-tenant, empty and loading — is the set of states every page in every family falls into, and <code>019</code> §5.1 assigns <strong>all seven</strong> to <code>UX.5</code>. <code>021</code>/<code>022</code> drew their auth/account state triads; the full-page error states and the <em>list</em> empty/ loading/error states (console lists C2/C5/C9/C13/C15 and beyond) were never drawn. Without a shared contract, <code>M5.1</code> improvises seven different 404s and every list page ships a bare empty table.</p>
+<h3>Value</h3>
+<p>Fixes the audit <strong>row render contract</strong> (time · actor · action · resource · outcome · correlation id) once, so C13, the C1 dashboard's "recent audit" widget and the compliance surface C16 all render one append-only row the same way; pins the <strong>outcome derivation rule</strong> (how a row becomes Success / Failed / Denied) before <code>M3.5</code> writes decision rows; and specifies the seven Family-D states as <em>shared components</em> so <code>M5.1</code> (console), <code>M2.5</code> (auth) and <code>M5.5</code> (operator) render one consistent, WCAG 2.2 AA, anti-enumeration error surface instead of seven. It is the design input <code>M5.1</code> builds C13 and every list page against.</p>
+<h3>Criticality &amp; priority</h3>
+<p><em>Product</em>, part of <code>UX.5</code>, <strong>now</strong> — the design gate for the console proof gate (<code>M5</code>'s "admin manages users/groups/roles/attribute schema in the UI and sees it in the audit log"). Blast radius if absent/wrong: an audit viewer is the surface a <strong>compliance assessor and a breach investigator</strong> read first — a row that hides the correlation id or mislabels a denied decision is an evidence-quality defect; an audit viewer without a deny-closed read contract is a <strong>cross-tenant data-exfil surface</strong> (the table has no RLS today); and seven improvised error pages are the classic enumeration + inconsistency defect class (404 must never reveal whether a tenant slug exists, <code>019</code> §5.2). <strong>Task id + Depends → Done when:</strong> <code>UX.5</code> · <code>UX.0</code> → <em>wireframes + states approved; feeds 5.1</em>. Design-only; parallel-safe with <code>UX.4</code> (<code>024*</code>) and the M1–M4 backend tracks.</p>
+<hr />
 </section>
-
-<section id="scope">
-  <h2><span class="num">§1</span>Scope</h2>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>In scope</th></tr></thead>
-    <tbody>
-      <tr><td><strong><code>025a</code></strong> — page <strong>C13 audit log viewer</strong>: the row render contract, toolbar filters, pagination, detail drawer, seven drawn states. Includes the shared-row contract C1/C16 consume.</td></tr>
-      <tr><td><strong><code>025b</code></strong> — <strong>Family D, D2–D8</strong>: full-page 403/404/429/500/unknown-tenant + shared list states D7 (two variants) and D8 (loading + region error), with binding copy, a11y and an application matrix.</td></tr>
-      <tr><td>The shared decisions (§3), the audit taxonomy (§4) and the D-family matrix (§5).</td></tr>
-    </tbody>
-  </table></div>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>Out of scope (deferred)</th></tr></thead>
-    <tbody>
-      <tr><td><strong>D1 (401 → redirect)</strong> — no render; owned by platform + <code>M2.5</code>; documented in §5 only.</td></tr>
-      <tr><td><strong>C1 / C15 / C16 pages</strong> — <code>UX.4</code>/<code>M6.1</code> draw them; they consume §3/S1 and <code>025b</code> states.</td></tr>
-      <tr><td><strong>Any code, template, CSS, API or migration</strong> — design-only. The backend work C13 needs (reader seam, RLS, SELECT grant, index) is specified as a gap (§3 S2, Q1) and owned by <code>M5.1</code> + the audit module task.</td></tr>
-      <tr><td><strong>CSV export on C13</strong> — v1 ships a <strong>&ldquo;Download CSV&rdquo;</strong> on C13&rsquo;s toolbar streaming from the <strong>same <code>audit</code> reader seam</strong> (S2), applying the <strong>same RBAC/PEP and the same payload allowlist</strong> (no redaction bypass), with the export action itself audited (Q5, changed 2026-10-20). <strong>Custom date-range pickers</strong> — v1 ships presets <strong>plus a custom From/To range</strong> (Q4, changed 2026-10-20); the range uses a new <strong><code>a-input</code> <code>date</code> variant</strong>, recorded as <strong>amendment A4</strong> (§8).</td></tr>
-    </tbody>
-  </table></div>
+<section id="1-scope">
+<h2>1. Scope</h2>
+<h3>1.1 In scope</h3>
+<ul>
+<li><strong><code>025a</code></strong> — page <strong>C13 audit log viewer</strong>: the audit row render contract, toolbar filters, pagination, the detail drawer, and its seven drawn states (default, drawer open, loading, empty (no data), empty (no results), region error, 403). Includes the shared-row contract that <strong>C1</strong> "recent audit" and <strong>C16</strong> compliance consume (their own wireframes belong to <code>UX.4</code>/<code>M6.1</code>).</li>
+<li><strong><code>025b</code></strong> — <strong>Family D, D2–D8</strong>: full-page 403 / 404 / 429 / 500 / unknown-tenant, plus the shared <strong>list states</strong> D7 (empty, two variants) and D8 (loading + region error), drawn once with a binding copy + a11y contract and an application matrix across families.</li>
+<li>The <strong>shared decisions</strong> in §3 that both sub-designs are bound by, the audit <strong>taxonomy</strong> (§4) and the <strong>D-family matrix</strong> (§5).</li>
+</ul>
+<h3>1.2 Out of scope (explicitly deferred)</h3>
+<ul>
+<li><strong>D1 (401 → redirect)</strong> — no render by definition; owned by platform + <code>M2.5</code> (<code>019</code> §5.1); documented in §5 only.</li>
+<li><strong>C1 dashboard, C15 provisioning, C16 compliance</strong> pages — <code>UX.4</code> / <code>M6.1</code> draw them; they consume §3/S1 (row contract) and <code>025b</code> states.</li>
+<li><strong>Any code, template, CSS, API or migration</strong> — design-only (grill answer 14). The backend work C13 needs (reader seam, RLS, SELECT grant, index) is <em>specified</em> here as a contract-level gap (§3 S2, Q1) and owned by <code>M5.1</code> + the <code>audit</code> module task, not built by <code>UX.5</code>.</li>
+<li><strong>CSV export on C13</strong> — v1 ships a <strong>"Download CSV"</strong> on C13's toolbar streaming from the <strong>same <code>audit</code> reader seam</strong> (S2), applying the <strong>same RBAC/PEP and the same payload allowlist</strong> (no redaction bypass), with the export action itself audited (Q5, changed 2026-10-20).</li>
+<li><strong>Custom date-range pickers</strong> — v1 ships presets <strong>plus a custom From/To range</strong> (Q4, changed 2026-10-20); the range uses a new <strong><code>a-input</code> <code>date</code> variant</strong>, recorded as <strong>amendment A4</strong> (§8), not invented inside the wireframe.</li>
+</ul>
+<hr />
 </section>
-
-<section id="constraints">
-  <h2><span class="num">§2</span>Constraints (inherited — none may be re-litigated here)</h2>
-  <ol>
-    <li><strong>Render stack</strong> = server-rendered <code>html/template</code> + HTMX, strict CSP, no SPA/no build step (<code>020</code> S1/S6; ADR <code>003</code>). <strong>No JS is required for any state drawn here.</strong></li>
-    <li><strong>Components exist or are amended on purpose</strong> — every needed change is a recorded amendment (precedent: <code>a-confirm-dialog</code>).</li>
-    <li><strong>Tokens only — no custom CSS</strong> in any drawn state; branding is the Layer-1 token swap.</li>
-    <li><strong>Shells are fixed</strong> (<code>020c</code>); Family D renders in the host's shell — except D6, where no tenant shell exists.</li>
-    <li><strong>Render-time RBAC</strong> hides what a principal cannot use; the server re-checks every request. PDP down/timeout ⇒ <strong>deny</strong> ⇒ 403.</li>
-    <li><strong>Errors are plain-language and actionable</strong>; <strong>red is reserved for genuine faults</strong>.</li>
-    <li><strong>Anti-enumeration binding</strong> — a 404 never reveals whether a slug/route/resource exists.</li>
-    <li><strong>No PII in URLs/logs</strong> beyond the tenant slug; fictional example data only.</li>
-    <li><strong>Audit rows are append-only forever</strong>; C13 is strictly a read surface.</li>
-    <li><strong>WCAG 2.2 AA</strong> throughout (≥24×24 targets, visible focus, announced status, colour never the only signal).</li>
-  </ol>
+<section id="2-constraints-inherited-none-may-be-re-litigated-here">
+<h2>2. Constraints (inherited — none may be re-litigated here)</h2>
+<ol>
+<li><strong>Render stack</strong> = server-rendered <code>html/template</code> + HTMX, strict CSP, no SPA/no build step (<code>020</code> S1/S6; ADR <code>003</code>). States swap as htmx fragments or plain GETs; <strong>no JS is required for any state drawn here</strong> (progressive enhancement — a no-JS request returns the complete page).</li>
+<li><strong>Components exist or are amended on purpose.</strong> Wireframes use <code>020b</code> §3 components as-is; every needed change is an explicit, recorded amendment (precedent: <code>a-confirm-dialog</code>, <code>022</code> §9.2 F4). Never invent a component inside a wireframe (020b constraint 4).</li>
+<li><strong>Tokens only — no custom CSS</strong> in any drawn state; tenant branding is the Layer-1 token swap proved at <code>020a</code>/<code>020c</code> (branding never restyles a security control, <code>019</code> §5.7).</li>
+<li><strong>Shells are fixed</strong> by <code>020c</code>: auth (A), account (B), console (C), operator (E). Family D is <em>rendered by whichever module serves the host page, in that host's shell</em> (<code>019</code> §5.1) — except D6, where the tenant is unknown <strong>or suspended</strong> and no tenant shell exists (§5); that one bare chrome is recorded as <strong>amendment A3</strong> (§8), not invented in a wireframe. <strong>Suspended-tenant (Q7, changed 2026-10-20):</strong> a distinct <strong>"workspace suspended"</strong> state is rendered <em>only</em> to a caller holding a <strong>verified session bound to that tenant</strong> (tenant id from the verified session/token, never request input — STRUCTURE rule 4); every other caller (unauthenticated or cross-tenant) still gets a <strong>uniform 404</strong>, so the page never confirms a tenant's existence (<code>019</code> §5.2 intact).</li>
+<li><strong>Render-time RBAC</strong> hides what a principal cannot use; the server re-checks on every request (<code>019</code> §5.6). A PDP that is down or times out ⇒ <strong>deny</strong> (STRUCTURE rule 7) ⇒ 403, never a degraded render.</li>
+<li><strong>Errors are plain-language and actionable</strong>, always offering the next step (retry / recovery / route back) — <code>019</code> §5.6. <strong>Red is reserved for genuine faults</strong> (<code>021</code> §5.3); a failed sign-in attempt is amber/neutral, an <em>expected</em> outcome.</li>
+<li><strong>Anti-enumeration is binding</strong>: a 404 never reveals whether a slug/route/resource exists (<code>019</code> §5.2); copy differs never between "unknown" and "forbidden-that-you-must-not-know".</li>
+<li><strong>No PII in URLs/logs</strong> beyond the tenant slug; fictional example data only in wireframes (STRUCTURE rule 7). <code>audit_log.payload</code> is metadata-only (<code>013</code> §3.5) — but the renderer does not <em>trust</em> that alone (§3 S1 payload rule).</li>
+<li><strong>Audit rows are append-only forever</strong> (trigger <code>audit_deny_mutation</code>, <code>audit</code> <code>000001</code>); C13 is strictly a read surface (grill answer 5).</li>
+<li><strong>WCAG 2.2 AA</strong> throughout (targets ≥24×24, focus visible and not obscured, status messages announced, colour never the only signal — <code>020b</code> §5).</li>
+</ol>
+<hr />
 </section>
-
-<section id="decisions">
-  <h2><span class="num">§3</span>Shared decisions (S1–S6 — binding on 025a / 025b)</h2>
-
-  <h3>S1 — The audit row render contract</h3>
-  <p>Every audit row — C13's table, C1's <em>recent activity</em> widget, C16/E6's evidence rows —
-  renders <strong>this same row contract</strong>, read from the same <code>audit_log</code> row:
-  C13 and C16 render <strong>all six fields</strong>; C1's widget renders the sanctioned
-  <strong>subset</strong> <em>time · actor · action</em> exactly as drawn in <code>024a</code> C1
-  (a subset, never a different shape).</p>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>UI field</th><th>Column / source</th><th>Rendering rule</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Time</strong></td><td><code>occurred_at</code></td><td>Primary cell is a <strong>link</strong> to <code>?entry=&lt;id&gt;</code> (opens the drawer). Absolute UTC <code>2026-10-18 09:41:07 UTC</code> (<code>&lt;time datetime&gt;</code>); relative (&ldquo;12 min ago&rdquo;) only as drawer secondary text. Sorting: newest-first default; the Time header is a <code>&lt;button&gt;</code> toggling oldest-first (<code>?order=asc</code>) and back, <code>aria-sort</code> tracking the direction; the reader serves both directions (S2 <code>OldestFirst</code>) and a cursor encoded for the other direction is stale → page 1 (S3).</td></tr>
-      <tr><td><strong>Actor</strong></td><td><code>actor</code></td><td>Raw actor id, monospace (<code>a-code inline</code>), no name resolution in v1 (Q6). Never an email (PII-free rows).</td></tr>
-      <tr><td><strong>Action</strong></td><td><code>action</code></td><td>Human label (&ldquo;User created&rdquo;); raw token (<code>user.create</code>) in the drawer as <code>a-code block</code>; <strong>unknown tokens render verbatim</strong> — never blank (forward-compat, §4).</td></tr>
-      <tr><td><strong>Resource</strong></td><td><strong>type</strong>: <code>payload.resource_type</code>, else §4's action-prefix map, else <em>unresolved</em>; <strong>id</strong>: <code>payload.resource_id</code>, else <code>audit_log.subject</code></td><td><code>type·id</code> pair, e.g. <code>user · 0193f2…</code>; when the type does not resolve the cell renders <code>—</code> (a bare id with no type is not a resource; the drawer still shows the full id). Id is <code>a-code inline</code> truncated, full value in the drawer. When the type resolves to a console page the principal may read (user → C3, group → C6), the id is an <code>a-link</code> (render-time RBAC; server re-checks).</td></tr>
-      <tr><td><strong>Outcome</strong></td><td><strong>derived</strong> (rule below)</td><td><code>a-badge</code> with text — <code>Success</code> neutral · <code>Failed</code> danger · <code>Denied</code> danger (colour never alone, 1.4.1).</td></tr>
-      <tr><td><strong>Correlation id</strong></td><td><code>corr_id</code></td><td>Compact truncated monospace (<code>0193f2…</code>) in the list; full value + copy-chip (<code>a-code copy-chip</code>) in the drawer, where it is also a <strong>link</strong> (&ldquo;Show all N events for this request&rdquo;) applying the corr-id filter.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h4>Outcome derivation rule (binding; no schema change in UX.5)</h4>
-  <ol>
-    <li>If <code>payload.outcome</code> is present and ∈ {<code>success</code>,<code>failure</code>,<code>denied</code>} → use it verbatim.</li>
-    <li>Else split <code>action</code> on <code>.</code>, last segment: failure token ∈ {<code>failed</code>,<code>error</code>,<code>rejected</code>} → <strong>Failed</strong>; deny token ∈ {<code>deny</code>,<code>denied</code>,<code>detected</code>,<code>blocked</code>} → <strong>Denied</strong>; otherwise → <strong>Success</strong>.</li>
-    <li>Never a fourth state, never a blank outcome.</li>
-  </ol>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>#</th><th>Option</th><th>Cost</th></tr></thead>
-    <tbody>
-      <tr><td><strong>A (recommended)</strong></td><td>Derive by rule + payload override</td><td>Zero schema change; writers must follow §4(b) or set <code>payload.outcome</code>. Odd token → Success risk, mitigated by override.</td></tr>
-      <tr><td>B</td><td><code>outcome</code> NOT NULL column + backfill</td><td>Cleanest and indexable, but an audit-module migration + three writers <em>before</em> the design can draw against it — wrong task boundary. Recommended as the <strong><code>M3.5</code> upgrade</strong> (Q2).</td></tr>
-      <tr><td>C</td><td>No outcome rendering</td><td>Rejects the UX.5 <em>Done-when</em> (&ldquo;outcome&rdquo; is named in the task).</td></tr>
-    </tbody>
-  </table></div>
-  <p><strong>Payload rendering (defense in depth):</strong> the drawer renders payload as JSON using
-  an <strong>allowlisted key set</strong> — <code>action</code>, <code>resource_type</code>,
-  <code>resource_id</code>, <code>outcome</code>, <code>reason</code>, <code>policy_version</code> —
-  escaped by <code>html/template</code>; any other key renders <code>"…": "&lt;redacted&gt;"</code>.
-  <em>Rationale:</em> <code>013</code> §3.5 promises metadata-only payloads, but
-  <code>M2.7</code>/<code>M3.5</code> writers are not shipped yet; an allowlist keeps a future
-  writer's stray PII off a compliance screen (options: allowlist vs trust-the-writer vs
-  raw-for-privileged — Q3, recommended: allowlist). <strong>Consequence stated plainly (critic
-  finding 8): today's live <code>authn.*</code> rows render their payload fully redacted</strong> —
-  <code>authn.token.issued</code>'s <code>{scopes, amr, grant}</code> and
-  <code>authn.client.auth_failed</code>'s <code>{}</code> all fall outside the allowlist — and that
-  is <strong>deliberate in v1</strong> (Q3 chose the allowlist over trusting the writer); §4.2 records
-  the payload keys each action actually carries, and a key starts rendering only when deliberately
-  added to the allowlist there.</p>
-
-  <h3>S2 — Where C13's data comes from (the read-path contract)</h3>
-  <p>Family C pages are served by the <strong>console surface (<code>M5.1</code>)</strong>, which
-  calls modules via their <code>contract</code> interfaces and never their stores (module
-  boundaries). So the consumer is <code>M5.1</code> (route
-  <code>GET /t/{tenant}/admin/audit</code> + its HTMX fragment variant) and the provider is the
-  <strong><code>audit</code> module</strong>, which must expose a read seam in
-  <code>modules/audit/contract</code> (design-level, consumer-defined — signatures finalized by the
-  owning backend task, precedent <code>022</code> N2):</p>
-<pre><code>// modules/audit/contract — design-level contract (UX.5 §3/S2; built by M5.1 + audit task, Q1)
+<section id="3-shared-decisions-s1-s6-binding-on-025a-025b">
+<h2>3. Shared decisions (S1–S6 — binding on <code>025a</code>/<code>025b</code>)</h2>
+<h3>S1 — The audit row render contract (how one row renders)</h3>
+<p>Every audit row — C13's table, C1's <em>recent activity</em> widget, C16/E6's evidence rows — renders <strong>this same row contract</strong>, read from the same <code>audit_log</code> row: C13 and C16 render <strong>all six fields</strong>; C1's widget renders the sanctioned <strong>subset</strong> <em>time · actor · action</em> exactly as drawn in <code>024a</code> C1 (a subset of this contract, never a different shape — reconciled with <code>024</code> §6.6's "never a second audit query shape", which means one query shape, one reader):</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>UI field</th><th>Column / source</th><th>Rendering rule</th></tr></thead><tbody><tr><td><strong>Time</strong></td><td><code>occurred_at</code></td><td>Primary cell is a <strong>link</strong> to the entry (<code>?entry=&lt;id&gt;</code>; opens the drawer — S4). Absolute UTC <code>2026-10-18 09:41:07 UTC</code> (<code>&lt;time datetime&gt;</code>); relative ("12 min ago") only as secondary muted text in the drawer. Sorting: newest-first default; the Time header is a <code>&lt;button&gt;</code> that toggles oldest-first (<code>?order=asc</code>) and back, with <code>aria-sort</code> tracking the current direction (<code>020b</code> <code>a-table</code>); the reader serves both directions (S2 <code>OldestFirst</code>) and a cursor encoded for the other direction is stale → first page (S3).</td></tr><tr><td><strong>Actor</strong></td><td><code>actor</code></td><td>Raw actor id, monospace (<code>a-code inline</code>), no name resolution in v1 (no cross-module lookup — Q6). Today literal <code>"admin"</code>; later a user/service id. Never an email (PII-free rows).</td></tr><tr><td><strong>Action</strong></td><td><code>action</code></td><td>Cell shows the <strong>human label</strong> ("User created"); the raw token (<code>user.create</code>) renders in the drawer as <code>a-code block</code>. Unknown/unmapped tokens render <strong>verbatim</strong> — the UI never blanks an action (forward-compat with <code>M2.7</code>/<code>M3.5</code> vocabulary, §4).</td></tr><tr><td><strong>Resource</strong></td><td><strong>type</strong>: <code>payload.resource_type</code>, else §4's action-prefix map, else <em>unresolved</em>; <strong>id</strong>: <code>payload.resource_id</code>, else <code>audit_log.subject</code></td><td><code>type·id</code> pair, e.g. <code>user · 0193f2…</code>; when the type does not resolve the cell renders <code>—</code> (a bare id with no type is not a resource — the drawer still shows the full id); id is <code>a-code inline</code> truncated with full value in the drawer. When the type resolves to a console page the principal may read (user → C3, group → C6), the id is an <code>a-link</code> (render-time RBAC; server re-checks).</td></tr><tr><td><strong>Outcome</strong></td><td><strong>derived</strong> — see the rule below</td><td><code>a-badge</code>: <code>Success</code> (neutral), <code>Failed</code> (danger), <code>Denied</code> (danger) — <strong>text label always present</strong> (1.4.1; <code>020b</code> <code>a-badge</code>).</td></tr><tr><td><strong>Correlation id</strong></td><td><code>corr_id</code></td><td>Compact truncated monospace (<code>0193f2…</code>) in a <code>Correlation</code> column; full value + copy-chip (<code>a-code copy-chip</code>) in the drawer, where it is also a <strong>link</strong> ("Show all 4 events for this request") that applies the corr-id filter.</td></tr></tbody></table></div>
+<p><strong>Outcome derivation rule (binding; no schema change in UX.5):</strong></p>
+<ol>
+<li>If <code>payload.outcome</code> is present and ∈ {<code>success</code>,<code>failure</code>,<code>denied</code>} → use it verbatim.</li>
+<li>Else split <code>action</code> on <code>.</code> and take the last segment:</li>
+<li>contains/equals a <strong>failure token</strong> ∈ {<code>failed</code>, <code>error</code>, <code>rejected</code>} → <strong>Failed</strong>;</li>
+<li>contains/equals a <strong>deny token</strong> ∈ {<code>deny</code>, <code>denied</code>, <code>detected</code>, <code>blocked</code>} → <strong>Denied</strong>;</li>
+<li>otherwise → <strong>Success</strong>.</li>
+<li>The renderer <strong>never</strong> invents a fourth state and never shows a blank outcome.</li>
+</ol>
+<p><em>Options for how outcome is obtained</em> (grill answer 2):</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Option</th><th>Cost</th></tr></thead><tbody><tr><td><strong>A (recommended)</strong></td><td><strong>Derive by rule + payload override</strong> (above)</td><td>Zero schema change; rule documented for every writer (<code>M2.7</code>, <code>M3.5</code> set <code>payload.outcome</code> when the token cannot carry it). Risk: a writer with an odd token renders Success — mitigated by the payload override and §4's writer note.</td></tr><tr><td>B</td><td><strong><code>outcome</code> NOT NULL column</strong> in <code>audit_log</code> + backfill + writer enforcement</td><td>Cleanest and indexable (filter cost in S3), but it is an <code>audit</code>-module migration + a writer-contract change across three modules <em>before</em> <code>UX.5</code> can be drawn against it — wrong task boundary. Recommended as the <strong><code>M3.5</code> upgrade</strong> (Q2).</td></tr><tr><td>C</td><td>No outcome rendering at all (raw action only)</td><td>Rejects the <code>UX.5</code>/<em>Done-when</em> requirement ("outcome" is named in the task) and forces every reader to parse tokens.</td></tr></tbody></table></div>
+<p><strong>Payload rendering (defense in depth).</strong> The drawer renders payload as JSON using an <strong>allowlisted key set</strong> — <code>action</code>, <code>resource_type</code>, <code>resource_id</code>, <code>outcome</code>, <code>reason</code>, <code>policy_version</code> — escaped by <code>html/template</code>; any other key renders as <code>"…": "&lt;redacted&gt;"</code>. <em>Rationale:</em> <code>013</code> §3.5 promises metadata-only payloads, but <code>M2.7</code>/<code>M3.5</code> writers are not shipped yet; an allowlist keeps a future writer's stray PII from landing in a compliance screen (options: allowlist vs trust-the-writer vs raw-for-privileged — Q3, recommended: allowlist). <strong>Consequence stated plainly (critic finding 8): today's live <code>authn.*</code> rows render their payload fully redacted</strong> — <code>authn.token.issued</code>'s <code>{scopes, amr, grant}</code> and <code>authn.client.auth_failed</code>'s <code>{}</code> all fall outside the allowlist — and that is <strong>deliberate in v1</strong> (Q3 chose the allowlist over trusting the writer); §4 records the payload keys each action actually carries, and a key starts rendering only when it is deliberately added to the allowlist there.</p>
+<h3>S2 — Where C13's data comes from (the read-path contract)</h3>
+<p><code>019</code> §5.1: Family C pages are served by the <strong>console surface (<code>M5.1</code>)</strong>, which calls modules via their <code>contract</code> interfaces and <strong>never</strong> their stores (module boundaries). So:</p>
+<ul>
+<li><strong>Consumer:</strong> <code>M5.1</code> console surface, route <code>GET /t/{tenant}/admin/audit</code> (+ the HTMX fragment variant of the same path).</li>
+<li><strong>Provider:</strong> the <code>audit</code> module, which owns <code>audit.*</code>. It must expose a <strong>read seam</strong> in <code>modules/audit/contract</code> (design-level, consumer-defined — signatures finalized by the owning backend task, precedent <code>022</code> N2):</li>
+</ul>
+<pre><code class="language-go">// modules/audit/contract — design-level contract (UX.5 §3/S2; built by M5.1 + audit task, Q1)
 type AuditReader interface {
     // ListEntries returns one keyset page in the direction ListQuery asks for
     // (newest first by default, oldest first when OldestFirst is set), tenant-
@@ -374,393 +280,146 @@ type AuditEntryView struct {
     Actor        string
     Action       string
     ResourceType string // payload-&gt;&gt;'resource_type', else S1's action-prefix fallback,
-                        // else "" → the UI renders "—"
+                         // else "" → the UI renders "—"
     ResourceID   string // payload.resource_id, else audit_log.subject, else ""
     CorrID       string
     OpID         string
     Outcome      string          // derived by S1 rule (server-side)
     Payload      json.RawMessage // stored bytes; UI renders the S1 allowlist
 }</code></pre>
-  <div class="callout"><p><strong>Backend gap (the finding to carry into <code>M5.1</code>/audit —
-  Q1).</strong> Today there is <strong>no SELECT grant</strong> for <code>tenant_app</code>
-  (<code>audit</code> migration <code>000002</code> grants INSERT only), <strong>no RLS
-  policy</strong> on <code>audit.audit_log</code> (unlike every <code>directory</code>/<code>authn</code>
-  table), and <strong>no index</strong> for <code>(tenant_id, occurred_at DESC)</code> or the filter
-  columns. A read path needs, in the same change: <code>ENABLE/FORCE ROW LEVEL SECURITY</code> + a
-  <code>tenant_app</code> policy, <code>GRANT SELECT</code>, the reader seam above, and
-  <code>CREATE INDEX IF NOT EXISTS audit_log_tenant_time_idx ON audit_log (tenant_id, occurred_at DESC, id DESC)</code>
-  (+ optional expression indexes for <code>resource_type</code>). <strong>Deny-closed:</strong> no
-  policy/grant ⇒ no rows render (D8 region-error state, never an unscoped read).</p></div>
-  <div class="callout"><p><strong>Rejected alternative:</strong> the console reading
-  <code>audit.audit_log</code> directly (&ldquo;it's just a table&rdquo;) — hard no (STRUCTURE rule 2,
-  one owner per store).</p></div>
-
-  <h3>S3 — Pagination &amp; filter model (deep audit lists are unbounded)</h3>
-  <ul>
-    <li><strong>Keyset cursor</strong>, newest-first by default (<code>?order=asc</code> reverses it —
-    S1/S2 <code>OldestFirst</code>), fixed page size 50 (max 100). Footer: <code>Older ▸</code> /
-    <code>◂ Newer</code> (<code>a-pagination</code>, <code>nav[aria-label="Audit pages"]</code>) +
-    muted <code>Showing 50 most recent events</code> — <strong>no total count</strong> (a
-    <code>COUNT(*)</code> over an append-only log grows without bound and answers a question nobody
-    asks; <code>ListResult.HasAny</code> is a single tenant-bound <code>EXISTS</code> that gates the
-    empty state instead — critic finding 3).</li>
-    <li><strong>Alternatives:</strong> offset page numbers (rejected: unstable under an append-only log
-    that only grows — rows shift between requests; needs COUNT), infinite scroll (rejected:
-    keyboard/AT-hostile, no shareable position), load-more button (rejected: buries older evidence
-    behind N clicks with no <em>Previous</em>).</li>
-    <li><strong>Filters are URL-backed</strong>
-    (<code>?action=…&amp;outcome=…&amp;actor=…&amp;corr=…&amp;range=7d&amp;cursor=…</code>): a plain
-    <strong>GET form</strong>; changes submit via <code>hx-get</code> on the results region with
-    <code>hx-push-url</code> — shareable, bookmarkable, back-button-correct without client state. Any
-    filter change <strong>resets the cursor</strong> (a cursor from another filter set is ignored →
-    first page of the new result), and a cursor encoded for the opposite order direction is ignored
-    the same way (F4 — a stale cursor never errors, it lands on page 1).</li>
-    <li><strong>Filter set (v1):</strong> Action (grouped <code>a-select</code>: Directory /
-    Authentication / Authorization / Settings, plus <code>All actions</code>), Outcome
-    (<code>All / Success / Failed / Denied</code>), Resource type (<code>All / user / group /
-    membership / attribute_schema / tenant</code> — §4.1's display-label→token map;
-    <code>session</code>/<code>token</code> appear only once <code>023</code> fixes their tokens, and
-    <code>schema</code>/<code>settings</code> are dropped because no writer emits them), Actor
-    (<code>a-input search</code>, &ldquo;contains&rdquo;), Correlation ID (<code>a-input search</code>,
-    exact), Time range (<strong>presets</strong>: <code>Last 24 hours / 7 days / 30 days / 90 days /
-    All time</code>, default <strong>All time</strong> — Q4, critic finding 3) + <code>Clear
-    filters</code> (ghost button, visible only when a non-default filter is active). Active filters are
-    visible in the controls themselves — no second chip row in v1. The Resource-type filter matches
-    <code>payload-&gt;&gt;'resource_type'</code> <strong>only</strong>: a row whose type came from
-    §4.1's action-prefix fallback has no payload token and is returned only under <code>All
-    types</code> (documented v1 cost).</li>
-    <li><strong>Cost note for the owning task:</strong> <code>resource_type</code> lives in
-    <code>payload</code> JSONB (unindexed) — v1 accepts a sequential scan within the (tenant, time)
-    index bounds; an expression index is the documented follow-up if the filter is hot.</li>
-  </ul>
-
-  <h3>S4 — The detail surface: a deep-linkable drawer, not a page</h3>
-  <p>The entry link (<code>?entry=&lt;id&gt;</code>) opens <strong><code>a-drawer</code></strong> (right
-  slide-over, read-only here). <code>role=dialog aria-modal</code>, focus trapped, <strong>Esc
-  closes</strong> and restores focus to the row link; list state lives in the URL (S3), so close or
-  reload returns to the identical position. Rejected: separate detail page (duplicates chrome, loses
-  list context), inline row expansion (no URL, keyboard-hostile). Fields: Time (absolute + relative)
-  · Actor · Action (raw token + label) · Resource (type/id, deep link) · Outcome badge · Correlation
-  id (copy-chip + filter link) · Op id (copy-chip) · Payload (allowlist JSON) · visible Close button.</p>
-
-  <h3>S5 — Three error channels, fixed once (<code>025b</code> §2, mirrored from <code>021</code> §5.3/<code>022</code> §5.3)</h3>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>Channel</th><th>Component</th><th>Used for</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Page</strong> (full-page, HTTP status rendered)</td><td><code>a-inline-error</code> variants <code>403/404/500/offline</code> + <strong><code>429</code> (amendment A1)</strong></td><td>D2–D6 — heading + plain-language body + recovery actions (+ request-id chip where §5 allows)</td></tr>
-      <tr><td><strong>Region</strong> (an HTMX-swapped area failed)</td><td><code>a-alert danger</code> + a retry <code>a-button</code> that <strong>re-issues the failed results URL</strong> (<code>hx-get</code> to the same URL for htmx; for no-JS the control is a plain <code>GET</code> link to it — server-rendered either way, finding 6)</td><td>D8's error half — a table/filter fetch that failed <em>inside</em> a working page; the shell and nav stay usable; announced <code>role=alert</code></td></tr>
-      <tr><td><strong>Form</strong></td><td><code>a-form-summary</code></td><td>Auth/self-service form errors — already drawn by <code>021</code>/<code>022</code>; never redrawn here (cross-reference only)</td></tr>
-    </tbody>
-  </table></div>
-  <p>A full-page state renders <strong>only when the request as a whole failed</strong> (status code
-  known); a region failure never degrades to a full page (it would destroy the user's context and
-  re-fetch the shell).</p>
-  <div class="note"><p><strong>One exception to the region channel (finding 6): a malformed filter
-  value</strong> (a hand-edited or stale URL — the plain GET, no-JS path) renders the
-  <strong>full-page 400 defensive branch</strong> with its own copy (<code>025b</code> §3: <em>That
-  link isn't valid</em>), never the region error's connection words and never a silently empty list
-  (an empty result must mean &ldquo;genuinely nothing matched&rdquo;). UI-generated URLs cannot produce
-  it; it exists as the defensive branch for a URL someone edits by hand.</p></div>
-
-  <h3>S6 — Copy &amp; safety rules for every drawn state</h3>
-  <ul>
-    <li>One sentence of what happened + one of what to do; headings ≤ 6 words.</li>
-    <li><strong>Red only for genuine faults</strong> (500, region error); 403 neutral; 429 amber; 404 neutral.</li>
-    <li><strong>404 copy is uniform</strong> — same body for route, tenant slug (D6) or resource (anti-enumeration).</li>
-    <li><strong>500 and 403 show a Request ID</strong> (<code>corr_id</code> copy-chip); 404/429/D6 do not (nothing to investigate).</li>
-    <li><strong>500 never shows</strong> stack traces, SQL, driver text, tenant internals or dependency names; <code>5xx</code> bodies identical per failure class.</li>
-  </ul>
+<ul>
+<li><strong>Backend gap (this is the finding to carry into <code>M5.1</code>/audit — Q1):</strong> today there is <strong>no</strong> <code>SELECT</code> grant for <code>tenant_app</code> (<code>audit</code> migration <code>000002</code> grants <code>INSERT</code> only), <strong>no RLS policy</strong> on <code>audit.audit_log</code> (unlike every <code>directory</code>/<code>authn</code> table), and <strong>no index</strong> for <code>(tenant_id, occurred_at DESC)</code> or the filter columns. A read path therefore needs, in the same change: <code>ALTER TABLE audit.audit_log ENABLE/FORCE ROW LEVEL SECURITY</code> + a <code>tenant_app</code> policy, <code>GRANT SELECT</code>, the reader seam above, and <code>CREATE INDEX IF NOT EXISTS audit_log_tenant_time_idx ON audit_log (tenant_id, occurred_at DESC, id DESC)</code> (+ optional expression indexes for <code>resource_type</code>). <strong>Deny-closed:</strong> no policy/grant ⇒ no rows render (the viewer shows the D8 region-error state, never an unscoped read).</li>
+<li><strong>Rejected alternative:</strong> the console reading <code>audit.audit_log</code> directly ("it's just a table") — hard no (STRUCTURE rule 2, one owner per store).</li>
+</ul>
+<h3>S3 — Pagination &amp; filter model (deep audit lists are unbounded)</h3>
+<ul>
+<li><strong>Keyset cursor, newest-first by default (<code>?order=asc</code> reverses it — S1/S2 <code>OldestFirst</code>), fixed page size 50 (max 100).</strong> Footer shows <code>Older ▸</code> / <code>◂ Newer</code> (<code>a-pagination</code>, <code>nav[aria-label="Audit pages"]</code>) and a muted <code>Showing 50 most recent events</code> — <strong>no total count</strong> (a <code>COUNT(*)</code> over an append-only log grows without bound and answers a question nobody asks; <code>ListResult.HasAny</code> is a single tenant-bound <code>EXISTS</code> that gates the empty state instead — critic finding 3).</li>
+<li><strong>Alternatives:</strong> offset page numbers (rejected: unstable under an append-only log that only grows — rows shift between requests; needs COUNT), infinite scroll (rejected: unreachable by keyboard/AT, no shareable position), load-more button (rejected: buries older evidence behind N clicks with no <em>Previous</em>).</li>
+<li><strong>Filters are URL-backed</strong> (<code>?action=…&amp;outcome=…&amp;actor=…&amp;corr=…&amp;range=7d&amp;cursor=…</code>): the toolbar is a plain <strong><code>GET</code> form</strong>; control changes submit via <code>hx-get</code> on the results region with <code>hx-push-url</code>, so a filtered view is shareable, bookmarkable and back-button-correct without any client state. Changing any filter <strong>resets the cursor</strong> (a cursor from another filter set is ignored → first page of the new result), and a cursor encoded for the opposite order direction is ignored the same way (F4 — a stale cursor never errors, it lands on page 1).</li>
+<li><strong>Filter set (v1):</strong> Action (grouped <code>a-select</code>: Directory / Authentication / Authorization / Settings, plus <code>All actions</code>), Outcome (<code>All / Success / Failed / Denied</code>), Resource type (<code>All / user / group / membership / attribute_schema / tenant</code> — §4's display-label→token map; <code>session</code>/<code>token</code> appear only once <code>023</code> fixes their tokens, and <code>schema</code>/<code>settings</code> are dropped because no writer emits them), Actor (<code>a-input search</code>, "contains"), Correlation ID (<code>a-input search</code>, exact), Time range (<strong>presets</strong>: <code>Last 24 hours / 7 days / 30 days / 90 days / All time</code>, default <strong>All time</strong> — Q4, critic finding 3) <strong>plus a custom range</strong> in v1 (Q4, changed 2026-10-20): two <code>a-input date</code> fields <strong>From / To</strong> + an <strong>Apply</strong> button (amendment <strong>A4</strong>, <code>020b</code> §3.2), validated <code>From ≤ To</code> with future dates rejected; an invalid range fails closed with the S5 error channel, never a silently-empty list. + <code>Clear filters</code> (ghost button, visible only when a non-default filter is active). Active filters are visible in the controls themselves — no second chip row in v1. The Resource-type filter matches <code>payload-&gt;&gt;'resource_type'</code> <strong>only</strong>: a row whose type came from §4's action-prefix fallback has no payload token and is therefore returned only under <code>All types</code> (documented v1 cost).</li>
+<li><strong>Cost note for the owning task:</strong> <code>resource_type</code> lives in <code>payload</code> JSONB (unindexed) — v1 accepts a sequential scan within the (tenant, time) index bounds; an expression index is the documented follow-up if the filter is hot.</li>
+</ul>
+<h3>S4 — The detail surface: a deep-linkable drawer, not a page</h3>
+<p>The entry link (<code>?entry=&lt;id&gt;</code>) opens the entry in <strong><code>a-drawer</code></strong> (right slide-over, <code>020b</code> §3.4 — already shipped for editors, used read-only here). The drawer is <code>role=dialog aria-modal</code>, focus trapped, <strong>Esc closes</strong> and restores focus to the row link; closing (or a hard reload without <code>?entry=</code>) returns to the identical list position because list state lives in the URL (S3), not in JS.</p>
+<p><em>Alternatives:</em> (b) a separate detail page <code>…/audit/{id}</code> — fully linkable and no modal, but duplicates the shell/chrome and loses list context on every back; (c) inline row expansion — no URL, not linkable, keyboard-hostile. <strong>Drawer chosen</strong> — it preserves the list (the investigator's context), shares one URL, and needs no new component.</p>
+<p>The drawer's fields: Time (absolute UTC + relative) · Actor · Action (raw token <code>a-code</code> + label) · Resource (type/id, deep link) · Outcome badge · Correlation id (copy-chip + "show all events for this request" link) · Op id (copy-chip) · Payload (S1 allowlist JSON, <code>a-code block</code>) · a plain "Close" <code>a-button</code> (visible control — Esc alone is not discoverable).</p>
+<h3>S5 — Three error channels, fixed once (<code>025b</code> §2, mirrored from <code>021</code> §5.3/<code>022</code> §5.3)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Channel</th><th>Component</th><th>Used for</th></tr></thead><tbody><tr><td><strong>Page</strong> (full-page, HTTP status rendered)</td><td><code>a-inline-error</code> variants <code>403/404/500/offline</code> + <strong><code>429</code> (amendment A1)</strong></td><td>D2–D6 — heading + plain-language body + recovery actions (+ request-id chip where §5 allows).</td></tr><tr><td><strong>Region</strong> (an HTMX-swapped area failed)</td><td><code>a-alert danger</code> + a retry <code>a-button</code> that <strong>re-issues the failed results URL</strong> (<code>hx-get</code> to the same URL for htmx; for no-JS the control is a plain <code>GET</code> link to it — server-rendered either way, finding 6)</td><td>D8's error half — a table/filter fetch that failed <em>inside</em> a working page; the shell and nav stay usable; announced <code>role=alert</code>.</td></tr><tr><td><strong>Form</strong></td><td><code>a-form-summary</code></td><td>Auth/self-service form errors — <strong>already drawn by <code>021</code>/<code>022</code></strong>; never redrawn here (cross-reference only).</td></tr></tbody></table></div>
+<p>A full-page state is rendered <strong>only when the request as a whole failed</strong> (status code known); a region failure never degrades to a full page (it would destroy the user's context and re-fetch the shell).</p>
+<p><strong>One exception to the region channel (finding 6): a malformed filter value</strong> (a hand-edited or stale URL — the plain GET, no-JS path) renders the <strong>full-page 400 defensive branch</strong> with its own copy (<code>025b</code> §3: <em>That link isn't valid</em>), never the region error's connection words and never a silently empty list (an empty result must mean "genuinely nothing matched"). UI-generated URLs cannot produce it; it exists as the defensive branch for a URL someone edits by hand.</p>
+<h3>S6 — Copy &amp; safety rules for every drawn state</h3>
+<ul>
+<li><strong>One sentence of what happened + one sentence of what to do</strong> (<code>019</code> §5.6). Headings ≤ 6 words.</li>
+<li><strong>Red only for genuine faults</strong> (<code>500</code>, region error); <code>403</code>/<code>429</code> are neutral/amber; <code>404</code> is neutral (a wrong address is not a system failure).</li>
+<li><strong>404 copy is uniform</strong> — same heading/body whether a route, a tenant slug (D6) or a resource is unknown (anti-enumeration, §2.7). No "tenant", "slug" or resource names in 404/403 copy. <strong>The one sanctioned exception is D6s</strong> (suspended tenant, Q7): a distinct "workspace suspended" message <strong>only</strong> for a caller holding a verified session bound to that tenant — who already knows the tenant exists — so it is not an enumeration oracle; everyone else gets the uniform D6 404.</li>
+<li><strong>500 shows a Request ID</strong> (<code>corr_id</code>, <code>a-code copy-chip</code>) with "quote this if you contact support" — the <code>D005</code> correlation contract made user-visible. <strong>403 shows it too</strong> (support investigates denials). 404/429/D6 do not (nothing to investigate).</li>
+<li><strong>500 never shows</strong> stack traces, SQL, driver text, tenant internals or dependency names.</li>
+<li><code>5xx</code> bodies are identical for the same failure class (no variance = no oracle).</li>
+</ul>
+<hr />
 </section>
-
-<section id="taxonomy">
-  <h2><span class="num">§4</span>Audit action taxonomy (what C13 will contain)</h2>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>Domain</th><th>Actions (raw token)</th><th>Human label</th><th>Derived outcome</th></tr></thead>
-    <tbody>
-      <tr><td>Directory</td><td><code>user.create/update/delete</code> · <code>group.create/update/delete</code> · <code>membership.add/revoke</code></td><td>User created/updated/deleted · Group … · Member added/removed</td><td>Success</td></tr>
-      <tr><td>Settings</td><td><code>attribute_schema.publish</code> · <code>tenant_config.update</code></td><td>Attribute schema published · Tenant settings updated</td><td>Success</td></tr>
-      <tr><td>AuthN (<code>M2.1</code> live)</td><td><code>authn.token.issued/revoked</code> · <code>authn.client.auth_failed</code></td><td>Access token issued/revoked · Sign-in failed</td><td>Success / <strong>Failed</strong></td></tr>
-      <tr><td>AuthN (<code>023</code>, upcoming)</td><td><code>authn.session.created/ended/revoked</code> · <code>.create_failed</code> · <code>authn.token.refresh_rotated/policy_clamped/reuse_detected</code> · <code>authn.grant.revoked</code> · <code>authn.logout.delivered/skipped/delivery_failed</code></td><td>Session … · Sign-in attempt failed · Refresh token rotated · Reused token detected · App access revoked · Sign-out …</td><td>Success · <strong>Failed</strong> · <strong>Denied</strong> (<code>detected</code>) · <strong>Failed</strong> (<code>delivery_failed</code>)</td></tr>
-      <tr><td>AuthZ (<code>M3.5</code>, upcoming)</td><td><code>authz.decision.allow/deny</code> (final token from M3.5's design)</td><td>Access allowed / denied</td><td>Success / <strong>Denied</strong></td></tr>
-    </tbody>
-  </table></div>
-  <p><strong>Rules bound by this taxonomy:</strong> (a) the label map is display data — an unmapped
-  token renders verbatim; (b) <strong>every new writer must follow
-  <code>&lt;domain&gt;.&lt;entity&gt;.&lt;event&gt;</code> with a last segment that falls out of the
-  S1 rule, or set <code>payload.outcome</code> explicitly</strong> — issued to <code>M2.7</code> /
-  <code>M3.5</code> writers; (c) the Action filter's option list is generated from this same map;
-  (d) <strong>outcome is derived server-side</strong> in the reader, not re-parsed per row by the
-  template.</p>
-
-  <h3>4.1 Resource-type vocabulary (the <code>Resource</code> filter's options + S1's fallback)</h3>
-  <p><strong>Display label → payload token</strong> (the only vocabulary the Resource-type filter and
-  the drawings use — critic finding 2):</p>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>Display label</th><th><code>resource_type</code> token</th><th>Status</th></tr></thead>
-    <tbody>
-      <tr><td>User</td><td><code>user</code></td><td>live (<code>directory</code>)</td></tr>
-      <tr><td>Group</td><td><code>group</code></td><td>live (<code>directory</code>)</td></tr>
-      <tr><td>Membership</td><td><code>membership</code></td><td>live (<code>directory</code>)</td></tr>
-      <tr><td>Attribute schema</td><td><code>attribute_schema</code></td><td>live (<code>directory</code>)</td></tr>
-      <tr><td>Tenant</td><td><code>tenant</code></td><td>live (<code>directory</code> tenant config)</td></tr>
-      <tr><td>Session</td><td><code>session</code></td><td><strong>hidden from the filter until <code>023</code> fixes the token</strong></td></tr>
-      <tr><td>Token</td><td><code>token</code></td><td><strong>hidden until <code>023</code></strong></td></tr>
-    </tbody>
-  </table></div>
-  <p><code>schema</code> and <code>settings</code> are <strong>not options</strong> — no writer emits
-  them (the real tokens are <code>attribute_schema</code> and <code>tenant</code>); the filter options
-  in S3 are generated from this table, and drawings render these tokens (<code>025a</code> W1).</p>
-  <p><strong>S1's type fallback (when <code>payload.resource_type</code> is absent):</strong> derive
-  from the action prefix — <code>user.*</code> → <code>user</code> · <code>group.*</code> →
-  <code>group</code> · <code>membership.*</code> → <code>membership</code> ·
-  <code>attribute_schema.*</code> → <code>attribute_schema</code> · <code>tenant_config.*</code> →
-  <code>tenant</code>. Every other token (<code>authn.*</code>, <code>authz.*</code>, unknown) derives
-  <strong>no</strong> type → the Resource cell renders <code>—</code> (the drawer still shows the id).
-  The <strong>id</strong> itself is <code>payload.resource_id</code>, else
-  <code>audit_log.subject</code>, else nothing.</p>
-
-  <h3>4.2 Payload keys per action (what each writer actually stores)</h3>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>Action</th><th>Payload keys present today</th></tr></thead>
-    <tbody>
-      <tr><td><code>authn.token.issued</code></td><td><code>scopes</code>, <code>amr</code>, <code>grant</code> — metadata, no secrets</td></tr>
-      <tr><td><code>authn.client.auth_failed</code></td><td>none — the payload is <code>{}</code></td></tr>
-      <tr><td>directory / settings actions</td><td><code>resource_type</code> (and the id in <code>payload.resource_id</code> or <code>audit_log.subject</code>, per S1)</td></tr>
-    </tbody>
-  </table></div>
-  <p>This table documents what is <em>stored</em>; S1's allowlist still governs what is
-  <em>rendered</em>, so in v1 live <code>authn.*</code> drawers show
-  <code>"…": "&lt;redacted&gt;"</code> for every key — deliberate (Q3). A key starts rendering only by
-  being deliberately added to S1's allowlist, and that decision is recorded in this table (critic
-  finding 8).</p>
+<section id="4-audit-action-taxonomy-what-c13-will-contain-the-vocabulary-the-filters-labels-bind-to">
+<h2>4. Audit action taxonomy (what C13 will contain — the vocabulary the filters/labels bind to)</h2>
+<p>Writers today + approved upcoming vocabulary (current writers: <code>directory</code> <code>httpapi</code>, <code>authn</code> <code>opstorage</code>; upcoming: <code>023</code> §5.5 sessions/tokens, <code>M3.5</code> decision audit):</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Domain</th><th>Actions (raw token)</th><th>Human label</th><th>Derived outcome</th></tr></thead><tbody><tr><td>Directory</td><td><code>user.create</code> / <code>user.update</code> / <code>user.delete</code></td><td>User created / updated / deleted</td><td>Success</td></tr><tr><td></td><td><code>group.create</code> / <code>group.update</code> / <code>group.delete</code></td><td>Group created / updated / deleted</td><td>Success</td></tr><tr><td></td><td><code>membership.add</code> / <code>membership.revoke</code></td><td>Member added / removed</td><td>Success</td></tr><tr><td>Settings</td><td><code>attribute_schema.publish</code> / <code>tenant_config.update</code></td><td>Attribute schema published / Tenant settings updated</td><td>Success</td></tr><tr><td>AuthN (<code>M2.1</code> live)</td><td><code>authn.token.issued</code> / <code>authn.token.revoked</code></td><td>Access token issued / revoked</td><td>Success</td></tr><tr><td></td><td><code>authn.client.auth_failed</code></td><td>Sign-in failed</td><td><strong>Failed</strong> (token <code>failed</code>)</td></tr><tr><td>AuthN (<code>023</code>, upcoming)</td><td><code>authn.session.created</code> / <code>.ended</code> / <code>.revoked</code></td><td>Session created / ended / revoked</td><td>Success</td></tr><tr><td></td><td><code>authn.session.create_failed</code></td><td>Sign-in attempt failed</td><td><strong>Failed</strong></td></tr><tr><td></td><td><code>authn.token.refresh_rotated</code> / <code>.policy_clamped</code></td><td>Refresh token rotated / Token issued with clamped policy</td><td>Success</td></tr><tr><td></td><td><code>authn.token.reuse_detected</code></td><td>Reused token detected</td><td><strong>Denied</strong> (token <code>detected</code>)</td></tr><tr><td></td><td><code>authn.grant.revoked</code> / <code>authn.logout.delivered</code> / <code>.skipped{reason}</code> / <code>.delivery_failed</code></td><td>App access revoked / Sign-out delivered / skipped / Sign-out delivery failed</td><td>Success / Success / <strong>Failed</strong></td></tr><tr><td>AuthZ (<code>M3.5</code>, upcoming)</td><td><code>authz.decision.allow</code> / <code>authz.decision.deny</code> (final token from <code>M3.5</code>'s design)</td><td>Access allowed / Access denied</td><td>Success / <strong>Denied</strong></td></tr></tbody></table></div>
+<p><strong>Rules bound by this taxonomy:</strong> (a) the label map is <em>display data</em> — an unmapped token renders verbatim (S1); (b) <strong>every new writer must follow <code>&lt;domain&gt;.&lt;entity&gt;.&lt;event&gt;</code> with a last segment that falls out of the S1 rule</strong>, or set <code>payload.outcome</code> explicitly — this note goes to <code>M2.7</code> and <code>M3.5</code> writers (grill answer 4); (c) the Action filter's option list is generated from this same map at render time (no second vocabulary); (d) <strong>outcome is derived server-side</strong> (the list query filters on it) so the rule is implemented once, in the reader — not re-parsed per row by the template. The <code>M2.7</code> login-taxonomy rows this snapshot predates live in <strong>§4b</strong> (design <code>034b</code> §3.2 — they are part of the same map, not a second one).</p>
+<h3>4.1 Resource-type vocabulary (the <code>Resource</code> filter's options + S1's fallback)</h3>
+<p><strong>Display label → payload token</strong> (the only vocabulary the Resource-type filter and the drawings use — critic finding 2):</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Display label</th><th><code>resource_type</code> token</th><th>Status</th></tr></thead><tbody><tr><td>User</td><td><code>user</code></td><td>live (<code>directory</code>)</td></tr><tr><td>Group</td><td><code>group</code></td><td>live (<code>directory</code>)</td></tr><tr><td>Membership</td><td><code>membership</code></td><td>live (<code>directory</code>)</td></tr><tr><td>Attribute schema</td><td><code>attribute_schema</code></td><td>live (<code>directory</code>)</td></tr><tr><td>Tenant</td><td><code>tenant</code></td><td>live (<code>directory</code> tenant config)</td></tr><tr><td>Session</td><td><code>session</code></td><td><strong>hidden from the filter until <code>023</code> fixes the token</strong></td></tr><tr><td>Token</td><td><code>token</code></td><td><strong>hidden until <code>023</code></strong></td></tr></tbody></table></div>
+<p><code>schema</code> and <code>settings</code> are <strong>not options</strong> — no writer emits them (the real tokens are <code>attribute_schema</code> and <code>tenant</code>); the filter options in S3 are generated from this table, and drawings render these tokens (<code>025a</code> W1).</p>
+<p><strong>S1's type fallback (when <code>payload.resource_type</code> is absent):</strong> derive from the action prefix — <code>user.*</code> → <code>user</code> · <code>group.*</code> → <code>group</code> · <code>membership.*</code> → <code>membership</code> · <code>attribute_schema.*</code> → <code>attribute_schema</code> · <code>tenant_config.*</code> → <code>tenant</code>. Every other token (<code>authn.*</code>, <code>authz.*</code>, unknown) derives <strong>no</strong> type → the Resource cell renders <code>—</code> (the drawer still shows the id). The <strong>id</strong> itself is <code>payload.resource_id</code>, else <code>audit_log.subject</code>, else nothing.</p>
+<h3>4.2 Payload keys per action (what each writer actually stores)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Action</th><th>Payload keys present today</th></tr></thead><tbody><tr><td><code>authn.token.issued</code></td><td><code>scopes</code>, <code>amr</code>, <code>grant</code> — metadata, no secrets</td></tr><tr><td><code>authn.client.auth_failed</code></td><td>none — the payload is <code>{}</code></td></tr><tr><td><code>authn.login.succeeded</code></td><td><code>client_id</code>, <code>amr</code>, <code>aal</code>, <code>acr</code> — metadata, no token or identifier (M2.7 <code>034b</code> §3.1)</td></tr><tr><td><code>authn.login.failed</code></td><td><code>reason</code> (+ <code>attempts?</code>, <code>identifier_fp?</code> — a 12-hex fingerprint, allowlisted for render per §4b; <code>""</code> ⇒ the key is omitted)</td></tr><tr><td>directory / settings actions</td><td><code>resource_type</code> (and the id in <code>payload.resource_id</code> or <code>audit_log.subject</code>, per S1)</td></tr></tbody></table></div>
+<p>This table documents what is <em>stored</em>; S1's allowlist still governs what is <em>rendered</em>, so in v1 live <code>authn.*</code> drawers show <code>"…": "&lt;redacted&gt;"</code> for every key — deliberate (Q3). A key starts rendering only by being deliberately added to S1's allowlist, and that decision is recorded in this table (critic finding 8).</p>
+<h3>4b. <code>M2.7</code> login-taxonomy label amendment (design <code>034b</code> §3.2 — Q-B7)</h3>
+<p>§4's snapshot (2026-10-16) predates the <code>M2.7</code> authN writers. This appendix is the label + outcome amendment <code>034b</code> §3.2 commits to (Q-B7=A): label rows for every action that snapshot predates, bound by the <strong>same four rules</strong> as §4 — unmapped tokens still render verbatim (S1), outcome is still derived by the last-segment rule unless <code>payload.outcome</code> overrides it, the Action filter's option list is generated from §4 ∪ §4b, and outcome stays server-side. The three sign-in failure rows are grouped under the human label <strong>"Sign-in failed"</strong> — the method detail stays in <code>payload.reason</code>.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Action</th><th>Human label</th><th>Derived outcome</th></tr></thead><tbody><tr><td><code>authn.session.step_up</code></td><td>Step-up verified</td><td>Success</td></tr><tr><td><code>authn.session.logout</code></td><td>Signed out</td><td>Success</td></tr><tr><td><code>authn.session.revoke_denied</code></td><td>Session revoke denied</td><td><strong>Denied</strong></td></tr><tr><td><code>authn.consent.denied</code></td><td>Consent denied</td><td><strong>Denied</strong></td></tr><tr><td><code>authn.mfa.enrolled</code> / <code>.verified</code> / <code>.removed</code></td><td>MFA enrolled / verified / removed</td><td>Success</td></tr><tr><td><code>authn.mfa.backup_codes_issued</code> / <code>.remember_device_issued</code> / <code>.remember_device_used</code></td><td>Backup codes issued / remember device issued / remember device used</td><td>Success</td></tr><tr><td><code>authn.webauthn.registered</code> / <code>.authenticated</code> / <code>.removed</code> / <code>.renamed</code></td><td>Passkey registered / used / removed / renamed</td><td>Success</td></tr><tr><td><code>authn.webauthn.registration_failed</code></td><td>Passkey registration failed</td><td><strong>Failed</strong></td></tr><tr><td><code>authn.webauthn.clone_warning</code></td><td>Passkey clone warning</td><td>Success — a <em>successful</em> auth carrying a security note (in <code>payload.reason</code>)</td></tr><tr><td><code>authn.webauthn.authentication_failed</code></td><td><strong>Sign-in failed</strong></td><td><strong>Failed</strong></td></tr><tr><td><code>authn.saml.login_succeeded</code> / <code>.algorithm_opt_in</code> / <code>.idp_config_changed</code></td><td>SAML sign-in succeeded / SAML algorithm opted in / SAML IdP config changed</td><td>Success</td></tr><tr><td><code>authn.saml.login_failed</code></td><td><strong>Sign-in failed</strong></td><td><strong>Failed</strong></td></tr><tr><td><code>authn.saml.idp_initiated_denied</code></td><td>IdP-initiated sign-in denied</td><td><strong>Denied</strong></td></tr><tr><td><code>authn.saml.relay_state_replayed</code></td><td>Relay state replayed</td><td><strong>Denied</strong> (⚠️ <code>payload.outcome:"denied"</code> — Q-B10)</td></tr><tr><td><code>authn.recovery.requested</code></td><td>Recovery requested</td><td><strong>Failure</strong> (⚠️ <code>payload.outcome:"failure"</code> — Q-B10)</td></tr><tr><td><code>authn.recovery.code_issued</code> / <code>.reset</code> / <code>.revoked_all</code></td><td>Recovery code issued / password reset / all sessions revoked</td><td>Success</td></tr><tr><td><code>authn.recovery.code_rejected</code></td><td>Recovery code rejected</td><td><strong>Failed</strong></td></tr><tr><td><code>authn.recovery.reset_abandoned</code></td><td>Password reset abandoned</td><td>Success — neutral/expected outcome (§2)</td></tr><tr><td><code>authn.recovery.rate_limited</code></td><td>Recovery rate limited</td><td><strong>Failure</strong> (⚠️ <code>payload.outcome:"failure"</code> — Q-B10; new action)</td></tr><tr><td><code>authn.account.identifier_added</code> / <code>.identifier_applied</code> / <code>.password_changed</code></td><td>Identifier added / applied / password changed</td><td>Success</td></tr><tr><td><code>authn.login.succeeded</code></td><td>Sign-in succeeded</td><td>Success</td></tr><tr><td><code>authn.login.failed</code></td><td><strong>Sign-in failed</strong></td><td><strong>Failed</strong></td></tr></tbody></table></div>
+<p><strong>Payload keys (§4.2 gains):</strong> <code>authn.login.succeeded</code> → <code>client_id</code>, <code>amr</code>, <code>aal</code>, <code>acr</code>; <code>authn.login.failed</code> → <code>reason</code>, <code>attempts?</code>, <code>identifier_fp?</code>. <strong>Render-allowlist row (Q-B9=A):</strong> <code>identifier_fp</code> joins the allowlisted key set — a 12-hex <code>notify.Fingerprint</code> of the submitted identifier, never the identifier itself (SH-D3) — so credential-stuffing runs stay attributable in the viewer after <code>authn.auth_requests</code> purges; <code>""</code> ⇒ the key is omitted from the payload entirely. <strong>⚠️ rows are payload additions only</strong> — no action renamed, no shipped payload changed otherwise (Q-B10); each is recorded in <code>034b</code> §8.</p>
+<hr />
 </section>
-
-<section id="dmatrix">
-  <h2><span class="num">§5</span>Family D matrix (what 025b draws, and where each state renders)</h2>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>#</th><th>State</th><th>Trigger</th><th>HTTP</th><th>Rendered by / shell</th><th>Drawn</th></tr></thead>
-    <tbody>
-      <tr><td>D1</td><td>Unauthenticated</td><td>any protected page without session</td><td>303 → A1</td><td>no render (platform + <code>M2.5</code>)</td><td>documented</td></tr>
-      <tr><td>D2</td><td>Forbidden</td><td>admin route w/o permission; <strong>PDP deny/down</strong></td><td>403</td><td>serving module, host shell</td><td>✓ W1</td></tr>
-      <tr><td>D3</td><td>Not found</td><td>unknown route on a resolved tenant</td><td>404</td><td>host shell</td><td>✓ W2</td></tr>
-      <tr><td>D4</td><td>Rate-limited / lockout</td><td>auth throttling; gateway limit</td><td>429</td><td>auth surface: in-flow panel; API: JSON problem doc</td><td>✓ W3</td></tr>
-      <tr><td>D5</td><td>Server error</td><td>unhandled failure</td><td>500</td><td>host shell if tenant resolved, else bare</td><td>✓ W4</td></tr>
-      <tr><td>D6</td><td>Unknown / suspended tenant</td><td><code>/t/{unknown}/…</code></td><td>404</td><td><strong>no tenant shell exists</strong> → default theme, product header only</td><td>✓ W5</td></tr>
-      <tr><td>D7</td><td>Empty list</td><td>zero rows (two variants)</td><td>200</td><td>host shell; <code>a-empty-state</code></td><td>✓ W6–W7</td></tr>
-      <tr><td>D8</td><td>Loading / region error</td><td>fragment pending / failed</td><td>200 / 5xx</td><td>host shell; skeleton / alert+retry</td><td>✓ W8–W9</td></tr>
-    </tbody>
-  </table></div>
-  <p><strong>D6 vs D3:</strong> <code>/t/{unknown}/…</code> → D6 404 rendered <strong>without any
-  tenant shell or branding</strong>, whereas <code>/t/{known}/bogus</code> → D3 404
-  <strong>inside the console shell</strong>. Both show the same uniform copy — only the chrome
-  differs. Suspended vs unknown slugs are <strong>indistinguishable by design</strong>
-  (<code>019</code> §5.2; Q7).</p>
+<section id="5-family-d-matrix-what-025b-draws-and-where-each-state-renders">
+<h2>5. Family D matrix (what <code>025b</code> draws, and where each state renders)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>State</th><th>Trigger</th><th>HTTP</th><th>Rendered by / shell</th><th>Drawn</th></tr></thead><tbody><tr><td>D1</td><td>Unauthenticated</td><td>any <code>yes</code>/<code>admin</code> page without a session</td><td>303 → A1 (<code>login?next=…</code>)</td><td>no render (platform + <code>M2.5</code>)</td><td>no (documented)</td></tr><tr><td>D2</td><td>Forbidden</td><td>admin route without permission; <strong>PDP deny/down</strong></td><td>403</td><td>serving module, host shell (console for C-pages)</td><td>✓ <code>025b</code> W1</td></tr><tr><td>D3</td><td>Not found</td><td>unknown route <strong>on a resolved tenant</strong></td><td>404</td><td>serving module, host shell</td><td>✓ <code>025b</code> W2</td></tr><tr><td>D4</td><td>Rate-limited / lockout</td><td>auth attempt throttling, gateway rate limit</td><td>429</td><td>auth surface: <strong>in-flow panel</strong> replacing the form (<code>a-inline-error 429</code>); API: JSON problem doc, not a page</td><td>✓ <code>025b</code> W3 (auth-surface drawing)</td></tr><tr><td>D5</td><td>Server error</td><td>unhandled failure</td><td>500</td><td>serving module; host shell if tenant resolved, else bare</td><td>✓ <code>025b</code> W4</td></tr><tr><td>D6</td><td>Unknown tenant</td><td><code>/t/{unknown}/…</code></td><td>404</td><td><strong>no tenant shell exists</strong> → bare chrome (§8 A3: default theme, product header only) (§3 S6 uniform copy)</td><td>✓ <code>025b</code> W5</td></tr><tr><td>D6s</td><td><strong>Suspended tenant</strong> (Q7, changed 2026-10-20)</td><td><code>/t/{suspended}/…</code> <strong>with a verified session bound to that tenant</strong></td><td>404</td><td>bare chrome (A3); distinct <strong>"workspace suspended"</strong> message + a non-identifying support line, <strong>no data/nav</strong>; every other caller (unauthenticated / cross-tenant) → D6 uniform 404</td><td>✓ <code>025b</code> W5b</td></tr><tr><td>D7</td><td>Empty list</td><td>list page, zero rows (two variants: <em>no data yet</em> / <em>no results</em>)</td><td>200</td><td>host shell; <code>a-empty-state</code></td><td>✓ <code>025b</code> W6–W7</td></tr><tr><td>D8</td><td>Loading / region error</td><td>HTMX fragment pending / failed</td><td>200 / 5xx</td><td>host shell; <code>a-skeleton</code> rows / <code>a-alert</code> + retry</td><td>✓ <code>025b</code> W8–W9</td></tr></tbody></table></div>
+<p><strong>D6 vs D3 (the distinction that matters):</strong> <code>/t/{unknown}/…</code> → D6 404 rendered <strong>without any tenant shell or branding</strong> (nothing is known about the tenant), whereas <code>/t/{known}/bogus</code> → D3 404 <strong>inside the console shell</strong> (tenant resolved, route unknown). Both show the <em>same uniform copy</em> (§3 S6) — only the chrome differs. <strong>D6 vs D6s (Q7, changed 2026-10-20):</strong> an unknown slug is always a uniform D6 404; a <strong>suspended</strong> slug is a distinct <strong>D6s</strong> page <strong>only</strong> for a caller holding a verified session bound to that tenant — so the suspended page never confirms a tenant's existence to anyone who isn't already inside it (<code>019</code> §5.2 upheld). Both D6 and D6s use the A3 bare chrome and the same HTTP status; D6s offers no data/nav, only the message + a non-identifying support line.</p>
+<hr />
 </section>
-
-<section id="standards">
-  <h2><span class="num">§6</span>Standards &amp; attack vectors</h2>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>Standard</th><th>Requirement</th><th>Binds</th></tr></thead>
-    <tbody>
-      <tr><td>WCAG 2.2 AA 2.4.4 / 4.1.2</td><td>link purpose in context; Time link accessible name</td><td>025a W1/S1</td></tr>
-      <tr><td>WCAG 2.2 AA 2.4.11 / 2.4.7</td><td>focus not obscured by drawer; toolbar focus across swaps</td><td>025a W2, S3/S4</td></tr>
-      <tr><td>WCAG 2.2 AA 1.3.1 / 4.1.3</td><td>table semantics + announced result counts</td><td>025a, 025b W8</td></tr>
-      <tr><td>WCAG 2.2 AA 3.3.1 / 4.1.3</td><td>full-page errors: heading focused, <code>role=alert</code></td><td>025b §3</td></tr>
-      <tr><td>WCAG 2.2 AA 1.4.1</td><td>outcome/error never colour-only</td><td>S1, §3</td></tr>
-      <tr><td>WCAG 2.2 AA 2.5.8 / 1.4.3 / 1.4.11</td><td>≥24×24 targets; token-level contrast</td><td>both</td></tr>
-      <tr><td>OWASP ASVS 5.0</td><td>no internals in 5xx; correlation id surfaced; no PII in payload render</td><td>S1/S6</td></tr>
-      <tr><td><code>019</code> §5.2 tenant rules</td><td>mismatch → 403; unknown slug → 404; no existence reveal</td><td>§5, 025b</td></tr>
-      <tr><td>CSP Level 3 (<code>020</code> S6)</td><td>no inline script in fragments</td><td>both</td></tr>
-      <tr><td>NIST SP 800-63-4</td><td>actor, action, target, time, correlation = the evidence unit</td><td>S1</td></tr>
-    </tbody>
-  </table></div>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>#</th><th>Vector</th><th>Control</th></tr></thead>
-    <tbody>
-      <tr><td>1</td><td>Cross-tenant audit read (no RLS/SELECT guard today)</td><td>S2: contract + TenantCtx-bound query; RLS policy + grant as precondition; deny-closed ⇒ D8 region error</td></tr>
-      <tr><td>2</td><td>Tenant-slug enumeration via D6 copy</td><td>S6: unknown slugs &rarr; uniform D6 404, bare chrome; the <strong>D6s</strong> suspended page is shown <strong>only</strong> to a caller with a verified session bound to that tenant, so no other caller can distinguish suspended from unknown (<code>019</code> §5.2)</td></tr>
-      <tr><td>3</td><td>Error-detail oracles (SQL/stack in 500)</td><td>S6: fixed body per class; only <code>corr_id</code></td></tr>
-      <tr><td>4</td><td>XSS through audit rows / future payload PII</td><td><code>html/template</code> escaping; S1 payload allowlist</td></tr>
-      <tr><td>5</td><td>Render ≠ enforcement (hidden control / stale drawer URL)</td><td>server re-check per request; deny/down ⇒ 403, never a partial list</td></tr>
-      <tr><td>6</td><td>&ldquo;Delete event&rdquo; expectations</td><td>no mutation affordance anywhere; append-only trigger backstop</td></tr>
-      <tr><td>7</td><td>Correlation id leaking outbound</td><td>copy-chip clears; no third-party link next to a full id</td></tr>
-      <tr><td>8</td><td>Loading-state confusion</td><td>skeletons <code>aria-hidden</code>, container <code>aria-busy</code>, announce once</td></tr>
-    </tbody>
-  </table></div>
+<section id="6-standards-attack-vectors">
+<h2>6. Standards &amp; attack vectors</h2>
+<h3>6.1 Standards adherence (what the wireframes must satisfy)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Standard</th><th>Requirement</th><th>Where it binds</th></tr></thead><tbody><tr><td>WCAG 2.2 AA 2.4.4 / 4.1.2</td><td>link purpose in context; <code>a-link</code> on the Time cell carries an accessible name</td><td><code>025a</code> W1/S1</td></tr><tr><td>WCAG 2.2 AA 2.4.11 / 2.4.7</td><td>focus not obscured by the drawer; focus visible on the <code>a-table-toolbar</code> across swaps</td><td><code>025a</code> W2, S3/S4</td></tr><tr><td>WCAG 2.2 AA 1.3.1 / 4.1.3</td><td><code>a-table</code> semantics (<code>caption</code>, <code>th scope</code>, <code>aria-sort</code>); filter result counts announced (<code>role=status</code>)</td><td><code>025a</code>, <code>025b</code> W8</td></tr><tr><td>WCAG 2.2 AA 3.3.1 / 4.1.3</td><td>full-page errors: heading focused on arrival, <code>role=alert</code></td><td><code>025b</code> §3</td></tr><tr><td>WCAG 2.2 AA 1.4.1</td><td>outcome/<code>Failed</code>/<code>Denied</code> never colour-only (<code>a-badge</code> text)</td><td>S1</td></tr><tr><td>WCAG 2.2 AA 2.5.8</td><td>≥24×24 for row links, pagination, retry buttons (<code>020b</code> §5)</td><td>both</td></tr><tr><td>WCAG 2.2 AA 1.4.3 / 1.4.11</td><td>contrast of badge/ghost-button states at token level (<code>020a</code> §6.1)</td><td>both</td></tr><tr><td>OWASP ASVS 5.0 (logging / error handling)</td><td>no internals in 5xx; correlation id surfaced; no PII in payload render</td><td>§3 S1/S6</td></tr><tr><td><code>019</code> §5.2 tenant rules</td><td>path tenant ≠ session → 403; unknown slug → 404; no existence reveal</td><td>§5, <code>025b</code></td></tr><tr><td>CSP Level 3 (strict, <code>020</code> S6)</td><td>drawer/HTMX fragments carry no inline script; copy uses the nonce'd helper</td><td>both</td></tr><tr><td>NIST SP 800-63-4 (audit evidence)</td><td>every row carries actor, action, target, time, correlation — the evidence unit</td><td>§3 S1</td></tr></tbody></table></div>
+<h3>6.2 Attack vectors this design defends against</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Vector</th><th>Control in this design</th></tr></thead><tbody><tr><td>1</td><td><strong>Cross-tenant audit read</strong> (the table has no RLS and no SELECT guard today)</td><td>§3 S2: reader goes through the <code>audit</code> contract with <code>TenantCtx</code>-bound <code>ListQuery</code>; RLS + policy + <code>NOBYPASSRLS</code> are a precondition of the backend task; no policy ⇒ no rows (deny-closed), rendered as the D8 region error</td></tr><tr><td>2</td><td><strong>Tenant-slug enumeration</strong> via D6 copy or timing</td><td>§3 S6 + constraint 4: <strong>unknown</strong> slugs → uniform D6 404, default theme; the <strong>suspended</strong> D6s page is shown <strong>only</strong> to a caller with a verified session bound to that tenant, so no unauthenticated/cross-tenant caller can distinguish suspended from unknown (<code>019</code> §5.2)</td></tr><tr><td>3</td><td><strong>Error-detail oracles</strong> (SQL/driver text/stack in 500)</td><td>§3 S6: fixed 500 body per failure class; only <code>corr_id</code> exposed</td></tr><tr><td>4</td><td><strong>XSS through audit rows</strong> (a crafted actor/resource id, or a future writer's payload PII)</td><td><code>html/template</code> escaping everywhere; S1 payload <strong>allowlist</strong> render; raw tokens shown as <code>a-code</code>, never as HTML</td></tr><tr><td>5</td><td><strong>Render ≠ enforcement</strong> — a hidden control or a stale drawer URL</td><td>§2.5: server re-checks on every list/detail request; PDP deny/down ⇒ 403 (D2), never a partial list</td></tr><tr><td>6</td><td><strong>Evidence tampering expectations</strong> — an admin expects "delete event"</td><td>C13 exposes <strong>no</strong> mutation affordance (append-only trigger is the backstop, grill answer 5)</td></tr><tr><td>7</td><td><strong>Leaking a correlation id into third-party requests</strong></td><td>the copy-chip clears to clipboard per <code>020b</code> <code>a-code</code>; no outbound link renders next to a full corr id</td></tr><tr><td>8</td><td><strong>Loading-state confusion</strong> (announcing skeletons, blocking AT)</td><td><code>025b</code> W8: skeletons <code>aria-hidden</code>, container <code>aria-busy</code>, results announced once after swap</td></tr></tbody></table></div>
+<hr />
 </section>
-
-<section id="grill">
-  <h2><span class="num">§7</span>Grilling record</h2>
-
-  <h3>7.1 Self-grill (round 1 — design-grill, agent, 2026-10-18)</h3>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>#</th><th>Answer</th></tr></thead>
-    <tbody>
-      <tr><td>0</td><td><strong>Extensiveness.</strong> Why-preamble ✓; every decision carries alternatives with cost (outcome A/B/C, pagination ×3, detail ×3, D6 copy ×2, Q1–Q7); design-level but exact contracts (reader signature, index/RLS/grant list); drawn: C13's 7 states + Family D's 9 drawings + binding copy tables + application matrix + enumerated V-plans.</td></tr>
-      <tr><td>0b</td><td><strong>Seams.</strong> One new contract seam: <code>audit.AuditReader</code> (interface + module-provided default; no registry — one provider, one consumer, rule 10 explicitly honored). Consumed: components (020b), shells (020c), branding (020a), RBAC (M3.3), writers (M2.7/M3.5). Amendments recorded, not invented: <strong>A1</strong> (<code>a-inline-error</code> + <code>429</code>), <strong>A2</strong> (<code>a-empty-state</code> action optional).</td></tr>
-      <tr><td>1</td><td>Goal: approved C13 + Family D wireframes with shared row/outcome/copy contracts. Non-goal: building any page/API/migration/component. Touches: design docs only.</td></tr>
-      <tr><td>2</td><td>Outcome: derive+override vs column (→M3.5) vs none. Pagination: keyset vs offset+COUNT vs infinite scroll. Detail: drawer+URL vs page vs inline expand. Doc shape: umbrella+2 sub-designs (020/022 precedent). Empty: two variants vs one generic.</td></tr>
-      <tr><td>3</td><td>10× break: unbounded rows → keyset + (tenant,time) index; break point is Action/Actor filters at 10⁸ rows (unindexed substring) — documented accepted v1 cost + follow-up index.</td></tr>
-      <tr><td>4</td><td>Contracts: events none; OpenAPI none (reader is Go-consumer-defined); DB none in UX.5 — S2 specifies the backend precondition as the owning task's change; §4 issues a writer convention note to M2.7/M3.5.</td></tr>
-      <tr><td>5</td><td>Nothing non-append-only; C13 has zero mutation affordances; <code>audit_deny_mutation</code> remains the backstop.</td></tr>
-      <tr><td>6</td><td>No new rows; <code>ListQuery.TenantID</code> from verified TenantCtx only.</td></tr>
-      <tr><td>7</td><td>PEP = M3.3 route guard; PDP decides read permission; deny/timeout ⇒ 403 (D2), never an empty list that reads as &ldquo;no events&rdquo;.</td></tr>
-      <tr><td>8</td><td>Metadata-only payloads + allowlist; no secrets; fictional data only in drawings; actor ids not resolved to emails (Q6).</td></tr>
-      <tr><td>9</td><td>No other module's DB — reader is audit's own contract seam.</td></tr>
-      <tr><td>10</td><td>n/a (read path); rows shown were written in-tx by M1.7/M2.7.</td></tr>
-      <tr><td>11</td><td>No new <code>go.mod</code>; reader lands in <code>modules/audit/contract</code>; templates → <code>libs/ui</code> when built.</td></tr>
-      <tr><td>12</td><td>SPI: no registry (explicitly not built, rule 10). Sealed: no pluggable per-tenant audit renderer, no configurable outcome taxonomy in v1.</td></tr>
-      <tr><td>13</td><td>No dependencies (stdlib + libs/ui + existing components).</td></tr>
-      <tr><td>14</td><td>Minimal diff: three .md + three .html. No code/CSS/migration.</td></tr>
-      <tr><td>15</td><td>Verify: V-plans in each sub-design + parent suite; rollback = docs only. Expensive-to-reverse decisions: URL-backed filter model (S3), row contract (S1), uniform-404 copy (S6).</td></tr>
-      <tr><td>16</td><td>Serves <strong>UX.5</strong> — <em>wireframes + states approved; feeds 5.1</em>.</td></tr>
-      <tr><td>17</td><td><strong>Buildable from the doc alone?</strong> Yes for the design deliverable; residual M5.1 task design (htmx wiring/i18n) correctly out of scope. Improvisation eliminated: outcome derivation, reader shape + backend precondition, filter/pagination/URL semantics, drawer focus contract, channel-per-failure, copy per state.</td></tr>
-    </tbody>
-  </table></div>
-
-  <h4>Findings (round 1) → applied in the same change</h4>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>ID</th><th>Finding</th><th>Fix</th></tr></thead>
-    <tbody>
-      <tr><td><strong>F1</strong></td><td><code>020b</code> lists <code>a-inline-error</code> variants as <code>403/404/500/offline</code> — D4 (429) has none</td><td><strong>Amendment A1</strong> recorded; 025b W3 annotated as an amendment consumer</td></tr>
-      <tr><td><strong>F2</strong></td><td><code>a-empty-state</code> = &ldquo;heading + primary action&rdquo;; audit and some lists have no action</td><td><strong>Amendment A2</strong>: action optional; no-results variant carries Clear filters</td></tr>
-      <tr><td><strong>F3</strong></td><td>Future writers could silently break outcome derivation</td><td>§4(b) binds writers (last-segment rule or <code>payload.outcome</code>); cross-task note to M2.7/M3.5</td></tr>
-      <tr><td><strong>F4</strong></td><td><code>ListQuery</code> edge cases unspecified (empty cursor, Limit=0, stale cursor, From&gt;To)</td><td>S2/S3 pin: Limit 0→50, &gt;100→100; stale cursor → page 1; From&gt;To swapped; bad filter value → 400 region error, not an empty list</td></tr>
-      <tr><td><strong>F5</strong></td><td>D4's API half named but unshaped</td><td>025b W3 pins <code>application/problem+json</code> (<code>status:429</code>, <code>Retry-After</code> echoed); shape owned by gateway/M5.2</td></tr>
-      <tr><td><strong>F6</strong></td><td>C1/C16 consumers named without a hand-off — UX.4 might draw a different row</td><td>S1 now says: C16/E6 render all six fields; <strong>C1 renders the sanctioned subset (time · actor · action) per 024a</strong></td></tr>
-      <tr><td><strong>F7</strong></td><td>Request-id chip allowed on 403 but not wired through §5/W1</td><td>025b W1 draws the chip; states with no investigative value excluded</td></tr>
-    </tbody>
-  </table></div>
-  <p><strong>Verdict (round 1): APPROVED WITH CHANGES</strong> — F1–F7 required, all additive; no
-  architectural change. Re-grill of the changed parts: <strong>no new findings</strong> (self-pass
-  exit rule satisfied).</p>
-
-  <h3>7.2 Independent critic (design-critic, generator ≠ evaluator)</h3>
-  <div class="note"><p><strong>Independent design-critic round (2026-10-19): verdict APPROVED WITH
-  CHANGES; findings 1–9 applied same day; Status stays DRAFT pending user review.</strong></p></div>
-  <p>Reviewed cold against <code>AGENTS.md</code>, <code>MILESTONES.md</code> (UX.5 row),
-  <code>019</code> §5.1, <code>020b</code>/<code>020c</code>, the peer <code>024*</code> set and the
-  <strong>live code</strong> (<code>modules/audit/migrations</code>, <code>modules/audit/contract</code>,
-  <code>modules/authn/internal/opstorage/</code>); nine findings, quote-backed.</p>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>#</th><th>Finding (severity)</th><th>Disposition</th></tr></thead>
-    <tbody>
-      <tr><td><strong>1</strong></td><td>Resource column had no defined source when the payload lacks <code>resource_type</code>/<code>resource_id</code> — which is every live <code>authn</code> row (<code>025a</code> drew <code>client·web</code>, a shape no writer produces)</td><td><strong>Applied</strong> — S1 pins the fallback (type: payload → §4.1 action-prefix map → unresolved renders <code>—</code>; id: <code>payload.resource_id</code> → <code>audit_log.subject</code>); <code>AuditEntryView.ResourceType/ResourceID</code> comments state the source; <code>025a</code> W1 drawing corrected (<code>client·web</code> → <code>—</code>)</td></tr>
-      <tr><td><strong>2</strong></td><td>Resource-type filter vocabulary ≠ written tokens: <code>schema</code>/<code>settings</code> match nothing, <code>membership</code> had no option; drawings used <code>member·</code>/<code>setting·</code></td><td><strong>Applied</strong> — §4.1 gains the display-label→token map (User→<code>user</code>, Group→<code>group</code>, Membership→<code>membership</code>, Attribute schema→<code>attribute_schema</code>, Tenant→<code>tenant</code>; <code>session</code>/<code>token</code> hidden until <code>023</code>); S3's options rebound to it; W1 drawings use the tokens; the filter is documented as payload-only</td></tr>
-      <tr><td><strong>3</strong></td><td>Default <code>range=7d</code> let W4 render &ldquo;No audit events yet&rdquo; over a tenant whose newest event is 8 days old</td><td><strong>Applied</strong> — default range is now <strong>All time</strong> (S3, Q4, <code>025a</code> W1 drawing); W4 additionally gated on the reader's <code>ListResult.HasAny</code> (S2, <code>025a</code> W4, <code>025b</code> §5.0)</td></tr>
-      <tr><td><strong>4</strong></td><td>Time header drawn as a working sort control <code>ListQuery</code> could not serve (no order parameter, no reversed-keyset semantics)</td><td><strong>Applied</strong> — <code>ListQuery.OldestFirst</code> with pinned reversed keyset (<code>occurred_at ASC, id ASC</code>), direction-encoded cursor (wrong direction → page 1), header toggles <code>?order=asc</code> with <code>aria-sort</code> tracking it (S1/S2/S3, <code>025a</code> column contract)</td></tr>
-      <tr><td><strong>5</strong></td><td>F4 asserted <code>From &gt; To</code> → swapped and zero-<code>To</code> semantics that S2 never stated</td><td><strong>Applied</strong> — S2's <code>ListQuery</code> comments now state both edge cases (zero <code>To</code> = no upper bound; <code>From &gt; To</code> swapped; <code>Limit</code> bounds restated), so F4's claim is true of the contract text</td></tr>
-      <tr><td><strong>6</strong></td><td>Retry mechanics unspecified, and the malformed-filter 400 borrowed W6's connection copy for a hand-edited URL</td><td><strong>Applied</strong> — retry pinned as server-rendered <code>a-button</code> carrying <code>hx-get</code> to the same results URL (no-JS: plain GET link) in S5, <code>025a</code> W6, <code>025b</code> §3/W9; malformed filter is a documented <strong>full-page 400 branch</strong> with its own copy in <code>025b</code> §3/§4; F4's row corrected to name it</td></tr>
-      <tr><td><strong>7</strong></td><td>D6's bare chrome was a fifth shell not in <code>020c</code>'s inventory and not recorded as an amendment</td><td><strong>Applied</strong> — <strong>amendment A3</strong> recorded (§8): bare default-theme chrome (product header + content, no nav, no tenant name/branding), used only by D6; referenced from constraint 4, §5 and <code>025b</code></td></tr>
-      <tr><td><strong>8</strong></td><td>§4 listed no payload keys, so every live <code>authn.token.issued</code> drawer renders 100&nbsp;% <code>&lt;redacted&gt;</code> unacknowledged</td><td><strong>Applied</strong> — §4.2 records the per-action payload keys (<code>authn.token.issued</code> → <code>scopes</code>, <code>amr</code>, <code>grant</code>; <code>authn.client.auth_failed</code> → <code>{}</code>) and S1 states the fully-redacted v1 render is deliberate (Q3), naming where a key is deliberately allowlisted</td></tr>
-      <tr><td><strong>9</strong></td><td>The no-results template differed byte-wise between <code>025b</code> §3 and §5.0 (&ldquo;clear the filters&rdquo; vs &ldquo;clear them&rdquo;)</td><td><strong>Applied</strong> — §5.0's template is now byte-identical to §3's</td></tr>
-    </tbody>
-  </table></div>
+<section id="7-grilling-record">
+<h2>7. Grilling record</h2>
+<h3>7.1 Self-grill (round 1 — <code>design-grill</code>, agent, 2026-10-18)</h3>
+<p>Run against the three-doc set as drafted (umbrella + <code>025a</code> + <code>025b</code>). Wireframe design-only, so the DB/event/OpenAPI answers stay <em>none/contract-level</em>; the substance is §0 extensiveness, §0b seams and the drawn states.</p>
+<p><strong>Answers 0–17:</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Answer</th></tr></thead><tbody><tr><td>0</td><td><strong>Extensiveness.</strong> Why-preamble ✓ (problem/value/criticality + task id/restated <em>Depends → Done when</em>). Every decision carries alternatives with cost (S1 outcome A/B/C, S3 pagination ×3, S4 detail ×3, <code>025b</code> D6 copy ×2, Q1–Q7). Contracts are design-level but exact (S2's full Go reader signature, index/RLS/grant list). Drawn: C13's 7 states (<code>025a</code> W1–W7), Family D's 9 drawings (<code>025b</code> W1–W9), binding copy tables, an application matrix, enumerated V1–V12 test plans.</td></tr><tr><td>0b</td><td><strong>Seams.</strong> One <strong>new contract seam</strong>: <code>audit.AuditReader</code> (consumer <code>M5.1</code>) — interface + module-provided default (the <code>audit</code> store), no registry needed (one provider, one consumer today — rule 10 satisfied by <em>not</em> building a registry; explicitly sealed). Everything else is <strong>consumed</strong>: components from <code>020b</code>, shells from <code>020c</code>, branding from <code>020a</code>, RBAC from <code>M3.3</code>, taxonomy writers from <code>M2.7</code>/<code>M3.5</code>. Amendments recorded, not invented in a wireframe: <strong>A1</strong> (<code>a-inline-error</code> + <code>429</code> variant) and <strong>A2</strong> (<code>a-empty-state</code> action optional).</td></tr><tr><td>1</td><td><strong>Restate.</strong> Goal: approved wireframes for C13 + Family D states with the shared row/outcome/copy contracts. Non-goal: building any page, API, migration or component. Main interface: <code>025a</code> row contract (S1) + <code>audit.AuditReader</code> (S2, design-level). Touches: design docs only (+ recorded <code>020b</code> amendments). Extension surface: <em>writers</em> extend the taxonomy (§4 rule); the reader has one default (<code>audit</code> store); UI extension = new filters (URL-backed, additive).</td></tr><tr><td>2</td><td><strong>Alternatives.</strong> Outcome: <strong>A derive + payload override</strong> (chosen) vs B outcome column (→ <code>M3.5</code> upgrade, Q2) vs C no outcome (rejects <em>Done when</em>). Pagination: <strong>keyset cursor</strong> vs offset+COUNT (unstable append-only) vs infinite scroll (AT-hostile). Detail: <strong>drawer+URL</strong> vs detail page (loses context) vs inline expand (unshareable). Layout of <code>025</code>: <strong>umbrella + 2 sub-designs</strong> (AGENTS/<code>020</code>/<code>022</code> precedent) vs monolith. Empty states: <strong>two variants</strong> (no-data vs no-results) vs one generic empty.</td></tr><tr><td>3</td><td><strong>10× break.</strong> Audit rows grow without bound — keyset pagination + <code>(tenant_id, occurred_at DESC, id DESC)</code> index is the designed answer; the break point is the <strong>Action/Actor filters at 10⁸ rows</strong> (unindexed substring actor) — documented as a v1 accepted cost + follow-up index (S3 cost note). Template cost is 1 shell region + 9 drawings, not per-row state.</td></tr><tr><td>4</td><td><strong>Contracts.</strong> Events: <strong>none</strong> (read-only). OpenAPI: <strong>none</strong> in UX.5 (the reader is Go-consumer-defined; <code>M5.2</code> may expose it later). DB: <strong>none</strong> in UX.5 — but S2 <em>specifies</em> the backend precondition (RLS policy + <code>GRANT SELECT</code> + index) as the owning task's change; §4 issues a <strong>writer convention note</strong> to <code>M2.7</code>/<code>M3.5</code> (last-segment rule or <code>payload.outcome</code>). Taxonomy tokens are display data, versioned by §4, not event subjects.</td></tr><tr><td>5</td><td><strong>Immutability.</strong> Nothing non-append-only touched; C13 renders <code>audit_log</code> through a reader with <strong>zero mutation affordances</strong> (vector 6). <code>audit_deny_mutation</code> remains the backstop.</td></tr><tr><td>6</td><td><strong>New rows:</strong> none (design-only). The reader's <code>ListQuery</code> carries <code>TenantID</code> from verified <code>TenantCtx</code> only (STRUCTURE rule 4), and S2 makes RLS a precondition — so future rows/queries are tenant-bound by construction.</td></tr><tr><td>7</td><td><strong>PEP/PDP.</strong> Route guarded by the <code>M3.3</code> PEP; PDP decides <code>audit:read</code>-class permission per <code>D017</code>/RBAC; <strong>deny or timeout ⇒ 403 (D2)</strong>, never a partial list or an empty list that reads as "no events" (an empty list must not be forgeable by a deny — <code>025b</code> §4 binds this). Render-time nav hiding is display-only (§2.5).</td></tr><tr><td>8</td><td><strong>Secrets/PII.</strong> Rows are metadata-only by contract (<code>013</code> §3.5) and the renderer adds an allowlist (S1); no tokens/secrets ever enter <code>payload</code> (writers' rule, <code>M2.7</code> §7.11 precedent). Fictional data only in drawings (no real tenant/PII anywhere — STRUCTURE rule 7). Actor ids are not resolved to emails (Q6).</td></tr><tr><td>9</td><td><strong>Other DBs:</strong> no — C13 reads via <code>audit</code>'s own contract; the console never opens an <code>audit.*</code> query itself (S2).</td></tr><tr><td>10</td><td><strong>Tx + outbox:</strong> n/a (read path). The rows being <em>read</em> were written in-tx by <code>M1.7</code>/<code>M2.7</code> — C13 shows committed, in-tx-consistent facts only (a row appears with its event, never half-written).</td></tr><tr><td>11</td><td><strong><code>go.mod</code> layout:</strong> no new module; the reader interface lands in the existing <code>modules/audit/contract</code>; templates (when built) go to the approved <code>libs/ui</code> (<code>020</code> §0c).</td></tr><tr><td>12</td><td><strong>SPI:</strong> no registry (one provider, one consumer — explicitly not built, rule 10). The only seam is <code>AuditReader</code> (0b). Sealed: no pluggable per-tenant audit renderer, no configurable outcome taxonomy in v1 (§4 is fixed display data; a second consumer would justify extraction).</td></tr><tr><td>13</td><td><strong>Dependencies:</strong> none (stdlib + <code>libs/ui</code> + existing components).</td></tr><tr><td>14</td><td><strong>Minimal diff:</strong> three <code>.md</code> + three <code>.html</code> companions. No code, no CSS, no migration (grill answer 14).</td></tr><tr><td>15</td><td><strong>Verify/rollback.</strong> V1–V12 test plan (§9-ish of each sub-design) + <code>UX.6</code> consolidates; rollback = docs only. The expensive-to-reverse commitments are the <strong>URL-backed filter model</strong> (S3), the <strong>row contract</strong> (S1) and the <strong>uniform-404 copy</strong> (S6) — they bind <code>M5.1</code>/<code>M2.5</code>/<code>M5.5</code>.</td></tr><tr><td>16</td><td>Serves <strong><code>UX.5</code></strong> — <em>wireframes + states approved; feeds 5.1</em>.</td></tr><tr><td>17</td><td><strong>Buildable from the doc alone?</strong> Yes for the <em>design</em> deliverable (every state drawn, copy fixed, contracts signed). The <code>M5.1</code> implementer still needs their own task design for htmx wiring/i18n — correctly out of scope. Residual improvisation eliminated here: outcome derivation (S1), reader shape + backend precondition (S2), filter/pagination/URL semantics (S3), drawer focus contract (S4), which channel each failure uses (S5), copy per state (<code>025b</code> §3).</td></tr></tbody></table></div>
+<p><strong>Findings (round 1) → applied in the same change:</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>ID</th><th>Finding</th><th>Fix</th></tr></thead><tbody><tr><td><strong>F1</strong></td><td><code>020b</code> §3.4 lists <code>a-inline-error</code> variants as <code>403/404/500/offline</code> — <strong>D4 (429) has no variant</strong>, yet <code>025b</code> W3 draws it</td><td><strong>Amendment A1</strong> recorded (§8): add <code>429</code> to <code>a-inline-error</code> variants; W3 annotated as an amendment consumer (same precedent as <code>a-confirm-dialog</code>)</td></tr><tr><td><strong>F2</strong></td><td><code>a-empty-state</code> is specified as "heading + primary action" — <strong>audit and some lists have no primary action</strong> (D7 no-data variant)</td><td><strong>Amendment A2</strong> recorded (§8): action is <strong>optional</strong>; no-data empty states render heading + body, and the no-results variant carries <code>Clear filters</code></td></tr><tr><td><strong>F3</strong></td><td>S1 derives outcome from tokens, but <strong>§4's future writers could silently break it</strong> (e.g. <code>M3.5</code> choosing <code>decision.deny</code> vs <code>authz.decision.deny</code>)</td><td>§4 rule (b) now <strong>binds writers</strong>: last segment must fall out of S1 or set <code>payload.outcome</code>; note issued to <code>M2.7</code>/<code>M3.5</code> as a cross-task commitment (grill answer 4)</td></tr><tr><td><strong>F4</strong></td><td>S2 states the backend gap but the <strong>default-value/edge cases of <code>ListQuery</code></strong> were unspecified (empty cursor, <code>Limit=0</code>, cursor from an old filter set, <code>To</code> &lt; <code>From</code>)</td><td>S3/S2 now pin: <code>Limit</code> 0→50, &gt;100→100; stale cursor ignored → first page (also a wrong-direction cursor, critic 4); <code>From &gt; To</code> → swapped and zero-<code>To</code> = no upper bound (in S2's comments, critic 5); unknown filter value → <strong>400 full-page defensive branch with its own copy (<code>025b</code> §3), not an empty list</strong> (empty must never be forgeable, P7; channel corrected by critic 6)</td></tr><tr><td><strong>F5</strong></td><td>D4's API half was named ("JSON problem doc") but never specified — a spec without a shape invites improvisation</td><td><code>025b</code> §3 W3 pins the response as <code>application/problem+json</code> (<code>type: about:blank</code>, <code>status: 429</code>, <code>title</code>, <code>Retry-After</code> echoed) — <strong>no new OpenAPI in UX.5</strong>, shape owned by <code>M5.2</code>/gateway</td></tr><tr><td><strong>F6</strong></td><td>The C1/C16 consumers of S1 were named in §1.1 but no hand-off was stated — <code>UX.4</code> might draw a <em>different</em> recent-activity row</td><td>§3 S1 now says explicitly: <strong>C16/E6 render all six fields; C1 renders the sanctioned subset (time · actor · action) per <code>024a</code> C1</strong> — a subset, never a divergent shape; <code>UX.4</code>/<code>M6.1</code> consume this contract</td></tr><tr><td><strong>F7</strong></td><td>S6 allows a request-id chip on 403 "support investigates denials" but §5's matrix and <code>025b</code> W1 must agree</td><td><code>025b</code> W1 draws the chip; §5 D2 row links it; states with no investigative value (404/429/D6) explicitly excluded</td></tr></tbody></table></div>
+<p><strong>Verdict (round 1): APPROVED WITH CHANGES</strong> — F1–F7 required, all additive (two recorded <code>020b</code> amendments, contract edge cases, copy/cross-ref alignment); no architectural change. The changed parts re-grill; the independent <code>design-critic</code> round then runs before user review.</p>
+<p><strong>Re-grill (round 1b, same session):</strong> F1 (A1), F2 (A2), F3 (§4(b)), F4 (S2/S3 edge cases), F5 (<code>025b</code> W3 problem-doc shape), F6 (S1 consumer note), F7 (W1 chip) applied; re-checked against the drawn wireframes — <strong>no new findings</strong> (two-round exit rule for the self pass is satisfied).</p>
+<h3>7.2 Independent critic (<code>design-critic</code>, generator ≠ evaluator)</h3>
+<p><strong>Independent design-critic round (2026-10-19): verdict APPROVED WITH CHANGES; findings 1–9 applied same day; Status stays DRAFT pending user review.</strong></p>
+<p>Reviewed cold against <code>AGENTS.md</code>, <code>MILESTONES.md</code> (UX.5 row), <code>019</code> §5.1, <code>020b</code>/<code>020c</code>, the peer <code>024*</code> set and the <strong>live code</strong> (<code>modules/audit/migrations</code>, <code>modules/audit/contract</code>, <code>modules/authn/internal/opstorage/</code>); nine findings, quote-backed.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Finding (severity)</th><th>Disposition</th></tr></thead><tbody><tr><td><strong>1</strong></td><td>Resource column had no defined source when the payload lacks <code>resource_type</code>/<code>resource_id</code> — which is every live <code>authn</code> row (<code>025a</code> drew <code>client·web</code>, a shape no writer produces)</td><td><strong>Applied</strong> — S1 pins the fallback (type: payload → §4.1 action-prefix map → unresolved renders <code>—</code>; id: <code>payload.resource_id</code> → <code>audit_log.subject</code>); <code>AuditEntryView.ResourceType/ResourceID</code> comments state the source; <code>025a</code> W1 drawing corrected (<code>client·web</code> → <code>—</code>)</td></tr><tr><td><strong>2</strong></td><td>Resource-type filter vocabulary ≠ written tokens: <code>schema</code>/<code>settings</code> match nothing, <code>membership</code> had no option; drawings used <code>member·</code>/<code>setting·</code></td><td><strong>Applied</strong> — §4.1 gains the display-label→token map (User→<code>user</code>, Group→<code>group</code>, Membership→<code>membership</code>, Attribute schema→<code>attribute_schema</code>, Tenant→<code>tenant</code>; <code>session</code>/<code>token</code> hidden until <code>023</code>); S3's options rebound to it; W1 drawings use the tokens; the filter is documented as payload-only</td></tr><tr><td><strong>3</strong></td><td>Default <code>range=7d</code> let W4 render "No audit events yet" over a tenant whose newest event is 8 days old</td><td><strong>Applied</strong> — default range is now <strong>All time</strong> (S3, Q4, <code>025a</code> W1 drawing); W4 additionally gated on the reader's <code>ListResult.HasAny</code> (S2, <code>025a</code> W4, <code>025b</code> §5.0)</td></tr><tr><td><strong>4</strong></td><td>Time header drawn as a working sort control <code>ListQuery</code> could not serve (no order parameter, no reversed-keyset semantics)</td><td><strong>Applied</strong> — <code>ListQuery.OldestFirst</code> with pinned reversed keyset (<code>occurred_at ASC, id ASC</code>), direction-encoded cursor (wrong direction → page 1), header toggles <code>?order=asc</code> with <code>aria-sort</code> tracking it (S1/S2/S3, <code>025a</code> column contract)</td></tr><tr><td><strong>5</strong></td><td>F4 asserted <code>From &gt; To</code> → swapped and zero-<code>To</code> semantics that S2 never stated</td><td><strong>Applied</strong> — S2's <code>ListQuery</code> comments now state both edge cases (zero <code>To</code> = no upper bound; <code>From &gt; To</code> swapped; <code>Limit</code> bounds restated), so F4's claim is true of the contract text</td></tr><tr><td><strong>6</strong></td><td>Retry mechanics unspecified, and the malformed-filter 400 borrowed W6's connection copy for a hand-edited URL</td><td><strong>Applied</strong> — retry pinned as server-rendered <code>a-button</code> carrying <code>hx-get</code> to the same results URL (no-JS: plain GET link) in S5, <code>025a</code> W6, <code>025b</code> §3/W9; malformed filter is a documented <strong>full-page 400 branch</strong> with its own copy in <code>025b</code> §3/§4; F4's row corrected to name it</td></tr><tr><td><strong>7</strong></td><td>D6's bare chrome was a fifth shell not in <code>020c</code>'s inventory and not recorded as an amendment</td><td><strong>Applied</strong> — <strong>amendment A3</strong> recorded (§8): bare default-theme chrome (product header + content, no nav, no tenant name/branding), used only by D6; referenced from constraint 4, §5 and <code>025b</code></td></tr><tr><td><strong>8</strong></td><td>§4 listed no payload keys, so every live <code>authn.token.issued</code> drawer renders 100 % <code>&lt;redacted&gt;</code> unacknowledged</td><td><strong>Applied</strong> — §4.2 records the per-action payload keys (<code>authn.token.issued</code> → <code>scopes</code>, <code>amr</code>, <code>grant</code>; <code>authn.client.auth_failed</code> → <code>{}</code>) and S1 states the fully-redacted v1 render is deliberate (Q3), naming where a key is deliberately allowlisted</td></tr><tr><td><strong>9</strong></td><td>The no-results template differed byte-wise between <code>025b</code> §3 and §5.0 ("clear the filters" vs "clear them")</td><td><strong>Applied</strong> — §5.0's template is now byte-identical to §3's</td></tr></tbody></table></div>
+<hr />
 </section>
-
-<section id="questions">
-  <h2><span class="num">§8</span>Open questions &amp; recorded decisions</h2>
-  <h3>Amendments recorded here (binding; landed in the owning doc's next edit)</h3>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>ID</th><th>Amendment</th><th>Precedent</th></tr></thead>
-    <tbody>
-      <tr><td><strong>A1</strong></td><td><code>020b</code> §3.4: <code>a-inline-error</code> gains a <strong><code>429</code></strong> variant (heading + plain-language wait copy + optional retry; used by D4)</td><td><code>a-confirm-dialog</code> (022 §9.2 F4)</td></tr>
-      <tr><td><strong>A2</strong></td><td><code>020b</code> §3.3: <code>a-empty-state</code>'s primary action is <strong>optional</strong> (heading + body may stand alone — audit D7 no-data)</td><td>—</td></tr>
-      <tr><td><strong>A3</strong></td><td><code>020c</code> §3: a <strong>bare chrome</strong> variant — default tokens, product header (logo + product name) only, no nav, no tenant name, no tenant branding — used by <strong>D6</strong> (unknown tenant) <strong>and D6s</strong> (suspended tenant), recorded here per critic finding 7</td><td>—</td></tr>
-      <tr><td><strong>A4</strong></td><td><code>020b</code> §3.2: <code>a-input</code> gains a <strong><code>date</code></strong> variant (<code>type=&quot;date&quot;</code>; min/max; UTC day semantics; a11y label contract) — used by C13&rsquo;s custom From/To range (Q4, changed 2026-10-20)</td><td><code>a-inline-error</code> + <code>429</code> (<strong>A1</strong>); <code>a-confirm-dialog</code> (<code>022</code> §9.2 F4)</td></tr>
-    </tbody>
-  </table></div>
-  <h3>Open questions for the user (each with a recommended answer)</h3>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>Q</th><th>Question</th><th>Recommended answer</th></tr></thead>
-    <tbody>
-      <tr><td>Q1</td><td><strong>Who builds the audit read path?</strong> C13 cannot exist without reader + RLS + <code>GRANT SELECT</code> + index (§3 S2) — none exist today. Split as <code>M5.1</code> (page) consumes an <code>audit</code>-module contract task? Or fold the reader into <code>M5.1</code> (it owns the console, but the store is <code>audit</code>'s — STRUCTURE rule 2 says the store owner exposes the seam)?</td><td><strong>Store owner exposes it:</strong> add the reader seam + RLS/grant/index to the <code>audit</code> module under <code>M5.1</code>'s design (one owner per store; console stays a consumer). <code>UX.5</code> does not build it — recorded as a <code>M5.1</code> scope note.</td></tr>
-      <tr><td>Q2</td><td><strong>Outcome column now or derived?</strong> S1 recommends derive + payload override (no migration in UX.5); an <code>outcome</code> column is cleaner but an <code>audit</code>-module migration + backfill + three writers.</td><td><strong>Derive now (S1-A)</strong>; take the <code>outcome</code> column as an <strong><code>M3.5</code> upgrade</strong> together with decision-audit rows (it becomes indexed + authoritative when allow/deny becomes evidence).</td></tr>
-      <tr><td>Q3</td><td><strong>Payload render:</strong> allowlist keys (recommended, defense-in-depth) vs trust <code>013</code>'s metadata-only promise vs raw-for-privileged?</td><td><strong>Allowlist</strong> (S1) — a future <code>M2.7</code>/<code>M3.5</code> writer cannot leak PII onto a compliance screen; cost = occasionally showing <code>"&lt;redacted&gt;"</code> for a useful debug key (add keys deliberately via §4.2 — which also records that live <code>authn.*</code> rows render redacted in v1, critic finding 8).</td></tr>
-      <tr><td>Q4</td><td><strong>Time-range control:</strong> presets only (recommended — <code>a-input</code> has no <code>date</code> variant) vs presets + custom range (needs a new <code>a-input date</code> variant + <code>020b</code> amendment)?</td><td><strong>Changed (2026-10-20): presets + custom range.</strong> v1 ships the presets (24h/7d/30d/90d/All time, <strong>default All time</strong> — unchanged, critic finding 3) <strong>plus a custom From/To range</strong> as <strong>two <code>a-input date</code> fields + Apply</strong> (amendment <strong>A4</strong>): validated <code>From ≤ To</code>, future dates rejected, invalid range fails closed via S5.</td></tr>
-      <tr><td>Q5</td><td><strong>Export on C13?</strong> A &ldquo;Download CSV&rdquo; button is one line on the wireframe but the export API is <code>M6.1</code>/C16 territory.</td><td><strong>Changed (2026-10-20): &ldquo;Download CSV&rdquo; on C13 in v1.</strong> It <strong>streams from the same <code>audit</code> reader seam</strong> (S2), applies the <strong>same RBAC/PEP</strong> as the page and the <strong>same payload allowlist</strong> (S1 — no redaction bypass), and the <strong>export action is itself audited</strong> (append-only). Recorded as an <strong><code>M5.1</code> scope note</strong>: the reader gains a streaming CSV method. (C16/<code>M6.1</code> still owns the <em>evidence bundle</em>.)</td></tr>
-      <tr><td>Q6</td><td><strong>Actor display:</strong> raw actor id (recommended — no cross-module lookup) vs resolve actor → display name via <code>directory</code> (extra contract + latency + a privacy question)?</td><td><strong>Raw id in v1</strong> (<code>a-code</code>); name resolution is a <code>M5.1</code> enhancement if support tickets show it is needed — resolving would add a directory dependency to every audit row render.</td></tr>
-      <tr><td>Q7</td><td><strong>Suspended-tenant messaging on D6:</strong> uniform 404 (recommended — <code>019</code> §5.2, zero enumeration) vs &ldquo;this workspace is suspended&rdquo; for a verified session of that tenant?</td><td><strong>Changed (2026-10-20): distinct &ldquo;workspace suspended&rdquo; page</strong> — the <strong>D6s</strong> state — rendered <strong>only</strong> to a caller holding a <strong>verified session bound to that tenant</strong> (tenant id from the verified session/token, never request input); message + a <strong>non-identifying support line</strong>, <strong>no data/nav</strong>, A3 bare chrome. Every other caller (unauthenticated / cross-tenant) still gets the <strong>uniform D6 404</strong>, so <code>019</code> §5.2 (zero enumeration) is upheld. Sign-in copy for a suspended session stays <code>M2.5</code>&rsquo;s; revisit with <code>M5.5</code>.</td></tr>
-    </tbody>
-  </table></div>
-  <p><strong>Decisions recorded from the self-grill:</strong> F1→A1 · F2→A2 · F3→§4(b) writer rule ·
-  F4→S2/S3 edge cases · F5→<code>025b</code> W3 problem-doc shape · F6→S1 consumer note (C1/C16) ·
-  F7→W1 request-id chip. <strong>From the independent critic round (2026-10-19, §7.2):</strong>
-  findings 1→S1/§4.1 resource fallback · 2→§4.1 label→token map + S3 options · 3→default
-  <code>All time</code> + <code>HasAny</code> · 4→<code>OldestFirst</code> + <code>?order=asc</code> ·
-  5→S2 edge-case comments · 6→retry mechanics + 400 branch · 7→amendment A3 · 8→§4.2 payload keys ·
-  9→byte-identical no-results template. Status stays <code>DRAFT</code> pending user review (only the
-  user flips it).</p>
+<section id="8-open-questions-recorded-decisions">
+<h2>8. Open questions &amp; recorded decisions</h2>
+<p><strong>Amendments recorded here (binding; landed in the owning doc's next edit):</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>ID</th><th>Amendment</th><th>Precedent</th></tr></thead><tbody><tr><td><strong>A1</strong></td><td><code>020b</code> §3.4: <code>a-inline-error</code> gains a <strong><code>429</code></strong> variant (heading + plain-language wait copy + optional retry; used by D4)</td><td><code>a-confirm-dialog</code> (<code>022</code> §9.2 F4)</td></tr><tr><td><strong>A2</strong></td><td><code>020b</code> §3.3: <code>a-empty-state</code>'s primary action is <strong>optional</strong> (heading + body may stand alone — audit D7 no-data)</td><td>—</td></tr><tr><td><strong>A3</strong></td><td><code>020c</code> §3: a <strong>bare chrome</strong> variant — default tokens, product header (logo + product name) only, no nav, no tenant name, no tenant branding — used by <strong>D6</strong> (unknown tenant) <strong>and D6s</strong> (suspended tenant), recorded here per critic finding 7</td><td>—</td></tr><tr><td><strong>A4</strong></td><td><code>020b</code> §3.2: <code>a-input</code> gains a <strong><code>date</code></strong> variant (<code>type="date"</code>; min/max; UTC day semantics; a11y label contract) — used by C13's custom From/To range (Q4, changed 2026-10-20)</td><td><code>a-inline-error</code> + <code>429</code> (<strong>A1</strong>); <code>a-confirm-dialog</code> (<code>022</code> §9.2 F4)</td></tr></tbody></table></div>
+<p><strong>Open questions for the user (each carries a recommended answer):</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Q</th><th>Question</th><th>Recommended answer</th></tr></thead><tbody><tr><td><strong>Q1</strong></td><td><strong>Who builds the audit read path?</strong> C13 cannot exist without reader + RLS + <code>GRANT SELECT</code> + index (§3 S2) — none exist today. Split as <code>M5.1</code> (page) consumes an <code>audit</code>-module contract task? Or fold the reader into <code>M5.1</code> (it owns the console, but the store is <code>audit</code>'s — STRUCTURE rule 2 says the store owner exposes the seam)?</td><td><strong>Store owner exposes</strong>: add the reader seam + RLS/grant/index to the <code>audit</code> module under <strong><code>M5.1</code>'s design</strong> (one owner per store; console stays a consumer). <code>UX.5</code> does not build it — recorded as a <code>M5.1</code> scope note.</td></tr><tr><td><strong>Q2</strong></td><td><strong>Outcome column now or derived?</strong> S1 recommends derive + payload override (no migration in UX.5); an <code>outcome</code> column is cleaner but an <code>audit</code>-module migration + backfill + three writers.</td><td><strong>Derive now (S1-A)</strong>; take the <code>outcome</code> column as an <strong><code>M3.5</code> upgrade</strong> together with decision-audit rows (it becomes indexed + authoritative when allow/deny becomes evidence).</td></tr><tr><td><strong>Q3</strong></td><td><strong>Payload render:</strong> allowlist keys (recommended, defense-in-depth) vs trust <code>013</code>'s metadata-only promise vs raw-for-privileged?</td><td><strong>Allowlist</strong> (S1) — a future <code>M2.7</code>/<code>M3.5</code> writer cannot leak PII onto a compliance screen; cost = occasionally showing <code>"&lt;redacted&gt;"</code> for a useful debug key (add keys deliberately via §4.2 — which also records that live <code>authn.*</code> rows render redacted in v1, critic finding 8).</td></tr><tr><td><strong>Q4</strong></td><td><strong>Time-range control:</strong> presets only (recommended — <code>a-input</code> has no <code>date</code> variant) vs presets + custom range (needs a new <code>a-input date</code> variant + <code>020b</code> amendment)?</td><td><strong>Changed (2026-10-20): presets + custom range.</strong> v1 ships the presets (24h/7d/30d/90d/All time, <strong>default All time</strong> — unchanged, critic finding 3) <strong>plus a custom From/To range</strong> as <strong>two <code>a-input date</code> fields + Apply</strong> (amendment <strong>A4</strong>): validated <code>From ≤ To</code>, future dates rejected, invalid range fails closed via S5.</td></tr><tr><td><strong>Q5</strong></td><td><strong>Export on C13?</strong> A "Download CSV" button is one line on the wireframe but the export API is <code>M6.1</code>/C16 territory.</td><td><strong>Changed (2026-10-20): "Download CSV" on C13 in v1.</strong> It <strong>streams from the same <code>audit</code> reader seam</strong> (S2), applies the <strong>same RBAC/PEP</strong> as the page and the <strong>same payload allowlist</strong> (S1 — no redaction bypass), and the <strong>export action is itself audited</strong> (append-only). Recorded as an <strong><code>M5.1</code> scope note</strong>: the reader gains a streaming CSV method. (C16/<code>M6.1</code> still owns the <em>evidence bundle</em>.)</td></tr><tr><td><strong>Q6</strong></td><td><strong>Actor display:</strong> raw actor id (recommended — no cross-module lookup) vs resolve actor → display name via <code>directory</code> (extra contract + latency + a privacy question)?</td><td><strong>Raw id in v1</strong> (<code>a-code</code>); name resolution is a <code>M5.1</code> enhancement if support tickets show it is needed — resolving would add a directory dependency to every audit row render.</td></tr><tr><td><strong>Q7</strong></td><td><strong>Suspended-tenant messaging on D6:</strong> uniform 404 (recommended — <code>019</code> §5.2, zero enumeration) vs "this workspace is suspended" for a verified session of that tenant?</td><td><strong>Changed (2026-10-20): distinct "workspace suspended" page</strong> — the <strong>D6s</strong> state — rendered <strong>only</strong> to a caller holding a <strong>verified session bound to that tenant</strong> (tenant id from the verified session/token, never request input); message + a <strong>non-identifying support line</strong>, <strong>no data/nav</strong>, A3 bare chrome. Every other caller (unauthenticated / cross-tenant) still gets the <strong>uniform D6 404</strong>, so <code>019</code> §5.2 (zero enumeration) is upheld. Sign-in copy for a suspended session stays <code>M2.5</code>'s; revisit with <code>M5.5</code>.</td></tr></tbody></table></div>
+<p><strong>Decisions recorded from the self-grill:</strong> F1→A1 · F2→A2 · F3→§4(b) writer rule · F4→S2/S3 edge cases · F5→<code>025b</code> W3 problem-doc shape · F6→S1 consumer note (C1/C16) · F7→W1 request-id chip. <strong>From the independent critic round (2026-10-19, §7.2):</strong> findings 1→S1/§4.1 resource fallback · 2→§4.1 label→token map + S3 options · 3→default <code>All time</code> + <code>HasAny</code> · 4→<code>OldestFirst</code></p>
+<ul>
+<li><code>?order=asc</code> · 5→S2 edge-case comments · 6→retry mechanics + 400 branch · 7→amendment A3 ·</li>
+</ul>
+<p>8→§4.2 payload keys · 9→byte-identical no-results template. Status stays <code>DRAFT</code> pending user review (only the user flips it).</p>
+<hr />
 </section>
-
-<section id="testplan">
-  <h2><span class="num">§9</span>Test plan (how the user reviews this design)</h2>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>ID</th><th>Assertion</th></tr></thead>
-    <tbody>
-      <tr><td>V1</td><td>C13's seven states drawn in 025a; Family D's nine drawings in 025b.</td></tr>
-      <tr><td>V2</td><td>Every audit row drawing shows actor, action, resource, time, outcome, correlation id (S1).</td></tr>
-      <tr><td>V3</td><td>Every component referenced exists in <code>020b</code> §3 <strong>or</strong> is a §8 amendment (A1/A2, plus <code>020c</code>'s A3 for D6's bare chrome) — nothing invented.</td></tr>
-      <tr><td>V4</td><td>Drawn copy matches 025b §3's binding table; red only on 500/region-error drawings.</td></tr>
-      <tr><td>V5</td><td>D6 and D3 render identical body copy, different chrome only; no real tenant/PII anywhere.</td></tr>
-      <tr><td>V6</td><td>a11y stated per drawing: focus-to-heading/row link, <code>aria-busy</code>/<code>aria-hidden</code>, <code>role=status</code> counts, <code>aria-sort</code>, Esc restores focus.</td></tr>
-      <tr><td>V7</td><td>A filtered URL (action+outcome+range+cursor) reproduces the same result set on reload/Back; a stale <strong>or wrong-direction</strong> cursor never errors — it lands on page 1; <code>?order=asc</code> reverses the page with <code>aria-sort</code> reflecting it (F4, findings 4/5).</td></tr>
-      <tr><td>V8</td><td>The reader contract names every field/edge case an implementer needs (defaults, bounds, deny-closed behavior) — no guessing.</td></tr>
-      <tr><td>V9</td><td>§4's label/outcome tables cover every current writer action + 023/M3.5 upcoming tokens; unknown-token fallback stated.</td></tr>
-      <tr><td>V10</td><td><code>019</code> §5.1 rows D2–D8 and C13 each map to a drawing (matrix §5 + 025a); D1 documented as no-render.</td></tr>
-      <tr><td>V11</td><td>Both sub-designs open with the why-preamble and carry their own grilling record.</td></tr>
-      <tr><td>V12</td><td>All three <code>.html</code> companions open standalone and validate clean (<code>htmlcheck.py</code> → <code>ERRORS: [] unclosed: []</code>).</td></tr>
-      <tr><td>V13</td><td>Default time range is <strong>All time</strong> and the no-data state (W4) is gated on <code>ListResult.HasAny</code> — &ldquo;No audit events yet&rdquo; can never render over a tenant that has events (finding 3).</td></tr>
-      <tr><td>V14</td><td>The Resource column, the Resource-type filter and the payload render need no improvisation: S1's type/id fallback, §4.1's label→token map (payload-only filter noted), §4.2's payload keys and the stated v1 redaction of live <code>authn.*</code> rows all agree with 025a's drawing (findings 1/2/8).</td></tr>
-    </tbody>
-  </table></div>
+<section id="9-test-plan-how-the-user-reviews-this-design">
+<h2>9. Test plan (how the user reviews this design)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>ID</th><th>Assertion</th></tr></thead><tbody><tr><td>V1</td><td>C13's <strong>seven</strong> states are drawn in <code>025a</code> (default, drawer open, loading, no-data, no-results, region error, 403) and Family D's <strong>nine</strong> drawings exist in <code>025b</code> (D2–D6 full-page/in-flow, D7 ×2, D8 ×2).</td></tr><tr><td>V2</td><td>The audit row in every drawing shows <strong>actor, action, resource, time, outcome, correlation id</strong> (S1) — the <em>UX.5</em> <em>Done-when</em> fields.</td></tr><tr><td>V3</td><td>Every component referenced exists in <code>020b</code> §3 <strong>or</strong> is a §8 amendment (A1/A2, plus <code>020c</code>'s A3 for D6's bare chrome) — nothing invented in a wireframe.</td></tr><tr><td>V4</td><td>Every drawn state's copy matches <code>025b</code> §3's binding copy table; red appears only on 500/region-error drawings.</td></tr><tr><td>V5</td><td>D6 and D3 render <strong>identical body copy</strong>, different chrome only; no drawing contains a real tenant/PII (STRUCTURE rule 7).</td></tr><tr><td>V6</td><td>A11y assertions stated per drawing: focus moves to the error heading (full-page) / row link (drawer), <code>aria-busy</code>+<code>aria-hidden</code> on skeletons, <code>role=status</code> result counts, <code>aria-sort</code> on Time, Esc restores focus from the drawer.</td></tr><tr><td>V7</td><td>A filtered URL (action+outcome+range+cursor) reproduces the same result set on reload and Back (S3), a stale <strong>or wrong-direction</strong> cursor never errors — it lands on page 1, and <code>?order=asc</code> reverses the page with <code>aria-sort</code> reflecting it (F4, findings 4/5).</td></tr><tr><td>V8</td><td>The reader contract (S2) names every field/edge case an implementer needs (defaults, bounds, deny-closed behavior) — no guessing.</td></tr><tr><td>V9</td><td>§4's label/outcome tables cover every current writer action <strong>and</strong> the <code>023</code>/<code>M3.5</code> upcoming tokens; unknown-token fallback is stated.</td></tr><tr><td>V10</td><td><code>019</code> §5.1 rows D2–D8 and C13 each map to a drawing here (matrix §5 + <code>025a</code>); D1 is documented as no-render.</td></tr><tr><td>V11</td><td>Both sub-designs open with the why-preamble (problem/value/criticality + task id) and carry their own grilling record (AGENTS §0).</td></tr><tr><td>V12</td><td>All three <code>.html</code> companions open standalone and validate clean (<code>htmlcheck.py</code> → <code>ERRORS: [] unclosed: []</code>).</td></tr><tr><td>V13</td><td>Default time range is <strong>All time</strong> and the no-data state (W4) is gated on <code>ListResult.HasAny</code> — "No audit events yet" can never render over a tenant that has events (findings 3).</td></tr><tr><td>V14</td><td>The Resource column, the Resource-type filter and the payload render need no improvisation: S1's type/id fallback, §4.1's label→token map (payload-only filter noted), §4.2's payload keys and the stated v1 redaction of live <code>authn.*</code> rows all agree with <code>025a</code>'s drawing (findings 1/2/8).</td></tr></tbody></table></div>
+<hr />
 </section>
-
-<section id="approval">
-  <h2><span class="num">§10</span>Approval record</h2>
-  <div class="tablewrap"><table class="data">
-    <thead><tr><th>Round</th><th>Who</th><th>Verdict</th><th>Date</th></tr></thead>
-    <tbody>
-      <tr><td>1 — self-grill (design-grill)</td><td>agent</td><td><strong>APPROVED WITH CHANGES</strong> → F1–F7 applied, re-grill clean</td><td>2026-10-18</td></tr>
-      <tr><td>2 — independent critic (design-critic)</td><td>agent (independent)</td><td><strong>APPROVED WITH CHANGES</strong> → findings 1–9 applied same day (§7.2)</td><td>2026-10-19</td></tr>
-      <tr><td>User review (Status → <code>APPROVED</code>)</td><td><strong>user</strong></td><td><strong>APPROVED</strong></td><td>2026-10-20</td></tr>
-    </tbody>
-  </table></div>
+<section id="10-approval-record">
+<h2>10. Approval record</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Round</th><th>Who</th><th>Verdict</th><th>Date</th></tr></thead><tbody><tr><td>1 — self-grill (<code>design-grill</code>)</td><td>agent</td><td><strong>APPROVED WITH CHANGES</strong> → F1–F7 applied, re-grill clean</td><td>2026-10-18</td></tr><tr><td>2 — independent critic (<code>design-critic</code>)</td><td>agent (independent)</td><td><strong>APPROVED WITH CHANGES</strong> → findings 1–9 applied same day (§7.2)</td><td>2026-10-19</td></tr><tr><td>User review (Status → <code>APPROVED</code>)</td><td><strong>user</strong></td><td><strong>APPROVED</strong></td><td>2026-10-20</td></tr></tbody></table></div>
+<hr />
 </section>
-
-<section id="consequences">
-  <h2><span class="num">§11</span>Consequences &amp; rollback</h2>
-  <p><strong>Downstream commitments:</strong> <code>M5.1</code> inherits the C13 route + filter/URL
-  model (S3), the drawer contract (S4), the row contract shared with C1/C16 (S1, F6), the list/page
-  states from <code>025b</code> and the <strong>audit read-path preconditions</strong> (S2, Q1).
-  <code>M2.7</code>/<code>M3.5</code> inherit the writer rule (§4b). <code>M2.5</code>/<code>M5.5</code>
-  inherit <code>025b</code>'s full-page states and copy. <code>020b</code> gains amendments A1/A2;
-  <code>020c</code> gains <strong>A3</strong> (bare chrome, D6 only).</p>
-  <p><strong>Rollback:</strong> docs only — delete <code>025*</code> (and revert any
-  <code>020b</code>/<code>020c</code> amendment before it is built). No data, migration, API or code
-  exists at this stage; nothing is irreversible except the <em>decisions</em> consumed by
-  <code>M5.1</code>, which can only be revisited by the user (re-open Q1–Q7 in the markdown).</p>
-  <p><strong>Same-change docs:</strong> <code>025a</code> + <code>025b</code> (+ HTML companions),
-  this file's companion, <code>020b</code> amendments A1/A2, <code>020c</code> amendment A3,
-  <code>MILESTONES.md</code> UX.5 row (status note on approval only).</p>
+<section id="11-consequences-rollback">
+<h2>11. Consequences &amp; rollback</h2>
+<p><strong>Consequences (what this design commits downstream):</strong></p>
+<ul>
+<li><code>M5.1</code> inherits: the C13 route + toolbar/filter/URL model (S3, incl. the <strong>custom From/To range</strong>, Q4/A4), the <strong>"Download CSV"</strong> on C13 (Q5 — reader <code>AuditReader</code> gains a streaming CSV method; same RBAC/PEP + payload allowlist; the export action is audited), the drawer detail contract (S4), the row contract shared with C1/C16 (S1, F6), the seven list/page states from <code>025b</code>, and the <strong>audit read-path preconditions</strong> (S2: reader seam, RLS, grant, index — Q1's split).</li>
+<li><code>M5.5</code> inherits the <strong>D6s suspended-tenant state</strong> (Q7): a session-bound "workspace suspended" page with the A3 bare chrome; unknown slugs stay a uniform D6 404 (<code>019</code> §5.2 upheld).</li>
+<li><code>M2.7</code>/<code>M3.5</code> inherit the writer rule (§4(b)): last-segment convention or <code>payload.outcome</code>.</li>
+<li><code>M2.5</code>/<code>M5.5</code> inherit <code>025b</code>'s full-page states and copy (no per-surface re-design).</li>
+<li><code>020b</code> gains amendments A1 (<code>429</code> variant) and A2 (optional empty-state action); <code>020c</code> gains <strong>A3</strong> (bare chrome, D6 only).</li>
+</ul>
+<p><strong>Rollback:</strong> docs only — delete <code>025*</code> (and revert any <code>020b</code> amendment before it is built). No data, migration, API or code exists at this stage; nothing is irreversible except the <em>decisions</em> consumed by <code>M5.1</code>, which can only be revisited by the user (re-open Q1–Q7 in this file).</p>
+<p><strong>Same-change docs:</strong> <code>025a-audit-viewer.md</code> + <code>.html</code>, <code>025b-error-empty-loading-states.md</code> + <code>.html</code>, <code>025-audit-and-states.html</code> (this file's companion), <code>020b-base-components.md</code> (amendments A1/A2 — applied when UX.1's owning task next edits it), <code>020c-layout-shells.md</code> (amendment A3 — same rule), <code>MILESTONES.md</code> UX.5 row (status note on approval only).</p>
 </section>
-
 </main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita · UX.5 design review pack · generated 2026-10-19 · DRAFT (not approved)</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/025-audit-and-states.md</code></span>
+    <span>Asmita · design 025 · generated 2026-12-01</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/025-audit-and-states.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var t=document.getElementById('themeBtn');
-  if(!t)return;
-  function cur(){var a=document.documentElement.getAttribute('data-theme');if(a)return a;return window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';}
-  t.addEventListener('click',function(){document.documentElement.setAttribute('data-theme',cur()==='dark'?'light':'dark');});
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
 })();
 (function(){
   var links=[].slice.call(document.querySelectorAll('nav.toc a'));
@@ -781,3 +440,4 @@ type AuditEntryView struct {
 </script>
 </body>
 </html>
+

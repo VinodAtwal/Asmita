@@ -499,7 +499,8 @@ type Provisioner interface {
 <h3>7.11 In-tx authN audit (M2.1-minimal)</h3>
 <p><code>authn</code> receives <code>auditcontract.Recorder</code> and calls <code>RecordAudit(ctx, tx, Entry)</code> on the <strong>same</strong> tx as the state write. Exact rows (critic finding 11):</p>
 <div class="tablewrap"><table class="data"><thead><tr><th>Trigger</th><th><code>Action</code></th><th><code>Actor</code></th><th><code>Entity</code> (→ subject)</th><th><code>Payload</code></th><th><code>EventID</code> source</th></tr></thead><tbody><tr><td>access/refresh token issued</td><td><code>authn.token.issued</code></td><td><code>client_id</code></td><td>access-token id</td><td><code>{scopes, amr, grant}</code> (no token material)</td><td><code>libs/ids</code> uuidv7, minted by authn</td></tr><tr><td>token revoked</td><td><code>authn.token.revoked</code></td><td><code>client_id</code></td><td>token id</td><td><code>{}</code></td><td>uuidv7</td></tr><tr><td>client auth failure</td><td><code>authn.client.auth_failed</code></td><td><code>client_id</code> (or <code>""</code>)</td><td><code>client_id</code></td><td><code>{}</code></td><td>uuidv7</td></tr></tbody></table></div>
-<p><code>TenantID</code>/<code>Region</code> come from the request's <code>tenancy.Tenant</code>; <code>CorrID</code> from the gateway <code>X-Request-ID</code> in context; <code>OpID</code> from the OTel span/request id in context (M2.7 owns the full taxonomy). No token/secret material ever enters a row.</p>
+<p><code>TenantID</code>/<code>Region</code> come from the request's <code>tenancy.Tenant</code>; <code>CorrID</code> from the gateway <code>X-Request-ID</code> in context; <code>OpID</code> from the OTel span/request id in context (M2.7 owns the full taxonomy — landed: <code>034b</code> §3.2 completes it as <code>025</code> §4b). No token/secret material ever enters a row.</p>
+<p><strong><code>acr</code> vocabulary (unified by <code>034b</code> §3.5):</strong> the RP-visible <code>acr</code> this OP publishes is exactly the pair <strong><code>urn:asmita:aal1</code> / <code>urn:asmita:aal2</code></strong> (AAL-derived, set on <code>authn.sessions.acr</code>) — the earlier flows-local <code>urn:asmita:acr:pwd</code> / <code>urn:asmita:acr:mfa</code> spelling is superseded (<code>032d</code> R6 discharged; grep scope pinned in <code>034b</code> §3.5 R8-1: zero in <code>*.go</code> + <code>modules/authn/README.md</code>, <code>docs/designs/**</code> + <code>docs/research/**</code> are dated records). The <code>authn.login.succeeded</code> audit/outbox payload <code>{client_id, amr, aal, acr}</code> carries this same <code>acr</code> value.</p>
 <h3>7.12 Conformance recipe (concrete; critic finding 13)</h3>
 <ul>
 <li>Compose/profile <code>conf/oidc-conformance.yml</code>: pinned <code>registry.gitlab.com/openid/conformance-suite</code> <code>IMAGE_TAG</code> (recorded in the file), TLS, <code>extra_hosts: ["localhost.emobix.co.uk:127.0.0.1"]</code>.</li>
@@ -899,7 +900,7 @@ ALTER TABLE directory.tenants DROP COLUMN IF EXISTS slug;
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita · design 016 · generated 2026-11-27</span>
+    <span>Asmita · design 016 · generated 2026-12-01</span>
     <span>Markdown source of truth: <code>docs/designs/M2-authentication/016-oidc-op-core.html</code></span>
   </div>
 </footer>

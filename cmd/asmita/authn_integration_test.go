@@ -307,13 +307,15 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 }
 
 // logFor returns the env's logger: a capturing handler when the test asked for
-// one (I10 asserts the PII boundary on real output), the discard logger
-// otherwise.
+// one (I10/I1 assert the PII boundary on real output), the discard logger
+// otherwise. The capturing sink runs the production guard (034b §3.3) — the
+// same ReplaceAttr scrub the composed logger uses — so the canary scenarios
+// assert the real pipeline, not a permissive test handler.
 func logFor(o oidcEnvOpts) *slog.Logger {
 	if o.logOut == nil {
 		return testLog()
 	}
-	return slog.New(slog.NewTextHandler(o.logOut, nil))
+	return newJSONLogger(o.logOut)
 }
 
 // ensureSignInFixture makes the constant seed subject usable for this run's

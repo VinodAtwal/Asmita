@@ -355,7 +355,8 @@ that falls out of the S1 rule**, or set `payload.outcome` explicitly — this no
 and `M3.5` writers (grill answer 4); (c) the Action filter's option list is generated from this
 same map at render time (no second vocabulary); (d) **outcome is derived server-side** (the list
 query filters on it) so the rule is implemented once, in the reader — not re-parsed per row by the
-template.
+template. The `M2.7` login-taxonomy rows this snapshot predates live in **§4b** (design `034b`
+§3.2 — they are part of the same map, not a second one).
 
 ### 4.1 Resource-type vocabulary (the `Resource` filter's options + S1's fallback)
 
@@ -388,12 +389,57 @@ The **id** itself is `payload.resource_id`, else `audit_log.subject`, else nothi
 | --- | --- |
 | `authn.token.issued` | `scopes`, `amr`, `grant` — metadata, no secrets |
 | `authn.client.auth_failed` | none — the payload is `{}` |
+| `authn.login.succeeded` | `client_id`, `amr`, `aal`, `acr` — metadata, no token or identifier (M2.7 `034b` §3.1) |
+| `authn.login.failed` | `reason` (+ `attempts?`, `identifier_fp?` — a 12-hex fingerprint, allowlisted for render per §4b; `""` ⇒ the key is omitted) |
 | directory / settings actions | `resource_type` (and the id in `payload.resource_id` or `audit_log.subject`, per S1) |
 
 This table documents what is *stored*; S1's allowlist still governs what is *rendered*, so in v1
 live `authn.*` drawers show `"…": "<redacted>"` for every key — deliberate (Q3). A key starts
 rendering only by being deliberately added to S1's allowlist, and that decision is recorded in
 this table (critic finding 8).
+
+### 4b. `M2.7` login-taxonomy label amendment (design `034b` §3.2 — Q-B7)
+
+§4's snapshot (2026-10-16) predates the `M2.7` authN writers. This appendix is the label +
+outcome amendment `034b` §3.2 commits to (Q-B7=A): label rows for every action that snapshot
+predates, bound by the **same four rules** as §4 — unmapped tokens still render verbatim (S1),
+outcome is still derived by the last-segment rule unless `payload.outcome` overrides it, the
+Action filter's option list is generated from §4 ∪ §4b, and outcome stays server-side. The three
+sign-in failure rows are grouped under the human label **"Sign-in failed"** — the method detail
+stays in `payload.reason`.
+
+| Action | Human label | Derived outcome |
+| --- | --- | --- |
+| `authn.session.step_up` | Step-up verified | Success |
+| `authn.session.logout` | Signed out | Success |
+| `authn.session.revoke_denied` | Session revoke denied | **Denied** |
+| `authn.consent.denied` | Consent denied | **Denied** |
+| `authn.mfa.enrolled` / `.verified` / `.removed` | MFA enrolled / verified / removed | Success |
+| `authn.mfa.backup_codes_issued` / `.remember_device_issued` / `.remember_device_used` | Backup codes issued / remember device issued / remember device used | Success |
+| `authn.webauthn.registered` / `.authenticated` / `.removed` / `.renamed` | Passkey registered / used / removed / renamed | Success |
+| `authn.webauthn.registration_failed` | Passkey registration failed | **Failed** |
+| `authn.webauthn.clone_warning` | Passkey clone warning | Success — a *successful* auth carrying a security note (in `payload.reason`) |
+| `authn.webauthn.authentication_failed` | **Sign-in failed** | **Failed** |
+| `authn.saml.login_succeeded` / `.algorithm_opt_in` / `.idp_config_changed` | SAML sign-in succeeded / SAML algorithm opted in / SAML IdP config changed | Success |
+| `authn.saml.login_failed` | **Sign-in failed** | **Failed** |
+| `authn.saml.idp_initiated_denied` | IdP-initiated sign-in denied | **Denied** |
+| `authn.saml.relay_state_replayed` | Relay state replayed | **Denied** (⚠️ `payload.outcome:"denied"` — Q-B10) |
+| `authn.recovery.requested` | Recovery requested | **Failure** (⚠️ `payload.outcome:"failure"` — Q-B10) |
+| `authn.recovery.code_issued` / `.reset` / `.revoked_all` | Recovery code issued / password reset / all sessions revoked | Success |
+| `authn.recovery.code_rejected` | Recovery code rejected | **Failed** |
+| `authn.recovery.reset_abandoned` | Password reset abandoned | Success — neutral/expected outcome (§2) |
+| `authn.recovery.rate_limited` | Recovery rate limited | **Failure** (⚠️ `payload.outcome:"failure"` — Q-B10; new action) |
+| `authn.account.identifier_added` / `.identifier_applied` / `.password_changed` | Identifier added / applied / password changed | Success |
+| `authn.login.succeeded` | Sign-in succeeded | Success |
+| `authn.login.failed` | **Sign-in failed** | **Failed** |
+
+**Payload keys (§4.2 gains):** `authn.login.succeeded` → `client_id`, `amr`, `aal`, `acr`;
+`authn.login.failed` → `reason`, `attempts?`, `identifier_fp?`. **Render-allowlist row
+(Q-B9=A):** `identifier_fp` joins the allowlisted key set — a 12-hex `notify.Fingerprint` of the
+submitted identifier, never the identifier itself (SH-D3) — so credential-stuffing runs stay
+attributable in the viewer after `authn.auth_requests` purges; `""` ⇒ the key is omitted from
+the payload entirely. **⚠️ rows are payload additions only** — no action renamed, no shipped
+payload changed otherwise (Q-B10); each is recorded in `034b` §8.
 
 ---
 

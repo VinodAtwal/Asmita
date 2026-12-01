@@ -5,7 +5,7 @@
 > §3–§7 first (the account-center model, render contract, state triad, step-up, confirmations and
 > standards all live there).
 > **Pages**: B1, B2, B3, B4 · **Feeds**: `M2.5` (B1–B4), `M1.3`/`M3.4` (B2 render/redact),
-> `M1.4` (B3 policy), `M2.7` (B4 delivery), `D017`/`M3.2` (step-up policy).
+> `M1.4` (B3 policy), S4b/`032eb` (B4 delivery — substrate **built**, `034b` §3.7 C10), `D017`/`M3.2` (step-up policy).
 > **Research**: `R` §1 (hub), §2 (profile/schema), §3 (password), §4 (identifiers).
 
 All wireframes are drawn **inside the account shell** (`020c` §3.3: top bar product · user menu ·

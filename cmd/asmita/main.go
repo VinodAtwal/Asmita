@@ -76,7 +76,7 @@ func main() {
 	}
 
 	addr := envOr("HTTP_ADDR", ":8080")
-	log := slog.New(slog.NewJSONHandler(os.Stdout, nil))
+	log := newJSONLogger(os.Stdout)
 	slog.SetDefault(log)
 
 	if err := directory.RegisterHashersFromEnv(); err != nil {

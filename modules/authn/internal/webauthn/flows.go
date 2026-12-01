@@ -387,6 +387,11 @@ func (h *Handler) loginFinish(w http.ResponseWriter, r *http.Request) {
 			return &waUser{handle: handle, name: sub, displayName: displayNameFor(pol, sub), creds: credValues(all)}, nil
 		}, sd, parsed)
 		if err != nil {
+			// 034b §3.1 F5: the audit is best-effort AFTER the failure — a write
+			// fault is logged and the 401 stands (the :177 precedent).
+			if aerr := h.deps.Store.RecordAuthenticationFailed(r.Context(), t, cer.ID, subject, "verification_failed"); aerr != nil {
+				h.deps.Log.ErrorContext(r.Context(), "authn: audit authentication failure", "error", aerr)
+			}
 			httperr.Write(w, http.StatusUnauthorized, "invalid_grant", "assertion verification failed")
 			return
 		}
@@ -407,6 +412,10 @@ func (h *Handler) loginFinish(w http.ResponseWriter, r *http.Request) {
 		user := &waUser{handle: handle, name: subject, displayName: displayNameFor(pol, subject), creds: credValues(all)}
 		cred, err = web.ValidateLogin(user, sd, parsed)
 		if err != nil {
+			// 034b §3.1 F5 — same posture as the discoverable site above.
+			if aerr := h.deps.Store.RecordAuthenticationFailed(r.Context(), t, cer.ID, subject, "verification_failed"); aerr != nil {
+				h.deps.Log.ErrorContext(r.Context(), "authn: audit authentication failure", "error", aerr)
+			}
 			httperr.Write(w, http.StatusUnauthorized, "invalid_grant", "assertion verification failed")
 			return
 		}

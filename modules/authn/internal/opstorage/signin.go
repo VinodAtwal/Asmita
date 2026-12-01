@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	"github.com/VinodAtwal/Asmita/modules/authn/internal/outbox"
 )
 
 // ErrAuthRequestNotFound is returned by every sign-in reader/writer when no
@@ -138,6 +139,19 @@ func (s *Storage) UpdateSignIn(ctx context.Context, t tenancy.Tenant, id string,
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
+	if _, err := updateSignInTx(ctx, tx, t, id, p); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// updateSignInTx runs UpdateSignIn's partial-patch UPDATE on the caller's
+// transaction and returns the row's subject. The actor for the 034b failure
+// rows is resolved IN-TX from the statement the failure path already touches
+// — never a caller-supplied or best-effort value (034b §3.1, GRILL #5 R5-9).
+// A zero-column patch returns ("", nil) without touching the row (unchanged
+// UpdateSignIn behaviour).
+func updateSignInTx(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, id string, p SignInStep) (string, error) {
 	cols := []string{}
 	args := []any{t.ID, id}
 	place := func(col string, v any, nullify bool) {
@@ -167,20 +181,95 @@ func (s *Storage) UpdateSignIn(ctx context.Context, t tenancy.Tenant, id string,
 		place("remember_session", *p.RememberSession, false)
 	}
 	if len(cols) == 0 {
-		return nil
+		return "", nil
 	}
-	tag, err := tx.Exec(ctx, `
+	var subject string
+	err := tx.QueryRow(ctx, `
 		UPDATE authn.auth_requests
 		   SET `+strings.Join(cols, ", ")+`
-		 WHERE tenant_id = $1 AND id = $2 AND NOT done AND expires_at > now()`,
-		args...)
+		 WHERE tenant_id = $1 AND id = $2 AND NOT done AND expires_at > now()
+		RETURNING COALESCE(subject, '')`,
+		args...).Scan(&subject)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrAuthRequestNotFound
+	}
+	if err != nil {
+		return "", err
+	}
+	return subject, nil
+}
+
+// FailSignInAttempt (034b §3.1 F1/F2) records a rejected factor in ONE
+// transaction: the attempt patch (attempts + last_error_code) + the
+// authn.login.failed audit row + its paired authn.v1.login.failed fact — one
+// shared event_id (rule 3, Q-A6=B). identifierFP is the caller's
+// notify.Fingerprint of the submitted identifier; "" omits the key.
+func (s *Storage) FailSignInAttempt(ctx context.Context, t tenancy.Tenant, id, reason string, attempts int, identifierFP string) error {
+	tx, err := tenancy.Begin(ctx, s.deps.Pool, t)
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrAuthRequestNotFound
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	subject, err := updateSignInTx(ctx, tx, t, id, SignInStep{Attempts: &attempts, LastError: &reason})
+	if err != nil {
+		return err
+	}
+	if err := s.recordLoginFailure(ctx, tx, t, id, subject, reason, &attempts, identifierFP); err != nil {
+		return err
 	}
 	return tx.Commit(ctx)
+}
+
+// RecordLoginFailure (034b §3.1 F3/F4) writes the audit + paired fact for a
+// throttled login WITHOUT touching the attempt columns (a 429 writes nothing
+// to the row — 032c D9) — its own transaction (rule 3).
+func (s *Storage) RecordLoginFailure(ctx context.Context, t tenancy.Tenant, id, reason string, identifierFP string) error {
+	tx, err := tenancy.Begin(ctx, s.deps.Pool, t)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var subject string
+	err = tx.QueryRow(ctx, `
+		SELECT COALESCE(subject, '')
+		  FROM authn.auth_requests
+		 WHERE tenant_id = $1 AND id = $2`,
+		t.ID, id).Scan(&subject)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrAuthRequestNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if err := s.recordLoginFailure(ctx, tx, t, id, subject, reason, nil, identifierFP); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// recordLoginFailure is the shared audit+fact tail: one event_id for the
+// authn.login.failed row and the paired authn.v1.login.failed outbox row
+// (034 §3 SH-D2). Actor resolves from the in-tx subject — empty ⇒ "system".
+// attempts is nil on the throttle path (no attempt column was touched).
+func (s *Storage) recordLoginFailure(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, id, subject, reason string, attempts *int, identifierFP string) error {
+	payload := map[string]any{"reason": reason}
+	if attempts != nil {
+		payload["attempts"] = *attempts
+	}
+	if identifierFP != "" {
+		payload["identifier_fp"] = identifierFP
+	}
+	raw, err := json.Marshal(payload)
+	if err != nil {
+		return err
+	}
+	actor := subject
+	if actor == "" {
+		actor = "system"
+	}
+	return s.recordMutation(ctx, tx, t, "authn.login.failed", actor, id, outbox.SubjectLoginFailed, raw)
 }
 
 // SetSignInProof records a proven factor without completing the request.

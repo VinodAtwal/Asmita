@@ -116,7 +116,7 @@ func insertSession(t *testing.T, e *oidcEnv, subject string, idle, absolute time
 INSERT INTO authn.sessions
   (tenant_id, region, id, subject, client_id, active, authenticated_at, issued_at, last_active_at,
    idle_expires_at, expires_at, aal, acr, amr, auth_method, remember_me, ended_at, end_reason, version)
-VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$7,$8,$9,1,'urn:asmita:acr:pwd','{pwd}','pwd',false,$10,$11,0)`,
+VALUES ($1,$2,$3,$4,$5,$6,$7,$7,$7,$8,$9,1,'urn:asmita:aal1','{pwd}','pwd',false,$10,$11,0)`,
 		e.tenantID, e.region, id, subject, webClientID, active, now,
 		now.Add(idle), now.Add(absolute), endedAt, endReason)
 	require.NoError(t, err, "insert session")
@@ -218,6 +218,8 @@ func TestAccountResolverNegativeMatrix(t *testing.T) {
 		"an absent/invalid session is not a store fault: %s", logs.String())
 	require.NotContains(t, logs.String(), "level=ERROR",
 		"the negative matrix must not log errors: %s", logs.String())
+	require.NotContains(t, logs.String(), `"level":"ERROR"`,
+		"the negative matrix must not log errors (JSON sink): %s", logs.String())
 }
 
 // I10 (033 §6.2): reauth hardening — method, origin, target validation all run

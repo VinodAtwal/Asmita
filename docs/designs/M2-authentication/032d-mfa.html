@@ -784,7 +784,7 @@ make docs-links</code></pre>
 <li><strong>R3 — Misconfig lockout (D10):</strong> <code>required</code> + <code>!totp.enabled</code> denies every password login with a terminal error. Deliberate (deny-closed); the fix is one config write. Recorded for the console slice (M5.1 should surface the contradiction in the config UI).</li>
 <li><strong>R4 — A4 never shows "Skip for now":</strong> the policy enum is <code>off|required</code> (R2.1) — there is no <code>optional</code> mode, so the wireframe's optional-only affordance has no render condition. If <code>optional</code> is ever added, the skip link returns with it (flagged for UX.3/M5.1).</li>
 <li><strong>R5 — A10 refresh:</strong> placeholder-with-Regenerate costs one extra state; the alternative (silent invalidation) was rejected as a support hazard (O12).</li>
-<li><strong>R6 — ACR scope:</strong> only the flows <code>finalize</code> path publishes the new constants; webauthn/SAML direct-authorize paths keep their existing (empty) ACR until M2.7 unifies the vocabulary — an RP requiring <code>acr_values</code> may see differing values per login method in the interim (documented in <code>016</code> §7.6a follow-up).</li>
+<li><strong>R6 — ACR scope:</strong> only the flows <code>finalize</code> path publishes the new constants; webauthn/SAML direct-authorize paths keep their existing (empty) ACR until M2.7 unifies the vocabulary — an RP requiring <code>acr_values</code> may see differing values per login method in the interim (documented in <code>016</code> §7.6a follow-up). <strong>Discharged by <code>034b</code> §3.5 (M2.7):</strong> the vocabulary is now the single pair <code>urn:asmita:aal1</code> / <code>urn:asmita:aal2</code> everywhere (flows <code>finalize</code> included) — the interim divergence this row recorded no longer exists; this row is kept as the historical record (dated).</li>
 <li><strong>R7 — New dep:</strong> <code>skip2/go-qrcode</code> enters <code>modules/authn/go.mod</code> (STRUCTURE §5 same change); confined to one render helper; swappable behind <code>qrDataURI</code> if ever needed.</li>
 <li><strong>R8 — <code>000010</code> drops MFA tables on already-applied DBs:</strong> both are pre-production and empty in every existing environment (the package was dead); the replay test proves up/down/up.</li>
 <li><strong>R9 — A10 double-submit race (critic M4):</strong> two <em>concurrent</em> <code>POST action=generate</code>s can leave the displayed set superseded by the later write (the earlier plaintext is dead on arrival). Narrowed from the draft's refresh-storm TOCTOU (a mutating GET) to deliberate double-submission, mitigated by the [Regenerate] affordance; a per-subject insert lock is not worth the complexity pre-production. The doctrine fix (GET = pure read) means a forged cross-site GET can no longer create or destroy a set — POSTs carry the M2 <code>sameOrigin</code> 403.</li>
@@ -902,7 +902,7 @@ make docs-links</code></pre>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita · design 032d · generated 2026-11-27</span>
+    <span>Asmita · design 032d · generated 2026-12-01</span>
     <span>Markdown source of truth: <code>docs/designs/M2-authentication/032d-mfa.html</code></span>
   </div>
 </footer>
