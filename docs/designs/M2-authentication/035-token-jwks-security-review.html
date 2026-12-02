@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>035 — Token/JWKS security review: rotation drill, invariant DDL, key-id &amp; hardcoded-key audit (M2.8) — Asmita design</title>
+<meta name="description" content="035 — Token/JWKS security review: rotation drill, invariant DDL, key-id &amp; hardcoded-key audit (M2.8)" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section,.page{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="doc">
+  <div class="wrap">
+    <p class="eyebrow">Asmita · design 035 <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>035 — Token/JWKS security review: rotation drill, invariant DDL, key-id &amp; hardcoded-key audit (M2.8)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why">0. Why</a></li>
+    <li><a href="#1-scope">1. Scope</a></li>
+    <li><a href="#2-constraints-inherited-not-re-litigated">2. Constraints (inherited, not re-litigated)</a></li>
+    <li><a href="#3-design">3. Design</a></li>
+    <li><a href="#4-test-plan-enumerated-every-assertion">4. Test plan (enumerated — every assertion)</a></li>
+    <li><a href="#5-same-change-docs">5. Same-change docs</a></li>
+    <li><a href="#6-rollback">6. Rollback</a></li>
+    <li><a href="#7-dependencies-sequencing">7. Dependencies &amp; sequencing</a></li>
+    <li><a href="#8-open-questions-presented-to-the-user-one-at-a-time">8. Open questions (presented to the user, one at a time)</a></li>
+    <li><a href="#9-grill-record">9. Grill record</a></li>
+    <li><a href="#10-verify-record">10. Verify record</a></li>
+    <li><a href="#11-manifest-files-created-modified">11. Manifest (files created/modified)</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+<ul>
+<li><strong>Status</strong>: <code>APPROVED</code> — user decision 2026-12-02 (grill gate: 5 rounds, two consecutive clean at rounds 4–5; §8 Q1–Q4 answered <strong>all at the recommended option</strong>: Q1=A TTL→0 · Q2=A rotate-all · Q3=A in-tx audit for both rotates · Q4=A list-and-justify prose matches)</li>
+<li><strong>Task</strong>: M2.8 (GH #85) · <strong>Date</strong>: 2026-12-02 · <strong>Depends</strong>: <code>2.1</code> <code>[x]</code>, M2.7 <code>[x]</code> — no build predecessor; standalone (parallel-safe with nothing else in flight).</li>
+<li><strong>Read-first</strong>: research <strong><code>docs/research/2026-12-02-technical-jwks-rotation-key-handling.md</code></strong> (findings F1–F6, sources) → <code>016</code> §7.7 (keys &amp; rotation), §7.9b (env table line 657), §13 #17 (the invariant ambiguity this design discharges) → <code>000007_saml_sp_key.up.sql</code> (SAML index precedent + the comment to realign) → <code>034a</code> (authn outbox — only relevant if §8 Q1 = B).</li>
+<li><strong>Done when</strong>: <em>JWKS rotation exercised; no hardcoded keys in repo/docs.</em></li>
+<li><strong>User decision already in hand</strong>: <code>016</code> §13 #17 → <strong>Option A</strong> (user, 2026-12-01): <em>one active OIDC key per (tenant, algorithm family)</em>. Everything below implements that.</li>
+</ul>
+<hr />
+<section id="0-why">
+<h2>0. Why</h2>
+<h3>0.1 Problem statement</h3>
+<p>Asmita's signing keys are the OP's trust root, and the machinery around them has never been proven: <strong>rotation has never been exercised end-to-end</strong> (the drill is the whole point of this task), the <code>016</code> §13 #17 TOCTOU — <code>keystore.Generate</code> is SELECT-then-INSERT with <strong>no unique index</strong> — can mint two active keys for one tenant+family, <code>keystore.Rotate</code>'s SELECT ignores the algorithm family (so the newly decided invariant A cannot even be expressed in its current shape), and research found a latent defect that guarantees the drill fails under default posture: the JWKS endpoint caches the published key set for <code>AUTHN_JWKS_CACHE_TTL</code> (<strong>default 300s</strong>, <code>get</code>/<code>put</code> only — <strong>no invalidation</strong>), while rotation runs in a <em>different process</em> (<code>asmita rotate-signing-key</code>), so for up to five minutes after every rotation the server serves a key set <strong>missing the new <code>kid</code></strong> — and the ecosystem RP library (<code>zitadel/oidc v3.51.14</code>) <em>refetches JWKS immediately on an unknown <code>kid</code></em>, gets the stale set again, and every new-token validation fails until the TTL lapses (forced rotation has the mirror defect: a revoked key keeps validating for ≤ TTL). Finally, <code>scripts/oidc-conformance.sh:51,50</code> <strong>hardcodes two 32-byte keys</strong> as executable defaults — a literal violation of this task's Done-when ("no hardcoded keys in repo/docs").</p>
+<h3>0.2 Value</h3>
+<p>Closing M2.8 turns key rotation from <em>machinery that has never run</em> into a <strong>proved operational control</strong>: rollover continuity (old tokens verify across the grace overlap), containment (forced rotation takes effect immediately), and key-id correctness (a fresh JWKS for every RP refetch). The invariant index removes a silent double-active-key race before any production key ceremony; the family-scoped <code>Generate</code> also fixes a latent issuance bug (seeding a second family today returns the <em>wrong family's</em> kid, so a tenant with a non-default active key can fail closed at signing). Removing the hardcoded script keys makes the Done-when literally true and keeps M6.4's secret scanning from inheriting a known hit.</p>
+<h3>0.3 Criticality &amp; priority</h3>
+<ul>
+<li><strong>Criticality</strong>: <strong>high / security-critical</strong>. Blast radius if absent or wrong: (a) rotation discovered broken during a real key compromise — the worst possible moment; (b) a ≤300s outage of all new-token validation by every RP after every rotation, plus a ≤300s window where a force-retired key still validates (containment failure exactly when a key is suspect); (c) a fixed, publicly-visible key material literal in a tracked script (RFC 7517 §9.2: private keys MUST be protected from disclosure — a repo default is disclosure by another name).</li>
+<li><strong>Priority</strong>: <strong>now</strong> — user-set order M2.7 → M2.8 (M2.7 closed 2026-12-01); product/security work directly required by this task's <em>Done when</em>; the invariant blocker was resolved by the user 2026-12-01 (recorded above and in §8 Q-0).</li>
+</ul>
+<h3>0.4 Priority &amp; scope check (AGENTS.md — now / slim / defer)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Item</th><th>Class</th><th>Call</th><th>Destination &amp; reason</th></tr></thead><tbody><tr><td>Invariant DDL + family-scoped <code>Generate</code>/<code>Rotate</code></td><td>product/security</td><td><strong>now</strong></td><td>Blocked M2.8 DDL; resolves <code>016</code> §13 #17</td></tr><tr><td>JWKS staleness fix (§8 Q1)</td><td>product/security</td><td><strong>now</strong></td><td>Without it the drill fails under default posture — required by <em>Done when</em></td></tr><tr><td>Rotation drill tests + live walk</td><td>product/security</td><td><strong>now</strong></td><td>= the <em>Done when</em> proof itself</td></tr><tr><td>Conformance-script key fix + recorded audit</td><td>product/security</td><td><strong>now</strong></td><td>= the other half of <em>Done when</em></td></tr><tr><td>Permanent secret-scanning script / <code>make</code> target</td><td>infra/DX</td><td><strong>defer</strong></td><td>M6.4 already owns <em>secret scanning</em> + <em>no-secrets-in-repo audit</em>; a one-off recorded audit (§3.7) satisfies M2.8 without pre-empting it</td></tr><tr><td>Rotation <strong>outbox event</strong></td><td>product (event contract)</td><td><strong>only if Q1=B</strong></td><td>The event's sole consumer would be the cache invalidation hook; without Q1=B there is no consumer → no speculative contract (events are contracts, not side effects)</td></tr><tr><td>SAML SP key rotation drill</td><td>product</td><td><strong>out (this task)</strong></td><td>Separate lifecycle already proven by <code>TestRotateSAMLKeyLeavesOIDCKeyAlone</code> (OIDC keys untouched); the Done-when is about the <strong>JWKS</strong></td></tr><tr><td>Family-<strong>removal</strong> operation (retiring a whole alg family)</td><td>product</td><td><strong>defer</strong></td><td>Invariant A retires a family only by its own rotation; no operator has asked to delete a family — noted as a known limitation in §3.3, not built speculatively</td></tr></tbody></table></div>
+<h3>0.5 Extension surface (§0b filter)</h3>
+<ul>
+<li><strong>No new seam.</strong> Key generation/rotation is core authn behavior — there is exactly one implementer today and no plausible second consumer (rule 10), so nothing is extracted. <strong>Explicitly sealed</strong>: the signing-algorithm allow-list (<code>canonicalAlg</code>/<code>SupportedAlgs</code>) — a runtime-swallowable algorithm list is a security liability, not an extension point (<code>016</code> §7.7: no HS\\*); extensions arrive only by code change, deliberately.</li>
+<li><strong>Existing seams reused, not reinvented</strong>: <code>modules/audit/contract.AuditRecorder</code> (consumer-defined interface; default = <code>audit.NewStore</code>, proved by every existing in-tx audit path in <code>internal/mfa</code>/<code>recovery</code>/<code>webauthn</code>) — §3.5 only adds a caller. The JWKS cache's extension point is the env knob itself (<code>AUTHN_JWKS_CACHE_TTL</code>), already registered in <code>016</code> §7.9b / <code>STRUCTURE</code> §5.</li>
+<li><strong>Contract check</strong>: default answers (Q1=A, Q3=A) change <strong>no</strong> event subject and no OpenAPI file. If the user picks Q1=B, <code>authn.v1.signing_key.rotated</code> is a <strong>new subject at its first version</strong> (additive — no bump; the versioning story is <code>034</code> SH-D1).</li>
+</ul>
+<hr />
+</section>
+<section id="1-scope">
+<h2>1. Scope</h2>
+<p><strong>In</strong>:</p>
+<ol>
+<li>Migration <code>000016_signing_keys_active_alg</code> — duplicate reconciliation + the invariant-A partial unique index (§3.1).</li>
+<li><code>keystore.Generate</code> family-scoped + race-safe; <code>createKey</code> conflict handling widened so a lost race is an idempotent re-select instead of a 23505 error (§3.2).</li>
+<li><code>keystore.Rotate</code> family-scoped; <code>alg == ""</code> rotates <strong>every</strong> active family (§8 Q2, recommended A); return type widens to <code>[]string</code> (§3.3).</li>
+<li>JWKS staleness fix (§8 Q1, recommended A: default <code>AUTHN_JWKS_CACHE_TTL</code> → <code>0</code>) (§3.4).</li>
+<li>Rotation audit row (§8 Q3, recommended A) — in-tx, metadata-only (§3.5).</li>
+<li><strong>The drill</strong>: integration tests R1–R5 + migration replay + a live CLI walk recorded in §10 (§3.6, §4).</li>
+<li>Hardcoded keys: conformance-script fix + the repeatable audit definition and its recorded results (§3.7, §4, §10).</li>
+<li>Same-change docs (§5).</li>
+</ol>
+<p><strong>Out</strong> (with reasons): permanent secret-scanning tooling (→ M6.4, §0.4); rotation outbox event unless Q1=B; SAML-key drill; family-removal operation; RP-side caching behavior (ecosystem libraries, out of our control); HSM/<code>signing_keys</code> in-DB posture review (already decided <code>016</code> §7.7 — HSM = M6.4); re-litigating the invariant (user decided 2026-12-01, Q-0).</p>
+<hr />
+</section>
+<section id="2-constraints-inherited-not-re-litigated">
+<h2>2. Constraints (inherited, not re-litigated)</h2>
+<ul>
+<li><strong>C1</strong> — one <code>go.mod</code> per module; <code>modules/authn</code> may import only <strong>contract</strong> packages of other modules (<code>modules/audit/contract</code> already imported by <code>internal/mfa</code> — same seam for §3.5). No new Go dependencies (small-libs policy).</li>
+<li><strong>C2</strong> — every SQL idempotent (<code>IF NOT EXISTS</code> / <code>IF EXISTS</code>, drop-then-create for triggers — none here); migration replay = up → down → up green.</li>
+<li><strong>C3</strong> — DB write + audit row in <strong>ONE</strong> tx; audit append-only, metadata-only, never key material (payload carries <code>kid</code>s only — public identifiers per RFC 7517 §4).</li>
+<li><strong>C4</strong> — key writes stay on <code>system_batch</code> (instance jobs); the request path remains SELECT-only and fails closed without an active key (<code>016</code> §7.7).</li>
+<li><strong>C5</strong> — env-only secrets; no key literal in any tracked executable file (§3.7).</li>
+<li><strong>C6</strong> — minimal diff, no speculative code; the unused <code>next</code> state is <strong>left unused</strong> unless Q1 selects the two-phase option.</li>
+<li><strong>C7</strong> — module boundaries (<code>check-boundaries.sh</code>), deny-closed defaults, no design status flips by the agent.</li>
+</ul>
+<hr />
+</section>
+<section id="3-design">
+<h2>3. Design</h2>
+<h3>3.1 Invariant A — DDL (migration <code>000016_signing_keys_active_alg</code>)</h3>
+<p><strong>Decision (user, 2026-12-01 — recorded here as Q-0)</strong>: at most <strong>one active key per <code>(tenant_id, algorithm)</code> within <code>purpose='oidc'</code></strong>. Evidence chosen: <code>016</code> §7.7's <em>"mints a second active key for that family"</em>, <code>SignatureAlgorithms</code>' <code>SELECT DISTINCT</code>, <code>SigningKey</code>'s alg hint, and Keycloak's <code>DefaultKeyManager.getActiveKey(realm, use, algorithm)</code> (research §2.1).</p>
+<p><code>modules/authn/migrations/000016_signing_keys_active_alg.up.sql</code> (verbatim):</p>
+<pre><code class="language-sql">-- 035 §3.1 — invariant A (user decision 2026-12-01, 016 §13 #17 discharged):
+-- at most ONE active OIDC signing key per (tenant, algorithm). The SAML
+-- purpose keeps its own per-tenant index (000007); the two indexes coexist.
+
+-- 1) Reconcile legacy duplicates (the open Generate TOCTOU could mint two):
+--    keep the NEWEST active key per (tenant, algorithm), demote the rest to
+--    retiring — still published for verification, dropped by the next prune.
+WITH ranked AS (
+  SELECT tenant_id, kid,
+         row_number() OVER (PARTITION BY tenant_id, algorithm
+                            ORDER BY created_at DESC, kid DESC) AS rn
+    FROM authn.signing_keys
+   WHERE state = 'active' AND purpose = 'oidc'
+)
+UPDATE authn.signing_keys k
+   SET state = 'retiring', retire_after = now()
+  FROM ranked r
+ WHERE k.tenant_id = r.tenant_id AND k.kid = r.kid AND r.rn &gt; 1;
+
+-- 2) The invariant itself.
+CREATE UNIQUE INDEX IF NOT EXISTS ux_signing_keys_active_oidc_tenant_alg
+    ON authn.signing_keys (tenant_id, algorithm)
+ WHERE state = 'active' AND purpose = 'oidc';</code></pre>
+<p><code>000016_signing_keys_active_alg.down.sql</code>:</p>
+<pre><code class="language-sql">DROP INDEX IF EXISTS ux_signing_keys_active_oidc_tenant_alg;</code></pre>
+<ul>
+<li><strong>Idempotency</strong>: the <code>UPDATE</code> matches 0 rows on replay; the index is <code>IF NOT EXISTS</code> (C2).</li>
+<li><strong>Down caveat</strong>: the index drops cleanly; the <em>reconciliation demotions are not reversed</em> (deliberate — a double-active row set was never valid). Documented in §6.</li>
+<li><strong>Why <code>retiring</code> and not <code>retired</code> for duplicates</strong>: demoted keys stay published so any token signed by them before the migration keeps verifying (rollover continuity, RFC 7517 §4.5); the next rotation's prune (<code>retire_after = now() &lt;</code> prune predicate) deletes them.</li>
+<li><strong>Tie-break</strong> <code>created_at DESC, kid DESC</code> makes the kept row deterministic even inside one timestamp; the demotion joins on the <strong>full PK</strong> <code>(tenant_id, kid)</code> — note the CTE must <strong>project <code>tenant_id</code></strong> for that join (round-3 critic R1: with <code>kid</code> alone in the projection the statement fails <code>column r.tenant_id does not exist</code>, live-proven on dev PG16).</li>
+<li><strong>Runner-privilege note (critic F9)</strong>: <code>signing_keys</code> carries <strong>FORCE RLS</strong> (<code>000007:18-20</code>), so the reconciliation <code>UPDATE</code> sees existing rows only when the migration runner is superuser/BYPASSRLS — which today's runner is (<code>DATABASE_URL</code> = superuser, <code>isolation_integration_test.go:71</code>). A lesser role would silently skip the demotion and then <strong>fail loudly</strong> at <code>CREATE UNIQUE INDEX</code> with 23505 (a safe, non-silent failure path — no partial state is possible: if the index creates, the demotion ran).</li>
+<li><strong>No RLS/grant changes</strong>: the index inherits the table's RLS posture; migrations run as owner.</li>
+<li><strong><code>000007</code> comment realigned</strong> (same change): its line <em>"The OIDC side keeps its existing 'one active key' rule (§7.7)"</em> becomes <em>"...one active key <strong>per (tenant, algorithm)</strong> rule (§7.7 as amended by 035)"</em> — a comment-only edit to a completed migration (golang-migrate tracks versions, not content; no replay effect).</li>
+</ul>
+<h3>3.2 <code>createKey</code> conflict handling + family-scoped <code>Generate</code></h3>
+<p><strong>Problem</strong>: <code>createKey</code>'s insert (<code>keystore.go:274</code>) is <code>ON CONFLICT (tenant_id, kid) DO NOTHING</code> — it does <strong>not</strong> cover the new partial unique index, so a concurrent <code>Generate</code> would surface as a raw <code>23505</code> error instead of an idempotent race win; and <code>Generate</code>'s fast-path SELECT (<code>keystore.go:86</code>) ignores the family, returning the wrong family's kid (research F1b: a tenant whose active key is <code>RS256</code> seeded for <code>EdDSA</code> gets the RS256 kid, then fails closed at signing because <code>SigningKey</code>'s hint filter finds no EdDSA row).</p>
+<p><strong>Changes</strong> (all in <code>modules/authn/internal/keystore/keystore.go</code>):</p>
+<ol>
+<li><p><code>createKey</code> returns <code>(kid string, inserted bool, err error)</code>; the insert becomes targetless:</p>
+<pre><code class="language-go">tag, err := q.Exec(ctx, `INSERT INTO authn.signing_keys (...) VALUES (...)
+    ON CONFLICT DO NOTHING`, ...)
+// inserted = tag.RowsAffected() == 1</code></pre>
+<p>Targetless <code>DO NOTHING</code> covers <strong>every</strong> unique constraint (PK, the new OIDC index, the SAML index from <code>000007</code>) with one clause; a lost race becomes <code>inserted == false</code>, never an error.</p></li>
+<li><strong>All four call sites handle <code>!inserted</code></strong> by re-selecting the surviving winner for their scope (so no caller can ever return a <code>kid</code> that is not in the database):</li>
+<li><code>Generate</code> → re-select <code>state='active' AND purpose='oidc' AND algorithm=$alg</code>.</li>
+<li><code>EnsureSAMLKey</code> → re-select active <code>purpose='saml'</code> row (same TOCTOU, fixed for free).</li>
+<li><code>Rotate</code> / <code>RotateSAMLKey</code> (in-tx) → re-select their family's active row.</li>
+<li><p><code>Generate</code> becomes family-scoped:</p>
+<pre><code class="language-go">func Generate(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant,
+    master MasterKey, alg string) (string, error) {
+    // empty tenant ⇒ error (unchanged)
+    a, err := canonicalAlg(alg) // "" → EdDSA (defaultAlg); unknown ⇒ ErrUnsupportedAlg
+    if err != nil { return "", err }
+    // fast path — family-scoped (was: any active row)
+    //   SELECT kid FROM authn.signing_keys
+    //   WHERE tenant_id=$1 AND state=$2 AND purpose=$3 AND algorithm=$4 LIMIT 1
+    // (row ⇒ return; other error ⇒ fail)
+    // miss ⇒ createKey(..., a, StateActive, nil, PurposeOIDC);
+    //   !inserted ⇒ re-select (the race winner) and return it
+}</code></pre>
+<p>Behavior deltas (both intended): <code>Generate("bogus")</code> now fails <em>before</em> looking up (it already failed at insert time); a second family is now genuinely mintable (<code>Seed</code> with a non-default alg on a tenant that already has an active key — research F1b).</p></li>
+</ol>
+<h3>3.3 <code>keystore.Rotate</code> — family-scoped; <code>alg == ""</code> rotates every family (§8 Q2, rec A)</h3>
+<p><strong>Problem under A</strong>: today's SELECT picks <em>the</em> active row ignoring family (<code>keystore.go:189-192</code>). With two families live, <code>rotate -alg RS256</code> could retire the EdDSA key and then insert a second RS256 — a guaranteed unique-index violation — and <code>alg == ""</code> resolves via <em>"the outgoing key's"</em> (singular), which is undefined with two families.</p>
+<p><strong>New semantics</strong> (recommended option A of §8 Q2):</p>
+<pre><code class="language-go">// Rotate retires and re-creates OIDC signing keys in ONE transaction
+// (retire → create → prune), so a failure can never leave a family without
+// an active key.
+//   alg != "" → rotate ONLY that family (mint it if the tenant has none
+//               — nothing is retired in that case).
+//   alg == "" → rotate EVERY family that currently has an active key; if the
+//               tenant has none, mint the default family (EdDSA).
+// force → outgoing rows go straight to 'retired' (gone from the JWKS now);
+// else  → 'retiring' with retire_after = now()+grace (still published+validating).
+// Returns the new kid(s) — one per rotated family, in algorithm order.
+func Rotate(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant,
+    master MasterKey, alg string, force bool, grace time.Duration) ([]string, error)</code></pre>
+<p>Implementation shape (one tx, as today):</p>
+<ol>
+<li><code>BEGIN</code> (rollback on any error; commit at end — unchanged structure).</li>
+<li>Scoped mode (<code>alg != ""</code>): <code>a := canonicalAlg(alg)</code> → <code>UPDATE ... SET state/retire_after WHERE tenant_id=$1 AND state='active' AND purpose='oidc' AND algorithm=$a</code> (0 rows is fine) → <code>createKey(..., a, active)</code> → <code>!inserted</code> ⇒ re-select family winner.</li>
+<li>All mode (<code>alg == ""</code>): <code>SELECT kid, algorithm FROM ... WHERE active AND purpose='oidc' ORDER BY algorithm</code> → <strong>for each row</strong>: retire it (force/grace as above) → <code>createKey</code> with the <em>same</em> algorithm → collect kids. <strong>Zero rows</strong> ⇒ mint the default family (preserves today's "first rotation creates the key" behavior). Note each <code>createKey</code> does RSA/EC keygen in-tx — bounded (a handful of families max), acceptable for an operator command.</li>
+<li>Prune <code>retiring</code> rows whose <code>retire_after &lt; now()</code> (unchanged; now sweeps demoted duplicates from §3.1 too).</li>
+<li>Optional audit append (§3.5, if Q3=A) <strong>before</strong> <code>COMMIT</code>.</li>
+<li><code>COMMIT</code> → return the kids.</li>
+</ol>
+<p><strong>Ripple</strong>: <code>authn.RotateSigningKey</code> (authn.go:481) widens to <code>([]string, error)</code>; its only callers are the CLI (<code>cmd/asmita/authn.go:176</code>, printing <strong>exactly one line per new kid</strong> — <code>fmt.Printf("active kid=%s tenant=%s\n", kid, slug)</code> inside a loop, including the single-family case — F6.1: one pinned format, no either/or) and <code>modules/authn/keystore_integration_test.go:133,144</code> which already use <code>_, err :=</code> — so the <strong><code>[]string</code> ripple alone requires no test edits</strong>. Under <strong>Q3=A</strong> the recorder parameter is a real ripple: those two call sites plus <code>internal/keystore/keystore_integration_test.go:146</code> (<code>keystore.RotateSAMLKey</code>, fixed arity) take the new trailing argument as <code>nil</code> — enumerated in §3.5 (F4). <code>RotateSAMLKey</code> otherwise keeps its signature (single family, untouched).</p>
+<p><strong>Known limitation (documented, not built)</strong>: under A there is no <em>family-removal</em> operation — <code>-alg X</code> never retires another family, and an unwanted family persists until hand-managed. Accepting this is part of Q2 option A; a <code>-retire &lt;alg&gt;</code> flag would be speculative until an operator needs it (§0.4).</p>
+<p><strong>Behavior change to record</strong>: today <code>-alg X</code> <em>switches</em> families (retires whatever is active); under A it only touches family X. Any operator muscle memory changes — called out in the README edit (§5).</p>
+<h3>3.4 JWKS staleness — the drill-breaking defect (§8 Q1, rec A)</h3>
+<p><strong>Defect</strong> (research §3, load-bearing): <code>keyCache</code> (<code>opstorage/keys.go:154-176</code>) memoises the whole published JWKS per tenant for <code>AUTHN_JWKS_CACHE_TTL</code> (default <strong>300s</strong>, <code>config.go:100</code>; asserted by <code>config_test.go:44</code>) and has <strong>no invalidation</strong>; rotation happens in another process; RPs refetch on unknown <code>kid</code> and get the stale set back ⇒ new-token validation fails for ≤ TTL after every rotation (and a force-retired key validates for ≤ TTL).</p>
+<p><strong>Recommended fix — option A: default the TTL to <code>0</code> (disable the cache):</strong></p>
+<ul>
+<li><code>config.go:100</code> → <code>envDuration("AUTHN_JWKS_CACHE_TTL", 0)</code> (+ comment: <em>0 = always fresh JWKS; a non-zero TTL reintroduces the post-rotation staleness window — see 035 §3.4</em>).</li>
+<li><code>config_test.go:44</code> → assert <code>JWKSCacheTTL == 0</code>.</li>
+<li><strong>No other code change needed</strong>: <code>keyCache.get/put</code> already no-op when <code>ttl &lt;= 0</code> (<code>keys.go:155,168</code>) — the disabled posture is the tested "off" path (<code>models_test.go:234</code>).</li>
+<li>Cost model: <code>KeySet</code> runs only on JWKS HTTP requests (<code>/keys</code>), one indexed SELECT of ≤ a handful of rows — event-driven (RP startup, unknown kid), not per-token; the cache was a perf guard against a storm that does not materialise in practice. Stampede → rate-limiting is the gateway's job (M6 territory), not a correctness-masking cache.</li>
+<li><strong>Supporting evidence</strong>: <code>scripts/oidc-conformance.sh</code> <em>already</em> runs the OP with <code>AUTHN_JWKS_CACHE_TTL=0s</code> — zero-ambiguity freshness is what we ship for certification.</li>
+</ul>
+<p><strong>Alternatives (fully sketched in §8 Q1)</strong>: <strong>B</strong> — keep the default, add <code>authn.v1.signing_key.rotated</code> emitted in-tx by rotation and invalidate the tenant entry when authn's own relay (<code>034a internal/outbox</code>) consumes it (window ≈ <code>AUTHN_RELAY_POLL_MS</code>; costs a new event contract + relay hook + CLI outbox wiring); <strong>C</strong> — activate the reserved <code>next</code> state for two-phase pre-publish (mint <code>next</code> → <code>KeySet</code> publishes <code>active,next,retiring</code> → switch after a dwell ≥ TTL; no window, but a two-step choreography, a <code>KeySet</code> query change and operator timing discipline); <strong>D</strong> — document the ≤TTL window and ship the drill with TTL forced to 0 in tests only (defect survives in default posture — not recommended).</p>
+<h3>3.5 Rotation audit row (§8 Q3, rec A) — conditional section</h3>
+<p><strong>Gap</strong>: every other mutation class in authn writes an in-tx audit row, but the four key-mutation entry points (<code>Seed</code>/<code>Generate</code>, <code>EnsureSAMLKey</code>, <code>Rotate</code>, <code>RotateSAMLKey</code>) write <strong>none</strong> (research S13 — no CLI mutation audits today), so a key rotation would leave no forensic trace — a real hole for a security review, though outside the literal <em>Done when</em> (hence the question).</p>
+<p><strong>If Q3 = A (build)</strong>:</p>
+<ul>
+<li><p><strong>Prerequisite migration</strong> (self-grill P1 + critic F1 — the drafted plan was unbuildable without <strong>both</strong> privileges): <code>system_batch</code> has <strong>no INSERT grant</strong> on <code>audit.audit_log</code> (only <code>tenant_app</code>, <code>000002_admin_crud.up.sql:19</code>) <strong>and no <code>USAGE</code> on schema <code>audit</code></strong> (the only schema grant in the repo is <code>000002:18</code> for <code>tenant_app</code>; compare how every other schema grants both halves to both roles — <code>directory/migrations/000001:36</code>, <code>authn/migrations/000001:155</code>), while rotation's tx runs on the <strong>system pool</strong> (<code>tenancy.NewSystemPool</code> does <code>SET ROLE system_batch</code> per connection, <code>libs/tenancy/tenancy.go:86</code>). Without the grant pair the audit insert fails <code>42501</code> (<code>permission denied for schema audit</code> — proved live against the dev DB: <code>has_schema_privilege ('system_batch','audit','USAGE')</code> = false). Add <code>modules/audit/migrations/000004_system_batch_audit.up.sql</code> (precedent: M2.7's <code>034b</code> added <code>000003_audit_index</code> from an authn design):</p>
+<pre><code class="language-sql">-- 035 §3.5: instance jobs (system_batch) write in-tx audit rows (key rotation).
+-- Both halves are required: schema USAGE and the table INSERT (critic F1).
+GRANT USAGE ON SCHEMA audit TO system_batch;
+GRANT INSERT ON audit.audit_log TO system_batch;</code></pre>
+<p>down:</p>
+<pre><code class="language-sql">REVOKE INSERT ON audit.audit_log FROM system_batch;
+REVOKE USAGE ON SCHEMA audit FROM system_batch;</code></pre>
+<p>(<code>GRANT</code> re-run is a no-op ⇒ idempotent; <code>audit_log</code> has <strong>no RLS</strong> — only the append-only trigger (<code>000001_audit_schema.up.sql:68-76</code>) — so no <code>SET LOCAL</code> is involved; <code>corr_id</code> is <code>''</code> when unset per <code>000003</code>'s header comment ⇒ an empty CLI <code>CorrID</code> is valid.)</p></li>
+</ul>
+<ul>
+<li><code>keystore.Rotate</code> and <code>RotateSAMLKey</code> gain a recorder parameter (<code>rec auditcontract.AuditRecorder</code> from <code>modules/audit/contract</code> — the seam <code>internal/mfa</code> already uses; <strong>nil ⇒ skip</strong>, the documented test posture, C1-compliant: authn → other module's <em>contract</em> package only). Construction evidence: <code>audit.NewStore(pool)</code> exposes <code>RecordAudit(ctx, tx, entry)</code> (<code>modules/audit/store.go:58</code>) and executes on the <strong>passed</strong> tx — so one recorder over the CLI's existing system pool serves both rotate commands (construction precedent: <code>cmd/asmita/main.go:222</code>).</li>
+<li><p>One row per invocation, appended <strong>inside the existing tx, before COMMIT</strong> (C3), built directly (the <code>mfa</code> helper is package-local and hardcodes <code>Entity: "user/"+subject</code>). Note <code>Entry.Payload</code> is <code>[]byte</code> (<code>modules/audit/contract/entry.go:25</code>) — marshal first, exactly as <code>internal/mfa/service.go:367-371</code> does:</p>
+<pre><code class="language-go">payload, err := json.Marshal(map[string]any{
+    "kids":    newKids,          // []string — the collected return slice from §3.3's rotate loop
+    "alg":     alg,              // the rotate call's alg argument; "" = all families
+    "force":   force,
+    "purpose": purpose,          // "oidc" | "saml"
+})
+if err != nil { return err }
+entry := auditcontract.Entry{
+    EventID: id /* ids.New() */, TenantID: t.ID, Region: t.Region,
+    Actor:    "system",                    // Entry.Actor is free-form ("admin","self")
+    Action:   "authn.signing_key.rotated", // 034b taxonomy pattern: authn.&lt;domain&gt;.&lt;event&gt;
+    Entity:   "tenant/" + t.ID,            // the resource whose key set changed
+    Source:   "authn.keystore",
+    CorrID:   gwycontract.RequestID(ctx),  // empty from the CLI — corr_id = '' is valid
+    Payload:  payload,                     // []byte, metadata-only
+}
+if err := rec.RecordAudit(ctx, tx, entry); err != nil { return err }</code></pre>
+<p>Metadata-only: <code>kid</code>s are public identifiers (RFC 7517 §4.5), never <code>private_jwk</code>/key material (C3). Imports land in <code>keystore</code>: <code>auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"</code> and <code>gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"</code> (both already imported elsewhere in authn — <code>internal/mfa/service.go:20,23</code>).</p></li>
+<li><p>Wiring (F4 — signatures pinned, recorder is the <strong>trailing</strong> parameter):</p>
+<pre><code class="language-go">// keystore (internal)
+func Rotate(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant,
+    master MasterKey, alg string, force bool, grace time.Duration,
+    rec auditcontract.AuditRecorder) ([]string, error)   // rec == nil ⇒ no audit row
+func RotateSAMLKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant,
+    master MasterKey, force bool, grace time.Duration,
+    rec auditcontract.AuditRecorder) (string, error)
+// authn public wrappers (modules/authn/authn.go:481,496)
+func RotateSigningKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant,
+    master [32]byte, alg string, force bool, grace time.Duration,
+    rec auditcontract.AuditRecorder) ([]string, error)
+func RotateSAMLKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant,
+    master [32]byte, force bool, grace time.Duration,
+    rec auditcontract.AuditRecorder) (string, error)</code></pre></li>
+</ul>
+<ul>
+<li>Wiring: <code>authn.RotateSigningKey</code> / <code>authn.RotateSAMLKey</code> / <code>authn.Seed</code>? — <strong>only the two rotate entry points</strong> get the recorder (Q3 option A2 symmetry: both operator rotations; seeding stays unaudited like all seeding today). The CLI builds the recorder from a store over its existing system pool (<code>audit.NewStore(pool)</code> — precedent <code>cmd/asmita/main.go:222</code>). <strong>Under Q3=A these three existing test call sites take the new trailing argument</strong> (they pass <code>nil</code>): <code>modules/authn/keystore_integration_test.go:133,144</code> (<code>authn.RotateSigningKey</code>) and <code>modules/authn/internal/keystore/keystore_integration_test.go:146</code> (<code>keystore.RotateSAMLKey</code> directly). Under Q3=B none of them change.</li>
+<li><strong>No outbox event</strong> with Q3=A alone (research §7): events are contracts with consumers; the only would-be consumer is the Q1=B invalidation hook.</li>
+<li><strong>Test R5</strong> asserts: exactly one new row per rotation, <code>action</code>/<code>payload</code> exact, payload contains no key material (assert no <code>"private"</code>, no base64 blobs ≥ 40 chars).</li>
+</ul>
+<p><strong>If Q3 = B</strong>: §3.5 does not exist; the gap + its deferral destination are recorded in §8 and the README's rotation section.</p>
+<h3>3.6 The rotation drill (the <em>Done when</em> evidence)</h3>
+<p><strong>Automated</strong> (§4) + <strong>live walk</strong> recorded in §10 (W1): a real <code>asmita</code> binary, dev Postgres, default config (TTL now 0), a signed <code>id_token</code> obtained over a PKCE code flow (request shapes mirrored from <code>cmd/asmita/authn_integration_test.go</code>), then:</p>
+<ol>
+<li>JWKS before rotation → kid set + <code>alg</code>/<code>use</code> assertions, <strong>no private material</strong> in the body.</li>
+<li><code>asmita rotate-signing-key -tenant &lt;slug&gt;</code> (grace) → <strong>immediately</strong> re-fetch <code>/keys</code>: old kid present (retiring) + new kid present (active); the original <code>id_token</code>'s kid still resolves in JWKS; a second login's <code>id_token</code> carries the <strong>new</strong> kid.</li>
+<li><code>asmita rotate-signing-key -tenant &lt;slug&gt; -alg &lt;family&gt;</code> (multi-family tenant, Q2=A) → the other family's kid unchanged.</li>
+<li><code>asmita rotate-signing-key -tenant &lt;slug&gt; -force</code> → old kid <strong>absent</strong> from <code>/keys</code> on the first fetch (containment with no TTL window — this is the Q1=A payoff).</li>
+<li>Audit rows (if Q3=A) read straight from the audit schema; server log checked for ERROR/panic.</li>
+</ol>
+<p>The <strong>integration tests R1–R5</strong> encode the same proofs against the test server so the drill survives CI: they run rotation <strong>cross-process-equivalent</strong> — via <code>authn.RotateSigningKey</code> on a <code>tenancy.NewSystemPool</code> handle while the httptest server serves JWKS (exactly the CLI/server process split), reusing the <code>newOIDCEnv</code> harness (<code>logout_integration_test.go:141-171</code> shows the existing JWKS-fetch + Ed25519-verify pattern to copy).</p>
+<p><strong>Harness additions</strong> (same file, minimal): expose the env's tenant (<code>tenancy.Tenant</code>), master key, and a system-pool constructor on the env struct if not already reachable — noted in §11.</p>
+<h3>3.7 Hardcoded keys — script fix + the repeatable audit</h3>
+<p><strong>Fix (K1/K1b — <code>scripts/oidc-conformance.sh:50,51</code>)</strong> — replace both fixed defaults with keys that are <strong>stable across runs but never in the repo</strong>. Pure per-run randomness is wrong here (critic F2): the script targets the <em>persistent</em> dev DB, <code>seed-oidc-conformance</code> is idempotent (<code>authn.go:446</code> → <code>Generate</code>'s fast path returns the stored kid without re-sealing), and signing unseals the stored blob with the master in effect at seal time (<code>keystore.go:303</code> fails closed on a foreign master) — so a fresh key on run ≥ 2 would break <strong>token issuance</strong> while discovery/JWKS still pass. Mechanism (pinned):</p>
+<pre><code class="language-sh"># Cross-run agreement without fixed material in the repo: persist the per-machine
+# keys in the gitignored .tmp/ (never tracked — 035 §3.7 classification (c)).
+# Both vars set by the caller ⇒ honored as-is; both unset ⇒ source-or-create the
+# file; exactly one set ⇒ fatal (a mixed posture is ambiguous). umask 077.
+ENV_FILE=${OIDC_CONFORMANCE_ENV:-.tmp/oidc-conformance.env}
+if [ -n "${AUTHN_SIGNING_KEY_MASTER:-}" ] &amp;&amp; [ -n "${AUTHN_TOKEN_CRYPTO_KEY:-}" ]; then
+	: # caller-pinned
+elif [ -n "${AUTHN_SIGNING_KEY_MASTER:-}" ] || [ -n "${AUTHN_TOKEN_CRYPTO_KEY:-}" ]; then
+	echo "set both AUTHN_SIGNING_KEY_MASTER and AUTHN_TOKEN_CRYPTO_KEY, or neither" &gt;&amp;2
+	exit 1
+else
+	if [ ! -f "$ENV_FILE" ]; then
+		command -v openssl &gt;/dev/null 2&gt;&amp;1 || { echo "openssl not found" &gt;&amp;2; exit 1; } # only needed to CREATE the file — N1
+		mkdir -p "$(dirname "$ENV_FILE")"; umask 077   # dirname, not ${ENV_FILE%/*} — R4
+		TCK=$(openssl rand -base64 32)   # plain assignments: errexit fires if the tool fails
+		SKM=$(openssl rand -base64 32)
+		[ -n "$TCK" ] &amp;&amp; [ -n "$SKM" ] || { echo "key generation failed" &gt;&amp;2; exit 1; }
+		printf 'export AUTHN_TOKEN_CRYPTO_KEY=%s\nexport AUTHN_SIGNING_KEY_MASTER=%s\n' \
+			"$TCK" "$SKM" &gt;"$ENV_FILE"
+	fi
+	. "$ENV_FILE"
+fi</code></pre>
+<p><em>Fail-closed chain (critic R2 — corrected citations)</em>: when generation runs, the <code>command -v</code> guard aborts on a missing tool; <code>set -eu</code> fires on the plain <code>openssl rand</code> assignments; and even an empty key that slips through is fatal at startup — <code>internal/config/config.go:162-163</code> (<code>decodeKey</code> refuses an empty/short <code>AUTHN_SIGNING_KEY_MASTER</code>) and <code>modules/authn/authn.go:403-404</code> (the master-key check) — so the OP never serves with weak material. <em>Known caveats (documented, accepted)</em>: (i) deleting <code>.tmp/oidc-conformance.env</code> while the dev DB persists ⇒ run ≥ 2 fails closed at token issuance (same class as any master-key change) — recovery is to reset the conformance tenant's keys or restore the file; (ii) a <strong>corrupt or empty</strong> env file (e.g. a crashed generation) ⇒ <strong>delete <code>.tmp/oidc-conformance.env</code> and re-run</strong> — the file never self-heals, so the caveat must say so. <em>Rejected alternative</em>: wiping + re-seeding <code>signing_keys</code> every run (destructive on a shared dev DB; A is non-invasive).</p>
+<p><strong>Audit definition (repeatable; scope = tracked files via <code>git ls-files</code>)</strong>:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Pattern</th><th>Rule</th></tr></thead><tbody><tr><td>P1 — <code>BEGIN … PRIVATE KEY</code> blocks</td><td>any match ⇒ classify below; PEM in <em>executable</em> files ⇒ violation</td></tr><tr><td>P2 — <code>AUTHN_SIGNING_KEY_MASTER</code> / <code>AUTHN_TOKEN_CRYPTO_KEY</code> assigned a <strong>literal</strong> value</td><td>violation in <code>.go</code>/<code>.sh</code>/<code>.yaml</code>/<code>.yml</code> (an ephemeral <code>$(openssl rand …)</code> or unset-required guard is fine)</td></tr><tr><td>P3 — base64 literals ≥ 40 chars assigned to <code>*KEY</code>/<code>*MASTER</code>/<code>*SECRET</code> identifiers</td><td>classify below</td></tr><tr><td>P4 — <code>HS256</code>/<code>HS512</code> shared-secret literals</td><td>classify (expected: none — we ship <strong>no HS\\</strong>* keys, <code>016</code> §7.7)</td></tr></tbody></table></div>
+<p><strong>Verbatim commands (A1 runs these exact lines; scope = tracked files only):</strong></p>
+<pre><code class="language-sh"># P1 — PEM private-key blocks (file:line per match)
+git ls-files | xargs grep -nE 'BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY' || true
+# P2 — literal-valued key env assignments in executable files
+git ls-files | grep -E '\.(go|sh|ya?ml|json|env|toml)$' | xargs grep -nE \
+  'AUTHN_(SIGNING_KEY_MASTER|TOKEN_CRYPTO_KEY)=[^$(]|\$\{AUTHN_(SIGNING_KEY_MASTER|TOKEN_CRYPTO_KEY):-[^$]' || true
+# P3 — long base64 literals ASSIGNED to key-ish identifiers (assignment anchor kills
+#      filename/path noise like keyboard.md — critic R3)
+git ls-files | xargs grep -nE '[A-Za-z0-9+/]{40,}={0,2}' \
+  | grep -Ei '(key|master|secret)[A-Za-z0-9_]* *[:=]' || true
+# P4 — HS* shared secrets
+git ls-files | xargs grep -nE 'HS(256|384|512)' || true</code></pre>
+<p><strong>Classification (every match recorded in §10 with its verdict)</strong>: (a) <em>functional</em> key used by code when the env is unset ⇒ violation — must be fixed; (b) <em>educational example</em> key material in prose docs and vendored non-code assets (<code>.md</code>, vendored <code>.json</code>) ⇒ allowed <strong>with the match listed and justified</strong> (e.g. the vendored <code>.opencode/skills/golang-security/references/secrets.md</code> reference — never imported by any Asmita binary; our own research report quotes the old script literal in prose) — a match with <strong>no actual key material</strong> (URL/commit-SHA text merely co-occurring with a key-ish word) is recorded as a <em>false positive</em> in the same table — §8 <strong>Q4</strong> pins this allowlist scope; (c) gitignored/local files (<code>.tmp/*</code>) ⇒ out of scope by construction (<code>git ls-files</code> never sees them); (d) <strong>reject-list / test-vector literals in executable files</strong> (e.g. the <code>HS256</code> deny-list vectors in <code>jose_test.go:14</code>, <code>keystore_test.go:29</code>, <code>token_test.go:39-40</code>) ⇒ allowed with justification: they assert an algorithm is <em>refused</em>, never used as a secret (critic R3 — bucket added so P4's hits have a home). <strong>Local-dev DB/login passwords</strong> (compose defaults) are <em>credentials for local dev</em>, not cryptographic keys — out of M2.8's scope, already owned by M6.4's broader <em>no-secrets-in-repo audit</em> (§0.4).</p>
+<h3>3.8 Signature / behavior change summary</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Symbol</th><th>Before</th><th>After</th><th>Callers touched</th></tr></thead><tbody><tr><td><code>keystore.Generate</code></td><td>any-active SELECT, PK-only conflict</td><td>family-scoped SELECT + <code>ON CONFLICT DO NOTHING</code> + winner re-select</td><td>none (signature unchanged)</td></tr><tr><td><code>createKey</code></td><td><code>(string, error)</code></td><td><code>(string, bool, error)</code></td><td>4 internal call sites (<code>keystore.go:94,116,154,214</code>) — F4</td></tr><tr><td><code>keystore.Rotate</code></td><td><code>(string, error)</code>, one family assumed</td><td><code>([]string, error)</code>, family-scoped / all-families, trailing <code>rec</code> if Q3=A</td><td><code>authn.RotateSigningKey</code>; tests <code>_:133,144</code> (<code>[]string</code>-compatible) + <code>internal/…:146</code> (Q3=A arg)</td></tr><tr><td><code>authn.RotateSigningKey</code></td><td><code>(string, error)</code></td><td><code>([]string, error)</code>, trailing <code>rec auditcontract.AuditRecorder</code> if Q3=A (nil ⇒ skip)</td><td>CLI print loop; <code>modules/authn/keystore_integration_test.go:133,144</code></td></tr><tr><td><code>authn.RotateSAMLKey</code> / <code>keystore.RotateSAMLKey</code></td><td>unchanged</td><td>trailing <code>rec</code> if Q3=A</td><td>CLI print unchanged; <code>internal/keystore/keystore_integration_test.go:146</code> (Q3=A)</td></tr><tr><td><code>config.JWKSCacheTTL</code> default</td><td><code>300s</code></td><td><code>0</code></td><td><code>config_test.go:44</code></td></tr><tr><td><code>signing_keys</code></td><td>no active-key uniqueness (OIDC)</td><td>partial unique <code>(tenant_id, algorithm)</code></td><td>migration <code>000016</code></td></tr><tr><td><code>signing_keys.state='next'</code></td><td>unused</td><td><strong>still unused</strong> (C6) — unless Q1=C</td><td>—</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="4-test-plan-enumerated-every-assertion">
+<h2>4. Test plan (enumerated — every assertion)</h2>
+<p><strong>Migration</strong></p>
+<ul>
+<li><strong>M1</strong> — <code>000016</code> replay: up → up (idempotent, no-op) → down → up green; after up, <code>ux_signing_keys_active_oidc_tenant_alg</code> exists (<code>pg_indexes</code>), after down it does not.</li>
+<li><strong>M2</strong> — reconciliation: with the index dropped in-test, insert a legacy double-active pair (same tenant+alg), run the migration's exact <code>UPDATE</code> (test-local copy of the file's statement), then recreate the index ⇒ kept row = newest (<code>state='active'</code>), other = <code>state='retiring' AND retire_after IS NOT NULL</code>; replay the UPDATE ⇒ 0 rows affected.</li>
+<li><strong>M3</strong> (only if Q3=A) — <code>000004_system_batch_audit</code> replay up → up → down → up in its harness home <strong><code>cmd/asmita/internal/migrate/audit_migration_integration_test.go</code></strong> (existing audit-migration replay; it already points <code>os.DirFS</code> at <code>modules/audit/migrations</code>, line 31); after <code>up</code> assert <strong>both</strong> privileges (critic F1 — table-only asserts are a false green while schema <code>USAGE</code> is missing): <code>has_schema_privilege('system_batch','audit','USAGE')</code> <strong>and</strong> <code>has_table_privilege('system_batch','audit.audit_log','INSERT')</code> are true; after <code>down</code>, both false. (Guard: without the pair, R5 fails <code>42501</code>.)</li>
+</ul>
+<p><strong>Unit</strong> (<code>modules/authn</code> + <code>internal/config</code>)</p>
+<ul>
+<li><strong>U1</strong> — <code>config_test</code>: <code>ConfigFromEnv()</code> default <code>JWKSCacheTTL == 0</code> (updated line 44).</li>
+<li><strong>U2</strong> — <code>models_test</code> (kept): <code>keyCache</code> with <code>ttl &lt;= 0</code> ⇒ <code>get</code> always misses, <code>put</code> no-ops (the default posture is exercised by the existing "off" case).</li>
+<li><strong>U3</strong> — <code>keystore</code> unit: <code>canonicalAlg("") == defaultAlg</code>, unknown ⇒ <code>ErrUnsupportedAlg</code> (guards the new pre-lookup canonicalization).</li>
+</ul>
+<p><strong>Integration — keystore (<code>internal/keystore</code>, real DB)</strong></p>
+<ul>
+<li><strong>I1</strong> — family-scoped <code>Generate</code>: tenant with active EdDSA → <code>Generate("EdDSA")</code> returns the <strong>same</strong> kid, 1 row; <code>Generate("RS256")</code> mints a second row ⇒ 2 active rows, distinct families; <code>Generate("")</code> ⇒ EdDSA kid (default).</li>
+<li><strong>I2</strong> — concurrent <code>Generate</code> (8 goroutines, same tenant+alg, barrier-started): no error, <strong>1</strong> active row afterwards, all returned kids equal that row's kid. (Best-effort race coverage — the pool may serialize; I2b is the deterministic proof of the conflict branch.)</li>
+<li><strong>I2b</strong> — deterministic <code>!inserted</code> proof: new file <code>modules/authn/internal/keystore/keystore_race_integration_test.go</code> (<code>package keystore</code>, <code>//go:build integration</code> — internal access is required because <code>createKey</code> is unexported and the existing integration file is <code>package keystore_test</code>): call <code>createKey</code> twice for the same tenant+family ⇒ first returns <code>inserted == true</code>, second <code>inserted == false</code> <strong>without error</strong>, and the re-select path returns the first <code>kid</code>.</li>
+<li><strong>I3</strong> — <code>Rotate(alg="RS256")</code> on a two-family tenant: EdDSA row byte-identical (kid, <code>created_at</code>), RS256 old row → <code>retiring</code> + <code>retire_after = now()+grace</code>, new RS256 active; returns exactly 1 kid.</li>
+<li><strong>I4</strong> — <code>Rotate(alg="")</code> (Q2=A) on a two-family tenant: <strong>both</strong> families' kids change, returns 2 kids ordered by algorithm, each family exactly 1 active, both old rows <code>retiring</code>.</li>
+<li><strong>I5</strong> — <code>Rotate(alg="")</code> on a zero-key tenant ⇒ mints the default family (today's behavior).</li>
+<li><strong>I6</strong> — forced rotation: outgoing row <code>state='retired'</code>, <code>retire_after IS NULL</code>; a subsequent <code>KeySet</code>/JWKS-shaped SELECT does not return it.</li>
+<li><strong>I7</strong> — prune sweep: an expired <code>retiring</code> row (incl. a §3.1 demoted duplicate) is deleted by the next rotation's prune; unexpired <code>retiring</code> rows survive.</li>
+<li><strong>I8</strong> — invariant enforcement: direct <code>INSERT</code> of a second active row for an existing tenant+alg fails with unique violation (23505); a second <strong>family</strong> inserts cleanly.</li>
+<li><strong>I9</strong> — concurrent <code>Rotate</code> (2 goroutines, <code>alg=""</code>): both succeed, no 23505, each family ends with exactly 1 active row. (Concurrent runs may <em>cascade</em>-rotate — the loser's retire step matches the winner's fresh key and rotates again; the assertion is invariant-level: one active key per family, no error, every returned kid exists.)</li>
+</ul>
+<p><strong>Integration — drill (<code>cmd/asmita/rotation_integration_test.go</code>, full server)</strong></p>
+<ul>
+<li><strong>R1 — grace-rotation continuity</strong>: login → <code>id_token</code> kid = K1 → JWKS contains K1 → rotate (grace, via <code>authn.RotateSigningKey</code> on a <em>system pool</em> — the CLI's cross-process path) → first <code>/keys</code> fetch <strong>immediately</strong> shows K1 <strong>and</strong> K2; K1's public key still verifies the original <code>id_token</code> signature (ed25519 verify, <code>logout_integration_test.go</code> pattern); a new login's <code>id_token</code> kid = K2 and verifies against K2's JWKS entry.</li>
+<li><strong>R2 — forced containment</strong>: <code>-force</code> → K1 absent from the first <code>/keys</code> fetch; verifying the pre-rotation token fails with <em>kid not in key set</em>; a fresh token (K2) verifies.</li>
+<li><strong>R3 — family-scoped rotation over the wire</strong>: two families live → <code>-alg RS256</code> → JWKS still holds both families, EdDSA kid unchanged, RS256 kid new; <code>SignatureAlgorithms</code>-equivalent JWKS <code>alg</code> set = both.</li>
+<li><strong>R4 — JWKS content &amp; key-id hygiene</strong>: every key carries non-empty <code>kid</code>, <code>alg</code> ∈ {EdDSA,RS256,RS384,RS512,ES256,ES384,ES512}, <code>use:"sig"</code>; kids unique across the set; the raw body contains <strong>no</strong> private fields (<code>"d":</code>, <code>"p":</code>, <code>"k":</code> absent) and no <code>certificate_pem</code>.</li>
+<li><strong>R5 — audit row (only if Q3=A)</strong>: after one rotation exactly <strong>one</strong> new <code>audit.audit_log</code> row for that tenant with <code>action='authn.signing_key.rotated'</code>, <code>actor='system'</code>, <code>entity='tenant/&lt;id&gt;'</code>; payload <strong>unmarshalled</strong> (not string-compared) to exactly the four declared keys <code>{kids, alg, force, purpose}</code> with <code>alg == ""</code> for an all-family rotation, and no value containing key material (no field outside the four; every <code>kid</code> matches the <code>t{tenant}-{uuidv7}</code> shape; no base64 blob ≥ 40 chars).</li>
+<li><strong>R6 — default-posture freshness</strong>: server built with <code>ConfigFromEnv()</code> defaults (TTL 0) serves the new kid on the <strong>first</strong> fetch after rotation (proves the Q1=A fix at the level the operator actually runs; pairs with U1).</li>
+</ul>
+<p><strong>Static / audit</strong></p>
+<ul>
+<li><strong>A1</strong> — the §3.7 audit run (P1–P4 over <code>git ls-files</code>) completes and its <strong>classification table</strong> is recorded in §10: every match listed with verdict; zero (a)-class matches remain.</li>
+</ul>
+<p><strong>Walk</strong> — <strong>W1</strong> (live binary, §10): the §3.6 script with recorded commands + outputs.</p>
+<hr />
+</section>
+<section id="5-same-change-docs">
+<h2>5. Same-change docs</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Doc</th><th>Edit</th></tr></thead><tbody><tr><td><code>016</code> §7.7</td><td>"one active signing key" → <strong>one per (tenant, algorithm) family</strong>; <code>Generate</code>/<code>Rotate</code> family-scoped + rotate-all semantics; <strong>line 616</strong> cache sentence corrected <em>and</em> updated: the implementation caches the whole set <strong>per tenant</strong> (not keyed by <code>kid</code>) and the default is now <code>0</code> = always-fresh JWKS, non-zero TTL caveat (Q1-A)</td></tr><tr><td><code>016</code> §7.9b (line 657)</td><td><code>AUTHN_JWKS_CACHE_TTL</code> default <code>300s</code> → <code>0</code></td></tr><tr><td><code>016</code> §13 #17</td><td>disposition: <strong>resolved</strong> — user decision A 2026-12-01 (Q-0), DDL in <code>035</code> §3.1; row stays as history with ✅ pointer</td></tr><tr><td><code>000007_saml_sp_key.up.sql</code></td><td>comment line realigned to invariant A (comment-only)</td></tr><tr><td><code>modules/authn/README.md</code></td><td>keystore/rotation section: invariant A, rotate-all, <code>-alg</code> scoping change (was family-switch), TTL default, audit row (if Q3=A), known limitation (no family-removal)</td></tr><tr><td><code>modules/audit/README.md</code> (only if Q3=A)</td><td>module-dossier rule: document the <code>system_batch</code> schema-<code>USAGE</code> + <code>INSERT</code> grant (<code>000004</code>) and <em>why</em> instance jobs write audit rows</td></tr><tr><td><strong>P6 sweep (same change — hits pre-enumerated by critic F5, not deferred to build time)</strong></td><td>(a) <code>cmd/asmita/authn.go:141-150</code> flag help + usage strings — <em>"(default: keep the outgoing key's)"</em> becomes wrong under rotate-all → rewrite to <em>"families to rotate (default: all active families)"</em>; (b) <code>keystore.Generate</code> doc comment (<code>keystore.go:76</code>: <em>"creates an active OIDC signing key if none exists"</em> → <em>"…if none exists for that algorithm"</em>); (c) <code>keystore.Rotate</code> doc comment rewritten with §3.3; (d) <code>docs/designs/UX-design/024-console-wireframes.md:446</code> — <em>"pending user decision before M2.8 DDL"</em> is <strong>false since Q-0 (2026-12-01)</strong> → amend to <em>"decided 2026-12-01 — 035 §3.1"</em>; (e) <code>docs/designs/UX-design/spec.md:299</code> + <code>docs/designs/UX-design/028-handoff-spec.md:278</code> — same stale <em>"pending"</em> decision rows → same amend; (f) <code>modules/authn/README.md:182</code> (<em>"install one active key without duplicating"</em>) → <em>"…one active key per algorithm family"</em>; (g) <code>modules/authn/README.md:244</code> env row <code>AUTHN_JWKS_CACHE_TTL … 300s</code> → <code>0</code> (named explicitly, F5); (h) final repo-wide grep <code>one active key|one active signing key</code> across <code>docs/**</code> + <code>*.md</code> — any hit <strong>not</strong> listed here must be either amended the same way or justified as dated read-only history (<code>docs/research/**</code> — justify) before close</td></tr><tr><td><code>docs/STRUCTURE.md</code> §5</td><td><strong>no change</strong> — the <code>AUTHN_*</code> row (line 307) points at <code>016 §7.9b</code>, which is updated</td></tr><tr><td>Research</td><td><code>2026-12-02-technical-jwks-rotation-key-handling.md</code> (created 2026-12-02, Markdown-only)</td></tr><tr><td>HTML companions</td><td><code>035.html</code> (this doc, at presentation) + <strong><code>016</code> regenerated</strong> (its <code>.md</code> changes)</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="6-rollback">
+<h2>6. Rollback</h2>
+<ul>
+<li><strong>Migration</strong>: <code>down</code> drops the index (one statement); demoted duplicates stay <code>retiring</code> (never re-promoted — they were never a valid state; documented in §3.1). If Q3=A ships, <code>000004</code>'s <code>down</code> revokes the <code>system_batch</code> audit INSERT grant (rotation then fails closed at the audit append — the tx rolls back, no partial state).</li>
+<li><strong>Code</strong>: all changes are additive/toggle-shaped; revert the commit to restore prior behavior (the index is harmless to old code — old <code>Generate</code>/<code>Rotate</code> simply don't know about it; the <em>reconciliation</em> is the only one-way step).</li>
+<li><strong>Config</strong>: setting <code>AUTHN_JWKS_CACHE_TTL=300s</code> in any environment restores the old default <em>deliberately</em> — README warns this re-opens the staleness window (§3.4).</li>
+<li><strong>Script</strong>: previous script revision is in git history if a pinned key is ever wanted locally (callers can export their own).</li>
+</ul>
+<hr />
+</section>
+<section id="7-dependencies-sequencing">
+<h2>7. Dependencies &amp; sequencing</h2>
+<p>No build predecessor (M2.7 closed; invariant decision in hand). Internal order:</p>
+<pre><code>000016 DDL (+ 000007 comment)  →  createKey/Generate/Rotate (§3.2/3.3, incl. []string ripple)
+  →  config default (§3.4)  →  000004 audit grant + recorder (§3.5, only if Q3=A)
+  →  tests §4 (M/U/I/R)  →  script fix (§3.7) + audit run A1  →  docs §5  →  verify §10</code></pre>
+<hr />
+</section>
+<section id="8-open-questions-presented-to-the-user-one-at-a-time">
+<h2>8. Open questions (presented to the user, one at a time)</h2>
+<p><strong>Q-0 (already answered — recorded for the file).</strong> <em>What is the true "one active OIDC key" invariant?</em> → <strong>A: one active per (tenant, algorithm family)</strong> (user, 2026-12-01). Drives §3.1–§3.3; discharges <code>016</code> §13 #17.</p>
+<p><strong>Q1 — How should rotation beat the JWKS cache?</strong> (research §3, F2; the drill-breaking defect)</p>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Window after rotation</th><th>Cost</th></tr></thead><tbody><tr><td><strong>A ✅ rec</strong></td><td>Default <code>AUTHN_JWKS_CACHE_TTL</code> → <code>0</code> (fresh JWKS always; knob kept, caveat documented)</td><td><strong>0</strong></td><td>one config default + one test line; no code (<code>keyCache</code> already no-ops at 0)</td></tr><tr><td>B</td><td>Keep 300s; rotation writes <code>authn.v1.signing_key.rotated</code> in-tx; authn's relay invalidates the tenant entry</td><td>≈ relay poll</td><td>new event contract + relay hook + CLI outbox wiring — the only consumer is this hook</td></tr><tr><td>C</td><td>Activate reserved <code>next</code>: pre-publish → dwell ≥ TTL → switch (<code>KeySet</code> publishes <code>active,next,retiring</code>)</td><td>0 (with dwell)</td><td>two-step CLI choreography + <code>KeySet</code> query change + operator timing discipline</td></tr><tr><td>D</td><td>Document only; drill tests force TTL=0</td><td>≤ TTL in prod</td><td>defect survives default posture</td></tr></tbody></table></div>
+<p><em>Why A</em>: smallest change that fully closes the outage class; JWKS reads are cheap and event-driven; the conformance script already runs at 0. B/C buy a cache whose workload doesn't need it; D leaves the bug in.</p>
+<p><strong>Q2 — What does <code>rotate-signing-key</code> without <code>-alg</code> mean now (two families live)?</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Effect</th></tr></thead><tbody><tr><td><strong>A ✅ rec</strong></td><td>Rotate <strong>every</strong> active family in one tx (returns all new kids)</td><td>one command rotates the tenant fully — what an operator means by "rotate"; <code>-alg X</code> = just that family; return type <code>[]string</code> (ripple is <code>_</code>-compatible)</td></tr><tr><td>B</td><td>Rotate the default family (EdDSA) only</td><td>single-kid return stays; other families silently never rotate unless <code>-alg</code> is used</td></tr><tr><td>C</td><td>Require <code>-alg</code> (error on empty)</td><td>most explicit; breaks today's default and the M2.1 integration tests' <code>alg=""</code> calls</td></tr></tbody></table></div>
+<p><strong>Q3 — Should rotation write an audit row?</strong> (research S13/F5; outside the literal <em>Done when</em>)</p>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Effect</th></tr></thead><tbody><tr><td><strong>A ✅ rec</strong></td><td>In-tx <code>authn.signing_key.rotated</code> for <strong>both</strong> rotate commands (<code>rotate-signing-key</code> + <code>saml-sp-key -rotate</code>), nil-recorder posture for tests, no outbox</td><td>key lifecycle becomes forensically traceable; closes a rule-3 gap the review itself found; +1 test (R5)</td></tr><tr><td>B</td><td>No audit in M2.8</td><td>consistent with today's unaudited CLI mutations; recorded as a deferred gap for M6.1 evidence-readiness — but a security review that adds a drill while rotation stays untraceable invites re-work</td></tr></tbody></table></div>
+<p><strong>Q4 — What is the allowlist scope for the hardcoded-key audit?</strong> (§3.7 classification)</p>
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th>Option</th><th>Effect</th></tr></thead><tbody><tr><td><strong>A ✅ rec</strong></td><td>Prose <code>.md</code> matches are allowed <strong>only</strong> with the match listed + justified in §10 (vendored skill example PEMs, our quoted test vector); executable files: <strong>zero</strong> fixed key literals</td><td>honest, auditable, doesn't edit vendored third-party content</td></tr><tr><td>B</td><td>Strict — no PEM/base64 key literal anywhere tracked</td><td>requires scrubbing/rewriting <code>.opencode/skills/golang-security/references/secrets.md</code> (vendored skill — diverges from upstream for no security gain)</td></tr></tbody></table></div>
+<h3>§8 answers (user, 2026-12-02) — one at a time, all at the recommended option</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Q</th><th>Answer</th><th>Resulting change to this doc</th></tr></thead><tbody><tr><td><strong>Q1</strong></td><td><strong>A</strong> — default <code>AUTHN_JWKS_CACHE_TTL</code> → <code>0</code></td><td>§3.4 is the build plan as written (<code>config.go:100</code> default + <code>config_test.go:44</code> assertion + <code>016</code> §7.9b/line-616 doc rows); R6/U1 prove the default posture; no B/C/D work</td></tr><tr><td><strong>Q2</strong></td><td><strong>A</strong> — rotate every active family in one tx</td><td>§3.3 is the build plan as written: <code>keystore.Rotate</code>/<code>authn.RotateSigningKey</code> → <code>([]string, error)</code>, CLI prints one line per kid; family-removal stays a documented limitation</td></tr><tr><td><strong>Q3</strong></td><td><strong>A</strong> — in-tx <code>authn.signing_key.rotated</code> for <strong>both</strong> rotate commands</td><td>§3.5 activated as written: trailing <code>rec auditcontract.AuditRecorder</code> (nil ⇒ skip), <code>000004</code> grant pair migration, marshal-first <code>Entry</code>, tests M3 + R5 live; no outbox event (no consumer)</td></tr><tr><td><strong>Q4</strong></td><td><strong>A</strong> — list-and-justify prose matches</td><td>§3.7 classification (a)–(d) as written: executable files zero-tolerance; prose/vendored matches listed with verdict (incl. false-positive bucket); §10 records the ~17-row table</td></tr></tbody></table></div>
+<p><strong>Status flipped to <code>APPROVED</code> by the user in chat, 2026-12-02.</strong></p>
+<hr />
+</section>
+<section id="9-grill-record">
+<h2>9. Grill record</h2>
+<h3>Round 1 — self-grill (<code>design-grill</code> skill), 2026-12-02</h3>
+<p><strong>Priority &amp; scope</strong>: product/security → <strong>now</strong> (log table §0.4; tooling → M6.4).</p>
+<p><strong>Restate (§1)</strong>: goal — prove JWKS rotation end-to-end, close the invariant-A DDL + the family-scoping it forces, fix the post-rotation JWKS staleness, and make "no hardcoded keys" literally true. Non-goals — SAML drill, family-removal, secret-scanner tooling, RP-side behavior, HSM. Contract impact — events: <strong>none</strong> (default answers; Q1=B would add a first-version subject), openapi: none, db: <code>authn.signing_keys</code> index + states (+ <code>audit.audit_log</code> grant if Q3=A). Extension surface — §0.5: no new seam; algorithm list <strong>sealed</strong> (security allow-list); audit recorder = existing contract seam.</p>
+<p><strong>Grill answers 1–17</strong></p>
+<ol>
+<li><strong>Simplest version / deletable?</strong> Literal Done-when = script fix + drill only; the invariant DDL is the task's named DDL (MILESTONES lineage) and family-scoping is <em>forced</em> by it (today's <code>Rotate</code> would violate the new index — §3.3), the cache fix is forced by the walk at default posture (§0.1), the audit row is gated behind Q3 rather than smuggled in. Nothing else could be deleted without breaking a Done-when half.</li>
+<li><strong>Alternatives?</strong> Q1 A/B/C/D, Q2 A/B/C, Q3 A/B, Q4 A/B — each with cost (§8).</li>
+<li><strong>10x break point?</strong> <code>/keys</code> without cache = one indexed SELECT per <em>event-driven</em> fetch (rate-limiting owns abuse — §3.4); rotate-all keygen is bounded by family count (≤7 allow-listed) inside one operator tx; migration <code>UPDATE</code> is a one-time window over a small table. No scaling cliff in scope.</li>
+<li><strong>Contract change?</strong> None by default. Q1=B → new subject <code>authn.v1.signing_key.rotated</code> at first version (additive; §0.5).</li>
+<li><strong>Immutability?</strong> Audit rows append-only (INSERT only; <code>000001</code> trigger enforces); <code>signing_keys</code> is a lifecycle table by design; reconciliation mutates <code>state</code> only.</li>
+<li><strong>tenant_id + region?</strong> No new tables; audit <code>Entry</code> carries both; index is tenant-scoped.</li>
+<li><strong>PEP/PDP?</strong> No authorization decision here — rotation is an instance job gated by system-DB access; signing still fails closed without an active key (C4). Deny-closed holds.</li>
+<li><strong>Secrets/PII?</strong> Master key env-only; script keys become ephemeral; audit payload = kids only.</li>
+<li><strong>Other service's DB?</strong> No — all SQL is <code>authn.*</code> (owned) + <code>audit.audit_log</code> <strong>through the contract</strong> <code>RecordAudit(ctx, tx, …)</code> (same seam as <code>internal/mfa</code>).</li>
+<li><strong>One tx?</strong> Yes — audit append (Q3=A) joins the rotation tx before COMMIT; outbox only under Q1=B (same tx). Migrations are DDL, not module mutations.</li>
+<li><strong>Layout holds?</strong> Zero new modules; only <code>cmd</code> + <code>modules/authn</code> (+ one <code>modules/audit</code> migration with M2.7 <code>034b</code> precedent).</li>
+<li><strong>SPI/seam?</strong> §0.5 — no new seam (rule 10: one implementer); algorithm allow-list sealed with reason; audit recorder = existing interface + default (<code>audit.NewStore</code>).</li>
+<li><strong>Deps?</strong> None added; <code>openssl rand</code> for the script is guarded by an explicit <code>command -v</code> check (mirroring the script's existing docker guard) — and the guarantee is fail-closed config: plain assignments trip <code>set -eu</code>, an empty key is refused at <code>internal/config/config.go:162-163</code> (<code>decodeKey</code>) / <code>modules/authn/authn.go:403-404</code> (critic F8/R2 — no repo script currently calls <code>openssl</code>; the claim rests on the fail-closed posture, not on precedent).</li>
+<li><strong>Minimal diff?</strong> ~migration 20 lines, keystore ~80 changed, config 2, cmd ~10, script 3; no deletions available (the cache stays as an opt-in knob).</li>
+<li><strong>Proof/rollback?</strong> §4 enumerated tests + W1 walk + A1 audit; §6 rollback per artifact.</li>
+<li><strong>Task?</strong> M2.8 / GH #85 — Done-when restated in the header and split across §3.6 (rotation exercised) + §3.7 (no hardcoded keys).</li>
+<li><strong>From the doc alone?</strong> Post-fix audit: every signature, SQL statement, file, edge and assertion is pinned (§3.1–§3.8, §4); the only walk-time open item is the exact curl transcription of the PKCE flow, recorded in §10 as evidence (precedent: <code>032ed</code>/<code>032ec</code> walks), not an implementation guess.</li>
+</ol>
+<p><strong>Failure-mode probes</strong></p>
+<ul>
+<li><strong>P1 tenancy/RLS</strong> — ✅ pass after fix: every statement traced — migration runs as owner (superuser dev role; <code>000007</code> precedent for DDL on <code>signing_keys</code>); <code>Generate</code>/<code>Rotate</code> run on the <strong>system pool</strong> (<code>system_batch</code>, same as today's <code>Rotate</code>); <code>KeySet</code> untouched (tenant pool</li>
+<li><code>SET LOCAL</code> via <code>s.begin</code>); the audit insert rides the rotation tx and <code>audit_log</code> has <strong>no RLS</strong> — but <strong>the original draft was BLOCKER-shaped</strong>: <code>system_batch</code> lacks INSERT on <code>audit.audit_log</code> (only <code>tenant_app</code>, <code>000002:19</code>) ⇒ <code>000004</code> grant migration added (§3.5), pinned by M3. — <strong>finding F1, applied</strong>.</li>
+<li><strong>P2 branch-equivalence</strong> — ✅ pass: <code>Generate</code>/<code>Rotate</code> found/miss branches are operator-path (no untrusted observer, no auth decision, no user-visible error-text divergence); the login path (<code>SigningKey</code>, <code>SignatureAlgorithms</code>) is unchanged.</li>
+<li><strong>P3 error taxonomy</strong> — ✅ pass: <code>ErrUnsupportedAlg</code> reused (existing sentinel, CLI-exit mapping unchanged); <code>!inserted</code> re-select <code>ErrNoRows</code> ⇒ wrapped non-sentinel "active key missing after conflict" ⇒ non-zero exit; no PII/secret in any error; all failure paths abort before commit (deny, never "rotated").</li>
+<li><strong>P4 call sites &amp; test feasibility</strong> — ✅ pass after fixes: every new member has a caller (<code>inserted</code> → 5 sites; <code>[]string</code> → CLI + <code>_</code>-compatible tests; recorder → both CLIs, nil in tests); I2's conflict branch was <strong>not deterministically reachable</strong> from the external test package ⇒ <strong>I2b added</strong> (internal test file, <code>createKey</code> ×2) — <strong>finding F2, applied</strong>; <code>gwycontract</code> import path pinned to <code>modules/gateway/contract</code> (evidence <code>mfa/service.go:23</code>).</li>
+<li><strong>P5 read/write validation</strong> — ✅ pass: pre-lookup <code>canonicalAlg</code> applies to the write path only; read paths query stored canonical values (no behavior change on reads); the new index constrains writes only.</li>
+<li><strong>P6 reconciliation</strong> — ✅ pass after fixes: stale artifacts enumerated and scheduled in §5 — CLI flag help (<code>authn.go:141-150</code>), <code>Generate</code>/<code>Rotate</code> doc comments (<code>keystore.go:76,170</code>), <code>000007</code> comment, <code>016</code> §7.7/§7.9b/§13 + the line-616 <em>keyed-by-kid</em> doc-vs-code divergence, repo-wide "one active key" grep sweep — <strong>finding F3, applied</strong>.</li>
+</ul>
+<p><strong>Findings</strong>: 3 applied (<strong>1 BLOCKER</strong> F1 = audit grant, <strong>2 MAJOR</strong> F2 = I2b reachability, F3 = P6 sweep) · 0 open. Doc amended in-place; §3.5/§4/§5/§6/§7 carry the changes.</p>
+<p><strong>Verdict (round 1)</strong>: <strong>APPROVED WITH CHANGES</strong> — all three findings applied above; the changed parts are re-grilled with round 2's scope.</p>
+<h3>Round 2 — independent critic (<code>design-critic</code> agent), 2026-12-02</h3>
+<p><strong>Verdict: REWORK</strong> — 2 BLOCKERs, 4 MINORs, 3 NITs. All nine applied in-doc (dispositions below). The critic's consistency check of round 1: <em>"consistent with the document as observed"</em>, with two caveats now folded in — (a) round 1's F1 fix was <strong>incomplete</strong> (missing schema <code>USAGE</code>), (b) round 1's "inserted → 5 sites" figure was wrong vs code (4).</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Sev</th><th>Finding (quote)</th><th>Disposition</th></tr></thead><tbody><tr><td><strong>F1</strong></td><td>BLOCKER</td><td>§3.5's <code>GRANT INSERT</code> alone is insufficient — <code>system_batch</code> has <strong>no <code>USAGE</code> on schema <code>audit</code></strong> (only <code>000002:18</code> grants it to <code>tenant_app</code>); live proof: <code>has_schema_privilege('system_batch','audit','USAGE')</code> = f, <code>SET ROLE system_batch</code> → <code>permission denied for schema audit</code>; M3's table-only assert would be a <strong>false green</strong></td><td><strong>Applied</strong> — <code>000004</code> now grants <strong>both</strong> halves (+ both <code>REVOKE</code>s in down); §3.5 cites the live proof + the per-schema-grant pattern (<code>directory/…000001:36</code>, <code>authn/…000001:155</code>); M3 asserts <code>has_schema_privilege</code> <strong>and</strong> <code>has_table_privilege</code></td></tr><tr><td><strong>F2</strong></td><td>BLOCKER</td><td>Pure per-run ephemeral keys break run ≥ 2: seed is idempotent (<code>Generate</code> returns the stored kid without re-sealing), signing unseals with the master in effect at seal time (<code>keystore.go:303</code> fails closed) ⇒ token issuance dies on the persistent dev DB while discovery/JWKS still pass; the script's own comment (<code>:42</code>) documents the cross-run constraint</td><td><strong>Applied</strong> — §3.7 mechanism pinned: source-or-create <strong>gitignored</strong> <code>.tmp/oidc-conformance.env</code> (both-set ⇒ honored, both-unset ⇒ source-or-create, exactly-one ⇒ fatal, <code>umask 077</code>), known caveat + rejected alternative (wipe+re-seed) documented</td></tr><tr><td><strong>F3</strong></td><td>MINOR</td><td><code>Entry.Payload</code> is <code>[]byte</code> (<code>entry.go:25</code>) — the drafted literal doesn't compile</td><td><strong>Applied</strong> — marshal step shown (<code>json.Marshal</code> → <code>Payload: payload</code>, mirroring <code>mfa/service.go:367-371</code>)</td></tr><tr><td><strong>F4</strong></td><td>MINOR</td><td>"five call sites" = 4 (<code>keystore.go:94,116,154,214</code>); §3.3's "no test edits required" contradicts §3.5's recorder ripple; recorder position unpinned</td><td><strong>Applied</strong> — count corrected in §3.2/§3.8; §3.3 scopes the claim to the <code>[]string</code> ripple and enumerates the three Q3=A test call sites; §3.5 pins all four signatures with the <strong>trailing</strong> <code>rec</code> parameter</td></tr><tr><td><strong>F5</strong></td><td>MINOR</td><td>P6 sweep deferred hits the critic found in one grep — incl. three UX docs still asserting the invariant is <em>"pending user decision before M2.8 DDL"</em> (false since Q-0) + README <code>:182</code>/<code>:244</code></td><td><strong>Applied</strong> — §5 pre-enumerates (d)–(g) with amend verdicts; README <code>:244</code> named; sweep residual rule (h) tightened (amend or justify-as-dated-history before close)</td></tr><tr><td><strong>F6</strong></td><td>MINOR</td><td>Unpinned micro-decisions: CLI print either/or, M3 test home unnamed, A1 patterns prose-only</td><td><strong>Applied</strong> — one pinned print format (one line per kid); M3 home = <code>cmd/asmita/internal/migrate/audit_migration_integration_test.go</code> (existing <code>os.DirFS</code> harness, <code>:31</code>); A1's four verbatim <code>git ls-files \| xargs grep</code> commands pinned in §3.7</td></tr><tr><td><strong>F7</strong></td><td>NIT</td><td>Citation drift: <code>mfa/service.go:13</code> → <code>:20</code>; <code>authn.go:168</code> → <code>:176</code>; <code>authn.go:40</code> doesn't construct the store</td><td><strong>Applied</strong> — all three corrected (<code>:20,23</code>, <code>:176</code>, construction cite = <code>main.go:222</code> only)</td></tr><tr><td><strong>F8</strong></td><td>NIT</td><td>§9 answer 13 claimed <code>openssl</code> is "already used by walk scripts" — repo grep contradicts</td><td><strong>Applied</strong> — reworded to the defensible fail-closed claim (<code>set -eu</code> + <code>authn.go:400-401</code>)</td></tr><tr><td><strong>F9</strong></td><td>NIT</td><td>Reconciliation visibility depends on a superuser runner (FORCE RLS) — undocumented safe-fail path; join used <code>k.kid</code> alone vs PK <code>(tenant_id, kid)</code></td><td><strong>Applied</strong> — §3.1: composite join + runner-privilege note (lesser role ⇒ silent skip then loud 23505 at index creation ⇒ if the index exists, the demotion ran)</td></tr></tbody></table></div>
+<p><strong>Mandatory checks reported by the critic</strong>: research PASS · milestone tie PASS (GH #85 verified open, M2) · scope discipline PASS · extension filter §0 PASS · hard rules PASS except rule-3 execution path (F1) · extensiveness FAIL until F1/F2 fixed (both now fixed in-doc).</p>
+<p><strong>Verdict (round 2)</strong>: <strong>REWORK → findings F1–F9 all applied in-doc</strong> (this record). Changed parts: §3.1, §3.3, §3.5, §3.7, §4 (M3), §5, §9 — re-grilled in round 3.</p>
+<h3>Round 3 — re-grill of the changed parts (round-2 fixes), 2026-12-02</h3>
+<p><strong>Verdict: REWORK</strong> — F1–F9 verified <strong>closed</strong> (F5/F6/F8 partial closures surfaced as new findings), but the fixes introduced/left 5 issues. All five applied in-doc:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Sev</th><th>Finding (quote / evidence)</th><th>Disposition</th></tr></thead><tbody><tr><td><strong>R1</strong></td><td>BLOCKER</td><td>F9's composite join referenced <code>r.tenant_id</code> but the CTE projected only <code>kid, rn</code> — live-proven on dev PG16: <code>ERROR: column r.tenant_id does not exist</code> ⇒ <code>000016</code>'s first statement unexecutable, so the whole DDL was unbuildable</td><td><strong>Applied</strong> — CTE now projects <code>SELECT tenant_id, kid, row_number() …</code>; §3.1 bullet records why (quote the live error)</td></tr><tr><td><strong>R2</strong></td><td>MINOR</td><td>F8's replacement rationale wrong twice: errexit does <strong>not</strong> fire on command-substitution failure inside <code>printf</code> args (writes an empty key file, poisoning later runs), and the cited check is <code>modules/authn/authn.go:403-404</code> (+ <code>config.go:162-163</code> <code>decodeKey</code>), not <code>authn.go:400-401</code></td><td><strong>Applied</strong> — explicit <code>command -v openssl</code> guard (mirrors the docker guard), plain <code>TCK=$(…)/SKM=$(…)</code> assignments + non-empty assertions, corrected citations, caveat extended with <em>corrupt/empty env file ⇒ delete and re-run</em></td></tr><tr><td><strong>R3</strong></td><td>MINOR</td><td>A1's P3 command returned 453 rows (filename/path contamination: <code>keyboard.md</code> matches <code>key</code>); P4's <code>HS256</code> hits (<code>jose_test.go:14</code>, <code>keystore_test.go:29</code>, <code>token_test.go:39-40</code>) had no classification bucket</td><td><strong>Applied</strong> — P3 anchored to assignment context <code>(key\|master\|secret)[A-Za-z0-9_]* *[:=]</code>; classification bucket <strong>(d) reject-list/test-vector literals</strong> added with justification</td></tr><tr><td><strong>R4</strong></td><td>NIT</td><td><code>mkdir -p "${ENV_FILE%/*}"</code> creates a <em>directory</em> named <code>keys.env</code> for a slash-less override</td><td><strong>Applied</strong> — <code>dirname "$ENV_FILE"</code></td></tr><tr><td><strong>R5</strong></td><td>NIT</td><td>§3.5 payload snippet referenced undefined <code>scope</code></td><td><strong>Applied</strong> — renamed to <code>alg</code> (the function argument), comment updated</td></tr></tbody></table></div>
+<p><strong>Round-3 probe results</strong>: P1–P6 all PASS except extensiveness (R1 §3.1 SQL, R2 §3.7 shell) — both now fixed; signatures/call-site inventory, grant pair, M3 home, P6 line numbers and A1 command portability (BSD userland) all independently verified against HEAD.</p>
+<p><strong>Verdict (round 3)</strong>: <strong>REWORK → R1–R5 applied in-doc</strong> (this record). Changed parts: §3.1, §3.7, §9 — re-grilled in round 4.</p>
+<h3>Round 4 — verification of the round-3 fixes, 2026-12-02</h3>
+<p><strong>Verdict: APPROVED</strong> (0 BLOCKER · 0 MAJOR · 0 MINOR · 3 optional NITs — all three applied anyway). Evidence from the critic's live verification:</p>
+<ul>
+<li><strong>R1 closed — executed live</strong>: the §3.1 statement ran against a session-temp replica — <code>UPDATE 1</code> demoted the older duplicate (kept the newest; other tenant/family/purpose rows untouched; composite join correct), replay <code>UPDATE 0</code> (idempotent), <code>CREATE UNIQUE INDEX</code> second run skipped, a second active insert failed 23505, tie-break <code>kid DESC</code> verified at identical <code>created_at</code>.</li>
+<li><strong>R2 closed</strong>: extracted shell block <code>sh -n</code> + <code>/bin/sh -n</code> exit 0; <code>TCK=$(missing)</code> → exit 127 under <code>set -eu</code>; guard present and scoped; env file created <code>-rw-------</code> (umask 077) and <strong>sourced identically on run 2</strong> (cross-run stability proven); exactly-one-set → exit 1; both-set honored; citations re-grepped exact (<code>config.go:162-163</code>, <code>authn.go:403-404</code>).</li>
+<li><strong>R3 closed, volumes re-measured</strong>: P3 453 → <strong>10</strong> (2 = the script literals this fix removes, 8 = prose false positives), P4 = 7 (4 executable = exactly bucket (d)'s named vectors), P1 = 1 → §10's classification table is a practical ~17 rows.</li>
+<li><strong>R4/R5 closed</strong>: <code>dirname</code> fix works (slash-less override → regular file); <code>scope</code> gone, <code>alg</code> + <code>purpose</code> pinned by comment.</li>
+<li>Probes P1–P6 all PASS; <strong>extensiveness §0/§17 PASS</strong> (the round-3 fail conditions are both executable and proven); §9 round-3 dispositions match the applied text (no overstatement).</li>
+</ul>
+<p><strong>NITs (N1–N3) — applied in-doc</strong> (round 4's optional polish): N1 <code>command -v</code> guard moved inside the create branch (a caller-pinned run no longer requires openssl); N2 bucket (b) gained the <em>no-key-material ⇒ false positive</em> clause + covers vendored non-code assets; N3 <code>newKids</code> given its binding comment (§3.3's collected return slice).</p>
+<p><strong>Verdict (round 4)</strong>: <strong>APPROVED → N1–N3 applied</strong> (this record) — final confirmation round 5.</p>
+<h3>Round 5 — final confirmation, 2026-12-02</h3>
+<p><strong>Verdict: APPROVED — 0 findings (0 BLOCKER · 0 MAJOR · 0 MINOR · 0 NIT). Two consecutive clean rounds achieved (4 + 5) ⇒ grill gate met.</strong> The critic re-ran <code>sh -n</code> + <code>/bin/sh -n</code> (exit 0) and a PATH-restricted behaviour matrix proving N1 (both-set works <strong>without</strong> openssl, exit 0; neither-set without openssl still fails closed, exit 1; reuse path openssl-free; exactly-one-set exit 1; <code>-rw-------</code> file), verified N2/N3 wording against the doc, confirmed §9 round-4 evidence matches its own measurements, and re-ran all six probes P1–P6 + extensiveness §0/§17 — all PASS. <em>"The doc is implementation-ready from the doc alone: every SQL statement executed, every shell path behaviour-tested, every citation re-verified against HEAD, audit volumes measured."</em></p>
+<p><strong>Grill summary (5 rounds)</strong>: R1 self-grill <strong>APPROVED WITH CHANGES</strong> (3 findings: audit-grant BLOCKER, I2b reachability, P6 sweep — applied) → R2 independent critic <strong>REWORK</strong> (2 BLOCKERs: schema-<code>USAGE</code> gap, cross-run key agreement + F3–F9 — applied) → R3 <strong>REWORK</strong> (R1 CTE BLOCKER live-proven + R2–R5 — applied) → R4 <strong>APPROVED</strong> (3 NITs applied) → R5 <strong>APPROVED, 0 findings</strong>. No design substance changed after round 5. <strong>Presented to the user with §8 Q1–Q4; only the user flips <code>Status</code> → <code>APPROVED</code>.</strong></p>
+<hr />
+</section>
+<section id="10-verify-record">
+<h2>10. Verify record</h2>
+<p><em>(Filled at verify: commands + exit status; W1 walk log; A1 audit classification table.)</em></p>
+<hr />
+</section>
+<section id="11-manifest-files-created-modified">
+<h2>11. Manifest (files created/modified)</h2>
+<p><strong>Created</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>File</th><th>Why</th></tr></thead><tbody><tr><td><code>docs/research/2026-12-02-technical-jwks-rotation-key-handling.md</code></td><td>the research feeding this design (done 2026-12-02)</td></tr><tr><td><code>docs/designs/M2-authentication/035-token-jwks-security-review.md</code> + <code>.html</code></td><td>this design + its presentation sibling</td></tr><tr><td><code>modules/authn/migrations/000016_signing_keys_active_alg.{up,down}.sql</code></td><td>§3.1 invariant-A DDL</td></tr><tr><td><code>modules/audit/migrations/000004_system_batch_audit.{up,down}.sql</code></td><td>§3.5 grant pair — <strong>only if Q3=A</strong></td></tr><tr><td><code>modules/authn/internal/keystore/keystore_race_integration_test.go</code></td><td>I2b — deterministic <code>!inserted</code> proof (internal package)</td></tr><tr><td><code>cmd/asmita/rotation_integration_test.go</code></td><td>R1–R6 drill tests</td></tr></tbody></table></div>
+<p><strong>Modified</strong></p>
+<div class="tablewrap"><table class="data"><thead><tr><th>File</th><th>Why</th></tr></thead><tbody><tr><td><code>modules/authn/internal/keystore/keystore.go</code></td><td>§3.2/§3.3: <code>createKey</code>→<code>(string,bool,error)</code> + targetless conflict, family-scoped <code>Generate</code>, family-scoped/all-families <code>Rotate</code>→<code>[]string</code>, doc comments, optional recorder (Q3=A)</td></tr><tr><td><code>modules/authn/authn.go</code></td><td><code>RotateSigningKey</code>/<code>RotateSAMLKey</code> wrapper signatures (§3.5)</td></tr><tr><td><code>cmd/asmita/authn.go</code></td><td>CLI: one-line-per-kid print (:176), flag help rewrite (:141-150), recorder wiring (Q3=A)</td></tr><tr><td><code>modules/authn/internal/config/config.go</code> + <code>config_test.go</code></td><td>TTL default <code>300s</code>→<code>0</code> (+ assertion, §3.4)</td></tr><tr><td><code>modules/authn/keystore_integration_test.go</code> · <code>internal/keystore/keystore_integration_test.go</code></td><td>new I1–I9; Q3=A nil-recorder args at <code>:133,144</code> / <code>:146</code></td></tr><tr><td><code>scripts/oidc-conformance.sh</code></td><td>§3.7 gitignored env-file mechanism (:50-51 + guard)</td></tr><tr><td><code>modules/audit/README.md</code></td><td>grant documented — <strong>only if Q3=A</strong></td></tr><tr><td><code>000007_saml_sp_key.up.sql</code></td><td>comment realigned (comment-only)</td></tr><tr><td><code>016-oidc-op-core.md</code> (+ HTML regen)</td><td>§5: §7.7 / line 616 / §7.9b / §13 #17</td></tr><tr><td><code>modules/authn/README.md</code></td><td>§5 + P6 (f)(g)</td></tr><tr><td><code>docs/designs/UX-design/024-console-wireframes.md</code> · <code>spec.md</code> · <code>028-handoff-spec.md</code> (+ HTML regen)</td><td>§5 P6 (d)(e) — stale <em>"pending invariant"</em> rows amended</td></tr><tr><td><code>MILESTONES.md</code></td><td>row tick at close (after verify)</td></tr></tbody></table></div>
+</section>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita · design 035 · generated 2026-12-02</span>
+    <span>Markdown source of truth: <code>docs/designs/M2-authentication/035-token-jwks-security-review.html</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
+})();
+</script>
+</body>
+</html>
+
