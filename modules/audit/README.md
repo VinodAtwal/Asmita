@@ -29,7 +29,7 @@
 | Schema name | `audit` (one owner: this module; see D001/D006) |
 | Tables | `audit_log` (append-only trail; immutable by trigger `audit_log_immutable`), `outbox` (pending events, `published_at` NULL until delivered), `inbox` (broker stand-in; `event_id` UNIQUE = consumer-side dedupe). Every row carries `tenant_id` + `region`. (`demo_probes` was the M0 stand-in, dropped at M1.5.) |
 | Indexes | `ix_audit_log_tenant_occurred (tenant_id, occurred_at DESC)` + partial `ix_audit_log_tenant_corr (tenant_id, corr_id) WHERE corr_id IS NOT NULL AND corr_id <> ''` (migration `000003_audit_index`, M2.7 `034b` §3.6) — serves `025` §3's per-tenant viewer query (today only the PK existed ⇒ per-tenant seq scan) and the incident-response "all events for one request" lookup; `''`-when-unset corr_ids are not indexed (`016` §7.11) |
-| Migrations | `migrations/` (golang-migrate, per-schema via `make migrate schema=audit`); migrate.go enables server-side multi-statement (simple protocol) so `$$` trigger bodies work. `000001` schema → `000002` grants → `000003` viewer indexes (all `IF NOT EXISTS`, additive) |
+| Migrations | `migrations/` (golang-migrate, per-schema via `make migrate schema=audit`); migrate.go enables server-side multi-statement (simple protocol) so `$$` trigger bodies work. `000001` schema → `000002` grants → `000003` viewer indexes → `000004` `system_batch` grant (all `IF NOT EXISTS`, additive) |
 | Cross-module access | never — events only; `contract/` entry DTO + recorder interface for the audit seam |
 
 ## Contracts
@@ -78,6 +78,13 @@ are not `require`d. No new third-party deps.
 - **Grant (M1.5)**: the directory request path writes `audit_log` on its `tenant_app` tx, so
   migration `000002_admin_crud` does `GRANT INSERT ON audit.audit_log TO tenant_app` — INSERT
   only, no SELECT (the trail stays append-only from the request path; RLS is a separate D006 gap).
+- **Grant (M2.8 `035` §3.5 / Q3=A)**: *instance* jobs — `asmita rotate-signing-key` /
+  `rotate-saml-key` run on the **system** pool, not a tenant session — also write their in-tx
+  audit row (`authn.signing_key.rotated`, actor `system`, entity `tenant/<id>`), so migration
+  `000004_system_batch_audit` grants `system_batch` **`USAGE` on schema `audit` + `INSERT` on
+  `audit.audit_log`** (both halves required; INSERT-only, no SELECT — same posture as
+  `tenant_app`). The recorder still writes on the caller's tx: one rotation = one business write
+  + one audit row, atomic.
 - **Migration runner gotcha**: golang-migrate's own `;` splitter cannot parse `$$` function
   bodies, so `cmd/asmita/internal/migrate` runs files server-side via
   `default_query_exec_mode=simple_protocol`. Keep `;` out of `--` comment lines regardless.
@@ -98,4 +105,5 @@ are not `require`d. No new third-party deps.
 | Schema + trigger | `migrations/000001_audit_schema.up.sql` |
 | Grant + demo removal (M1.5) | `migrations/000002_admin_crud.*` |
 | Viewer indexes (M2.7 `034b` §3.6) | `migrations/000003_audit_index.{up,down}.sql` |
+| `system_batch` audit grant (M2.8 `035` §3.5) | `migrations/000004_system_batch_audit.{up,down}.sql` |
 | Integration suite (`-tags=integration`) | `store_integration_test.go` |

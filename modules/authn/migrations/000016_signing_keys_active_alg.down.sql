@@ -1,0 +1,1 @@
+DROP INDEX IF EXISTS ux_signing_keys_active_oidc_tenant_alg;

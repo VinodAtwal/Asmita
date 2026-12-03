@@ -47,8 +47,28 @@ export AUTHN_INSECURE=${AUTHN_INSECURE:-1}
 # it) this flag is inert — /login reaches the real step machine either way.
 # Kept so a nil-Flows build still has a login surface (032c D4 nil-Flows fallback).
 export AUTHN_LOGIN_STUB=${AUTHN_LOGIN_STUB:-1}
-export AUTHN_TOKEN_CRYPTO_KEY=${AUTHN_TOKEN_CRYPTO_KEY:-ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8=}
-export AUTHN_SIGNING_KEY_MASTER=${AUTHN_SIGNING_KEY_MASTER:-AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=}
+# Cross-run agreement without fixed material in the repo: persist the per-machine
+# keys in the gitignored .tmp/ (never tracked — 035 §3.7 classification (c)).
+# Both vars set by the caller ⇒ honored as-is; both unset ⇒ source-or-create the
+# file; exactly one set ⇒ fatal (a mixed posture is ambiguous). umask 077.
+ENV_FILE=${OIDC_CONFORMANCE_ENV:-.tmp/oidc-conformance.env}
+if [ -n "${AUTHN_SIGNING_KEY_MASTER:-}" ] && [ -n "${AUTHN_TOKEN_CRYPTO_KEY:-}" ]; then
+	: # caller-pinned
+elif [ -n "${AUTHN_SIGNING_KEY_MASTER:-}" ] || [ -n "${AUTHN_TOKEN_CRYPTO_KEY:-}" ]; then
+	echo "set both AUTHN_SIGNING_KEY_MASTER and AUTHN_TOKEN_CRYPTO_KEY, or neither" >&2
+	exit 1
+else
+	if [ ! -f "$ENV_FILE" ]; then
+		command -v openssl >/dev/null 2>&1 || { echo "openssl not found" >&2; exit 1; } # only needed to CREATE the file — N1
+		mkdir -p "$(dirname "$ENV_FILE")"; umask 077   # dirname, not ${ENV_FILE%/*} — R4
+		TCK=$(openssl rand -base64 32)   # plain assignments: errexit fires if the tool fails
+		SKM=$(openssl rand -base64 32)
+		[ -n "$TCK" ] && [ -n "$SKM" ] || { echo "key generation failed" >&2; exit 1; }
+		printf 'export AUTHN_TOKEN_CRYPTO_KEY=%s\nexport AUTHN_SIGNING_KEY_MASTER=%s\n' \
+			"$TCK" "$SKM" >"$ENV_FILE"
+	fi
+	. "$ENV_FILE"
+fi
 
 # --- Postgres + role pools (same defaults as `make test-integration`) ---------
 DATABASE_URL=${DATABASE_URL:-postgres://asmita:asmita@localhost:5432/asmita?sslmode=disable}

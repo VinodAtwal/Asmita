@@ -296,7 +296,7 @@ elsewhere; none is re-opened here. A build task MUST confirm its prerequisites b
 | `M5.1` audit read seam: RLS + `SELECT` grant + query index (no read path today) | [`025a`](025a-audit-viewer.md) / [`025` §3 S2](025-audit-and-states.md) | `M5.1` C13 |
 | `M5.1` CSV export streaming for the audit viewer | [`025` §8 Q5](025-audit-and-states.md) / [`025a`](025a-audit-viewer.md) | `M5.1` C13 |
 | Console-patterns deep-research pass before the `M5.1` build design | [`024` §8.2 S2](024-console-wireframes.md) | `M5.1` design |
-| Keystore "one active key" invariant decision | [`016` §13 #17](../M2-authentication/016-oidc-op-core.md) | `M2.8` rotation DDL |
+| Keystore "one active key" invariant decision | [`016` §13 #17](../M2-authentication/016-oidc-op-core.md) | ~~`M2.8` rotation DDL~~ → **decided 2026-12-01 — invariant A, [`035` §3.1](../M2-authentication/035-token-jwks-security-review.md) (DDL `000016`)** |
 | `020b` amendment **A1** — `a-inline-error` gains a `429` variant | [`025` §8](025-audit-and-states.md) → [`020b` §3.4](020b-base-components.md) | ~~`M2.5`/`M5.1` (D4 render)~~ → **landed in S1b** ([`032b`](../M2-authentication/032b-ui-foundation.md)) |
 | `020b` amendment **A2** — `a-empty-state` primary action optional | [`025` §8](025-audit-and-states.md) → [`020b` §3.3](020b-base-components.md) | `M5.1` (D7 no-data lists) |
 | `020b` amendment **A4** — `a-input` gains a `date` variant | [`025` §8](025-audit-and-states.md) → [`020b` §3.2](020b-base-components.md) | ~~`M5.1` C13 custom range~~ → **landed in S1b** ([`032b`](../M2-authentication/032b-ui-foundation.md)) (amended once at the source) |

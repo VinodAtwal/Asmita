@@ -130,7 +130,7 @@ func TestSigningKeyLifecycle(t *testing.T) {
 	}
 
 	// Graceful rotation: outgoing key retires, a new key goes active.
-	if _, err := authn.RotateSigningKey(ctx, sys, tenant, master, "", false, time.Hour); err != nil {
+	if _, err := authn.RotateSigningKey(ctx, sys, tenant, master, "", false, time.Hour, nil); err != nil {
 		t.Fatalf("rotate (grace): %v", err)
 	}
 	if got := keyState(t, owner, tenant.ID, "active"); got != 1 {
@@ -141,7 +141,7 @@ func TestSigningKeyLifecycle(t *testing.T) {
 	}
 
 	// Forced rotation retires the current key outright.
-	if _, err := authn.RotateSigningKey(ctx, sys, tenant, master, "", true, 0); err != nil {
+	if _, err := authn.RotateSigningKey(ctx, sys, tenant, master, "", true, 0, nil); err != nil {
 		t.Fatalf("rotate (force): %v", err)
 	}
 	if got := keyState(t, owner, tenant.ID, "active"); got != 1 {

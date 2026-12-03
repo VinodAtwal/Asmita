@@ -13,6 +13,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/VinodAtwal/Asmita/cmd/asmita/internal/migrate"
 	"github.com/jackc/pgx/v5"
@@ -812,9 +813,12 @@ func TestAuthnOutboxMigrationReplay(t *testing.T) {
 		}
 	}
 
-	// Down steps HEAD only: 15 → 14 drops exactly the outbox table.
-	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down: %v", err)
+	// Down steps HEAD only until 000015's predecessor: the runner only ever
+	// steps the HEAD, so later migrations (000016) are walked past first.
+	for version() > 14 {
+		if err := migrate.Down(ctx, dsn, s); err != nil {
+			t.Fatalf("down to 000014: %v", err)
+		}
 	}
 	if version() != 14 {
 		t.Fatalf("version after down = %d, want 14", version())
@@ -947,5 +951,209 @@ func TestAuthnSessionBootstrapMigrationReplay(t *testing.T) {
 	}
 	if n, d, typ := colShape("auth_requests", "remember_session"); n != "NO" || typ != "boolean" || !strings.Contains(d, "false") {
 		t.Errorf("remember_session after replay = (%q, %q, %q), want NOT NULL boolean DEFAULT false", n, d, typ)
+	}
+}
+
+// M1 (035 §4): migration 000016 (invariant-A partial unique index) replays
+// up → up (idempotent no-op) → down → up; the index exists after every up and
+// is gone after the down.
+func TestAuthnActiveKeyInvariantMigrationReplay(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set (start with: make dev)")
+	}
+
+	s := migrate.Schema{
+		Name: "authn",
+		FS:   os.DirFS("../../../../modules/authn/migrations"),
+		Dir:  ".",
+	}
+
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = migrate.Up(ctx, dsn, s) // best effort: leave the schema up
+		_ = conn.Close(ctx)
+	})
+
+	version := func() int {
+		t.Helper()
+		var v int
+		if err := conn.QueryRow(ctx, "SELECT version FROM authn.schema_migrations").Scan(&v); err != nil {
+			t.Fatalf("read schema version: %v", err)
+		}
+		return v
+	}
+	indexExists := func() bool {
+		t.Helper()
+		var n int
+		if err := conn.QueryRow(ctx,
+			`SELECT count(*) FROM pg_indexes
+			 WHERE schemaname='authn' AND indexname='ux_signing_keys_active_oidc_tenant_alg'`).
+			Scan(&n); err != nil {
+			t.Fatalf("read index: %v", err)
+		}
+		return n == 1
+	}
+
+	// Up #1 + a second up on head (a clean no-op, not an error).
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up #1: %v", err)
+	}
+	if version() < 16 {
+		t.Fatalf("schema version = %d, want >= 16 (000016 applied)", version())
+	}
+	if !indexExists() {
+		t.Fatal("ux_signing_keys_active_oidc_tenant_alg missing after the up")
+	}
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up #2 (no-op on head): %v", err)
+	}
+	if !indexExists() {
+		t.Fatal("ux_signing_keys_active_oidc_tenant_alg missing after the idempotent up")
+	}
+
+	// Down steps HEAD only: 16 → 15 drops exactly the index.
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down: %v", err)
+	}
+	if version() != 15 {
+		t.Fatalf("version after down = %d, want 15", version())
+	}
+	if indexExists() {
+		t.Fatal("the invariant index survived the 000016 down")
+	}
+
+	// Replay: the idempotent DDL restores it.
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up (replay): %v", err)
+	}
+	if version() < 16 {
+		t.Fatalf("version after replay = %d, want >= 16", version())
+	}
+	if !indexExists() {
+		t.Fatal("the invariant index not restored by the replay up")
+	}
+}
+
+// M2 (035 §4): the 000016 reconciliation demotes legacy double-active rows —
+// keep the NEWEST active key per (tenant, algorithm), demote the rest to
+// retiring — and is idempotent (0 rows on replay); recreating the index
+// afterwards succeeds because only one active row remains per family.
+func TestAuthnSigningKeysReconciliation(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set (start with: make dev)")
+	}
+
+	s := migrate.Schema{
+		Name: "authn",
+		FS:   os.DirFS("../../../../modules/authn/migrations"),
+		Dir:  ".",
+	}
+
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	tenantID := "recon-check"
+	t.Cleanup(func() {
+		_, _ = conn.Exec(ctx, `DELETE FROM authn.signing_keys WHERE tenant_id = $1`, tenantID)
+		_, _ = conn.Exec(ctx,
+			`CREATE UNIQUE INDEX IF NOT EXISTS ux_signing_keys_active_oidc_tenant_alg
+			 ON authn.signing_keys (tenant_id, algorithm)
+			 WHERE state = 'active' AND purpose = 'oidc'`)
+		_ = migrate.Up(ctx, dsn, s) // best effort: leave the schema up
+		_ = conn.Close(ctx)
+	})
+
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up: %v", err)
+	}
+
+	// Drop the index in-test so the legacy double-active pair can exist.
+	if _, err := conn.Exec(ctx,
+		`DROP INDEX IF EXISTS authn.ux_signing_keys_active_oidc_tenant_alg`); err != nil {
+		t.Fatalf("drop index: %v", err)
+	}
+
+	// A legacy double-active pair: same tenant+alg, the newest created last.
+	for _, k := range []struct {
+		kid     string
+		created string
+	}{
+		{"recon-old", "now() - interval '1 hour'"},
+		{"recon-new", "now()"},
+	} {
+		if _, err := conn.Exec(ctx, `
+			INSERT INTO authn.signing_keys
+				(tenant_id, region, kid, algorithm, private_jwk, public_jwk, state, created_at, purpose)
+			VALUES ($1, 'local', $2, 'EdDSA', '{}', '{}', 'active', `+k.created+`, 'oidc')`,
+			tenantID, k.kid); err != nil {
+			t.Fatalf("insert %s: %v", k.kid, err)
+		}
+	}
+
+	// The migration's exact UPDATE (test-local copy of 000016's statement —
+	// the CTE must project tenant_id for the full-PK join).
+	reconcile := `
+WITH ranked AS (
+  SELECT tenant_id, kid,
+         row_number() OVER (PARTITION BY tenant_id, algorithm
+                            ORDER BY created_at DESC, kid DESC) AS rn
+    FROM authn.signing_keys
+   WHERE state = 'active' AND purpose = 'oidc'
+)
+UPDATE authn.signing_keys k
+   SET state = 'retiring', retire_after = now()
+  FROM ranked r
+ WHERE k.tenant_id = r.tenant_id AND k.kid = r.kid AND r.rn > 1`
+	tag, err := conn.Exec(ctx, reconcile)
+	if err != nil {
+		t.Fatalf("reconcile: %v", err)
+	}
+	if tag.RowsAffected() != 1 {
+		t.Fatalf("reconcile affected %d rows, want 1 (the older duplicate)", tag.RowsAffected())
+	}
+
+	// Kept row = newest, still active; demoted row = retiring with a deadline.
+	assertState := func(kid, want string) {
+		t.Helper()
+		var state string
+		var retireAfter *time.Time
+		if err := conn.QueryRow(ctx,
+			`SELECT state, retire_after FROM authn.signing_keys WHERE tenant_id = $1 AND kid = $2`,
+			tenantID, kid).Scan(&state, &retireAfter); err != nil {
+			t.Fatalf("read %s: %v", kid, err)
+		}
+		if state != want {
+			t.Errorf("%s state = %q, want %q", kid, state, want)
+		}
+		if want == "retiring" && retireAfter == nil {
+			t.Errorf("%s retire_after IS NULL, want a deadline", kid)
+		}
+	}
+	assertState("recon-new", "active")
+	assertState("recon-old", "retiring")
+
+	// Replay the UPDATE: idempotent, 0 rows affected.
+	tag, err = conn.Exec(ctx, reconcile)
+	if err != nil {
+		t.Fatalf("reconcile replay: %v", err)
+	}
+	if tag.RowsAffected() != 0 {
+		t.Fatalf("reconcile replay affected %d rows, want 0", tag.RowsAffected())
+	}
+
+	// Recreating the index succeeds: one active row remains per family.
+	if _, err := conn.Exec(ctx, `
+		CREATE UNIQUE INDEX IF NOT EXISTS ux_signing_keys_active_oidc_tenant_alg
+		    ON authn.signing_keys (tenant_id, algorithm)
+		 WHERE state = 'active' AND purpose = 'oidc'`); err != nil {
+		t.Fatalf("recreate index: %v", err)
 	}
 }

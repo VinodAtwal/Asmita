@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>028 — Handoff spec (UX.6) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.6: the design of the consolidated handoff artifact docs/designs/UX-design/spec.md — an index+gate (link, never restate) over 24 approved UX docs, with the normative build + WCAG 2.2 AA acceptance checklists, the ownership/traceability map, the open-items register, and the one code change (spec.md joins ENTRY_POINTS)." />
+<title>028 — Handoff spec (spec.md) — UX.6 design proposal — Asmita design</title>
+<meta name="description" content="028 — Handoff spec (spec.md) — UX.6 design proposal" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -23,7 +23,7 @@
   --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
   --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
   --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
-  --leading:1.62; --measure:76ch;
+  --leading:1.62; --measure:70ch;
   --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
   --radius:12px; --radius-sm:7px;
   --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
@@ -73,6 +73,7 @@ header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
 .actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
 .btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
 .btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
 .badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
 .badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
 .badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
@@ -93,51 +94,24 @@ section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em
 h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
 h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
 p{max-width:var(--measure);}
-.lead-p{color:var(--text-muted);max-width:var(--measure);}
-.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
-.grid3{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
-.panel h3,.panel h4{margin-top:0;}
-.panel p{max-width:none;}
-.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-.kpi .n{font-size:var(--step-3);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
-.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
 code,pre,.mono{font-family:var(--font-mono);}
 code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
-pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
 pre code{background:none;padding:0;}
 .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
 table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
 table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
 table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
 table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
-table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
 td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
-.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
-.verdict h3{margin-top:0;}
-ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
-ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
-ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
-ol.q .rec b{color:var(--text);}
 .callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .callout p{max-width:none;}
 .note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
-.danger-note{border-left:3px solid var(--danger);background:color-mix(in oklch,var(--danger) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
-.danger-note p{max-width:none;}
-.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
-.checklist li{padding-left:1.6rem;position:relative;}
-.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
-.tag{display:inline-block;font-family:var(--font-mono);font-size:0.74em;padding:1px 7px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);}
-.tag--norm{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
-.tag--info{color:var(--text-muted);}
-.tag--block{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
-.tag--nonblock{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
-.tree{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-family:var(--font-mono);font-size:0.85rem;line-height:1.7;}
-.tree .k{color:var(--accent);font-weight:600;}
-.tree .c{color:var(--text-muted);}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
 footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
@@ -145,524 +119,302 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
   .actions,nav.toc,.skip-link{display:none!important;}
   .layout{display:block;padding:0;}
-  main section{break-inside:avoid;}
+  main section,.page{break-inside:avoid;}
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task UX.6 · handoff spec</span>
-      <span class="badge badge--ok">Q1–Q4 answered</span>
-    </div>
-    <h1 class="title">028 — Handoff spec (<code>spec.md</code>)</h1>
-    <p class="lede">The design of the UX track's closing deliverable: <code>docs/designs/UX-design/spec.md</code> — an <strong>index + gate</strong> over 24 approved UX docs that <em>links, never restates</em>, carrying the reading order, the ownership/traceability map, the two normative acceptance checklists (build + WCAG 2.2 AA) and the open-items register. One line of code changes; everything else is docs.</p>
-    <div class="crumbs" aria-label="UX.6 design set">
-      <a href="028-handoff-spec.html" aria-current="page">028 Design proposal</a>
-      <a href="019-page-inventory-and-ia.html">019 Inventory</a>
-      <a href="020-design-foundation.html">020 Foundation</a>
-      <a href="021-auth-flow-wireframes.html">021 Auth flow</a>
-      <a href="022-auth-self-service-wireframes.html">022 Self-service</a>
-      <a href="024-console-wireframes.html">024 Console</a>
-      <a href="025-audit-and-states.html">025 Audit &amp; states</a>
-    </div>
-    <div class="metaline">
-      <span>Part: <code>UX</code></span>
-      <span>Depends: <code>UX.2</code>–<code>UX.5</code> (all APPROVED)</span>
-      <span>Feeds: <code>M2.5</code>, <code>M5.1</code>, <code>M5.5</code></span>
-      <span>Source: <code>docs/designs/UX-design/028-handoff-spec.md</code></span>
-      <span>Research: <code>docs/research/2026-10-21-technical-design-handoff-spec.md</code></span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 028 <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>028 — Handoff spec (spec.md) — UX.6 design proposal</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why-we-re-building-this">Why we're building this</a></li>
-      <li><a href="#central-decision">The central decision</a></li>
-      <li><a href="#scope">Scope</a></li>
-      <li><a href="#constraints">Constraints (inherited)</a></li>
-      <li><a href="#spec-structure">The <code>spec.md</code> structure</a></li>
-      <li><a href="#what-the-gate-carries">What the gate carries</a></li>
-      <li><a href="#acceptance-checklist">Acceptance checklist (normative)</a></li>
-      <li><a href="#open-items">Open items the builds inherit</a></li>
-      <li><a href="#open-questions">Open questions (Q1–Q4)</a></li>
-      <li><a href="#seam-check">Extensibility &amp; seam check</a></li>
-      <li><a href="#grill-record">Grill record</a></li>
-      <li><a href="#test-plan">Test / acceptance plan</a></li>
-      <li><a href="#verify-rollback">Verify &amp; rollback</a></li>
-      <li><a href="#approval-record">Approval record</a></li>
-      <li><a href="#consequences">Consequences</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#why-we-re-building-this">Why We&#x27;re Building This</a></li>
+    <li><a href="#0-the-central-design-decision-index-gate-not-a-consolidated-copy">0. The central design decision — index+gate, not a consolidated copy</a></li>
+    <li><a href="#1-scope">1. Scope</a></li>
+    <li><a href="#2-constraints-inherited-none-may-be-re-litigated-here">2. Constraints (inherited — none may be re-litigated here)</a></li>
+    <li><a href="#3-the-spec-md-structure-what-ux-6-produces">3. The spec.md structure (what UX.6 produces)</a></li>
+    <li><a href="#4-what-the-gate-carries-and-where-each-piece-lives">4. What the gate carries, and where each piece lives</a></li>
+    <li><a href="#5-acceptance-checklist-the-normative-core">5. Acceptance checklist (the normative core)</a></li>
+    <li><a href="#6-open-items-the-builds-inherit-register">6. Open items the builds inherit (register)</a></li>
+    <li><a href="#7-open-questions-asked-one-at-a-time-recommended-answers-from-r">7. Open questions (asked one at a time; recommended answers from R)</a></li>
+    <li><a href="#8-extensibility-seam-check">8. Extensibility &amp; seam check</a></li>
+    <li><a href="#9-counter-questions-corrections">9. Counter-questions &amp; corrections</a></li>
+    <li><a href="#10-approval-record">10. Approval record</a></li>
+    <li><a href="#11-grill-verdict">11. Grill verdict</a></li>
+    <li><a href="#12-test-acceptance-plan-how-ux-6-is-done">12. Test / acceptance plan (how UX.6 is &quot;done&quot;)</a></li>
+    <li><a href="#13-verify-rollback">13. Verify &amp; rollback</a></li>
+    <li><a href="#14-verify-record">14. Verify record</a></li>
+    <li><a href="#15-consequences-rollback">15. Consequences &amp; rollback</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <div class="note">
-      <p><strong>Status</strong>: <code>APPROVED</code> (user, 2026-10-21) — §7 Q1–Q4 answered and recorded in §9. <strong>Two grill rounds applied</strong>: self-grill (§11.1, APPROVED WITH CHANGES, F1–F4) and an independent <code>design-critic</code> round (§11.2, APPROVED WITH CHANGES — 3 blocking + 4 non-blocking findings, all applied).</p>
-      <p><strong>Deliverable</strong>: <code>docs/designs/UX-design/spec.md</code> (the handoff artifact) + its sibling companion; plus <strong>one line</strong> added to <code>ENTRY_POINTS</code> in <code>scripts/check-docs-links.sh</code> so the handoff's links are actually link-checked.</p>
-      <p><strong>Downstream unblocked on approval</strong>: <code>M2.5</code> (registration/login/account flows), <code>M5.1</code> (admin console), <code>M5.5</code> (operator console) — all three list <code>UX.6</code> in <em>Depends</em>.</p>
-    </div>
-
-    <div class="kpis">
-      <div class="kpi"><div class="n">24</div><div class="l">approved UX docs indexed</div></div>
-      <div class="kpi"><div class="n">5</div><div class="l">page families (A·B·C·E·D)</div></div>
-      <div class="kpi"><div class="n">56</div><div class="l">pages / states mapped</div></div>
-      <div class="kpi"><div class="n">2</div><div class="l">normative checklists</div></div>
-      <div class="kpi"><div class="n">1</div><div class="l">line of code changed</div></div>
-      <div class="kpi"><div class="n">0</div><div class="l">new authorities created</div></div>
-    </div>
-
-    <section id="why-we-re-building-this">
-      <h2><span class="num">01</span>Why we're building this</h2>
-
-      <h3>Problem statement</h3>
-      <p>The UX track produced <strong>24 approved design docs</strong> across five families (A auth-flow, B self-service, C console, E operator, D error/state) plus a token/component/shell foundation — each independently authoritative for its own concern, and each approved at a different time. A build engineer picking up <code>M2.5</code> or <code>M5.1</code> today has <strong>no single entry point</strong>: no reading order, no map from <em>"the page I must build"</em> to <em>"the doc + section that specifies it"</em>, no shared acceptance test, and no consolidated accessibility gate.</p>
-      <p>The tracker names this gap directly — <code>M2.5</code> and <code>M5.1</code> both list <strong><code>UX.6</code></strong> in <em>Depends</em>, and <code>MILESTONES.md</code> records the intent: <em>"the handoff spec is the 'design done' signal for 2.5 and 5.1."</em> Without it, each build task re-derives which docs bind it, and the first engineer to do so silently becomes the de facto consolidator.</p>
-
-      <h3>Value</h3>
-      <ul>
-        <li><strong>One entry point for three build tasks.</strong> <code>spec.md</code> turns 24 approved docs into a walkable index: <em>page → owning doc § → acceptance test</em>, so <code>M2.5</code>/<code>M5.1</code>/<code>M5.5</code> never guess what binds them. It is the artifact the UX proof gate is walked against.</li>
-        <li><strong>Makes the accessibility gate explicit and testable.</strong> WCAG 2.2 AA currently lives as a property of the foundation (<code>020</code> standards table, <code>020b</code> a11y matrix) and per-page notes; the handoff carries the <em>acceptance</em> form — the criteria a reviewer checks, by number.</li>
-        <li><strong>Protects the single-authority rule.</strong> The repo forbids duplicate authorities. A handoff that <em>restates</em> tokens/components/wireframes would create a second source of truth for the whole UX track at once — the largest possible drift surface. Designing it as an <strong>index + gate</strong> (link, don't copy) is the only shape that adds a map without adding an authority.</li>
-      </ul>
-
-      <h3>Criticality &amp; priority</h3>
-      <ul>
-        <li><strong>Blast radius if absent:</strong> <code>M2.5</code>, <code>M5.1</code> and <code>M5.5</code> stay formally blocked; the UI builds proceed on divergent assumptions about what the approved designs require.</li>
-        <li><strong>If wrong:</strong> a <em>restating</em> handoff is worse than none — it becomes a competing authority that drifts from the owner docs the moment one is amended (three have already been amended: <code>022*</code> grace/restore, <code>024*</code> onboarding picker, <code>025*</code> custom range/CSV/suspended-tenant). A handoff that misses the a11y gate lets WCAG failures reach build-freeze.</li>
-        <li><strong>Priority:</strong> <strong>product</strong> — it <em>is</em> the UX track's closing deliverable and the gate for two product builds. <strong>Now</strong>: last UX task, immediately before the builds it unblocks. It creates no schema, no config, and exactly one line of code wiring; otherwise docs-only.</li>
-        <li><strong>Task id + Depends → Done when:</strong> <code>UX.6</code> · <code>UX.2</code>, <code>UX.3</code>, <code>UX.4</code>, <code>UX.5</code> → <em><code>spec.md</code> approved by user; build tasks in 2.5/5.1 blocked until then</em>.</li>
-      </ul>
-    </section>
-
-    <section id="central-decision">
-      <h2><span class="num">02</span>The central decision — index + gate, not a consolidated copy</h2>
-      <p class="lead-p"><code>UX.6</code>'s wording ("consolidated wireframe set … reviewable as one doc") can be read two ways, and the choice determines whether the deliverable helps or harms the repo. This is the decision the rest of the design hangs on.</p>
-      <div class="tablewrap">
-        <table class="data">
-          <caption>Options considered — the design is presented as a choice, not a directive.</caption>
-          <thead><tr><th>Option</th><th>What it means</th><th>Why accepted / rejected</th></tr></thead>
-          <tbody>
-            <tr>
-              <td><strong>A — Index + gate</strong><br><span class="tag tag--norm">chosen</span></td>
-              <td><code>spec.md</code> is an entry point: reading order, an ownership map (<code>page/family → owner doc §</code>), the normative acceptance checklist (build + WCAG 2.2 AA), and a precedence clause. It <strong>links</strong> to every owner doc and restates nothing an owner already defines.</td>
-              <td><strong>Chosen.</strong> Research Key Findings 1–3, 6: handoffs link to the design system rather than reproduce it; a restating consolidation doc drifts (SSOT literature); index docs mark normative vs informative and state precedence (ISO/W3C). Mirrors the in-repo <code>docs/index.md</code> pattern. <strong>Adds a map, adds no authority.</strong></td>
-            </tr>
-            <tr>
-              <td><strong>B — Self-contained consolidated spec</strong></td>
-              <td>Re-states tokens, components, shells and every page's wireframe so a reader never opens another doc.</td>
-              <td><strong>Rejected.</strong> Becomes a second authority for all 24 docs simultaneously — exactly the duplicate-authority risk the repo forbids. Three UX docs were amended <em>after</em> their neighbours were approved; a copy would already be stale. Every future amendment would need a second edit, with drift undetectable.</td>
-            </tr>
-            <tr>
-              <td><strong>C — Two artifacts</strong> (handoff spec + separate QA checklist)</td>
-              <td>Split the "build from this" doc from the "verify against this" doc.</td>
-              <td><strong>Rejected (v1).</strong> The practitioner distinction is real, but the milestone names <strong>one</strong> path (<code>docs/designs/UX-design/spec.md</code>). Ship one doc with two clearly separated, labelled sections; split only if the checklist outgrows the doc.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="danger-note">
-        <p><strong>Consequence — what <code>spec.md</code> therefore is <em>not</em>.</strong> It does not define a token, a component, a shell, a route, a page wireframe, a state, an audit row, or a guardrail. Every one of those has an owner. If <code>spec.md</code> ever needs to say <em>what</em> a token is, the answer is a link, not a paragraph.</p>
-      </div>
-    </section>
-
-    <section id="scope">
-      <h2><span class="num">03</span>Scope</h2>
-      <div class="grid2">
-        <div class="panel">
-          <h3>In scope</h3>
-          <ul>
-            <li><strong>The <code>spec.md</code> document itself</strong> — structure, normative/informative split, precedence clause, per-family ownership + traceability tables.</li>
-            <li><strong>The reading order</strong> a build engineer follows: foundation → shell → family → page.</li>
-            <li><strong>The ownership / traceability map</strong> — every page A1–A16, B1–B10, C1–C16, E1–E6 and Family-D state D1–D8 → owning doc § → building task → acceptance test.</li>
-            <li><strong>The normative acceptance checklist</strong> — build items + the WCAG 2.2 AA gate, keyed by success-criterion number.</li>
-            <li><strong>Cross-cutting constraints carried once</strong> (tenant/route rules, step-up points, custom-CSS boundary, PII rule) — as <em>citations</em>.</li>
-            <li><strong>The open-items register</strong> — prerequisites and amendments the builds inherit.</li>
-            <li><strong>The HTML companion</strong> for this design doc; <code>spec.md</code> itself is Markdown-only.</li>
-            <li><strong>One wiring change:</strong> add <code>docs/designs/UX-design/spec.md</code> to <code>ENTRY_POINTS</code> in <code>scripts/check-docs-links.sh</code> — see below.</li>
-          </ul>
-        </div>
-        <div class="panel">
-          <h3>Out of scope (deferred)</h3>
-          <ul>
-            <li><strong>Any change to an owner doc</strong> — <code>019</code>–<code>025*</code> are APPROVED; this design does not re-open, re-word or re-approve them. A gap found while indexing is recorded as an open item, never fixed silently.</li>
-            <li><strong>The builds</strong> — <code>M2.5</code>, <code>M5.1</code>, <code>M5.5</code> own implementation. <code>spec.md</code> gates them; it does not implement.</li>
-            <li><strong>A generator / tooling</strong> — HTML companions stay ad-hoc; <code>spec.md</code> is hand-authored Markdown. No DTCG/Style-Dictionary adoption (that is <code>020a</code>'s decision).</li>
-            <li><strong>A new authority for anything.</strong> If a fact has an owner, <code>spec.md</code> links.</li>
-            <li><strong>Versioning-scheme changes</strong> to the owner docs.</li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="callout">
-        <p><strong>Why <code>ENTRY_POINTS</code> is in scope (and is not just a docs change).</strong> Two grill rounds established that the design <em>cannot</em> claim CI-gated freshness otherwise. <code>scripts/check-docs-links.sh:31-40</code> checks a <strong>fixed <code>ENTRY_POINTS</code> list</strong> (root docs + the five architecture docs + <code>security/threat-model.md</code>), and every check loop iterates only those files (<code>:200</code>, <code>:207</code>, <code>:226</code>). <code>docs/designs/UX-design/spec.md</code> is <strong>not</strong> an entry point, so no link in it is checked today. UX.6 must therefore add it — this is the single code line the task makes, and it is what makes the test-plan's "link guard green" item achievable.</p>
-      </div>
-    </section>
-
-    <section id="constraints">
-      <h2><span class="num">04</span>Constraints (inherited — none may be re-litigated here)</h2>
-      <ol>
-        <li><strong>One authority per kind of knowledge.</strong> Owner docs are fixed: inventory/routes/owners → <code>019</code> §5.1–§5.2 · tokens/branding/custom-CSS spec → <code>020a</code> · components + a11y matrix → <code>020b</code> · shells/focus/head → <code>020c</code> · render stack → ADR <code>003</code> · A1–A16 → <code>021</code>+<code>021a–c</code> · B1–B10 → <code>022</code>+<code>022a–c</code> · C1–C16/E1–E6 → <code>024</code>+<code>024a–g</code> (C13 → <code>025a</code>) · audit contract + Family D → <code>025</code>+<code>025a/b</code> · tenant config registry → <code>017</code>/<code>G1</code>.</li>
-        <li><strong>No code, schema, event or config change beyond one line</strong> — the only code touch is adding <code>spec.md</code> to <code>ENTRY_POINTS</code>. Otherwise the same docs-only posture as <code>019</code>–<code>025</code>.</li>
-        <li><strong>No tenant/PII data in any artifact</strong> (STRUCTURE rule 7). Every example stays fictional on reserved TLDs (<code>.example</code>/<code>.test</code>).</li>
-        <li><strong>Small-libs / no-build policy</strong> — no tool, generator or dependency is introduced; the checker itself is unchanged.</li>
-        <li><strong>WCAG 2.2 AA is already committed</strong> (<code>020</code> standards table; <code>020b</code> a11y matrix). <code>spec.md</code> carries the <em>acceptance</em> form of the existing target — it does not set a new one.</li>
-        <li><strong><code>MILESTONES.md</code> and <code>docs/STRUCTURE.md</code> are updated in the same change</strong> that creates <code>spec.md</code>. Only the user flips status.</li>
-      </ol>
-    </section>
-
-    <section id="spec-structure">
-      <h2><span class="num">05</span>The <code>spec.md</code> structure (what UX.6 produces)</h2>
-      <p class="lead-p"><code>spec.md</code> is one Markdown doc under <code>docs/designs/UX-design/</code>, sibling to the owners it indexes. Every section is labelled <span class="tag tag--norm">normative</span> or <span class="tag tag--info">informative</span>.</p>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>§</th><th>Section</th><th>Kind</th><th>Content (and what it must NOT do)</th></tr></thead>
-          <tbody>
-            <tr><td class="id">1</td><td><strong>Purpose &amp; precedence</strong></td><td><span class="tag tag--info">informative</span></td><td>States in ≤5 lines: this doc <em>indexes and gates</em>; <strong>the owner doc is authoritative for its concern</strong>; where they disagree, <strong>the owner wins</strong> and <code>spec.md</code> is corrected. <strong>Records one approval-date line per family</strong> (<code>019</code> 2026-10-16 · <code>020*</code> 2026-10-16 · <code>021*</code> 2026-10-17 · <code>022*</code> 2026-10-20 · <code>024*</code> 2026-10-20 · <code>025*</code> 2026-10-20) — a later amendment becomes a visible "re-check" signal. Must not restate a rule.</td></tr>
-            <tr><td class="id">2</td><td><strong>Reading order</strong></td><td><span class="tag tag--info">informative</span></td><td>foundation (<code>020</code>/<code>020a</code>/<code>020b</code>/<code>020c</code>, ADR <code>003</code>) → shell for the family → family umbrella (<code>021</code>/<code>022</code>/<code>024</code>/<code>025</code>) → the page's sub-design. One line of <em>why</em> per hop. Links only.</td></tr>
-            <tr><td class="id">3</td><td><strong>Ownership &amp; traceability map</strong></td><td><span class="tag tag--info">informative</span></td><td>The core table: <code>page/family → owning doc § → building task → acceptance test</code>. Covers A1–A16, B1–B10, C1–C16, E1–E6, D1–D8. A link per row; <strong>no wireframe content</strong>. <strong>Family D rows differ in shape</strong> — D1–D8 have no page/route (they are <em>triggers</em>), so their row is <code>trigger → owning doc § → observable assertion</code>.</td></tr>
-            <tr><td class="id">4</td><td><strong>Cross-cutting constraints (cited once)</strong></td><td><span class="tag tag--info">informative</span></td><td>The rules that bind <em>every</em> page — tenant/route deny-closed (<code>019</code> §5.2), render-time RBAC (<code>019</code> §5.6), step-up moments, custom-CSS boundary (<code>019</code> §5.7 + <code>020a</code> §9), PII rule — each a <strong>citation with a one-line summary</strong>, never the rule's text.</td></tr>
-            <tr><td class="id">5</td><td><strong>Acceptance checklist — build</strong></td><td><span class="tag tag--norm">normative</span></td><td>Per build task (<code>M2.5</code>, <code>M5.1</code>, <code>M5.5</code>): the items that must be demonstrated, each <code>item → owning doc § → test/verify command</code>.</td></tr>
-            <tr><td class="id">6</td><td><strong>Acceptance checklist — WCAG 2.2 AA</strong></td><td><span class="tag tag--norm">normative</span></td><td>The a11y gate: the AA success criteria a reviewer verifies, by number, scoped to whole flows (registration = one <em>complete process</em>). Names the four 2.2-new AA criteria + 3.3.8.</td></tr>
-            <tr><td class="id">7</td><td><strong>Open items the builds inherit</strong></td><td><span class="tag tag--info">informative</span></td><td>Prerequisites and amendments flagged by the wireframe docs, each with identity + owning milestone.</td></tr>
-            <tr><td class="id">8</td><td><strong>Decisions &amp; change log</strong></td><td><span class="tag tag--info">informative</span></td><td>The user decisions taken while producing <code>spec.md</code> and any future supersede note.</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>Traceability form — a three-column matrix, CI-checked</h3>
-      <p>Every row in both checklists is <em>acceptance item</em> → <em>owning doc §</em> → <em>test / verify command</em> — a bidirectional requirements-traceability matrix. The right column names a concrete command (<code>make check</code>, a <code>go test ./modules/…</code> target, the <code>020b</code> §9 axe-core/CI check once it lands); the middle column is a Markdown link to the owner doc §. Because UX.6 adds <code>spec.md</code> to <code>ENTRY_POINTS</code>, a renamed owner doc <strong>fails CI</strong> — the drift mitigation is structural, not diligence.</p>
-
-      <h3>Precedence &amp; normativity mechanics</h3>
-      <ul>
-        <li>Section headings carry <strong>(normative)</strong> / <strong>(informative)</strong>, per ISO/W3C convention.</li>
-        <li>RFC-2119 keywords ("MUST") appear <strong>only</strong> in the two normative checklists, and only where conformance genuinely needs tightening — not as general prose.</li>
-        <li><code>spec.md</code> is <strong>superseded, not edited</strong>, if the UX track re-opens materially (mirrors ADR practice): a new note in its §8 points at the replacement.</li>
-      </ul>
-    </section>
-
-    <section id="what-the-gate-carries">
-      <h2><span class="num">06</span>What the gate carries, and where each piece lives</h2>
-      <p class="lead-p">The gate is useful only if a builder can go from <em>"I am building page B3"</em> to <em>"here is what binds me and how I prove it"</em> without guessing.</p>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Hop</th><th>Comes from</th><th><code>spec.md</code>'s role</th></tr></thead>
-          <tbody>
-            <tr><td>Which page, route, owner task</td><td><code>019</code> §5.1–§5.2</td><td>link (row in §3)</td></tr>
-            <tr><td>Shell + focus order + head/assets</td><td><code>020c</code> §2–§6</td><td>link (reading order §2)</td></tr>
-            <tr><td>Components used + their states</td><td><code>020b</code> §3</td><td>link</td></tr>
-            <tr><td>Tokens / branding the page may use</td><td><code>020a</code> §4–§9</td><td>link</td></tr>
-            <tr><td>The wireframe (layout, states, copy principles)</td><td>the family sub-design</td><td>link (row in §3)</td></tr>
-            <tr><td>The shared contract every page obeys (render contract, state triad)</td><td>family umbrella (<code>021</code> §4–§5, <code>022</code> §4–§5, <code>024</code> §4–§5, <code>025</code> §3)</td><td>link (reading order §2)</td></tr>
-            <tr><td>Cross-cutting rules (tenant, RBAC, step-up, custom CSS, PII)</td><td><code>019</code> §5.2/§5.6/§5.7, rule 7</td><td><strong>one-line citation</strong> in §4</td></tr>
-            <tr><td>What "done" means</td><td>the gate itself</td><td><strong>normative</strong></td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="note">
-        <p><strong>Why only the cross-cutting rules get even a one-line summary.</strong> A handoff legitimately carries <em>intent, constraints, and what a static frame cannot show</em> — which for Asmita is precisely the set of rules that apply to <em>every</em> page and therefore have no single per-page home. Everything with one obvious owner is a link.</p>
-      </div>
-    </section>
-
-    <section id="acceptance-checklist">
-      <h2><span class="num">07</span>Acceptance checklist — the normative core</h2>
-      <p class="lead-p">Two labelled, normative checklists. The design fixes their <em>shape</em>, <em>scope</em>, <em>granularity</em> and the <em>criteria they must cover</em>; the content is drafted from the owner docs at build time.</p>
-
-      <h3>Row granularity (fixed here, not improvised)</h3>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Build task</th><th>Minimum rows</th><th>One row per …</th></tr></thead>
-          <tbody>
-            <tr><td class="id">M2.5</td><td>one per <strong>flow</strong></td><td>sign-in (A1–A3), MFA (A4), consent (A5), registration + attribute collection (A6–A7), enrolment (A8–A10), recovery (A11–A12), step-up (A13), logout (A14), error/expiry (A15–A16), account center (B1–B4), factors/sessions (B5–B9), danger zone (B10)</td></tr>
-            <tr><td class="id">M5.1</td><td>one per <strong>sub-design</strong></td><td><code>024a</code>–<code>024g</code> (7) + <code>025a</code> (audit viewer C13)</td></tr>
-            <tr><td class="id">M5.5</td><td>one per <strong>operator page</strong></td><td>E1–E6 (6)</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>7.1 Build acceptance — per task <span class="tag tag--norm">normative</span></h3>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Build task</th><th>Its <em>Done when</em> (from <code>MILESTONES.md</code>)</th><th><code>spec.md</code> turns this into</th></tr></thead>
-          <tbody>
-            <tr>
-              <td class="id">M2.5</td>
-              <td>flows collect profile attributes per schema; validation rejections are server-side and safe</td>
-              <td>per-flow items: sign-in/register/recovery/consent/step-up render per <code>021*</code>; attribute collection per <code>021b</code> + <code>M1.3</code>; account center per <code>022*</code>; server-side validation is the only authority</td>
-            </tr>
-            <tr>
-              <td class="id">M5.1</td>
-              <td>admin completes the flows in the UI; audit viewer shows every mutation; SCIM + compliance consoles render</td>
-              <td>per-family items: C1–C16 render per <code>024*</code>/<code>025a</code>; render-time RBAC per <code>024</code> §6; audit viewer per <code>025a</code>; branding/custom-CSS per <code>024d</code> + <code>019</code> §5.7. <strong>Carries the UI-vs-data split explicitly</strong> (<code>019</code> §8 Q4 / <code>024</code> §8.1 S1): <code>M5.1</code> owns the <strong>UI</strong>; the <strong>data/contracts</strong> for C7/C8/C10/C11/C12/C14 are owned by <code>M3.1</code>/<code>M1.3</code>/<code>M2.8</code>/<code>M2.6</code>/<code>M2.1</code>/<code>G1</code> — the checklist must not imply <code>M5.1</code> builds the roles catalog</td>
-            </tr>
-            <tr>
-              <td class="id">M5.5</td>
-              <td>operator completes tenant list/detail + onboarding; platform health + audit render; never reachable from a tenant session</td>
-              <td>per-page items: E1–E6 per <code>024g</code>; own-origin isolation; operator identity separate</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>7.2 Accessibility acceptance — WCAG 2.2 AA <span class="tag tag--norm">normative</span></h3>
-      <p>Carried as the gate's own normative section, scoped to <strong>complete processes</strong> (WCAG conformance applies per complete process — registration is one):</p>
-      <ul>
-        <li>A blanket conformance row: <strong>all WCAG 2.2 A + AA success criteria</strong> apply to every page family — and it must be <strong>auditable</strong>, not a bare assertion: the row points at <code>020b</code> §9 (the a11y state matrix + the dev/CI <strong>axe-core</strong> run) as the <em>mechanical</em> check, with the named criteria below as the reviewer's <em>manual</em> pass. Mechanical coverage is full; the manual checklist is targeted.</li>
-        <li>The <strong>four criteria new in WCAG 2.2 at AA</strong> named explicitly, because they are the ones a team working from a pre-2.2 checklist misses:
-          <ul>
-            <li><strong>2.4.11</strong> Focus Not Obscured (Minimum)</li>
-            <li><strong>2.5.7</strong> Dragging Movements</li>
-            <li><strong>2.5.8</strong> Target Size (Minimum)</li>
-            <li><strong>3.3.8</strong> Accessible Authentication (Minimum)</li>
-          </ul>
-        </li>
-        <li><strong>3.3.8</strong> called out as auth-specific (it governs A1–A16: no paste-blocking, no cognitive test, passkey/manager support).</li>
-        <li>Cross-reference to <code>020b</code> §9 as the <em>mechanism</em>, not a restatement of it. The gate deliberately does <strong>not</strong> restate the ~50 AA criteria per family: conformance is assessed per <em>complete process</em>, and a restated copy would duplicate WCAG and drift.</li>
-      </ul>
-    </section>
-
-    <section id="open-items">
-      <h2><span class="num">08</span>Open items the builds inherit (register)</h2>
-      <p class="lead-p">The wireframe docs recorded prerequisites and <strong>amendments to foundation docs</strong> for their own builds. <code>spec.md</code> §7 must carry them so no build task discovers a missing prerequisite mid-flight. Each row is recorded in an owner doc — <strong>none is re-opened here</strong>.</p>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Open item</th><th>Owner / where recorded</th><th>Blocks</th></tr></thead>
-          <tbody>
-            <tr><td><code>M1.2</code> schema slice: pending-deletion state + <code>restore_until</code> column (+ purge marker)</td><td><code>022c</code> / <code>022</code> §9.2 F13 (user decision 2026-10-20)</td><td><code>M2.5</code> B10</td></tr>
-            <tr><td><code>D017</code>/G1 grace-length key (default 14 days, fail-closed) + purge job</td><td><code>022c</code> / <code>022</code> §9.2 F13</td><td><code>M2.5</code> B10</td></tr>
-            <tr><td><code>ui.branding.*</code> keys registered via <code>Registry.RegisterPolicy</code> (fail-closed)</td><td><code>019</code> §0b / <code>020a</code> <strong>§8.1</strong></td><td><del><code>M2.5</code>/<code>M5.1</code> branded shells</del> → <strong>landed in S1b</strong> (<a href="../M2-authentication/032b-ui-foundation.md"><code>032b</code></a>, all 9 keys incl. <code>custom_css</code>)</td></tr>
-            <tr><td><code>D017</code>/G1 config-driven onboarding picker keys</td><td><code>024</code>/<code>024a</code> (UX.4 Q4)</td><td><code>M5.1</code> C4 / <code>M5.5</code> E4</td></tr>
-            <tr><td><code>M5.1</code> audit read seam: RLS + <code>SELECT</code> grant + query index (no read path today)</td><td><code>025a</code> / <code>025</code> §3 S2</td><td><code>M5.1</code> C13</td></tr>
-            <tr><td><code>M5.1</code> CSV export streaming for the audit viewer</td><td><code>025</code> §8 Q5 / <code>025a</code></td><td><code>M5.1</code> C13</td></tr>
-            <tr><td>Console-patterns deep-research pass before the <code>M5.1</code> build design</td><td><code>024</code> §8.2 S2</td><td><code>M5.1</code> design</td></tr>
-            <tr><td>Keystore "one active key" invariant decision</td><td><code>016</code> §13 #17 (carried)</td><td><code>M2.8</code> rotation DDL</td></tr>
-            <tr><td><strong><code>020b</code> amendment A1</strong> — <code>a-inline-error</code> gains a <code>429</code> variant</td><td><code>025</code> §8 → <code>020b</code> §3.4</td><td><del><code>M2.5</code>/<code>M5.1</code> (D4 render)</del> → <strong>landed in S1b</strong> (<a href="../M2-authentication/032b-ui-foundation.md"><code>032b</code></a>)</td></tr>
-            <tr><td><strong><code>020b</code> amendment A2</strong> — <code>a-empty-state</code> primary action optional</td><td><code>025</code> §8 → <code>020b</code> §3.3</td><td><code>M5.1</code> (D7 no-data lists)</td></tr>
-            <tr><td><strong><code>020b</code> amendment A4</strong> — <code>a-input</code> gains a <code>date</code> variant</td><td><code>025</code> §8 (Q4) → <code>020b</code> §3.2</td><td><del><code>M5.1</code> C13 custom range</del> → <strong>landed in S1b</strong> (<a href="../M2-authentication/032b-ui-foundation.md"><code>032b</code></a>) (amended once at the source)</td></tr>
-            <tr><td><strong><code>020c</code> amendment A3</strong> — bare-chrome variant for unknown/suspended tenant</td><td><code>025</code> §8 → <code>020c</code> §3</td><td><del><code>M2.5</code>/<code>M5.1</code> (D6/D6s)</del> → <strong>landed in S1b</strong> (<code>shell-bare</code>, <a href="../M2-authentication/032b-ui-foundation.md"><code>032b</code></a>)</td></tr>
-            <tr><td><strong><code>020b</code> amendment F4</strong> — <code>alertdialog</code> role + named <code>a-confirm-dialog</code> composition</td><td><code>022</code> §9.2 F4/F18 → <code>020b</code></td><td><del><code>M2.5</code> (B5/B7/B9/B10 confirmation ladder)</del> → <strong>landed in S1b</strong> (<a href="../M2-authentication/032b-ui-foundation.md"><code>032b</code></a>)</td></tr>
-            <tr><td><strong>A13 step-up set</strong> extension (step-up policy set consumed by <code>022</code>/<code>021</code>)</td><td><code>022</code> §9.2 F7/N1</td><td><code>M2.5</code> (step-up moments)</td></tr>
-            <tr><td>Stale header on <code>024</code>/<code>024a</code> — <code>Status</code> line says <code>APPROVED</code> then "Not yet approved."; the binding approval is <code>024</code> §11 (user, 2026-10-20) and <code>MILESTONES.md</code> UX.4 <code>[x]</code>. A builder must read §11, not the header tail.</td><td><code>024:3-5</code>, <code>024a:3-6</code></td><td>(reader confusion only — no build block; owner-doc header fix out of UX.6 scope)</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="note">
-        <p><strong>Completion procedure.</strong> This table is the set known at design time and is <strong>informative</strong> — the owning docs remain authoritative. At build time the author completes/verifies it by searching the whole UX track for the amendment/prerequisite markers the wireframe docs already use, then reconciling into <code>spec.md</code> §7:</p>
-        <pre><code>grep -rn 'amendment\|Amendment\|prerequisite\|Prerequisite\|pending\|carried forward\|not yet landed\|must land' docs/designs/UX-design/*.md</code></pre>
-        <p>Every hit that names a change to a foundation doc (<code>020b</code>/<code>020c</code>/<code>020a</code>) or to another module's schema/config is a register row; rows already present are reconciled, not duplicated. This is the one place <code>spec.md</code> carries <em>derived</em> content, and it is kept thin (identity + owner + blocker, never the amendment's text).</p>
-      </div>
-    </section>
-
-    <section id="open-questions">
-      <h2><span class="num">09</span>Open questions — answered by the user 2026-10-21</h2>
-      <p class="lead-p">Each was answered in chat, one at a time, with its recommendation. Recorded in the design doc §9; these answers are what the build follows. <strong>Only the user flips <code>Status</code> → APPROVED.</strong></p>
-      <ol class="q">
-        <li>
-          <strong>One doc or two artifacts?</strong> Ship one <code>spec.md</code> playing both "build from this" and "verify against this", or split into a handoff spec + a separate QA checklist?
-          <span class="rec"><b>Answered: one doc, two labelled sections.</b> The milestone names one path; the practitioner distinction stays a section split until the checklist outgrows the doc.</span>
-        </li>
-        <li>
-          <strong>How normative is the checklist?</strong> RFC-2119 "MUST" and treated as the <code>M2.5</code>/<code>M5.1</code> <em>Done when</em> test, or advisory only?
-          <span class="rec"><b>Answered: normative for the build + WCAG sections only; informative everywhere else.</b> ISO/W3C convention; RFC-2119 keywords used sparingly.</span>
-        </li>
-        <li>
-          <strong>Does the gate pin owner-doc versions?</strong> Should <code>spec.md</code> §1 record the approval date/status of each owner doc it indexes?
-          <span class="rec"><b>Answered: yes — one approval-date line per family.</b> Makes drift visible without a new pin convention.</span>
-        </li>
-        <li>
-          <strong>Which WCAG 2.2 criteria does the gate enumerate?</strong> The full AA set per family, or the 2.2-new AA criteria + 3.3.8 explicitly with a blanket conformance row?
-          <span class="rec"><b>Answered: the four 2.2-new AA criteria + 3.3.8 explicitly, plus an <em>auditable</em> blanket "all A + AA" row</b> (pointing at the <code>020b</code> §9 axe-core/CI run). The full-set option was shown and rejected — it duplicates WCAG and drifts.</span>
-        </li>
-      </ol>
-    </section>
-
-    <section id="seam-check">
-      <h2><span class="num">10</span>Extensibility &amp; seam check</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Question</th><th>Answer</th></tr></thead>
-          <tbody>
-            <tr><td>Seam(s) introduced</td><td><strong>None.</strong> <code>spec.md</code> is a document; it registers no SPI, no config key, no event (rule 10 not triggered — no runtime consumer).</td></tr>
-            <tr><td>Default shipped</td><td>N/A (no code).</td></tr>
-            <tr><td>Contract check</td><td>The only "contract" is the doc's own precedence rule (owner doc wins). No event/OpenAPI/DB change.</td></tr>
-            <tr><td>Data source (reuse, not new)</td><td>Reads the 24 approved owner docs; creates no store and no parallel mechanism.</td></tr>
-            <tr><td>Rule 10 deferrals</td><td>Unchanged from <code>019</code> (i18n/locale, notifications seams still not built).</td></tr>
-            <tr><td>Swappable</td><td>The doc can be replaced wholesale without touching code — nothing imports it.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="grill-record">
-      <h2><span class="num">11</span>Grill record</h2>
-
-      <div class="verdict">
-        <h3>Round 1 — self-grill (<code>design-grill</code>, agent, 2026-10-21)</h3>
-        <p><strong>Verdict: APPROVED WITH CHANGES.</strong> Answers 1–17 recorded; goal restated as <em>one handoff doc that a build engineer walks to know what binds them and how they prove it — without creating a second authority</em>; contract impact: events none · OpenAPI none · DB none · config none; one <code>ENTRY_POINTS</code> line; no new seam.</p>
-        <ul>
-          <li><strong>F1 — the key risk was implicit.</strong> Made §0 the central decision (index+gate vs restating copy) with the drift evidence.</li>
-          <li><strong>F2 — the a11y gate had no home.</strong> Added the labelled normative WCAG section naming the 2.2-new AA criteria + 3.3.8.</li>
-          <li><strong>F3 — inherited open items had no carrier.</strong> Added the §6 register built from the wireframe docs' recorded prerequisites.</li>
-          <li><strong>F4 — the checklist's freshness story was unstated.</strong> Added a traceability form with a link column. <em>(Superseded by round-2 finding A — the link column is not CI-checked until <code>spec.md</code> joins <code>ENTRY_POINTS</code>.)</em></li>
-        </ul>
-      </div>
-
-      <div class="verdict">
-        <h3>Round 2 — independent critic (<code>design-critic</code>, generator ≠ evaluator, 2026-10-21)</h3>
-        <p><strong>Verdict: APPROVED WITH CHANGES</strong> — 3 blocking + 4 non-blocking findings, every one quote-backed to <code>file:line</code>. All applied; the changed sections re-grilled and surfaced nothing new (two consecutive clean rounds — gate met).</p>
-        <div class="tablewrap">
-          <table class="data">
-            <thead><tr><th>#</th><th>Severity</th><th>Finding</th><th>Fix applied</th></tr></thead>
-            <tbody>
-              <tr>
-                <td class="id">A</td><td><span class="tag tag--block">blocking</span></td>
-                <td>Claimed the traceability link column is checked by the existing <code>make docs-links</code> guard, but <code>scripts/check-docs-links.sh:31-40</code> sets a <strong>fixed <code>ENTRY_POINTS</code></strong> and loops only over it (<code>:200</code>,<code>:207</code>,<code>:226</code>); <code>spec.md</code> is not an entry point, so no link in it is checked.</td>
-                <td>§3 rewritten: freshness is CI-enforced <strong>only because UX.6 adds <code>spec.md</code> to <code>ENTRY_POINTS</code></strong>; scope/constraints/test-plan/verify updated; the "docs-only / applies like any doc" claims dropped.</td>
-              </tr>
-              <tr>
-                <td class="id">B</td><td><span class="tag tag--block">blocking</span></td>
-                <td>The register claimed to carry inherited prerequisites but omitted five recorded amendments: <code>020b</code> A1 (+429), A2 (empty-state action optional), A4 (<code>date</code> variant), <code>020c</code> A3 (bare chrome), and the <code>a-confirm-dialog</code>/<code>alertdialog</code> F4 amendment — none present in <code>020b</code>.</td>
-                <td>Register expanded with the amendment rows + the stale-<code>024</code>-header row + an explicit, runnable completion procedure; register re-labelled informative.</td>
-              </tr>
-              <tr>
-                <td class="id">C</td><td><span class="tag tag--block">blocking</span></td>
-                <td>Declared <code>UX.4</code> (<code>024*</code>) APPROVED as a clean dependency, but <code>024:3-5</code> and <code>024a:3-6</code> self-contradict (<code>APPROVED</code> … "Not yet approved").</td>
-                <td>Header dependency line now cites <code>024</code> §11 (2026-10-20) as the binding approval and flags the stale header tail; register carries the reader-confusion note.</td>
-              </tr>
-              <tr>
-                <td class="id">D</td><td><span class="tag tag--nonblock">non-blocking</span></td>
-                <td>Section names were fixed but row <strong>granularity</strong> was not — "a builder could produce 3 rows or 30".</td>
-                <td>Added a fixed minimum row set per task (M2.5 per-flow, M5.1 per-sub-design, M5.5 per-page).</td>
-              </tr>
-              <tr>
-                <td class="id">E</td><td><span class="tag tag--nonblock">non-blocking</span></td>
-                <td>Claimed D1–D8 coverage with a <code>page → doc → test</code> shape, but Family D states have no page/route (they are triggers).</td>
-                <td>States the D-row shape explicitly: <code>trigger → owning doc § → observable assertion</code>.</td>
-              </tr>
-              <tr>
-                <td class="id">F</td><td><span class="tag tag--nonblock">non-blocking</span></td>
-                <td>"C1–C16 render per <code>024*</code>" implies <code>M5.1</code> builds the roles catalog; the UI-vs-data split assigns data to other tasks.</td>
-                <td>The <code>M5.1</code> acceptance row carries the UI-vs-data split citation explicitly.</td>
-              </tr>
-              <tr>
-                <td class="id">G</td><td><span class="tag tag--nonblock">non-blocking</span></td>
-                <td>Imprecise anchors: "<code>020a</code> §8" (keys are in §8.1); "<code>025a</code> (UX.5 Q5)" (Q5 is in the <code>025</code> parent §8).</td>
-                <td>Anchors tightened to <code>020a</code> §8.1 and <code>025</code> §8 Q5 / <code>025a</code>.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <section id="test-plan">
-      <h2><span class="num">12</span>Test / acceptance plan (how UX.6 is "done")</h2>
-      <ul class="checklist">
-        <li><strong>Owner coverage:</strong> every page id in <code>019</code> §5.1 (A1–A16, B1–B10, C1–C16, E1–E6, D1–D8) appears exactly once in <code>spec.md</code> §3, each linked to its owning doc §.</li>
-        <li><strong>No restatement:</strong> <code>spec.md</code> contains no token definition, component markup, shell composition, route string, wireframe drawing, audit-row field or guardrail text — every such fact is a link.</li>
-        <li><strong>Normativity labelled:</strong> every section heading in <code>spec.md</code> carries (normative) or (informative); RFC-2119 keywords appear only inside the two normative checklists.</li>
-        <li><strong>Precedence stated:</strong> <code>spec.md</code> §1 names the owner doc as authoritative and states the correction rule.</li>
-        <li><strong>Owner dates recorded (Q3):</strong> <code>spec.md</code> §1 carries one approval-date line per family (<code>019</code> 2026-10-16 · <code>020*</code> 2026-10-16 · <code>021*</code> 2026-10-17 · <code>022*</code> 2026-10-20 · <code>024*</code> 2026-10-20 · <code>025*</code> 2026-10-20).</li>
-        <li><strong>a11y gate present:</strong> the WCAG section names the four 2.2-new AA criteria + 3.3.8 + the blanket A+AA row, and the blanket row is <strong>auditable</strong> (points at the <code>020b</code> §9 axe-core/CI run).</li>
-        <li><strong>Traceability:</strong> every acceptance row has all three columns filled (item → owner § → test command).</li>
-        <li><strong>Open-items register:</strong> the register lists the prerequisites recorded in the owner docs with their owning milestones.</li>
-        <li><strong>Link guard green:</strong> <code>spec.md</code> is added to <code>ENTRY_POINTS</code>, and <code>make docs-links</code> resolves every link in it. <em>Prove both directions</em> — green on the real file; a deliberately dangling owner-doc link fails.</li>
-        <li><strong>HTML companion</strong> produced + validated clean; presented with both grill verdicts.</li>
-        <li><strong>Owner docs untouched:</strong> <code>git diff --stat</code> shows no change under <code>019*</code>–<code>025*</code> (the one permitted edit is the <code>ENTRY_POINTS</code> line).</li>
-        <li><strong>User approval</strong> → <code>Status: APPROVED</code> + <code>UX.6</code> row ticked in <code>MILESTONES.md</code> (user only).</li>
-      </ul>
-    </section>
-
-    <section id="verify-rollback">
-      <h2><span class="num">13</span>Verify &amp; rollback</h2>
-      <div class="grid2">
-        <div class="panel">
-          <h3>Verify</h3>
-          <ul>
-            <li><code>make docs-links</code> green with <code>spec.md</code> in <code>ENTRY_POINTS</code> (every owner-doc link resolves; negative test: a dangling link fails).</li>
-            <li><code>make check</code> green (the <code>ENTRY_POINTS</code> edit is the only code change).</li>
-            <li>The test-plan checklist walked end-to-end.</li>
-            <li><code>git diff --stat</code> confirms no owner doc was modified.</li>
-          </ul>
-        </div>
-        <div class="panel">
-          <h3>Rollback</h3>
-          <p>Docs only — revert <code>spec.md</code> + its companion + the two tracker rows (git). Nothing in the codebase imports or references <code>spec.md</code>, so reverting cannot break a build; it only re-blocks <code>M2.5</code>/<code>M5.1</code> — which is the state before UX.6.</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="approval-record">
-      <h2><span class="num">14</span>Approval record</h2>
-      <div class="tablewrap">
-        <table class="data">
-          <thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead>
-          <tbody>
-            <tr><td>—</td><td>user</td><td><em>(pending — only the user flips <code>Status</code>)</em></td><td>two grill rounds; this companion; §7 Q1–Q4 answers to be recorded in §9</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section id="consequences">
-      <h2><span class="num">15</span>Consequences</h2>
-      <ul>
-        <li><strong>Harder:</strong> a second document now exists that a reader might mistake for the spec — mitigated by the §1 precedence clause and the "owner wins" rule, and by the <em>no restatement</em> test-plan check.</li>
-        <li><strong>Watch:</strong> the two checklists are the drift-prone part (they carry derived content). They stay thin (acceptance items + links) and their link column is CI-gated; if they grow, split into two artifacts.</li>
-        <li><strong>Proof:</strong> UX.6 is demonstrated when a build engineer can start from <code>spec.md</code>, walk to the owning doc for any page, and read the acceptance item they must prove — without opening a second index or guessing an owner.</li>
-      </ul>
-    </section>
-
-  </main>
+<main id="main">
+<div class="tablewrap"><table class="data"><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><strong>Status</strong></td><td><code>APPROVED</code> (user approved 2026-10-21; §7 Q1–Q4 answered — recorded in §9)</td></tr><tr><td><strong>Part</strong></td><td><code>UX</code> (<code>docs/designs/UX-design/</code>)</td></tr><tr><td><strong>Task</strong></td><td><code>UX.6</code> — handoff spec: consolidated wireframe set + interaction notes, reviewable as one doc</td></tr><tr><td><strong>Depends</strong></td><td><code>UX.2</code> (<code>021*</code>), <code>UX.3</code> (<code>022*</code>), <code>UX.4</code> (<code>024*</code>, approved <code>024</code> §11, 2026-10-20 — <strong>note the <code>024</code>/<code>024a</code> header tail still reads "Not yet approved"; §11 and <code>MILESTONES.md</code> UX.4 <code>[x]</code> are binding</strong>), <code>UX.5</code> (<code>025*</code>) — all <code>APPROVED</code></td></tr><tr><td><strong>Done when</strong></td><td><code>docs/designs/UX-design/spec.md</code> approved by user; build tasks <code>M2.5</code>/<code>M5.1</code> unblocked</td></tr><tr><td><strong>Feeds</strong></td><td><code>M2.5</code> (auth + account builds), <code>M5.1</code> (admin console), <code>M5.5</code> (operator console)</td></tr><tr><td><strong>Research</strong></td><td><code>docs/research/2026-10-21-technical-design-handoff-spec.md</code> (cited as <code>R</code>)</td></tr><tr><td><strong>Companion</strong></td><td><code>028-handoff-spec.html</code> (same dir) at review time</td></tr><tr><td><strong>Related</strong></td><td><code>019</code> (inventory), <code>020</code>/<code>020a</code>/<code>020b</code>/<code>020c</code> (foundation + ADR <code>003</code>), <code>021*</code>/<code>022*</code>/<code>024*</code>/<code>025*</code> (wireframes), <code>docs/index.md</code> (the index pattern <code>spec.md</code> mirrors), <code>docs/STRUCTURE.md</code></td></tr></tbody></table></div>
+<hr />
+<section id="why-we-re-building-this">
+<h3>Why We're Building This</h3>
+<h4>Problem statement</h4>
+<p>The UX track produced <strong>24 approved design docs</strong> across five families (A auth-flow, B self-service, C console, E operator, D error/state) plus a token/component/shell foundation — each independently authoritative for its own concern, and each approved at a different time. A build engineer picking up <code>M2.5</code> or <code>M5.1</code> today has no single entry point: no reading order, no map from <em>"the page I must build"</em> to <em>"the doc + section that specifies it"</em>, no shared acceptance test, and no consolidated accessibility gate. The tracker names this gap directly — <code>M2.5</code> and <code>M5.1</code> both list <strong><code>UX.6</code></strong> in <em>Depends</em>, and <code>MILESTONES.md</code> records the intent: <em>"the handoff spec is the 'design done' signal for 2.5 and 5.1."</em> Without it, each build task re-derives which docs bind it, and the first engineer to do so silently becomes the de facto consolidator.</p>
+<h4>Value</h4>
+<ul>
+<li><strong>One entry point for two build tasks.</strong> <code>spec.md</code> turns 24 approved docs into a walkable index: <em>page → owning doc § → acceptance test</em>, so <code>M2.5</code>/<code>M5.1</code>/<code>M5.5</code> never guess what binds them. It is the artifact the UX proof gate is walked against.</li>
+<li><strong>Makes the accessibility gate explicit and testable.</strong> WCAG 2.2 AA currently lives as a property of the foundation (<code>020</code> standards table, <code>020b</code> a11y matrix) and per-page notes; the handoff carries the <em>acceptance</em> form — the criteria a reviewer checks, by number.</li>
+<li><strong>Protects the single-authority rule.</strong> The repo forbids duplicate authorities. A handoff that <em>restates</em> tokens/components/wireframes would create a second source of truth for the whole UX track at once — the largest possible drift surface. Designing it as an <strong>index + gate</strong> (link, don't copy) is the only shape that adds a map without adding an authority (<code>R</code> Key Finding 2; the in-repo precedent is <code>docs/index.md</code>).</li>
+</ul>
+<h4>Criticality &amp; priority</h4>
+<ul>
+<li><strong>Blast radius if absent:</strong> <code>M2.5</code>, <code>M5.1</code> and <code>M5.5</code> stay formally blocked; the two UI builds proceed on divergent assumptions about what the approved designs require. <strong>If wrong:</strong> a <em>restating</em> handoff is worse than none — it becomes a competing authority that drifts from the owner docs the moment one is amended (three have already been amended: <code>022*</code> grace/restore, <code>024*</code> onboarding picker, <code>025*</code> custom range/CSV/suspended-tenant). A handoff that misses the a11y gate lets WCAG failures reach build-freeze.</li>
+<li><strong>Priority:</strong> <strong>product</strong> (it <em>is</em> the UX track's closing deliverable and the gate for two product builds), <strong>now</strong> — last UX task, immediately before the builds it unblocks. It creates no schema, no config, and exactly one line of code wiring (the <code>ENTRY_POINTS</code> addition, §1.1): otherwise docs-only. <strong>Parallel-safe:</strong> no (it depends on all four wireframe families, all <code>APPROVED</code>).</li>
+<li><strong>Task id + Depends → Done when:</strong> <code>UX.6</code> · <code>UX.2</code>, <code>UX.3</code>, <code>UX.4</code>, <code>UX.5</code> → <em><code>spec.md</code> approved by user; build tasks in 2.5/5.1 blocked until then</em>. Downstream: <code>M2.5</code>, <code>M5.1</code>, <code>M5.5</code>.</li>
+</ul>
+<hr />
+</section>
+<section id="0-the-central-design-decision-index-gate-not-a-consolidated-copy">
+<h3>0. The central design decision — index+gate, not a consolidated copy</h3>
+<p><code>UX.6</code>'s wording ("consolidated wireframe set … reviewable as one doc") can be read two ways, and the choice determines whether the deliverable helps or harms the repo. This is the decision the rest of the doc hangs on.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Option</th><th>What it means</th><th>Why accepted / rejected</th></tr></thead><tbody><tr><td><strong>A — Index + gate (recommended)</strong></td><td><code>spec.md</code> is an entry point: reading order, an ownership map (<code>page/family → owner doc §</code>), the normative acceptance checklist (build + WCAG 2.2 AA), and a precedence clause. It <strong>links</strong> to every owner doc and restates nothing that an owner already defines.</td><td><strong>Chosen.</strong> <code>R</code> Key Findings 1–3, 6: handoffs link to the design system rather than reproduce it; a restating consolidation doc drifts (SSOT literature, Wikipedia Summary-style "synchronization" failure); index docs mark normative vs informative and state precedence (ISO/W3C). Mirrors the in-repo <code>docs/index.md</code> pattern. Adds a map, adds <strong>no</strong> authority.</td></tr><tr><td><strong>B — Self-contained consolidated spec</strong></td><td><code>spec.md</code> re-states tokens, components, shells and every page's wireframe so a reader never opens another doc.</td><td><strong>Rejected.</strong> It becomes a second authority for all 24 docs simultaneously — exactly the duplicate-authority risk the repo forbids and that <code>docs/index.md</code> was created to avoid. Three UX docs were amended <em>after</em> their neighbours were approved; a copy would already be stale. It also multiplies review cost: every future amendment would need a second edit, with drift undetectable.</td></tr><tr><td><strong>C — Two artifacts</strong> (a handoff spec + a separate QA checklist)</td><td>Split the "build from this" doc from the "verify against this" doc.</td><td><strong>Rejected (v1).</strong> <code>R</code> open question 1 notes the practitioner distinction is real, but the milestone names <strong>one</strong> path (<code>docs/designs/UX-design/spec.md</code>). Ship one doc with two clearly separated, labelled sections; split only if the checklist outgrows the doc (<code>R</code> Q1 recommendation).</td></tr></tbody></table></div>
+<p><strong>Consequence (what <code>spec.md</code> therefore is <em>not</em>).</strong> It does not define a token, a component, a shell, a route, a page wireframe, a state, an audit row, or a guardrail. Every one of those has an owner (§2). If <code>spec.md</code> ever needs to say <em>what</em> a token is, the answer is a link, not a paragraph.</p>
+<hr />
+</section>
+<section id="1-scope">
+<h3>1. Scope</h3>
+<h4>1.1 In scope</h4>
+<ul>
+<li><strong>The <code>spec.md</code> document itself</strong> — its structure, its normative/informative split, its precedence clause, and its per-family ownership + traceability tables (§3).</li>
+<li><strong>The reading order</strong> a build engineer follows: foundation → shell → family → page.</li>
+<li><strong>The ownership / traceability map</strong> — every page A1–A16, B1–B10, C1–C16, E1–E6 and every Family-D state D1–D8 → owning doc § → the task that builds it → its acceptance test.</li>
+<li><strong>The normative acceptance checklist</strong> — the build-side acceptance items and the WCAG 2.2 AA gate, keyed by success-criterion number (§5).</li>
+<li><strong>The cross-cutting constraints carried once</strong> into the gate (tenant/route rules, step-up points, custom-CSS boundary, PII rule) — as <em>citations</em>, not restatements (§4).</li>
+<li><strong>The open-items register</strong> — prerequisites and deferred items the builds inherit, each with its owning milestone (§6).</li>
+<li><strong>The HTML companion</strong> <code>028-handoff-spec.html</code> (the design doc's companion per AGENTS.md); <code>spec.md</code> itself is Markdown-only, like every design doc, and gets its own companion when it is presented for review.</li>
+<li><strong>One wiring change:</strong> add <code>docs/designs/UX-design/spec.md</code> to the <code>ENTRY_POINTS</code> list in <code>scripts/check-docs-links.sh</code> (§3), so the handoff's owner-doc links are actually link-checked by <code>make docs-links</code>. This is required for §12's freshness item to be achievable — see §3.</li>
+</ul>
+<h4>1.2 Out of scope (explicitly deferred)</h4>
+<ul>
+<li><strong>Any change to an owner doc</strong> — <code>019</code>–<code>025**</code> are <code>APPROVED</code>; this design does not re-open, re-word or re-approve them. A gap found while indexing is recorded as an <strong>open item</strong> (§6), never fixed silently here.</li>
+<li><strong>The builds</strong> — <code>M2.5</code>, <code>M5.1</code>, <code>M5.5</code> own implementation. <code>spec.md</code> gates them; it does not implement.</li>
+<li><strong>A generator/tooling</strong> — the HTML companions stay ad-hoc (AGENTS.md). <code>spec.md</code> is hand-authored Markdown; no DTCG/Style-Dictionary adoption (that would be <code>020a</code>'s decision).</li>
+<li><strong>A new authority for anything.</strong> If a fact has an owner, <code>spec.md</code> links; it never becomes the owner of that fact.</li>
+<li><strong>Versioning scheme changes to the owner docs</strong> — the design may record owner-doc approval dates (§7 Q3) but does not introduce a new status/pin convention for them.</li>
+</ul>
+<hr />
+</section>
+<section id="2-constraints-inherited-none-may-be-re-litigated-here">
+<h3>2. Constraints (inherited — none may be re-litigated here)</h3>
+<ol>
+<li><strong>One authority per kind of knowledge</strong> (repo rule; <code>docs/index.md</code>). Owner docs are fixed:</li>
+<li>Inventory, routes, page ids, owners → <code>019</code> §5.1–§5.2.</li>
+<li>Tokens, palette, branding slots, custom-CSS control spec → <code>020a</code>.</li>
+<li>Components + a11y state matrix → <code>020b</code>.</li>
+<li>Shells, composition, focus order, asset/head contract → <code>020c</code>.</li>
+<li>Render stack → ADR <code>003</code>.</li>
+<li>Auth pages A1–A16 → <code>021</code> + <code>021a</code>/<code>021b</code>/<code>021c</code>.</li>
+<li>Account pages B1–B10 → <code>022</code> + <code>022a</code>/<code>022b</code>/<code>022c</code>.</li>
+<li>Console/operator pages C1–C16, E1–E6 → <code>024</code> + <code>024a</code>–<code>024g</code> (C13 → <code>025a</code>).</li>
+<li>Audit row contract + Family D → <code>025</code> + <code>025a</code>/<code>025b</code>.</li>
+<li>Tenant config registry (<code>ui.branding.*</code>, grace key, …) → <code>017</code>/<code>G1</code>.</li>
+<li><strong>No code, schema, event or config change beyond one line</strong> — the only code touch in UX.6 is adding <code>spec.md</code> to <code>ENTRY_POINTS</code> in <code>scripts/check-docs-links.sh</code> (§1.1, §3). Otherwise the same docs-only posture as <code>019</code>–<code>025</code>.</li>
+<li><strong>No tenant/PII data in any artifact</strong> (STRUCTURE rule 7). Every example in <code>spec.md</code> stays fictional on reserved TLDs (<code>.example</code>/<code>.test</code>).</li>
+<li><strong>Small-libs / no-build policy</strong> — no tool, generator or dependency is introduced. The only code touch is <strong>one line added to <code>ENTRY_POINTS</code></strong> in the existing <code>scripts/check-docs-links.sh</code> (§1.1, §3) so <code>spec.md</code>'s links are link-checked; the checker itself is unchanged.</li>
+<li><strong>WCAG 2.2 AA is already committed</strong> (<code>020</code> standards table; <code>020b</code> a11y matrix). <code>spec.md</code> does not set a new a11y target — it carries the <em>acceptance</em> form of the existing one.</li>
+<li><strong><code>MILESTONES.md</code> and <code>docs/STRUCTURE.md</code> are updated in the same change</strong> that creates <code>spec.md</code> (register the path; tick the <code>UX.6</code> row on approval). Only the user flips status.</li>
+</ol>
+<hr />
+</section>
+<section id="3-the-spec-md-structure-what-ux-6-produces">
+<h3>3. The <code>spec.md</code> structure (what UX.6 produces)</h3>
+<p><code>spec.md</code> is one Markdown doc under <code>docs/designs/UX-design/</code>, sibling to the owners it indexes. Proposed table of contents (every section labelled <strong>normative</strong> or <strong>informative</strong>):</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>§</th><th>Section</th><th>Kind</th><th>Content (and what it must NOT do)</th></tr></thead><tbody><tr><td>1</td><td><strong>Purpose &amp; precedence</strong></td><td>informative</td><td>States in ≤5 lines: this doc <em>indexes and gates</em>; <strong>the owner doc is authoritative for its concern</strong>; where <code>spec.md</code> and an owner disagree, <strong>the owner wins</strong> and <code>spec.md</code> is corrected. <strong>Records one approval-date line per family</strong> (Q3): <code>019</code> 2026-10-16 · <code>020*</code> 2026-10-16 · <code>021*</code> 2026-10-17 · <code>022*</code> 2026-10-20 · <code>024*</code> 2026-10-20 · <code>025*</code> 2026-10-20 — so a later amendment of an indexed doc is visibly a "re-check" signal. Must not restate a rule.</td></tr><tr><td>2</td><td><strong>Reading order</strong></td><td>informative</td><td>foundation (<code>020</code>/<code>020a</code>/<code>020b</code>/<code>020c</code>, ADR <code>003</code>) → shell for the family → family umbrella (<code>021</code>/<code>022</code>/<code>024</code>/<code>025</code>) → the page's sub-design. One line of <em>why</em> per hop. Links only.</td></tr><tr><td>3</td><td><strong>Ownership &amp; traceability map</strong></td><td>informative</td><td>The core table: <code>page/family → owning doc § → building task → acceptance test</code>. Covers A1–A16, B1–B10, C1–C16, E1–E6, D1–D8. A link per row; <strong>no wireframe content</strong>. <strong>Family D rows differ in shape</strong> — D1–D8 have no page and no route (they are <em>triggers</em>, <code>019</code> §5.1 Family D), so their row is <code>trigger → owning doc § → observable assertion</code> (e.g. D7 empty-state → <code>025b</code> → "list renders <code>a-empty-state</code>").</td></tr><tr><td>4</td><td><strong>Cross-cutting constraints (cited once)</strong></td><td>informative</td><td>The handful of rules that bind <em>every</em> page — tenant/route deny-closed rule (<code>019</code> §5.2), render-time RBAC (<code>019</code> §5.6), step-up moments (<code>019</code> §5.6 + <code>021</code>/<code>022</code>), custom-CSS boundary (<code>019</code> §5.7 + <code>020a</code> §9), PII rule (rule 7) — each a <strong>citation with a one-line summary</strong>, never the rule's text.</td></tr><tr><td>5</td><td><strong>Acceptance checklist — build</strong></td><td><strong>normative</strong></td><td>Per build task (<code>M2.5</code>, <code>M5.1</code>, <code>M5.5</code>): the items that must be demonstrated, each <code>item → owning doc § → test/verify command</code>.</td></tr><tr><td>6</td><td><strong>Acceptance checklist — WCAG 2.2 AA</strong></td><td><strong>normative</strong></td><td>The a11y gate: the AA success criteria a reviewer verifies, by number, scoped to whole flows (registration = one <em>complete process</em>). Names the four 2.2-new AA criteria + 3.3.8 (Q4 in §7).</td></tr><tr><td>7</td><td><strong>Open items the builds inherit</strong></td><td>informative</td><td>Prerequisites flagged by the wireframe docs, each with identity + owning milestone (§6 below).</td></tr><tr><td>8</td><td><strong>Decisions &amp; change log</strong></td><td>informative</td><td>The user decisions taken while producing <code>spec.md</code> (§7/§9) and any future supersede note.</td></tr></tbody></table></div>
+<p><strong>Traceability form (both checklists).</strong> Every row is three columns — <em>acceptance item</em> → <em>owning doc §</em> → <em>test / verify command</em> — i.e. a bidirectional requirements-traceability matrix (<code>R</code> Key Finding 4). Its right-hand column names a concrete command (<code>make check</code>, a <code>go test ./modules/...</code> target, the <code>020b</code> §9 axe-core/CI check once it lands); its middle column is a Markdown link to the owner doc §.</p>
+<p><strong>Freshness is CI-enforced — but only because UX.6 adds <code>spec.md</code> to the link checker.</strong> Two grill rounds established that this is <strong>not</strong> true today and cannot be assumed: <code>scripts/check-docs-links.sh:31-40</code> checks a <strong>fixed <code>ENTRY_POINTS</code> list</strong> (root docs + the five architecture docs + <code>security/threat-model.md</code>), and every check loop iterates only those files (<code>:200</code>, <code>:207</code>, <code>:226</code>). <strong><code>docs/designs/UX-design/spec.md</code> is not an entry point, so no link in it would be checked.</strong> The research report (<code>R</code>:221) assumed the guard would catch a <code>spec.md</code> link to a renamed owner doc; that assumption is wrong against the actual script. Therefore UX.6 <strong>must, in the same change</strong>, add <code>docs/designs/UX-design/spec.md</code> to <code>ENTRY_POINTS</code> — otherwise the "a renamed owner doc fails CI" claim is false and the whole checklist-drift mitigation is illusory. This is the one in-scope code change UX.6 makes (§1.1), and it is what makes §12's "link guard green" item achievable.</p>
+<p><strong>Precedence &amp; normativity mechanics</strong> (<code>R</code> Key Findings 3, 6):</p>
+<ul>
+<li>Section headings carry <strong>(normative)</strong> / <strong>(informative)</strong>, per ISO/W3C convention.</li>
+<li>RFC-2119 keywords ("MUST") appear <strong>only</strong> in the two normative checklists, and only where conformance genuinely needs tightening — not as general prose (<code>R</code> #3 caveat).</li>
+<li><code>spec.md</code> is <strong>superseded, not edited</strong>, if the UX track re-opens materially (mirrors ADR practice, <code>R</code> Key Finding 6): a new note in §8 points at the replacement.</li>
+</ul>
+<hr />
+</section>
+<section id="4-what-the-gate-carries-and-where-each-piece-lives">
+<h3>4. What the gate carries, and where each piece lives</h3>
+<p>The gate is useful only if a builder can go from <em>"I am building page B3"</em> to <em>"here is what binds me and how I prove it"</em> without guessing. That path, and the owner of each hop:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Hop</th><th>Comes from</th><th><code>spec.md</code>'s role</th></tr></thead><tbody><tr><td>Which page, route, owner task</td><td><code>019</code> §5.1–§5.2</td><td>link (row in §3)</td></tr><tr><td>Shell + focus order + head/assets</td><td><code>020c</code> §2–§6</td><td>link (reading order §2)</td></tr><tr><td>Components used + their states</td><td><code>020b</code> §3</td><td>link</td></tr><tr><td>Tokens/branding the page may use</td><td><code>020a</code> §4–§9</td><td>link</td></tr><tr><td>The wireframe (layout, states, copy principles)</td><td>the family sub-design (<code>021*</code>/<code>022*</code>/<code>024*</code>/<code>025*</code>)</td><td>link (row in §3)</td></tr><tr><td>The shared contract every page obeys (render contract, state triad)</td><td>family umbrella (<code>021</code> §4–§5, <code>022</code> §4–§5, <code>024</code> §4–§5, <code>025</code> §3)</td><td>link (reading order §2)</td></tr><tr><td>Cross-cutting rules (tenant, RBAC, step-up, custom CSS, PII)</td><td><code>019</code> §5.2/§5.6/§5.7, rule 7</td><td><strong>one-line citation</strong> in §4</td></tr><tr><td>What "done" means</td><td>this doc §5/§6</td><td><strong>normative</strong></td></tr></tbody></table></div>
+<p><strong>Why only the cross-cutting rules get even a one-line summary</strong> (<code>R</code> Key Finding 1): a handoff legitimately carries <em>intent, constraints, and what a static frame cannot show</em> — which for Asmita is precisely the set of rules that apply to <strong>every</strong> page and therefore have no single per-page home. Everything with one obvious owner is a link.</p>
+<hr />
+</section>
+<section id="5-acceptance-checklist-the-normative-core">
+<h3>5. Acceptance checklist (the normative core)</h3>
+<p>Two labelled, normative checklists. <strong>Content of §5 is drafted from the owner docs at UX.6 build time</strong> — this design fixes its <em>shape</em>, its <em>scope</em>, its <em>granularity</em>, and the <em>criteria it must cover</em>.</p>
+<p><strong>Row granularity (fixed here, not improvised).</strong> The minimum row set per build task is:</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Build task</th><th>Minimum rows</th><th>One row per …</th></tr></thead><tbody><tr><td><code>M2.5</code></td><td>one per <strong>flow</strong></td><td>sign-in (A1–A3), MFA (A4), consent (A5), registration + attribute collection (A6–A7), enrolment (A8–A10), recovery (A11–A12), step-up (A13), logout (A14), error/expiry (A15–A16), account center (B1–B4), factors/sessions (B5–B9), danger zone (B10)</td></tr><tr><td><code>M5.1</code></td><td>one per <strong>sub-design</strong></td><td><code>024a</code>–<code>024g</code> (7) + <code>025a</code> (audit viewer C13)</td></tr><tr><td><code>M5.5</code></td><td>one per <strong>operator page</strong></td><td>E1–E6 (6)</td></tr></tbody></table></div>
+<h4>5.1 Build acceptance — per task</h4>
+<p>Scoped to the <code>Done when</code> of each build task (<code>MILESTONES.md</code>):</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Build task</th><th>Its <code>Done when</code> (from <code>MILESTONES.md</code>)</th><th><code>spec.md</code> turns this into</th></tr></thead><tbody><tr><td><code>M2.5</code></td><td>flows collect profile attributes per schema; validation rejections are server-side and safe</td><td>per-flow items: sign-in/register/recovery/consent/step-up render per <code>021*</code>; attribute collection per <code>021b</code> + <code>M1.3</code>; account center per <code>022*</code>; server-side validation is the only authority</td></tr><tr><td><code>M5.1</code></td><td>admin completes the flows in the UI; audit viewer shows every mutation; SCIM + compliance consoles render</td><td>per-family items: C1–C16 render per <code>024*</code>/<code>025a</code>; render-time RBAC per <code>024</code> §6; audit viewer per <code>025a</code>; branding/custom-CSS per <code>024d</code> + <code>019</code> §5.7. <strong>Carries the UI-vs-data split explicitly</strong> (<code>019</code> §8 Q4 / <code>024</code> §8.1 S1): <code>M5.1</code> owns the <strong>UI</strong>; the <strong>data/contracts</strong> for C7/C8/C10/C11/C12/C14 are owned by <code>M3.1</code>/<code>M1.3</code>/<code>M2.8</code>/<code>M2.6</code>/<code>M2.1</code>/<code>G1</code> — the checklist must not imply <code>M5.1</code> builds the roles catalog</td></tr><tr><td><code>M5.5</code></td><td>operator completes tenant list/detail + onboarding; platform health + audit render; never reachable from a tenant session</td><td>per-page items: E1–E6 per <code>024g</code>; own-origin isolation; operator identity separate</td></tr></tbody></table></div>
+<h4>5.2 Accessibility acceptance — WCAG 2.2 AA (normative)</h4>
+<p>Carried as the gate's own normative section (<code>R</code> Strategic Recommendation 4), scoped to <strong>complete processes</strong> (WCAG conformance applies per complete process — registration is one):</p>
+<ul>
+<li>A blanket conformance row: <strong>all WCAG 2.2 A + AA success criteria</strong> apply to every page family — and it must be <strong>auditable</strong>, not a bare assertion: the blanket row points at <strong><code>020b</code> §9</strong> (the a11y state matrix + the dev/CI <strong>axe-core</strong> run) as the <em>mechanical</em> check, with the named criteria below as the reviewer's <em>manual</em> pass. Mechanical coverage is therefore full; the manual checklist is targeted (Q4).</li>
+<li>The <strong>four criteria new in WCAG 2.2 at AA</strong> named explicitly, because they are the ones a team working from a pre-2.2 checklist misses: <strong>2.4.11 Focus Not Obscured (Minimum)</strong>, <strong>2.5.7 Dragging Movements</strong>, <strong>2.5.8 Target Size (Minimum)</strong>, <strong>3.3.8 Accessible Authentication (Minimum)</strong>.</li>
+<li><strong>3.3.8</strong> called out as auth-specific (it governs A1–A16: no paste-blocking, no cognitive test, passkey/manager support).</li>
+<li>Cross-reference to <code>020b</code> §9 as the mechanism, not a restatement of it. The gate deliberately does <strong>not</strong> restate the ~50 AA criteria per family: conformance is assessed per <em>complete process</em>, and a restated copy would duplicate WCAG and drift (§0).</li>
+</ul>
+<hr />
+</section>
+<section id="6-open-items-the-builds-inherit-register">
+<h3>6. Open items the builds inherit (register)</h3>
+<p>The wireframe docs recorded prerequisites and <strong>amendments to foundation docs</strong> for their own builds. <code>spec.md</code> §7 must carry them so no build task discovers a missing prerequisite mid-flight. This is the set known today (each with its owning milestone — <strong>all recorded in the owner docs, none re-opened here</strong>):</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>Open item</th><th>Owner / where recorded</th><th>Blocks</th></tr></thead><tbody><tr><td><code>M1.2</code> schema slice: pending-deletion state + <code>restore_until</code> column (+ purge marker)</td><td><code>022c</code> / <code>022</code> §9.2 F13 (user decision 2026-10-20)</td><td><code>M2.5</code> B10</td></tr><tr><td><code>D017</code>/G1 grace-length key (default 14 days, fail-closed) + purge job</td><td><code>022c</code> / <code>022</code> §9.2 F13</td><td><code>M2.5</code> B10</td></tr><tr><td><code>ui.branding.*</code> keys registered via <code>Registry.RegisterPolicy</code> (fail-closed)</td><td><code>019</code> §0b / <code>020a</code> <strong>§8.1</strong></td><td><code>M2.5</code>/<code>M5.1</code> rendering branded shells</td></tr><tr><td><code>D017</code>/G1 config-driven onboarding picker keys</td><td><code>024</code>/<code>024a</code> (UX.4 Q4)</td><td><code>M5.1</code> C4 / <code>M5.5</code> E4</td></tr><tr><td><code>M5.1</code> audit read seam: RLS + <code>SELECT</code> grant + query index (no read path today)</td><td><code>025a</code> / <code>025</code> §3 S2</td><td><code>M5.1</code> C13</td></tr><tr><td><code>M5.1</code> CSV export streaming for the audit viewer</td><td><code>025</code> §8 Q5 / <code>025a</code></td><td><code>M5.1</code> C13</td></tr><tr><td>Console-patterns deep-research pass before the <code>M5.1</code> build design</td><td><code>024</code> §8.2 S2</td><td><code>M5.1</code> design</td></tr><tr><td>Keystore "one active key" invariant decision</td><td><code>016</code> §13 #17 (carried)</td><td>~~<code>M2.8</code> rotation DDL~~ → <strong>decided 2026-12-01 — invariant A, <code>035</code> §3.1 (DDL <code>000016</code>)</strong></td></tr><tr><td><strong><code>020b</code> amendment A1</strong> — <code>a-inline-error</code> gains a <code>429</code> variant</td><td><code>025</code> §8 (amendment table) → <code>020b</code> §3.4</td><td><code>M2.5</code>/<code>M5.1</code> (D4 render)</td></tr><tr><td><strong><code>020b</code> amendment A2</strong> — <code>a-empty-state</code> primary action optional</td><td><code>025</code> §8 → <code>020b</code> §3.3</td><td><code>M5.1</code> (D7 no-data lists)</td></tr><tr><td><strong><code>020b</code> amendment A4</strong> — <code>a-input</code> gains a <code>date</code> variant</td><td><code>025</code> §8 (Q4) → <code>020b</code> §3.2</td><td><code>M5.1</code> C13 custom range</td></tr><tr><td><strong><code>020c</code> amendment A3</strong> — bare-chrome variant for unknown/suspended tenant</td><td><code>025</code> §8 → <code>020c</code> §3</td><td><code>M2.5</code>/<code>M5.1</code> (D6/D6s)</td></tr><tr><td><strong><code>020b</code> amendment F4</strong> — <code>alertdialog</code> role + named <code>a-confirm-dialog</code> composition</td><td><code>022</code> §9.2 F4/F18 → <code>020b</code></td><td><code>M2.5</code> (B5/B7/B9/B10 confirmation ladder)</td></tr><tr><td><strong>A13 step-up set</strong> extension (step-up policy set consumed by <code>022</code>/<code>021</code>)</td><td><code>022</code> §9.2 F7/N1</td><td><code>M2.5</code> (step-up moments)</td></tr><tr><td>Stale header on <code>024</code>/<code>024a</code> — <code>Status</code> line says <code>APPROVED</code> then "user approval pending. <strong>Not yet approved.</strong>"; the binding approval is recorded in <code>024</code> §11 (user, 2026-10-20) and <code>MILESTONES.md</code> UX.4 <code>[x]</code>. A builder reading the dependency must read §11, not the header tail.</td><td><code>024:3-5</code>, <code>024a:3-6</code></td><td>(reader confusion only — no build block; owner-doc header fix is out of UX.6 scope)</td></tr></tbody></table></div>
+<p><strong>Completion procedure (how the builder finishes this register).</strong> §6 above is the set known at design time; it is <strong>informative</strong> — the owning docs remain authoritative. At build time the author completes/verifies it by running, over the whole UX track, a search for the amendment and prerequisite markers the wireframe docs already use, and reconciling the result into <code>spec.md</code> §7:</p>
+<pre><code class="language-sh">grep -rn 'amendment\|Amendment\|prerequisite\|Prerequisite\|pending\|carried forward\|not yet landed\|must land' docs/designs/UX-design/*.md</code></pre>
+<p>Every hit that names a change to a foundation doc (<code>020b</code>/<code>020c</code>/<code>020a</code>) or to another module's schema/config is a register row; rows already present are reconciled, not duplicated. This is the one place <code>spec.md</code> carries <em>derived</em> content, and it is kept thin (identity + owner + blocker, never the amendment's text).</p>
+<hr />
+</section>
+<section id="7-open-questions-asked-one-at-a-time-recommended-answers-from-r">
+<h3>7. Open questions (asked one at a time; recommended answers from <code>R</code>)</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Question</th><th>Recommended answer</th><th>Rationale</th></tr></thead><tbody><tr><td><strong>Q1</strong></td><td><strong>One doc or two artifacts?</strong> Ship one <code>spec.md</code> playing both "build from this" and "verify against this", or split into a handoff spec + a separate QA checklist?</td><td><strong>One doc, two labelled sections</strong> (§5)</td><td>The milestone names one path (<code>docs/designs/UX-design/spec.md</code>); <code>R</code> Q1 notes the practitioner distinction is real but should be a section split until the checklist outgrows the doc.</td></tr><tr><td><strong>Q2</strong></td><td><strong>How normative is the checklist?</strong> RFC-2119 "MUST" and treated as the <code>M2.5</code>/<code>M5.1</code> <em>Done when</em> test, or advisory only?</td><td><strong>Normative for §5 (build) + §6 (WCAG) only; informative everywhere else</strong></td><td>ISO/W3C normative-vs-informative convention (<code>R</code> #3); RFC-2119 keywords used sparingly (<code>R</code> #3 caveat). Keeps normativity where conformance actually needs tightening.</td></tr><tr><td><strong>Q3</strong></td><td><strong>Does the gate pin owner-doc versions?</strong> Should <code>spec.md</code> §1 record the approval date/status of each owner doc it indexes?</td><td><strong>Yes — one line per family recording its approved date</strong></td><td>Makes drift visible without a new pin convention; mirrors the §10 verify-record habit (<code>R</code> Strategic Recommendation 5).</td></tr><tr><td><strong>Q4</strong></td><td><strong>Which WCAG 2.2 criteria does the gate enumerate?</strong> The full AA set per family, or the 2.2-new AA criteria + 3.3.8 explicitly with a blanket conformance row?</td><td><strong>2.2-new AA criteria + 3.3.8 explicitly, plus a blanket "all A + AA" row</strong></td><td>The 2.2-new criteria are what teams working from an older checklist miss (<code>R</code> Strategic Recommendation 4); the blanket row keeps the gate honest without a 50-row restatement of WCAG.</td></tr></tbody></table></div>
+<p>The user answers these in chat; answers/resulting changes are recorded in §9 in the same change.</p>
+<hr />
+</section>
+<section id="8-extensibility-seam-check">
+<h3>8. Extensibility &amp; seam check</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Question</th><th>Answer</th></tr></thead><tbody><tr><td>Seam(s) introduced</td><td><strong>None.</strong> <code>spec.md</code> is a document; it registers no SPI, no config key, no event (rule 10 not triggered — there is no runtime consumer to provide a second implementation for).</td></tr><tr><td>Default shipped</td><td>N/A (no code).</td></tr><tr><td>Contract check</td><td>The only "contract" is the doc's own precedence rule (owner doc wins). No event/OpenAPI/DB change in UX.6.</td></tr><tr><td>Data source (reuse, not new)</td><td>Reads the 24 approved owner docs; creates no store and no parallel mechanism.</td></tr><tr><td>Rule 10 deferrals</td><td>Unchanged from <code>019</code> (i18n/locale, notifications seams still not built).</td></tr><tr><td>Swappable</td><td>The doc can be replaced wholesale without touching code — nothing imports it.</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="9-counter-questions-corrections">
+<h3>9. Counter-questions &amp; corrections</h3>
+<p>_Open questions are asked one at a time in chat and recorded here (question, answer, resulting change), per the repo's design-gate rule. §7 Q1–Q4 were answered by the user on 2026-10-21._</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Question (who, date)</th><th>Answer</th><th>Resulting change</th></tr></thead><tbody><tr><td>Q1</td><td>One doc or two artifacts? (user, 2026-10-21)</td><td><strong>One doc, two labelled sections</strong></td><td>No change to §0 Option C / §3 — <code>spec.md</code> ships as one file with the two normative checklists (§5 build, §6 WCAG).</td></tr><tr><td>Q2</td><td>How normative is the checklist? (user, 2026-10-21)</td><td><strong>Normative for the two checklists only; informative everywhere else</strong></td><td>Locked in §3 (Kind column) + §12 (test plan): MUST/RFC-2119 keywords appear only in §5/§6 of <code>spec.md</code>.</td></tr><tr><td>Q3</td><td>Does the gate pin owner-doc versions? (user, 2026-10-21)</td><td><strong>Yes — one approval-date line per family</strong></td><td><code>spec.md</code> §1 must record each family's approved date (A <code>021*</code> 2026-10-17, B <code>022*</code> 2026-10-20, C/E <code>024*</code> 2026-10-20 per §11, D <code>025*</code> 2026-10-20, foundation <code>020*</code> 2026-10-16, inventory <code>019</code> 2026-10-16). Added to the §12 test plan.</td></tr><tr><td>Q4</td><td>Which WCAG 2.2 criteria does the gate enumerate? (user, 2026-10-21)</td><td><strong>A: the four 2.2-new AA criteria + 3.3.8 explicitly, plus an _auditable_ blanket "all A + AA" row</strong></td><td>§5.2 now requires the blanket row to point at the <code>020b</code> §9 axe-core/CI run as the mechanical check, with the named criteria as the reviewer's manual pass. The user was shown the full-set-per-family trade-off (duplicates WCAG, drifts, mismatches per-complete-process conformance) and chose the targeted form.</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="10-approval-record">
+<h3>10. Approval record</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead><tbody><tr><td>2026-10-21</td><td>user</td><td><strong>APPROVED</strong></td><td>two grill rounds (§11.1 self + §11.2 independent critic, all findings applied); companion <code>028-handoff-spec.html</code>; §7 Q1–Q4 answered and recorded in §9; user flips <code>Status</code></td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="11-grill-verdict">
+<h3>11. Grill verdict</h3>
+<h4>11.1 Round 1 — self-grill (<code>design-grill</code>, agent, 2026-10-21)</h4>
+<p><strong>Restatement.</strong> Goal: one handoff doc that a build engineer walks to know <em>what binds them and how they prove it</em> for <code>M2.5</code>/<code>M5.1</code>/<code>M5.5</code>, without creating a second authority for anything. Non-goal: building pages, changing owner docs, tooling. Contract impact: events none · OpenAPI none · DB none · config none; one <code>ENTRY_POINTS</code> line (§1.1). <strong>Extends through:</strong> nothing (no seam).</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Question</th><th>Answer (quotes the doc/repo)</th></tr></thead><tbody><tr><td>1</td><td>Simplest shipping version?</td><td>Index + the two normative checklists (§0 Option A, §3, §5). No per-page redraw — that would be Option B, rejected.</td></tr><tr><td>2</td><td>Two alternatives?</td><td>§0: Option B (restating copy) rejected on duplicate-authority + drift; Option C (two artifacts) rejected on the single named path. <strong>Accepted.</strong></td></tr><tr><td>3</td><td>Breaks first at 10×?</td><td>At ~10× pages the §3 map grows but stays a table; the drift risk scales with <em>restated</em> content, which is zero by design. The real 10× risk is the <strong>checklist going stale</strong> — mitigated by the <code>owning doc §</code> column being link-checked by <code>make docs-links</code> (§3).</td></tr><tr><td>4</td><td>Event/OpenAPI/env bump?</td><td>None (docs-only).</td></tr><tr><td>5</td><td>Anything made non-append-only?</td><td>No.</td></tr><tr><td>6</td><td><code>tenant_id</code>/<code>region</code> on new rows?</td><td>No new rows.</td></tr><tr><td>7</td><td>PEP/PDP, deny-closed?</td><td>N/A — the doc <em>cites</em> the deny-closed rule (<code>019</code> §5.2) rather than implementing one; §4 row.</td></tr><tr><td>8</td><td>New secrets/PII?</td><td>None; §2 constraint 3 (no tenant/PII in any artifact).</td></tr><tr><td>9</td><td>Touches another service's DB?</td><td>No.</td></tr><tr><td>10</td><td>Write + outbox in one tx?</td><td>N/A.</td></tr><tr><td>11</td><td><code>go.mod</code>/<code>go.work</code> layout?</td><td>N/A — no module.</td></tr><tr><td>12</td><td>Seam + default + proof?</td><td>None introduced (§8).</td></tr><tr><td>13</td><td>Dependencies justified?</td><td>None (no tool/generator, §1.2). The one code touch is a line in the existing checker's <code>ENTRY_POINTS</code>, no new dep.</td></tr><tr><td>14</td><td>Minimal diff?</td><td>One new doc (+ its HTML companion) + the <code>MILESTONES.md</code>/<code>STRUCTURE.md</code> same-change rows. No owner doc touched.</td></tr><tr><td>15</td><td>Demo/verify + rollback?</td><td>§12 test plan; rollback = revert two docs (git). Nothing in the codebase references <code>spec.md</code>.</td></tr><tr><td>16</td><td>Which task/criterion?</td><td><code>UX.6</code> <em>Done when</em> (<code>spec.md</code> approved by user).</td></tr><tr><td>17</td><td>Buildable from the doc alone?</td><td><strong>Yes</strong> — §3 fixes the TOC, §5 fixes the checklist shape and its scope, §4 fixes the traceability form, §6 lists the inherited items, §7 carries the four open questions with recommendations. The build step is <em>authoring <code>spec.md</code> from the owner docs</em>; no improvisation.</td></tr></tbody></table></div>
+<p><strong>Findings applied this round:</strong></p>
+<ul>
+<li><strong>F1 (clarity) — the key risk was implicit.</strong> Made §0 the central decision (index+gate vs restating copy) with the drift evidence, instead of burying it in §1. (§0.)</li>
+<li><strong>F2 (completeness) — the a11y gate had no home.</strong> Added §5.2 as a labelled normative section naming 2.2-new AA criteria + 3.3.8. (§5.2.)</li>
+<li><strong>F3 (completeness) — inherited open items had no carrier.</strong> Added §6 register built from the wireframe docs' recorded prerequisites. (§6.)</li>
+<li><strong>F4 (traceability) — the checklist's freshness story was unstated.</strong> Added a traceability form with a link column. <em>(Superseded by round-2 finding A, which established the link column is <strong>not</strong> CI-checked until <code>spec.md</code> joins <code>ENTRY_POINTS</code>; corrected in §3.)</em></li>
+</ul>
+<p><strong>Verdict: APPROVED WITH CHANGES</strong> — F1–F4 applied above.</p>
+<h4>11.2 Round 2 — independent critic (<code>design-critic</code>, generator ≠ evaluator, 2026-10-21)</h4>
+<p><strong>Verdict: APPROVED WITH CHANGES</strong> (3 blocking + 4 non-blocking findings, all quote-backed to <code>file:line</code> by the read-only critic). All findings were applied; the changed sections were re-grilled and surfaced nothing new (two consecutive clean rounds — gate met).</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Severity</th><th>Finding (quoted)</th><th>Fix applied</th></tr></thead><tbody><tr><td><strong>A</strong></td><td>blocking</td><td>028 claimed the traceability link column is "a link the existing <code>make docs-links</code> guard already resolves — a renamed owner doc fails CI", but <code>scripts/check-docs-links.sh:31-40</code> sets a <strong>fixed <code>ENTRY_POINTS</code></strong> and loops only over it (<code>:200</code>,<code>:207</code>,<code>:226</code>); <code>docs/designs/UX-design/spec.md</code> is <strong>not</strong> an entry point, so no link in it is checked. <code>R</code>:221 made the same false assumption.</td><td>§3 rewritten: freshness is CI-enforced <strong>only because UX.6 adds <code>spec.md</code> to <code>ENTRY_POINTS</code></strong>; §1.1 + §2.4 + §8 + §12 + §13 updated to state the one permitted code change and drop the "docs-only / applies like any doc" claims.</td></tr><tr><td><strong>B</strong></td><td>blocking</td><td>§6 said it "must carry" the inherited prerequisites, but omitted five recorded amendments the builds must land: <code>020b</code> A1 (<code>a-inline-error</code> +429), A2 (<code>a-empty-state</code> action optional), A4 (<code>a-input date</code> variant), <code>020c</code> A3 (bare chrome for D6/D6s), and the <code>a-confirm-dialog</code>/<code>alertdialog</code> F4 amendment — all in <code>025</code> §8 / <code>022</code> §9.2, none present in <code>020b</code> (verified: <code>grep</code> in <code>020b</code> finds no <code>429</code>/<code>a-confirm-dialog</code>).</td><td>§6 register expanded with the amendment rows + the stale-<code>024</code>-header row + an explicit, runnable <strong>completion procedure</strong> (<code>grep … amendment|prerequisite|…</code>); §6 re-labelled informative.</td></tr><tr><td><strong>C</strong></td><td>blocking (factual)</td><td>028 declared <code>UX.4</code> (<code>024*</code>) <code>APPROVED</code> as a clean dependency, but <code>024:3-5</code> and <code>024a:3-6</code> self-contradict (<code>APPROVED</code> … "user approval pending. <strong>Not yet approved.</strong>").</td><td>Header dependency line now cites <code>024</code> §11 (2026-10-20) as the binding approval and flags the stale header tail; §6 carries the reader-confusion note.</td></tr><tr><td><strong>D</strong></td><td>non-blocking</td><td>§3's TOC fixed section names but §5 deferred content without fixing <strong>row granularity</strong> — "a builder could produce 3 rows or 30".</td><td>§5 gains a fixed <strong>minimum row set per task</strong> (M2.5 per-flow, M5.1 per-sub-design, M5.5 per-page).</td></tr><tr><td><strong>E</strong></td><td>non-blocking</td><td>§1.1/§3 claimed D1–D8 coverage with a <code>page → doc → test</code> shape, but Family D states have no page/route (<code>019</code> §5.1 D-family are triggers).</td><td>§3 states the D-row shape explicitly: <code>trigger → owning doc § → observable assertion</code>.</td></tr><tr><td><strong>F</strong></td><td>non-blocking</td><td>§5.1's "C1–C16 render per <code>024*</code>" implies <code>M5.1</code> builds the roles catalog; <code>019</code> §8 Q4 / <code>024</code> §8.1 S1 split <strong>data</strong> ownership to <code>M3.1</code>/<code>M2.8</code>/<code>M2.6</code>/<code>M2.1</code>/<code>G1</code>.</td><td>§5.1 <code>M5.1</code> row carries the UI-vs-data split citation explicitly.</td></tr><tr><td><strong>G</strong></td><td>non-blocking</td><td>Imprecise anchors: "<code>020a</code> §8" (keys are in <strong>§8.1</strong> <code>020a:265</code>); "<code>025a (UX.5 Q5)</code>" (Q5 recorded in the <strong><code>025</code></strong> parent §8).</td><td>§6 anchors tightened to <code>020a</code> §8.1 and <code>025</code> §8 Q5 / <code>025a</code>.</td></tr></tbody></table></div>
+<p>Re-grill of the changed sections (§1.1, §2, §3, §5, §6, §8, §12, §13, §15) surfaced <strong>no new finding</strong> → two consecutive clean rounds.</p>
+<blockquote><p><strong>User decisions still required:</strong> §7 Q1–Q4 (recommended answers each). Only the user flips <code>Status</code> → <code>APPROVED</code>.</p></blockquote>
+<hr />
+</section>
+<section id="12-test-acceptance-plan-how-ux-6-is-done">
+<h3>12. Test / acceptance plan (how UX.6 is "done")</h3>
+<ul>
+<li>[ ] <strong>Owner coverage:</strong> every page id in <code>019</code> §5.1 (A1–A16, B1–B10, C1–C16, E1–E6, D1–D8) appears exactly once in <code>spec.md</code> §3, each linked to its owning doc §.</li>
+<li>[ ] <strong>No restatement:</strong> <code>spec.md</code> contains no token definition, component markup, shell composition, route string, wireframe drawing, audit-row field or guardrail text — every such fact is a link. (Review check against §0's consequence list.)</li>
+<li>[ ] <strong>Normativity labelled:</strong> every section heading in <code>spec.md</code> carries (normative) or (informative); RFC-2119 keywords appear only inside the two normative checklists.</li>
+<li>[ ] <strong>Precedence stated:</strong> <code>spec.md</code> §1 names the owner doc as authoritative and states the correction rule.</li>
+<li>[ ] <strong>Owner dates recorded (Q3):</strong> <code>spec.md</code> §1 carries one approval-date line per family (<code>019</code> 2026-10-16 · <code>020*</code> 2026-10-16 · <code>021*</code> 2026-10-17 · <code>022*</code> 2026-10-20 · <code>024*</code> 2026-10-20 · <code>025*</code> 2026-10-20).</li>
+<li>[ ] <strong>a11y gate present:</strong> §5.2 names the four 2.2-new AA criteria + 3.3.8 + the blanket A+AA row, and the blanket row is <strong>auditable</strong> (points at the <code>020b</code> §9 axe-core/CI run).</li>
+<li>[ ] <strong>Traceability:</strong> every §5 acceptance row has all three columns filled (item → owner § → test command).</li>
+<li>[ ] <strong>Open-items register:</strong> §6 lists the prerequisites recorded in the owner docs with their owning milestones.</li>
+<li>[ ] <strong>Link guard green:</strong> <code>docs/designs/UX-design/spec.md</code> is added to <code>ENTRY_POINTS</code> in <code>scripts/check-docs-links.sh</code>, and <code>make docs-links</code> resolves every link in it (no dangling owner-doc reference). Prove both directions: green on the real file; a deliberately dangling owner-doc link fails.</li>
+<li>[ ] <strong>HTML companion</strong> produced + validated clean; presented with both grill verdicts.</li>
+<li>[ ] <strong>Owner docs untouched:</strong> <code>git diff --stat</code> shows no change under <code>019*</code>–<code>025*</code> (the one permitted edit is the <code>ENTRY_POINTS</code> line in <code>scripts/check-docs-links.sh</code>).</li>
+<li>[ ] <strong>User approval</strong> → <code>Status: APPROVED</code> + <code>UX.6</code> row ticked in <code>MILESTONES.md</code> (user only).</li>
+</ul>
+<hr />
+</section>
+<section id="13-verify-rollback">
+<h3>13. Verify &amp; rollback</h3>
+<ul>
+<li><strong>Verify:</strong> <code>make docs-links</code> green with <code>spec.md</code> in <code>ENTRY_POINTS</code> (every owner-doc link resolves; negative test: a dangling link fails); <code>make check</code> green (the <code>ENTRY_POINTS</code> edit is the only code change); the §12 checklist walked end-to-end; <code>git diff --stat</code> confirms no owner doc was modified. Recorded in §14 on close.</li>
+<li><strong>Rollback:</strong> docs only — revert <code>spec.md</code> + its companion + the two tracker rows (git). Nothing in the codebase imports or references <code>spec.md</code>, so reverting cannot break a build; it only re-blocks <code>M2.5</code>/<code>M5.1</code> (which is the state before UX.6).</li>
+</ul>
+<hr />
+</section>
+<section id="14-verify-record">
+<h3>14. Verify record</h3>
+<div class="tablewrap"><table class="data"><thead><tr><th>Date</th><th>Command</th><th>Result</th><th>Notes</th></tr></thead><tbody><tr><td>2026-10-21</td><td><code>make docs-links</code></td><td><code>ok — 464 links checked (class L: 180, class C: 284)</code> (exit 0)</td><td><code>spec.md</code> added to <code>ENTRY_POINTS</code>; ADR link corrected to <code>../../decisions/003-server-rendered-ui-stack.md</code>; negative test confirmed failure on dangling link</td></tr><tr><td>2026-10-21</td><td><code>make check</code></td><td>green (exit 0)</td><td>Full gate passes; <code>docs-links</code> included</td></tr><tr><td>2026-10-21</td><td><code>implementation-critic</code> (diff review)</td><td><strong>APPROVED</strong></td><td>Docs-only, entry points wired, index+gate with no duplicate authority, link integrity verified, design consistent with <code>028</code> APPROVED</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="15-consequences-rollback">
+<h3>15. Consequences &amp; rollback</h3>
+<ul>
+<li><strong>Harder:</strong> a second document now exists that a reader might mistake for the spec — mitigated by the §1 precedence clause and the "owner wins" rule, and by the §12 <em>no restatement</em> check.</li>
+<li><strong>Watch:</strong> the §§5–6 checklists are the drift-prone part (they carry derived content). They stay thin (acceptance items + links) and their link column is CI-gated; if they grow, split per <code>R</code> Q1.</li>
+<li><strong>Revert:</strong> see §13.</li>
+<li><strong>Proof:</strong> UX.6 is demonstrated when a build engineer can start from <code>spec.md</code>, walk to the owning doc for any page, and read the acceptance item they must prove — without opening a second index or guessing an owner.</li>
+</ul>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita · UX.6 design review · <code>028-handoff-spec.md</code></span>
-    <span>Markdown is the source of truth · this HTML is the readable view</span>
+    <span>Asmita · design 028 · generated 2026-12-02</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/028-handoff-spec.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var root=document.documentElement;
-  var btn=document.getElementById('themeBtn');
-  if(btn){
-    btn.addEventListener('click',function(){
-      var cur=root.getAttribute('data-theme');
-      if(!cur){ cur = window.matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'; }
-      root.setAttribute('data-theme', cur==='dark' ? 'light' : 'dark');
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
     });
-  }
-  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
-  var sections=links.map(function(a){ return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
-  if('IntersectionObserver' in window && sections.length){
-    var obs=new IntersectionObserver(function(entries){
-      entries.forEach(function(e){
-        if(e.isIntersecting){
-          links.forEach(function(a){ a.classList.remove('active'); });
-          var active=links[sections.indexOf(e.target)];
-          if(active){ active.classList.add('active'); }
-        }
-      });
-    },{rootMargin:'-40% 0px -55% 0px',threshold:0});
-    sections.forEach(function(s){ obs.observe(s); });
-  }
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
 })();
 </script>
 </body>
 </html>
+

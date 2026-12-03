@@ -10,7 +10,8 @@ ALTER TABLE authn.signing_keys
   CHECK (purpose IN ('oidc','saml'));
 
 -- The SP publishes exactly one KeyDescriptor: at most one active SP key per
--- tenant. The OIDC side keeps its existing "one active key" rule (§7.7).
+-- tenant. The OIDC side keeps its existing "one active key per (tenant,
+-- algorithm)" rule (§7.7 as amended by 035).
 CREATE UNIQUE INDEX IF NOT EXISTS ix_signing_keys_tenant_active_saml
   ON authn.signing_keys (tenant_id)
   WHERE state = 'active' AND purpose = 'saml';

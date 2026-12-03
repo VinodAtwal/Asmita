@@ -601,8 +601,9 @@ attribute collection)** are each "another step/decision in this handler + `amr`/
 - `kid` = `t{tenantID}-{uuidv7}` (tenant-unique; stored as part of PK `(tenant_id, kid)`).
 - Default algorithm **EdDSA (Ed25519)**; RS256 fallback; allow-list EdDSA/RS256/384/512/ES256/384/512;
   **no HS\***.
-- **Client ↔ key reconciliation (critic finding 4):** each tenant has **one active signing key**;
-  a client's `id_token_signed_alg` must equal that key's algorithm family. `id_token_signed_alg`
+- **Client ↔ key reconciliation (critic finding 4):** each tenant has **one active signing key per
+  algorithm family** (invariant A since `035` §3.1: exactly one active row per `(tenant_id,
+  algorithm)`); a client's `id_token_signed_alg` must equal that key's algorithm family. `id_token_signed_alg`
   defaults to **`EdDSA`** (Appendix A) so the default client matches the default key. A client whose
   requested alg has no matching tenant key is **rejected at registration/seed** (fail closed). If a
   tenant later needs a different family, `keystore` mints a second active key for that family and
@@ -610,10 +611,13 @@ attribute collection)** are each "another step/decision in this handler + `amr`/
   static allow-list).
 - `KeySet(ctx)` returns active + `retiring` public keys; `retiring` keys drop after `retire_after`
   (created_at + max access-token lifetime). **Forced rotation** sets the old key `retired` immediately
-  (rejected by `kid`). Tool: `asmita rotate-signing-key --tenant … [--force]` (system_batch) — driven
-  by the M2.8 drill.
+  (rejected by `kid`). Tool: `asmita rotate-signing-key --tenant … [-alg <alg>] [--force]`
+  (system_batch) — `-alg` rotates **one** family (minting it when absent), no `-alg` rotates
+  **every active family** in one transaction (`035` §3.3); driven by the M2.8 drill.
 - Private JWK encrypted at rest with AES-256-GCM under `AUTHN_SIGNING_KEY_MASTER` (M2.1-minimal; HSM/KMS
-  is M6). Public JWK plaintext. Public-key cache keyed `(tenant_id, kid)`, TTL `AUTHN_JWKS_CACHE_TTL`.
+  is M6). Public JWK plaintext. The JWKS cache holds the whole key set **keyed per tenant** (not per
+  `kid`), TTL `AUTHN_JWKS_CACHE_TTL`, **default `0` = always-fresh JWKS** (`035` §3.4, Q1=A) — a
+  non-zero TTL re-opens the post-rotation window where `/keys` can miss the new kid until it lapses.
 
 ### 7.8 Seeding & conformance fixture (split across the boundary)
 - **`authn` owns its own seed** (`asmita seed-oidc-conformance`, `system_batch`): creates the `authn`
@@ -654,7 +658,7 @@ attribute collection)** are each "another step/decision in this handler + `amr`/
 | `AUTHN_TOKEN_CRYPTO_KEY` | yes | — | base64, **exactly 32 bytes** after decode; else fatal |
 | `AUTHN_SIGNING_KEY_MASTER` | yes | — | base64, 32 bytes; wraps private JWKs at rest |
 | `AUTHN_LOGIN_STUB` | no | `0` | `1` enables `/login` stub (dev/conformance only). **Amended `032c`:** the stub is the **nil-Flows fallback** only — with Flows mounted, `/login` always reaches the real step machine (`032c` D4) |
-| `AUTHN_JWKS_CACHE_TTL` | no | `300s` | Go duration |
+| `AUTHN_JWKS_CACHE_TTL` | no | `0` | Go duration; **`0` = always-fresh JWKS** (`035` §3.4, Q1=A; an explicit `0`/`0s` parses — Q5=A). Non-zero ⇒ post-rotation staleness window on `/keys` |
 | `AUTHN_ACCESS_TOKEN_TTL` | no | `15m` | Go duration (feeds key-retire grace, D007 Q8) |
 | `AUTHN_REFRESH_TOKEN_TTL` | no | `720h` | Go duration |
 | `AUTHN_INSECURE` | no | `0` | `1` ⇒ `op.WithAllowInsecure()` (local only) |
@@ -1162,7 +1166,7 @@ the 1st). Findings F1–F4 / N1–N7, all applied in v6:
 | 14 | agent (2026-10-15): M2.1 verify — `TestDirectoryMigrationUpDownUp` + `TestCatalogTenantsRootRLS` predated migration `000009` | **update both for `000009`** (replay now steps 000009→…→000005 and re-ups to version 9; the root-policy check allows the added `tenants_lookup` policy) | `cmd/asmita/internal/migrate/migrate_integration_test.go`, `modules/directory/isolation_integration_test.go` |
 | 15 | implementation-critic (2026-10-15): §7.4 described `SetUserinfoFromScopes` as "→ empty", but the engine's `claims.SetUserInfo(userInfo)` assigns `t.Subject = userInfo.Subject`, so an empty userinfo blanks the id_token `sub` | **set `userinfo.Subject = subject`** in the method (implementation already did; doc corrected) | §7.4 method rows corrected; `modules/authn/internal/opstorage/userinfo.go`; §8 #8 asserts `sub` |
 | 16 | implementation-critic (2026-10-15): `tenant_token_policy.access_token_format` is loaded but **not enforced**, and `token.Format.AccessTokenType` is unused (the JWT-vs-opaque switch is the per-client `clients.access_token_type` → `clientData.AccessTokenType()` the engine consumes) | **RESOLVED (2026-10-16, `G1`/D4-A)** — the tenant-level format is now an enforced bound: `token.Validate` rejects a client `access_token_type` outside the tenant's effective `authn.token.access_token_format` (fail closed, `ErrUnsupportedFormat`). `authn.tenant_token_policy` is a **projection** of `directory.tenant_config` (017 §5.6 D4-A) | 017 §5.6 D4-A + §10.2; `token_test.go` `ErrUnsupportedFormat` row; §8 #4 no longer deferred |
-| 17 | implementation-critic (2026-10-15): `keystore.Generate` is SELECT-then-INSERT (TOCTOU — two concurrent seed runs can mint two active keys) and `Rotate` was non-atomic (a failure between retire and create left no active key). **Ambiguity:** §7.7 says both "one active key" and "a second active key for a different family" — so the true invariant (per tenant, or per tenant+alg?) is unclear | **Rotate made atomic** (one tx around retire→create→prune, applied — code only); **Generate uniqueness left as pending user decision** — a partial unique index needs the invariant clarified first | `modules/authn/internal/keystore/keystore.go` (Rotate tx); §7.7 invariant to be disambiguated before any DDL |
+| 17 | implementation-critic (2026-10-15): `keystore.Generate` is SELECT-then-INSERT (TOCTOU — two concurrent seed runs can mint two active keys) and `Rotate` was non-atomic (a failure between retire and create left no active key). **Ambiguity:** §7.7 says both "one active key" and "a second active key for a different family" — so the true invariant (per tenant, or per tenant+alg?) is unclear | **Rotate made atomic** (one tx around retire→create→prune, applied — code only); ~~Generate uniqueness left as pending user decision~~ → **✅ RESOLVED 2026-12-01** (user decision A, `035` §8 Q-0): the invariant is **one active key per `(tenant, algorithm)` family**; DDL shipped in `035` §3.1 (migration `000016`, partial unique index) | `modules/authn/internal/keystore/keystore.go` (Rotate tx); §7.7 invariant **disambiguated** — see `035` §3.1 |
 | — | (pending) | | |
 
 ## 14. Approval record

@@ -314,8 +314,12 @@ validation fails for ≤ TTL after every rotation (and a force-retired key valid
 
 **Recommended fix — option A: default the TTL to `0` (disable the cache):**
 
-- `config.go:100` → `envDuration("AUTHN_JWKS_CACHE_TTL", 0)` (+ comment: *0 = always fresh
+- `config.go:100` → `envDurationAllowZero("AUTHN_JWKS_CACHE_TTL", 0)` (+ comment: *0 = always fresh
   JWKS; a non-zero TTL reintroduces the post-rotation staleness window — see 035 §3.4*).
+  **Amended Q5=A (2026-12-02)**: `AllowZero`, not `envDuration` — the zero value *is* the
+  default, so an explicit `0`/`0s` must parse like unset; `envDuration` rejects `d <= 0` and
+  would kill `scripts/oidc-conformance.sh:62` (`AUTHN_JWKS_CACHE_TTL=0s`) at boot before
+  `gateway listening` (empirically `exit=1`, present since M2.1).
 - `config_test.go:44` → assert `JWKSCacheTTL == 0`.
 - **No other code change needed**: `keyCache.get/put` already no-op when `ttl <= 0`
   (`keys.go:155,168`) — the disabled posture is the tested "off" path (`models_test.go:234`).
@@ -594,6 +598,9 @@ out of M2.8's scope, already owned by M6.4's broader *no-secrets-in-repo audit* 
 **Unit** (`modules/authn` + `internal/config`)
 
 - **U1** — `config_test`: `ConfigFromEnv()` default `JWKSCacheTTL == 0` (updated line 44).
+- **U1b** (Q5=A) — `config_test` subtest `jwks ttl zero allowed`: explicit
+  `AUTHN_JWKS_CACHE_TTL=0s` ⇒ `FromEnv()` succeeds with `JWKSCacheTTL == 0`; `-1s` ⇒ error
+  (negative still rejected — fail-closed preserved).
 - **U2** — `models_test` (kept): `keyCache` with `ttl <= 0` ⇒ `get` always misses, `put` no-ops
   (the default posture is exercised by the existing "off" case).
 - **U3** — `keystore` unit: `canonicalAlg("") == defaultAlg`, unknown ⇒ `ErrUnsupportedAlg`
@@ -629,6 +636,10 @@ out of M2.8's scope, already owned by M6.4's broader *no-secrets-in-repo audit* 
   ends with exactly 1 active row. (Concurrent runs may *cascade*-rotate — the loser's retire
   step matches the winner's fresh key and rotates again; the assertion is invariant-level:
   one active key per family, no error, every returned kid exists.)
+- **I10** (critic F1 regression) — scoped rotate of an ABSENT family: `Rotate(alg="RS256")` on
+  an EdDSA-only tenant mints a new **active RS256** row (never the default family, never
+  returning the existing EdDSA kid), EdDSA row byte-identical, nothing retired ⇒ one active
+  row per family (design §3.3 *"mint it if the tenant has none"*).
 
 **Integration — drill (`cmd/asmita/rotation_integration_test.go`, full server)**
 
@@ -750,6 +761,26 @@ need it; D leaves the bug in.
 | **A ✅ rec** | Prose `.md` matches are allowed **only** with the match listed + justified in §10 (vendored skill example PEMs, our quoted test vector); executable files: **zero** fixed key literals | honest, auditable, doesn't edit vendored third-party content |
 | B | Strict — no PEM/base64 key literal anywhere tracked | requires scrubbing/rewriting `.opencode/skills/golang-security/references/secrets.md` (vendored skill — diverges from upstream for no security gain) |
 
+**Q5 — Should an explicit `AUTHN_JWKS_CACHE_TTL=0` parse, or be a boot error?** (build-time
+discovery 2026-12-02: §3.4's pinned helper contradicts §3.4's own evidence)
+
+The §3.4 build plan pins `envDuration("AUTHN_JWKS_CACHE_TTL", 0)`, but `envDuration` rejects
+**any** non-empty value ≤ 0 (`config.go` *"must be positive"*) — so an explicit `0`/`0s` is a
+boot error, while the same §3.4 cites `scripts/oidc-conformance.sh:62`
+(`AUTHN_JWKS_CACHE_TTL=0s`) as supporting evidence. Empirically confirmed at build time: with
+`DATABASE_URL` set (as the script sets it), the server exits `1` with
+`authn config invalid: authn: AUTHN_JWKS_CACHE_TTL must be positive` **before**
+`gateway listening` — a latent breakage present since M2.1 (CI never runs that script).
+
+| | Option | Effect |
+| --- | --- | --- |
+| **A ✅ rec** | `envDurationAllowZero(..., 0)` — explicit `0`/`0s` = disable (identical to the default); negative still rejected | coherent: the knob's zero value *is* the shipped default, so writing it must work; **fixes the conformance script as written**; same-file precedent `AUTHN_SESSION_PURGE_INTERVAL` (0 = disable ticker); §3.4's evidence citation stays true; deviation = one helper name, recorded here |
+| B | Keep `envDuration` (design-literal) — explicit 0 = boot error; **delete** the script's now-redundant `AUTHN_JWKS_CACHE_TTL=0s` line | zero helper deviation, but "0 = the default, yet writing 0 fails" incoherence for operators, and §3.4's evidence sentence must be amended to match the removed line |
+
+*Why A*: the failure mode of B is a confusing boot error on the shipped default's own value,
+and B additionally forces an evidence rewrite; A's cost is one helper name with an in-file
+precedent, plus the script (which the design already relies on) keeps working unmodified.
+
 ### §8 answers (user, 2026-12-02) — one at a time, all at the recommended option
 
 | Q | Answer | Resulting change to this doc |
@@ -758,6 +789,7 @@ need it; D leaves the bug in.
 | **Q2** | **A** — rotate every active family in one tx | §3.3 is the build plan as written: `keystore.Rotate`/`authn.RotateSigningKey` → `([]string, error)`, CLI prints one line per kid; family-removal stays a documented limitation |
 | **Q3** | **A** — in-tx `authn.signing_key.rotated` for **both** rotate commands | §3.5 activated as written: trailing `rec auditcontract.AuditRecorder` (nil ⇒ skip), `000004` grant pair migration, marshal-first `Entry`, tests M3 + R5 live; no outbox event (no consumer) |
 | **Q4** | **A** — list-and-justify prose matches | §3.7 classification (a)–(d) as written: executable files zero-tolerance; prose/vendored matches listed with verdict (incl. false-positive bucket); §10 records the ~17-row table |
+| **Q5** | **A** — `envDurationAllowZero` (explicit `0`/`0s` = disable) | §3.4 helper line amended (`envDuration` → `envDurationAllowZero`) with the boot-break evidence; new `config_test` subtest `jwks ttl zero allowed` pins `0s` ⇒ `JWKSCacheTTL == 0` and `-1s` ⇒ error (§4 U1b); `scripts/oidc-conformance.sh:62` left as-is — now correct |
 
 **Status flipped to `APPROVED` by the user in chat, 2026-12-02.**
 
@@ -954,7 +986,61 @@ user flips `Status` → `APPROVED`.**
 
 ## 10. Verify record
 
-*(Filled at verify: commands + exit status; W1 walk log; A1 audit classification table.)*
+**Date**: 2026-12-03 · build on top of `3895b31` (the approved design + research).
+
+### 10.1 Verify commands
+
+| Command | Exit | Evidence / notes |
+| --- | --- | --- |
+| `make check` | **0** | `.tmp/check-m28.log` — build + vet + lint + boundary + unit, **0 lint issues**, no `FAIL` |
+| `make test-integration` (1st run) | **2** | one failure: `TestAuthnOutboxMigrationReplay` — `version after down = 15, want 14` (the replay asserted the exact HEAD=15 it was written at; `000016` moved the authn schema HEAD to 16). **Fixed**: down-loop `for version() > 14` — the same pattern the audit replay already uses |
+| `make test-integration` (2nd run) | **0** | `.tmp/check-int-m28-2.log` — **47 pkgs ok**, 0 `FAIL` |
+| `make docs-links` | **0** | `.tmp/docs-links-m28.log` — **487 links** (class L 194 / class C 293); re-run after §10/§11 + the HTML regen: **487 links, exit 0** (this record adds no new links) |
+
+Test inventory exercised: config unit **U1/U1b** (TTL-0 default + `envDurationAllowZero`), keystore unit **U3**, keystore integration **I1–I10 + I2b** (`internal/keystore` — incl. the F1 regression **I10** and the F3-fixed **I7**), module-root signing-key lifecycle tests, **R1–R6** (`cmd/asmita/rotation_integration_test.go`), migration replays **M1–M3** plus the pre-existing session/bootstrap/outbox replays.
+
+### 10.2 Implementation critic — in-session (subagent unavailable twice)
+
+The `implementation-critic` subagent aborted twice before emitting a verdict (1st: session timeout `ses_dc8f77809ffet4w4b2AfZnRadD`; 2nd: provider free-usage limit `ses_dc86d515effeY5pzQl2B2JcbNn`). At the user's direction ("continue"), the review ran **in-session** — the same precedent recorded in `033` §12 and `032ed` Round 3 — reviewing the diff cold after the build (generator ≠ evaluator).
+
+**Round 1 — verdict `REWORK`** (2026-12-03):
+
+| # | Sev | Finding | Disposition |
+| --- | --- | --- | --- |
+| **F1** | **BLOCKER** | `keystore.Rotate`'s scoped-mint path violated §3.3 (*"mint it if the tenant has none"*): with `alg != ""` and **no** active key in that family, `newAlgs` fell through to `[defaultAlg]`, so the call returned the **existing EdDSA kid** as if rotated, minted nothing, retired nothing, and appended a misleading audit row (`alg:"RS256"`, `kids:[<EdDSA kid>]`). No test covered family-absent scoped rotate (I3 = family exists, I5 = `alg=""`) | **Applied** — `var scoped string` hoisted after `canonicalAlg`; `newAlgs` is now a `switch` (`scoped != ""` → `[scoped]` · else outgoing-derived · else `[defaultAlg]`); regression test **I10** `TestRotateScopedMintsAbsentFamily` added (+ the §4 I10 row) |
+| **F2** | observation | M2's reconciliation test runs a test-local copy of `000016`'s UPDATE instead of the file itself | **Dispositioned as-designed** — §4 M2 explicitly prescribes *"test-local copy of the file's statement"*; drift is covered by M1's real-file replay + the migrations-are-immutable rule. No change |
+| **F3** | test defect (surfaced running the round) | I7's fixture used `now() $3` with `$3='- interval '1 second''` — a bind parameter is not textual substitution ⇒ `syntax error at or near "$3"` | **Applied** — `now() + make_interval(secs => $3)` with `float64` secs (`-2` / `3600`) |
+
+**Round 2 — verdict `APPROVED`** (2026-12-03): cold re-read of the fixed `Rotate` (`scoped` now covers both mint-absent and rotate-existing with an identical value; the audit payload stays consistent; ordering/capacity unchanged), **I10 green**, **R1–R6 re-run green**, no regressions.
+
+### 10.3 A1 — hardcoded-key audit (§3.7 verbatim commands, scope = `git ls-files`)
+
+| Pattern | Hits | Classification | Verdict |
+| --- | --- | --- | --- |
+| P1 `BEGIN … PRIVATE KEY` | **1** | `.opencode/skills/golang-security/references/secrets.md:189` — a vendored skill's PEM-header *table row* (text, not key material) → **(b)** | **pass** |
+| P2 literal key-env assignments | **3** | `scripts/oidc-conformance.sh:55,57` (set/unset **guards**, no literal) · `:67` (`printf …%s` fed by `$(openssl rand …)`) → **false positives** (the rule allows unset-guards + ephemeral generation) | **pass — zero (a)**: the pre-fix literal default (research K1) is gone from the script |
+| P3 ≥40-char base64 under a key-ish anchor | **12** | 11 × URL/prose co-occurrence (`keycloak…`, `residentKey:'required'` URLs, commit SHAs, the design's own §3.7 table echoed in `035.html:433,446`) → **false positives**; 1 × `docs/research/2026-12-02-…md:212` quotes the **pre-fix** script literal in prose → **(b)** (allowed by §3.7; imported by no binary) | **pass — zero (a)** |
+| P4 `HS256/384/512` literals | **13** | 4 × reject-list/test-vector lines in executables — `jose_test.go:14`, `keystore_test.go:30`, `token_test.go:39,40` → **(d)** (they assert an algorithm is *refused*, never used as a secret); 9 × prose/self-reference (`evals.json`, vendored `architecture.md`, `iam-pitfalls-and-cves.md:32`, `035.md`/`035.html` describing the pattern) → **(b)/(FP)** | **pass — zero (a)** |
+
+**No functional (a)-class key anywhere in tracked executable files** — M2.8's *no hardcoded keys in repo/docs* half is proven and repeatable (the four commands above are the standing audit). Gitignored `.tmp/*` key files (walk + conformance env) are out of scope by construction **(c)**.
+
+### 10.4 W1 — live rotation drill (§3.6, real binary, 2026-12-03)
+
+Setup: fresh `.tmp/asmita-walk035` build; **`AUTHN_JWKS_CACHE_TTL` unset** (= shipped default `0`, Q1=A); `AUTHN_ISSUER_MODE=path`, `AUTHN_INSECURE=1`, port 8099, tenant `walk035`, keys from the gitignored `.tmp/walk035.env`; confidential client **`asmita-basic` + PKCE** (the engine permits an `http` redirect_uri only for a confidential code-flow client — `zitadel/oidc auth_request.go:360` — mirroring the R-test harness's `it-web` + verifier shape). Full transcript: `.tmp/walk035.out`.
+
+| # | Step | Evidence (abridged from the transcript) |
+| --- | --- | --- |
+| 1–3 | build · seed (EdDSA, then RS256 = family-scoped mint) · boot + discovery | `readyz {"status":"ok"}`; JWKS-before: `alg` set `{EdDSA, RS256}` (8 keys incl. grace-retiring), every key `use=sig` + non-empty `kid`, **no** `"d":`/`"p":`/`"k":`/`certificate_pem` in the raw body |
+| 4 | register A6 → A7 (no active schema ⇒ A7 self-skips) | `A6 GET 200 → POST 303 + Set-Cookie → profile→account 200` |
+| 5 | login #1 (A1 → A2 → consent → code → token) | `token1 200`; `id_token kid = …01a23a82-a8d4…`, `alg: EdDSA` |
+| 6 | **grace rotate** (`rotate-signing-key -tenant walk035`) | CLI printed **both** families' new kids; **first** `/keys` fetch = old + new (`jwks count: 10`); `old … still published` assertion OK |
+| 7 | login #2 | consent GET **303** (grant remembered — A5 never re-rendered); `token2 200`; `id_token#2 kid = …01a23a83-4202…` = **the new active key** (`new active: True`) |
+| 8 | **scoped** `-alg RS256` | `EdDSA kids unchanged` — byte-identical set before/after; the CLI minted exactly one new RS256 kid (`…01a23a83-440d…`) |
+| 9 | **force** `-force` | `forced-retired kid absent on first fetch: OK` — PREV = the kid that had signed `id_token#2`; grace-retiring rows stay published by design (`remaining: 11 keys`) |
+| 10 | audit rows (Q3=A) | **8 rows** (3 drill cycles), all `authn.signing_key.rotated` · `actor=system` · `subject=tenant/<uuid>` · payload exactly `{alg, kids, force, purpose}` — **metadata only, no key material**; grace rows `alg:"" force:false [2 kids]`, scoped rows `alg:"RS256" [1 kid]`, force rows `force:true [2 kids]` |
+| 11 | server log | `no ERROR/panic lines in 36 log lines` |
+
+**W1 COMPLETE** — every §3.6 assertion green. Walk notes: no SSO skip exists (`/login` always renders A1 — the drive mirrors the harness's A1→A2→consent shape); the register address is per-run because a duplicate A6 answers with the uniform non-usable 303; JWKS key counts accumulate across attempts because grace-retiring rows stay published until their deadline/prune — the *set* assertions are what carry the proof.
 
 ---
 
@@ -970,6 +1056,7 @@ user flips `Status` → `APPROVED`.**
 | `modules/audit/migrations/000004_system_batch_audit.{up,down}.sql` | §3.5 grant pair — **only if Q3=A** |
 | `modules/authn/internal/keystore/keystore_race_integration_test.go` | I2b — deterministic `!inserted` proof (internal package) |
 | `cmd/asmita/rotation_integration_test.go` | R1–R6 drill tests |
+| `docs/designs/UX-design/spec.html` | §5 companion of `spec.md` (was missing; created by the same-change HTML sweep) |
 
 **Modified**
 
@@ -979,7 +1066,11 @@ user flips `Status` → `APPROVED`.**
 | `modules/authn/authn.go` | `RotateSigningKey`/`RotateSAMLKey` wrapper signatures (§3.5) |
 | `cmd/asmita/authn.go` | CLI: one-line-per-kid print (:176), flag help rewrite (:141-150), recorder wiring (Q3=A) |
 | `modules/authn/internal/config/config.go` + `config_test.go` | TTL default `300s`→`0` (+ assertion, §3.4) |
-| `modules/authn/keystore_integration_test.go` · `internal/keystore/keystore_integration_test.go` | new I1–I9; Q3=A nil-recorder args at `:133,144` / `:146` |
+| `modules/authn/keystore_integration_test.go` · `internal/keystore/keystore_integration_test.go` | new I1–I10 (I10 = critic F1 regression); Q3=A nil-recorder args at `:133,144` / `:146`; I7 fixture fix (`make_interval`, critic F3) |
+| `modules/authn/internal/keystore/keystore_test.go` | U3: `errors.Is(err, ErrUnsupportedAlg)` assertion |
+| `cmd/asmita/authn_integration_test.go` | R6 default-posture drill: `oidcEnvOpts.cfg` knob (builds from `ConfigFromEnv()`) |
+| `cmd/asmita/internal/migrate/authn_migration_integration_test.go` | M1 `000016` replay + outbox-replay down-loop fix (`for version() > 14`, §10.1) |
+| `cmd/asmita/internal/migrate/audit_migration_integration_test.go` | M3 `000004` privilege replay (§3.5) |
 | `scripts/oidc-conformance.sh` | §3.7 gitignored env-file mechanism (:50-51 + guard) |
 | `modules/audit/README.md` | grant documented — **only if Q3=A** |
 | `000007_saml_sp_key.up.sql` | comment realigned (comment-only) |

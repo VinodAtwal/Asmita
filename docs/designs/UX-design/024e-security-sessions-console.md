@@ -7,7 +7,7 @@
 > **Parent**: [`024-console-wireframes.md`](024-console-wireframes.md) — read §0–§7 first (shared
 > contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC, §6.4 secrets).
 > **Pages**: C9, C10, C11, C12 (C1 → `024a`) · **Feeds**: `M5.1` (UI), `M2.2` (C9 sessions),
-> `M2.8`/`G1` (C10 keys + token policy), `M2.6` (C11), `M2.1` (C12), `016` §13 open item, `UX.6`.
+> `M2.8`/`G1` (C10 keys + token policy), `M2.6` (C11), `M2.1` (C12), `016` §13 #17 (resolved by `035` §3.1), `UX.6`.
 > **Research**: `R` (security group is its own console area — keys/tokens/federation/clients).
 
 Drawn **inside the console shell** (`020c` §3.4) — the nav's **Security** item expands to its three
@@ -114,9 +114,9 @@ from `Effective` shown beside it (read-only here; edits belong to C14 policy gro
 below the keys table** — `Generate next` (create a staged key — light confirm) and `Promote next`
 (make `next` active, old key moves to retiring — light confirm), with the promote consequence
 sentence sitting beside them; neither is ever repeated as a danger-zone action (critic round #7).
-**Annotated as open:** final one-active-key semantics await the `016`
-§13/#17 decision; this wireframe draws the shipped four-state model and must be amended in the same
-change if `M2.8`'s DDL decides otherwise (parent S6).
+**Annotated (closed 2026-12-01):** the `016` §13/#17 decision landed as invariant A
+(`035` §3.1) — one active key per `(tenant, algorithm)` family — and its DDL (`000016`)
+keeps the four-state model this wireframe draws, so no amendment was required (parent S6).
 
 **Slots.** `Title` "Signing keys & token policy" · summary strip (JWKS endpoint, keys on file) ·
 **Keys** `a-table`: Key ID (short), State (`a-badge` with text — never colour alone, C6), Created,

@@ -97,7 +97,13 @@ func FromEnv() (Config, error) {
 	// Dev single-RP override (026a §4): only meaningful with AUTHN_INSECURE; the
 	// deriver also enforces that constraint, so a stray value is inert.
 	c.WebAuthnDevRPID = strings.TrimSpace(os.Getenv("AUTHN_WEBAUTHN_DEV_RPID"))
-	if c.JWKSCacheTTL, err = envDuration("AUTHN_JWKS_CACHE_TTL", 300*time.Second); err != nil {
+	// 0 = always-fresh JWKS (the default since 035 §3.4/Q1=A); a non-zero TTL
+	// reintroduces the post-rotation staleness window where /keys serves a set
+	// missing the new kid until the TTL lapses. AllowZero, not envDuration: the
+	// zero value IS the shipped default, so an explicit 0/0s must mean the same
+	// thing as unset (035 §8 Q5=A) — a boot error there would break
+	// scripts/oidc-conformance.sh, which pins AUTHN_JWKS_CACHE_TTL=0s.
+	if c.JWKSCacheTTL, err = envDurationAllowZero("AUTHN_JWKS_CACHE_TTL", 0); err != nil {
 		return Config{}, err
 	}
 	if c.AccessTokenTTL, err = envDuration("AUTHN_ACCESS_TOKEN_TTL", 15*time.Minute); err != nil {

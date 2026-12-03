@@ -476,10 +476,14 @@ func Seed(ctx context.Context, pool *pgxpool.Pool, cfg SeedConfig, master [32]by
 	return nil
 }
 
-// RotateSigningKey rotates cfg tenant's signing key: the outgoing key retires
-// for grace, a new key becomes active, and expired keys are dropped (§7.7).
-func RotateSigningKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant, master [32]byte, alg string, force bool, grace time.Duration) (string, error) {
-	return keystore.Rotate(ctx, pool, tenant, keystore.MasterKey(master), alg, force, grace)
+// RotateSigningKey rotates the tenant's OIDC signing keys (035 §3.3): alg != ""
+// rotates only that family (minting it when absent); alg == "" rotates every
+// active family in one transaction. The outgoing key(s) retire for grace (or go
+// straight to retired when force), new keys become active, and expired keys are
+// dropped (§7.7). Returns the new kid(s), one per family in algorithm order.
+// When rec is non-nil one in-tx audit row is appended (nil ⇒ skip).
+func RotateSigningKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant, master [32]byte, alg string, force bool, grace time.Duration, rec auditcontract.AuditRecorder) ([]string, error) {
+	return keystore.Rotate(ctx, pool, tenant, keystore.MasterKey(master), alg, force, grace, rec)
 }
 
 // EnsureSAMLKey returns the tenant's SAML Service Provider key, creating it
@@ -492,9 +496,10 @@ func EnsureSAMLKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenan
 }
 
 // RotateSAMLKey rotates the tenant's SAML SP key. The tenant's OIDC key is
-// untouched: the two lifecycles are independent.
-func RotateSAMLKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant, master [32]byte, force bool, grace time.Duration) (string, error) {
-	return keystore.RotateSAMLKey(ctx, pool, tenant, keystore.MasterKey(master), force, grace)
+// untouched: the two lifecycles are independent. When rec is non-nil one
+// in-tx audit row is appended (nil ⇒ skip; 035 §3.5).
+func RotateSAMLKey(ctx context.Context, pool *pgxpool.Pool, tenant tenancy.Tenant, master [32]byte, force bool, grace time.Duration, rec auditcontract.AuditRecorder) (string, error) {
+	return keystore.RotateSAMLKey(ctx, pool, tenant, keystore.MasterKey(master), force, grace, rec)
 }
 
 // StartSessionMaintenance runs the session maintenance job (023a §7.8) on the

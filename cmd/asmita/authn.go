@@ -141,7 +141,7 @@ func runSeedOIDCConformance(args []string) error {
 func runRotateSigningKey(args []string) error {
 	fs := flag.NewFlagSet("rotate-signing-key", flag.ExitOnError)
 	slug := fs.String("tenant", "", "tenant slug (required)")
-	alg := fs.String("alg", "", "signing algorithm (default: keep the outgoing key's)")
+	alg := fs.String("alg", "", "algorithm family to rotate (default: all active families)")
 	force := fs.Bool("force", false, "retire the outgoing key immediately")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -173,11 +173,13 @@ func runRotateSigningKey(args []string) error {
 	if err != nil {
 		return err
 	}
-	kid, err := authn.RotateSigningKey(ctx, pool, tenancy.Tenant{ID: t.ID, Region: t.Region}, cfg.SigningKeyMaster, *alg, *force, cfg.AccessTokenTTL)
+	kids, err := authn.RotateSigningKey(ctx, pool, tenancy.Tenant{ID: t.ID, Region: t.Region}, cfg.SigningKeyMaster, *alg, *force, cfg.AccessTokenTTL, audit.NewStore(pool))
 	if err != nil {
 		return err
 	}
-	fmt.Printf("active kid=%s tenant=%s\n", kid, *slug)
+	for _, kid := range kids {
+		fmt.Printf("active kid=%s tenant=%s\n", kid, *slug)
+	}
 	return nil
 }
 
@@ -223,7 +225,7 @@ func runSAMLSPKey(args []string) error {
 	tenant := tenancy.Tenant{ID: t.ID, Region: t.Region}
 	var kid string
 	if *rotate {
-		kid, err = authn.RotateSAMLKey(ctx, pool, tenant, cfg.SigningKeyMaster, *force, cfg.AccessTokenTTL)
+		kid, err = authn.RotateSAMLKey(ctx, pool, tenant, cfg.SigningKeyMaster, *force, cfg.AccessTokenTTL, audit.NewStore(pool))
 	} else {
 		kid, err = authn.EnsureSAMLKey(ctx, pool, tenant, cfg.SigningKeyMaster)
 	}

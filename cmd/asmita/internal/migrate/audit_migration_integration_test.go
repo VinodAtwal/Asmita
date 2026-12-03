@@ -88,9 +88,12 @@ func TestAuditIndexMigrationReplay(t *testing.T) {
 	}
 	assertIndexes("up")
 
-	// Down steps HEAD only: 3 → 2 drops exactly the two indexes.
-	if err := migrate.Down(ctx, dsn, s); err != nil {
-		t.Fatalf("down: %v", err)
+	// Down steps HEAD only until 000003's predecessor: the runner only ever
+	// steps the HEAD, so later migrations (000004) are walked past first.
+	for version() > 2 {
+		if err := migrate.Down(ctx, dsn, s); err != nil {
+			t.Fatalf("down to 000002: %v", err)
+		}
 	}
 	if version() != 2 {
 		t.Fatalf("version after down = %d, want 2", version())
@@ -108,8 +111,8 @@ func TestAuditIndexMigrationReplay(t *testing.T) {
 	if err := migrate.Up(ctx, dsn, s); err != nil {
 		t.Fatalf("up (replay): %v", err)
 	}
-	if version() != 3 {
-		t.Fatalf("version after replay = %d, want 3", version())
+	if version() < 3 {
+		t.Fatalf("version after replay = %d, want >= 3", version())
 	}
 	assertIndexes("replay")
 
@@ -119,4 +122,98 @@ func TestAuditIndexMigrationReplay(t *testing.T) {
 		t.Fatalf("up #2 (no-op on head): %v", err)
 	}
 	assertIndexes("head no-op")
+}
+
+// M3 (035 §4): migration 000004 (system_batch audit grants) replays
+// up → up → down → up; BOTH halves of the grant pair — schema USAGE and the
+// table INSERT — are present after every up and absent after the down (a
+// table-only assert is a false green while schema USAGE is missing; without
+// the pair, in-tx rotation audit writes fail 42501 — 035 §3.5).
+func TestAuditSystemBatchGrantMigrationReplay(t *testing.T) {
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		t.Skip("DATABASE_URL not set (start with: make dev)")
+	}
+
+	s := migrate.Schema{
+		Name: "audit",
+		FS:   os.DirFS("../../../../modules/audit/migrations"),
+		Dir:  ".",
+	}
+
+	ctx := context.Background()
+	conn, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		t.Fatalf("connect: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = migrate.Up(ctx, dsn, s) // best effort: leave the schema up
+		_ = conn.Close(ctx)
+	})
+
+	version := func() int {
+		t.Helper()
+		var v int
+		if err := conn.QueryRow(ctx, "SELECT version FROM audit.schema_migrations").Scan(&v); err != nil {
+			t.Fatalf("read schema version: %v", err)
+		}
+		return v
+	}
+	grants := func(stage string) (schemaUsage, tableInsert bool) {
+		t.Helper()
+		if err := conn.QueryRow(ctx,
+			`SELECT has_schema_privilege('system_batch','audit','USAGE'),
+			        has_table_privilege('system_batch','audit.audit_log','INSERT')`).
+			Scan(&schemaUsage, &tableInsert); err != nil {
+			t.Fatalf("[%s] read grants: %v", stage, err)
+		}
+		return schemaUsage, tableInsert
+	}
+	assertBoth := func(stage string, want bool) {
+		t.Helper()
+		u, i := grants(stage)
+		if u != want || i != want {
+			t.Errorf("[%s] schema USAGE=%v table INSERT=%v, want both %v", stage, u, i, want)
+		}
+	}
+
+	// Up #1 + a second up on head (clean no-op).
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up #1: %v", err)
+	}
+	if version() < 4 {
+		t.Fatalf("audit schema version = %d, want >= 4 (000004 applied)", version())
+	}
+	assertBoth("up", true)
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up #2 (no-op on head): %v", err)
+	}
+	assertBoth("up #2", true)
+
+	// Down steps HEAD only: 4 → 3 revokes exactly this pair.
+	if err := migrate.Down(ctx, dsn, s); err != nil {
+		t.Fatalf("down: %v", err)
+	}
+	if version() != 3 {
+		t.Fatalf("version after down = %d, want 3", version())
+	}
+	assertBoth("down", false)
+	var tables int
+	if err := conn.QueryRow(ctx,
+		`SELECT count(*) FROM information_schema.tables
+		 WHERE table_schema='audit' AND table_name='audit_log'`).Scan(&tables); err != nil {
+		t.Fatalf("read audit_log: %v", err)
+	}
+	if tables != 1 {
+		t.Fatal("the 000004 down dropped audit_log (it only revokes grants)")
+	}
+
+	// Replay restores both halves.
+	if err := migrate.Up(ctx, dsn, s); err != nil {
+		t.Fatalf("up (replay): %v", err)
+	}
+	if version() < 4 {
+		t.Fatalf("version after replay = %d, want >= 4", version())
+	}
+	assertBoth("replay", true)
 }

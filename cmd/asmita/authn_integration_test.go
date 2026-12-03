@@ -127,6 +127,12 @@ type oidcEnvOpts struct {
 	// round-trip serves from Mailpit.
 	notifier string
 	smtpAddr string
+	// cfg, when non-nil, replaces the literal authn.Config the env is built
+	// from (035 R6: the default-posture drill builds the server from
+	// ConfigFromEnv() so the TTL-0 default is exercised at the level the
+	// operator actually runs). The literal's other fields (login stub, SMTP)
+	// then come from the environment instead of these knobs.
+	cfg *authn.Config
 }
 
 func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
@@ -244,6 +250,9 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 		SMTPAddr:            o.smtpAddr,
 		SMTPFrom:            "asmita@id.test",
 		SMTPTimeout:         5 * time.Second,
+	}
+	if o.cfg != nil {
+		cfg = *o.cfg
 	}
 	// 032ea §4: the two self-service seams share one concrete implementation
 	// (the loginverify precedent), so the deps are built once.

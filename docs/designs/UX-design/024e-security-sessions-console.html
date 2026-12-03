@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>024e — Sessions &amp; security console (UX.4) — Asmita design review</title>
-<meta name="description" content="Design review pack for Asmita task UX.4 (sub-design e): the sessions and security wireframes (pages C9–C12) — tenant-wide sessions with policy-aware columns, the four-state signing keystore with Generate/Promote actions, identity providers list and editor, and OIDC clients with the reveal-once secret." />
+<title>024e — Sessions &amp; security console wireframes (UX.4, pages C1, C9–C12) — Asmita design</title>
+<meta name="description" content="024e — Sessions &amp; security console wireframes (UX.4, pages C1, C9–C12)" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
 <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
@@ -94,40 +94,24 @@ section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em
 h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
 h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
 p{max-width:var(--measure);}
-.lead-p{color:var(--text-muted);max-width:var(--measure);}
-.grid2{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));}
-.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);}
-.panel h3{margin-top:0;}
-.panel p{max-width:none;}
-.kpis{display:grid;gap:var(--s-4);grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));}
-.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-.kpi .n{font-size:var(--step-3);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-0.02em;}
-.kpi .l{font-size:var(--step--1);color:var(--text-muted);}
 code,pre,.mono{font-family:var(--font-mono);}
 code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
-pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.86rem;line-height:1.65;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
 pre code{background:none;padding:0;}
 .tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
 table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
 table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
 table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
 table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
-table.data caption{caption-side:top;text-align:left;padding:var(--s-2) var(--s-3);color:var(--text-muted);font-size:var(--step--1);}
 td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
-.verdict{border-left:3px solid var(--ok);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
-.verdict h3{margin-top:0;}
-ol.q{counter-reset:q;list-style:none;padding:0;display:grid;gap:var(--s-3);}
-ol.q>li{counter-increment:q;display:grid;grid-template-columns:2rem 1fr;gap:var(--s-3);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4);}
-ol.q>li::before{content:counter(q);font-family:var(--font-mono);font-weight:700;color:var(--accent);}
-ol.q .rec{display:block;margin-top:var(--s-2);font-size:var(--step--1);color:var(--text-muted);}
-ol.q .rec b{color:var(--text);}
 .callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .callout p{max-width:none;}
 .note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
 .note p{max-width:none;}
-.checklist{list-style:none;padding:0;display:grid;gap:var(--s-2);}
-.checklist li{padding-left:1.6rem;position:relative;}
-.checklist li::before{content:"☐";position:absolute;left:0;color:var(--accent);}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
 footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
 footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
 @media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
@@ -135,87 +119,71 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
   :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
   .actions,nav.toc,.skip-link{display:none!important;}
   .layout{display:block;padding:0;}
-  main section{break-inside:avoid;}
+  main section,.page{break-inside:avoid;}
   .tablewrap{overflow:visible;}
   a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
 }
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
 
-<header class="site-header">
+<header class="doc">
   <div class="wrap">
-    <div class="kicker">
-      <span class="badge badge--accent">Asmita · design review pack</span>
-      <span class="badge badge--ok">Status: APPROVED</span>
-      <span class="badge">Task UX.4 · sub-design e</span>
-    </div>
-    <h1 class="title">024e — Sessions &amp; security console wireframes</h1>
-    <p class="lede">Pages C9–C12 — tenant-wide session revoke, the signing-keys state table and effective token policy, identity-provider list + full-page editor, and OIDC clients with redirect-URI management and the one-time client secret. Design-only.</p>
-    <div class="crumbs" aria-label="UX.4 design set">
-      <a href="024-console-wireframes.html">024 Umbrella</a>
-      <a href="024a-users-groups-memberships.html">024a Users &amp; groups</a>
-      <a href="024b-roles-permissions.html">024b Roles</a>
-      <a href="024c-attribute-schema-config.html">024c Attribute schema</a>
-      <a href="024d-tenant-settings-branding.html">024d Settings &amp; branding</a>
-      <a href="024e-security-sessions-console.html" aria-current="page">024e Security</a>
-      <a href="024f-provisioning-compliance.html">024f Provisioning</a>
-      <a href="024g-operator-console.html">024g Operator</a>
-    </div>
-    <div class="metaline">
-      <span>Part: <code>UX</code></span>
-      <span>Parent: <code>024</code></span>
-      <span>Pages: <code>C9</code>–<code>C12</code> (C1 → 024a)</span>
-      <span>Feeds: <code>M5.1</code> (UI), <code>M2.2</code>, <code>M2.8</code>, <code>M2.6</code>, <code>M2.1</code></span>
-      <span>Source: <code>docs/designs/UX-design/024e-security-sessions-console.md</code></span>
-    </div>
-    <div class="actions">
-      <button class="btn" id="themeBtn" type="button" aria-label="Toggle colour theme">◐ Theme</button>
-      <button class="btn" type="button" onclick="window.print()">Print / PDF</button>
-    </div>
+    <p class="eyebrow">Asmita · design 024e <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>024e — Sessions &amp; security console wireframes (UX.4, pages C1, C9–C12)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
   </div>
 </header>
 
 <div class="layout">
-  <nav class="toc" aria-label="Contents">
-    <div class="toc-title">Contents</div>
-    <ol>
-      <li><a href="#why-we-re-building-this">Why we're building this</a></li>
-      <li><a href="#c9-sessions-tenant-wide-view-revoke">C9 — Sessions (tenant-wide view / revoke)</a></li>
-      <li><a href="#c10-security-signing-keys-token-policy">C10 — Security — signing keys / token policy</a></li>
-      <li><a href="#c11-security-identity-providers-federation">C11 — Security — identity providers (federation)</a></li>
-      <li><a href="#c12-security-clients-oidc-apps-redirect-uris">C12 — Security — clients (OIDC apps / redirect URIs)</a></li>
-      <li><a href="#c9-c12-cross-checks">C9–C12 cross-checks</a></li>
-      <li><a href="#approval-record">Approval record</a></li>
-    </ol>
-  </nav>
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why-we-re-building-this">0. Why we&#x27;re building this</a></li>
+    <li><a href="#c9-sessions-tenant-wide-view-revoke">C9 — Sessions (tenant-wide view / revoke)</a></li>
+    <li><a href="#c10-security-signing-keys-token-policy">C10 — Security — signing keys / token policy</a></li>
+    <li><a href="#c11-security-identity-providers-federation">C11 — Security — identity providers (federation)</a></li>
+    <li><a href="#c12-security-clients-oidc-apps-redirect-uris">C12 — Security — clients (OIDC apps / redirect URIs)</a></li>
+    <li><a href="#c9-c12-cross-checks">C9–C12 cross-checks</a></li>
+    <li><a href="#13-approval-record">13. Approval record</a></li>
+  </ol>
+</nav>
 
-  <main id="main">
-
-    <div class="note">
-<p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Wireframes drawn (C1 is in <code>024a</code>; C9–C12 here); self-grill round 1 recorded in the parent (<code>024</code> §8.1); independent <code>design-critic</code> round recorded 2026-10-19 in the parent (<code>024</code> §8.2, APPROVED WITH CHANGES, findings applied).</p>
-<p><strong>Parent</strong>: <a href="024-console-wireframes.html"><code>024-console-wireframes.md</code></a> — read §0–§7 first (shared contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC, §6.4 secrets).</p>
-<p><strong>Pages</strong>: C9, C10, C11, C12 (C1 → <code>024a</code>) · <strong>Feeds</strong>: <code>M5.1</code> (UI), <code>M2.2</code> (C9 sessions), <code>M2.8</code>/<code>G1</code> (C10 keys + token policy), <code>M2.6</code> (C11), <code>M2.1</code> (C12), <code>016</code> §13 open item, <code>UX.6</code>.</p>
-<p><strong>Research</strong>: <code>R</code> (security group is its own console area — keys/tokens/federation/clients).</p>
-</div>
-
-    <p>Drawn <strong>inside the console shell</strong> (<code>020c</code> §3.4) — the nav's <strong>Security</strong> item expands to its three children exactly as <code>019</code> §5.3/<code>020c</code> §3.4 list them (keys · idp · clients); names are quoted, not re-invented. <code>020b</code> components by name only; fictional example data on <code>.example</code> (parent constraints 4/9).</p>
-<div class="note">
-<p><strong>Scope note (parent §8.1 S1 / Q1):</strong> C9–C12 come from <code>019</code> §6's assignment of all of Family C to <code>UX.4</code>; the <code>MILESTONES</code> UX.4 row does not enumerate them. They are drawn here so <code>UX.6</code>/<code>M5.1</code> have no documented hole; trimming them at review is the user's call (parent Q1).</p>
-</div>
-
-    <section id="why-we-re-building-this">
-      <h2><span class="num">01</span>Why we're building this</h2>
+<main id="main">
+<blockquote><p><strong>Status</strong>: <code>APPROVED</code> (user approved 2026-10-20). Wireframes drawn (C1 is in <code>024a</code>; C9–C12 here); self-grill round 1 recorded in the parent (<code>024</code> §8.1); independent <code>design-critic</code> round recorded 2026-10-19 in the parent (<code>024</code> §8.2, APPROVED WITH CHANGES, findings applied); user approval pending. <strong>Not yet approved.</strong> <strong>Parent</strong>: <a href="024-console-wireframes.md"><code>024-console-wireframes.md</code></a> — read §0–§7 first (shared contract, patterns P1–P4, state triad, confirmation ladder, render-time RBAC, §6.4 secrets). <strong>Pages</strong>: C9, C10, C11, C12 (C1 → <code>024a</code>) · <strong>Feeds</strong>: <code>M5.1</code> (UI), <code>M2.2</code> (C9 sessions), <code>M2.8</code>/<code>G1</code> (C10 keys + token policy), <code>M2.6</code> (C11), <code>M2.1</code> (C12), <code>016</code> §13 #17 (resolved by <code>035</code> §3.1), <code>UX.6</code>. <strong>Research</strong>: <code>R</code> (security group is its own console area — keys/tokens/federation/clients).</p></blockquote>
+<p>Drawn <strong>inside the console shell</strong> (<code>020c</code> §3.4) — the nav's <strong>Security</strong> item expands to its three children exactly as <code>019</code> §5.3/<code>020c</code> §3.4 list them (keys · idp · clients); names are quoted, not re-invented. <code>020b</code> components by name only; fictional example data on <code>.example</code> (parent constraints 4/9).</p>
+<blockquote><p><strong>Scope note (parent §8.1 S1 / Q1):</strong> C9–C12 come from <code>019</code> §6's assignment of all of Family C to <code>UX.4</code>; the <code>MILESTONES</code> UX.4 row does not enumerate them. They are drawn here so <code>UX.6</code>/<code>M5.1</code> have no documented hole; trimming them at review is the user's call (parent Q1).</p></blockquote>
+<hr />
+<section id="0-why-we-re-building-this">
+<h2>0. Why we're building this</h2>
 <h3>Problem statement</h3>
 <p>The tenant-wide sessions view (C9) and the three security surfaces — signing keys + token policy (C10), identity providers (C11) and OIDC clients (C12) — have no wireframes, yet they are where <strong>tokens get their trust anchors and where apps get their credentials</strong>: the keystore's four-state vocabulary (<code>active</code>/<code>next</code>/<code>retiring</code>/<code>retired</code>, shipped in <code>M2.1</code>) has an admin UI contract unclear enough that <code>016</code> §13 still carries an open invariant question; the client secret is one of exactly two reveal-once surfaces in the product; and federation metadata entry is pure P3 form work with an irreversible delete at the end. Improvised designs here fail in the expensive direction: a viewable client secret, a rotation action that pretends to be instant, or a session list that leaks IP/PII beyond tenant policy.</p>
 <h3>Value</h3>
 <p>Drawing them on the shared patterns fixes once: sessions as a filterable P1 table with <strong>policy-aware columns</strong>; the keystore as a <strong>state table with two distinct confirmed actions</strong> (Generate next / Promote next — parent Q8) that draws the shipped vocabulary without pre-empting the open <code>016</code> §13 decision; clients with the <strong>reveal-once creation flow</strong> (parent Q7) and redirect-URI validation copy; IdPs as list + full-page editor. Each is a shape its feeding task (<code>M2.x</code>) must satisfy.</p>
 <h3>Criticality &amp; priority</h3>
 <p><em>Product</em>, part of <code>UX.4</code>, <strong>now</strong> — C9–C12 are Family C pages in <code>019</code> §6's <code>UX.4</code> assignment and feed <code>M5.1</code>'s proof gate (tenant security administration). Blast radius if absent/wrong: a client secret shown twice is a credential leak; a rotation UI that misstates key state breaks trust in the OP; a session list ignoring <code>M3.4</code>/policy classification is a PII defect. <strong>Task id + Depends → Done when:</strong> <code>UX.4</code> · <code>UX.0</code>, <code>UX.1</code> → <em>wireframes approved; feeds 5.1 + 5.5</em>. Design-only; parallel-safe with <code>UX.2</code>/<code>UX.3</code>/<code>UX.5</code>.</p>
-    </section>
-    <section id="c9-sessions-tenant-wide-view-revoke">
-      <h2><span class="num">02</span>C9 — Sessions (tenant-wide view / revoke)</h2>
+<hr />
+</section>
+<section id="c9-sessions-tenant-wide-view-revoke">
+<h2>C9 — Sessions (tenant-wide view / revoke)</h2>
 <p><code>GET/POST /t/{tenant}/admin/sessions</code> · UI owner <code>M5.1</code> (data <code>M2.2</code>) · <code>019</code> §5.1 C9 · pattern <strong>P1</strong></p>
 <p><strong>Purpose.</strong> Tenant-wide session table for admin response (compromise, offboarding): search by user, filter by state, per-row <strong>Revoke</strong> behind a <strong>light confirm</strong>. Columns are <strong>policy-aware</strong>: user, device, last active always; <strong>IP address only if tenant policy shows it</strong> (same classification rule as <code>022</code> B8 — device + approximate location first, IP per policy), keeping C9 consistent with the self-service view rather than inventing a second session schema. <strong>No admin step-up in v1</strong> (parent §6.2/S9): confirmation + render-time RBAC + append-only audit instead.</p>
 <p><strong>Slots.</strong> <code>Title</code> "Sessions" · <code>Toolbar</code> search (user) + state filter (active/expired/revoked) + result count · <code>Table</code>: User, Device, Last active, [IP], state <code>a-badge</code>, action <code>Revoke</code> · <code>a-pagination</code> · <code>LiveRegion</code> ("Session revoked. 41 sessions remain.") · fixed help slot.</p>
@@ -241,11 +209,12 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 +-------------------+-------------------------------------------------+
    (Revoke → a-confirm-dialog "Revoke Alice's Safari/macOS session?"; no step-up in v1 — §6.2)</code></pre>
 <p><strong>States (V2).</strong> loading = rows <code>a-skeleton</code>. empty = <code>a-empty-state</code> "No active sessions" (parent §5.2). error = revoke failure restores the row + <code>a-alert</code> (amber — expected recovery path); whole-table failure = alert + retry, never an empty 200 (attack 10). Revoked rows either leave the result set (filter state) or show <code>revoked</code> badge with the announce — one behaviour, stated by <code>M2.2</code>'s design, not improvised here.</p>
-    </section>
-    <section id="c10-security-signing-keys-token-policy">
-      <h2><span class="num">03</span>C10 — Security — signing keys / token policy</h2>
+<hr />
+</section>
+<section id="c10-security-signing-keys-token-policy">
+<h2>C10 — Security — signing keys / token policy</h2>
 <p><code>GET/POST /t/{tenant}/admin/security/keys</code> · UI owner <code>M5.1</code> (data <code>M2.8</code>/<code>G1</code>) · <code>019</code> §5.1 C10 · pattern <strong>P2 + confirmed actions</strong></p>
-<p><strong>Purpose.</strong> Status-before-controls (<code>019</code> §3.2): a <strong>keystore state table</strong> using the shipped vocabulary — <code>active</code> / <code>next</code> / <code>retiring</code> / <code>retired</code> (<code>M2.1</code>) — with the <strong>token policy</strong> read from <code>Effective</code> shown beside it (read-only here; edits belong to C14 policy groups). Two <strong>distinct</strong> confirmed actions (parent Q8), with a <strong>single placement</strong>: both render <strong>directly below the keys table</strong> — <code>Generate next</code> (create a staged key — light confirm) and <code>Promote next</code> (make <code>next</code> active, old key moves to retiring — light confirm), with the promote consequence sentence sitting beside them; neither is ever repeated as a danger-zone action (critic round #7). <strong>Annotated as open:</strong> final one-active-key semantics await the <code>016</code> §13/#17 decision; this wireframe draws the shipped four-state model and must be amended in the same change if <code>M2.8</code>'s DDL decides otherwise (parent S6).</p>
+<p><strong>Purpose.</strong> Status-before-controls (<code>019</code> §3.2): a <strong>keystore state table</strong> using the shipped vocabulary — <code>active</code> / <code>next</code> / <code>retiring</code> / <code>retired</code> (<code>M2.1</code>) — with the <strong>token policy</strong> read from <code>Effective</code> shown beside it (read-only here; edits belong to C14 policy groups). Two <strong>distinct</strong> confirmed actions (parent Q8), with a <strong>single placement</strong>: both render <strong>directly below the keys table</strong> — <code>Generate next</code> (create a staged key — light confirm) and <code>Promote next</code> (make <code>next</code> active, old key moves to retiring — light confirm), with the promote consequence sentence sitting beside them; neither is ever repeated as a danger-zone action (critic round #7). <strong>Annotated (closed 2026-12-01):</strong> the <code>016</code> §13/#17 decision landed as invariant A (<code>035</code> §3.1) — one active key per <code>(tenant, algorithm)</code> family — and its DDL (<code>000016</code>) keeps the four-state model this wireframe draws, so no amendment was required (parent S6).</p>
 <p><strong>Slots.</strong> <code>Title</code> "Signing keys &amp; token policy" · summary strip (JWKS endpoint, keys on file) · <strong>Keys</strong> <code>a-table</code>: Key ID (short), State (<code>a-badge</code> with text — never colour alone, C6), Created, Active from — <strong>no per-row action</strong>; below the table, the two confirmed actions (<code>Generate next</code> when absent; <code>Promote next</code> when exactly one <code>next</code> exists — disabled with reason otherwise, C5) with the promote consequence sentence · <strong>Token policy</strong> <code>a-panel</code> key/value (access token format, TTLs — effective value + source, read-only) · <code>Error</code> + <code>Notice</code> · <code>LiveRegion</code> (rotation progress — never a bare spinner for a rotation, parent §5.1).</p>
 <p><strong>Wireframe</strong></p>
 <pre><code>+---------------------------------------------------------------------+
@@ -271,9 +240,10 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 +-------------------+-------------------------------------------------+
    (single placement below the keys table — never a danger zone; both light confirms, no typed phrase)</code></pre>
 <p><strong>States (V2).</strong> loading = table <code>a-skeleton</code>; promotion shows the button busy + live-region "Rotating…" with latency honesty ("usually takes under a minute"). empty = no keys is a <strong>fault</strong> (healthy tenants always have ≥1 active key) → <code>a-alert</code> danger + retry, never an empty table. error = promotion failure keeps the previous states and says which action failed and that <strong>no key state changed</strong> (parent §5.3 integrity copy). Policy rows render from <code>Effective</code>; an unresolved policy is fail-closed to defaults, shown as <code>default</code> source — never blank.</p>
-    </section>
-    <section id="c11-security-identity-providers-federation">
-      <h2><span class="num">04</span>C11 — Security — identity providers (federation)</h2>
+<hr />
+</section>
+<section id="c11-security-identity-providers-federation">
+<h2>C11 — Security — identity providers (federation)</h2>
 <p><code>GET/POST /t/{tenant}/admin/security/idp</code> · UI owner <code>M5.1</code> (data <code>M2.6</code>) · <code>019</code> §5.1 C11 · patterns <strong>P1 (list) + P3 (editor) + P4 (delete)</strong></p>
 <p><strong>Purpose.</strong> List of configured identity providers (SAML/OIDC — <code>M2.6</code> is SAML-SP), plus a <strong>full-page editor</strong> for a provider (v1; <code>a-drawer</code> stays reserved for C8 per parent P3). The editor lives at the detail route <code>…/admin/security/idp/{id}</code> — recorded as amendment R2 (parent §8.3). Delete uses the <strong>destructive ladder</strong> (typed phrase: provider name) because it strands users who sign in only through that IdP; disable is the reversible primary path.</p>
 <p><strong>Slots (list).</strong> <code>Title</code> "Identity providers" + <code>Add identity provider</code> CTA · <code>Table</code>: Name, Protocol (<code>a-badge</code> SAML/OIDC), Status (enabled/disabled), Sign-in users count?, action <code>Edit</code> · <code>a-pagination</code> · <code>LiveRegion</code>. <strong>Slots (editor).</strong> <code>Title</code> "Add/Edit identity provider" · <code>Forms</code>: name, protocol select, SAML metadata URL (or upload) / OIDC discovery URL, entity ID, attribute mapping (read-only note pointing at the schema), <code>Enable</code> checkbox · <code>Submit</code> + <code>( Cancel )</code> · <code>Error</code> summary + field (URL validation: "Metadata URL must be an absolute https:// URL.").</p>
@@ -298,9 +268,10 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
 +-------------------+-------------------------------------------------+
    (editor: [Name] [Protocol ▾] [Metadata URL …] [x] Enable  [=== Save ===] ( Cancel ))</code></pre>
 <p><strong>States (V2).</strong> loading = rows <code>a-skeleton</code>; editor fields load with a form skeleton. empty = <code>a-empty-state</code> + Add CTA (parent §5.2). error = URL/metadata validation per field + summary; metadata that fails to parse is red (genuine fault) with copy naming the failed fetch and that <strong>nothing was saved</strong>; conflict on duplicate name is amber. Delete failure restores and alerts.</p>
-    </section>
-    <section id="c12-security-clients-oidc-apps-redirect-uris">
-      <h2><span class="num">05</span>C12 — Security — clients (OIDC apps / redirect URIs)</h2>
+<hr />
+</section>
+<section id="c12-security-clients-oidc-apps-redirect-uris">
+<h2>C12 — Security — clients (OIDC apps / redirect URIs)</h2>
 <p><code>GET/POST /t/{tenant}/admin/security/clients</code> · UI owner <code>M5.1</code> (data <code>M2.1</code>) · <code>019</code> §5.1 C12 · patterns <strong>P1 (list) + P2 (detail) + P3 (create) + P4 (delete)</strong></p>
 <p><strong>Purpose.</strong> List → detail for OIDC clients; the detail route is <code>…/admin/security/clients/{id}</code> — recorded as amendment R3 (parent §8.3). <strong>Client secret is reveal-once</strong>: creation returns to the detail page with the secret in an <code>a-alert</code> warning band + <code>a-secret</code> (explicit reveal, copy-chip that clears, never logged, never in the URL — parent §6.4/Q7); afterwards the secret is <strong>not listed anywhere</strong>; rotation is a later action that invalidates the old secret and says so before the confirm. Redirect URIs are a relation list with per-row remove (light confirm) and strict validation copy. <strong>Delete client</strong> = destructive ladder (typed phrase: client name).</p>
 <p><strong>Slots (list).</strong> <code>Title</code> "Clients" + <code>Create client</code> CTA · <code>Table</code>: Application (name), Client ID (<code>a-code</code> copy-chip), Type (public/confidential <code>a-badge</code>), Redirect URIs count, Status, <code>Edit</code>/<code>View</code>. <strong>Slots (detail).</strong> summary strip (type, status, created) · <strong>Redirect URIs</strong> list + add form (absolute-URI validation) · <strong>Grant types / scopes</strong> (checkbox fieldsets, read-only where the OP pins them) · one-time secret band (only immediately after create/rotate) · <strong>Danger zone</strong> <code>Delete client</code> (typed phrase).</p>
@@ -326,82 +297,53 @@ footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:s
    detail → Redirect URIs [ https://hr.example/cb ] [ + Add ]  ( Remove each )
             Danger zone ( Delete client ) ← typed phrase "HR portal"</code></pre>
 <p><strong>States (V2).</strong> loading = rows/sections <code>a-skeleton</code>. empty = <code>a-empty-state</code> "No OIDC clients yet" + <code>Create client</code>. error = redirect-URI validation ("Redirect URI must be an absolute https:// URL." — parent §5.3), duplicate-name conflict amber, delete failure restores. The one-time secret band <strong>never</strong> reappears after navigation (revisit shows no secret row at all — not a masked placeholder that invites guessing).</p>
-    </section>
-    <section id="c9-c12-cross-checks">
-      <h2><span class="num">06</span>C9–C12 cross-checks</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Check</th><th>C9</th><th>C10</th><th>C11</th><th>C12</th></tr></thead>
-<tbody>
-<tr><td>V1 wireframe drawn (boxed, named slots, default state)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V2a loading state drawn/annotated</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V2b empty state drawn where reachable</td><td>✓</td><td>✓ (fault)</td><td>✓</td><td>✓</td></tr>
-<tr><td>V2c error channel drawn</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V3 only <code>020b</code> §3 components / <code>022</code> §9.2 <code>a-confirm-dialog</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V4 ladder: light confirm (revoke/generate/promote/remove-uri) vs typed phrase (delete client/IdP)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V5 PRG + <code>M1.5</code> idempotency + only submit disables</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V6 secret surfaces use <code>a-secret</code> reveal-once (C12)</td><td>n/a</td><td>n/a</td><td>n/a</td><td>✓</td></tr>
-<tr><td>V7 render-time RBAC stated</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>V8 no real tenant/PII; IP per policy; examples on <code>.example</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
-<tr><td>Open item flagged (<code>016</code> §13 one-active-key invariant)</td><td>—</td><td>✓</td><td>—</td><td>—</td></tr>
-</tbody>
-</table>
-</div>
-    </section>
-
-    <section id="approval-record">
-      <h2><span class="num">07</span>Approval record</h2>
-<div class="tablewrap">
-<table class="table data">
-<thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead>
-<tbody>
-      <tr><td>2026-10-20</td><td><strong>user</strong></td><td><strong>APPROVED</strong> — all open questions answered; decisions applied to md + HTML companions</td><td>chat</td></tr>
-    </tbody>
-</table>
-</div>
+<hr />
+</section>
+<section id="c9-c12-cross-checks">
+<h2>C9–C12 cross-checks</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Check</th><th>C9</th><th>C10</th><th>C11</th><th>C12</th></tr></thead><tbody><tr><td>V1 wireframe drawn (boxed, named slots, default state)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V2a loading state drawn/annotated</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V2b empty state drawn where reachable</td><td>✓</td><td>✓ (fault)</td><td>✓</td><td>✓</td></tr><tr><td>V2c error channel drawn</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V3 only <code>020b</code> §3 components / <code>022</code> §9.2 <code>a-confirm-dialog</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V4 ladder: light confirm (revoke/generate/promote/remove-uri) vs typed phrase (delete client/IdP)</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V5 PRG + <code>M1.5</code> idempotency + only submit disables</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V6 secret surfaces use <code>a-secret</code> reveal-once (C12)</td><td>n/a</td><td>n/a</td><td>n/a</td><td>✓</td></tr><tr><td>V7 render-time RBAC stated</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>V8 no real tenant/PII; IP per policy; examples on <code>.example</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr><tr><td>Open item flagged (<code>016</code> §13 one-active-key invariant)</td><td>—</td><td>✓</td><td>—</td><td>—</td></tr></tbody></table></div>
+<hr />
+</section>
+<section id="13-approval-record">
+<h2>13. Approval record</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Date</th><th>Who</th><th>Decision</th><th>Evidence</th></tr></thead><tbody><tr><td>User review (Status → <code>APPROVED</code>)</td><td><strong>user</strong></td><td><strong>APPROVED</strong> — all open questions answered 2026-10-20; deviations applied to md + HTML companions</td><td>chat, 2026-10-20</td></tr></tbody></table></div>
 <p>Grilling record lives in the parent: self-grill <code>024</code> §8.1, independent <code>design-critic</code> round <code>024</code> §8.2 (2026-10-19, APPROVED WITH CHANGES — findings applied). Sub-design amendments are recorded in <code>024</code> §8.3 (this doc: R2 IdP-editor route, R3 client-detail route).</p>
-    </section>
-
-  </main>
+</section>
+</main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita — 024e Sessions &amp; security · task UX.4 · generated 2026-10-17</span>
-    <span>Markdown source of truth: <code>docs/designs/UX-design/024e-security-sessions-console.md</code></span>
+    <span>Asmita · design 024e · generated 2026-12-02</span>
+    <span>Markdown source of truth: <code>docs/designs/UX-design/024e-security-sessions-console.html</code></span>
   </div>
 </footer>
 
 <script>
 (function(){
-  var root=document.documentElement;
-  var btn=document.getElementById('themeBtn');
-  var saved=null;
-  try{saved=localStorage.getItem('asmita-theme');}catch(e){}
-  if(saved){root.setAttribute('data-theme',saved);}
-  if(btn){btn.addEventListener('click',function(){
-    var cur=root.getAttribute('data-theme');
-    if(!cur){ cur = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
-    var next = cur==='dark' ? 'light' : 'dark';
-    root.setAttribute('data-theme',next);
-    try{localStorage.setItem('asmita-theme',next);}catch(e){}
-  });}
-
-  var links=Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
-  var map={};
-  links.forEach(function(a){ var id=a.getAttribute('href').slice(1); var s=document.getElementById(id); if(s){map[id]=a;} });
-  if('IntersectionObserver' in window){
-    var obs=new IntersectionObserver(function(entries){
-      entries.forEach(function(en){
-        if(en.isIntersecting && map[en.target.id]){
-          links.forEach(function(a){a.classList.remove('active');});
-          map[en.target.id].classList.add('active');
-        }
-      });
-    },{rootMargin:'-20% 0px -70% 0px',threshold:0});
-    Object.keys(map).forEach(function(id){obs.observe(document.getElementById(id));});
-  }
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
 })();
 </script>
 </body>
 </html>
+

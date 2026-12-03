@@ -2,6 +2,7 @@ package keystore
 
 import (
 	"encoding/base64"
+	"errors"
 	"strings"
 	"testing"
 
@@ -27,8 +28,8 @@ func TestCanonicalAlg(t *testing.T) {
 		}
 	}
 	for _, alg := range []string{"HS256", "none", "XX"} {
-		if _, err := canonicalAlg(alg); err == nil {
-			t.Errorf("canonicalAlg(%q) err = nil, want error", alg)
+		if _, err := canonicalAlg(alg); !errors.Is(err, ErrUnsupportedAlg) {
+			t.Errorf("canonicalAlg(%q) err = %v, want ErrUnsupportedAlg", alg, err)
 		}
 	}
 }
