@@ -462,8 +462,27 @@
 > (47 pkgs) · `make docs-links` exit 0 (485 links) · canary K1–K6 + control PASS ·
 > I7 replay PASS · taxonomy T1–T8 PASS · ACR grep 0/0. Commit `23a6db6`.
 > **GH #84** (closed at slice 1) commented with the slice-2 evidence.
-> Carry-forwards unchanged (keystore "one active key" `016` §13 #17 before M2.8;
-> `authn.login.identifier_label` → M5.1; `031` §11.6 `app_metadata` index).
+> **M2.8 `[x]` 2026-12-03** — token/JWKS security review (design `035`, APPROVED 2026-12-02
+> after 5 grill rounds + Q1–Q5): invariant A shipped as migration `000016` (partial unique
+> `(tenant_id, algorithm) WHERE state='active' AND purpose='oidc'` + a reconciliation CTE that
+> demotes legacy duplicates — **discharges `016` §13 #17**); family-scoped `Generate`/`Rotate`
+> (`alg=""` rotates every family in one tx); in-tx `authn.signing_key.rotated` audit rows
+> (`000004` `system_batch` grants); `AUTHN_JWKS_CACHE_TTL` default `300s` → **`0`**
+> (`envDurationAllowZero`, Q1/Q5) so a rotation is visible on the first `/keys` fetch; the
+> §3.7 conformance-script key fix (gitignored source-or-create env file, mode 600).
+> Independent critic ran **in-session** (the `implementation-critic` subagent aborted twice —
+> timeout + provider limit, precedent `033` §12): Round 1 **REWORK** (F1 BLOCKER scoped-mint +
+> regression I10, F2 dispositioned as-designed, F3 I7 `make_interval` fixture fix) → Round 2
+> **APPROVED**. Verify green (`035` §10): `make check` exit 0 (0 lint issues) ·
+> `make test-integration` exit 0 (47 pkgs; one outbox-replay down-loop fix for HEAD=16) ·
+> `make docs-links` exit 0 (487 links) · **W1 live walk** on a real binary (TTL unset = shipped
+> default): grace overlap + new-key signing + scoped family isolation + forced containment on
+> the first fetch + 8 metadata-only audit rows + 0 ERROR/panic · **A1 hardcoded-key audit
+> zero (a)-class hits** (P1 1 · P2 3 · P3 12 · P4 13 — all (b)/(c)/(d)/false positives).
+> Build commit `286392f`; GH #85 closed with evidence.
+> Carry-forwards unchanged (`authn.login.identifier_label` → M5.1; `031` §11.6
+> `app_metadata` index). ~~keystore "one active key" `016` §13 #17 before M2.8~~ **discharged
+> by `035`/M2.8** (invariant A).
 
 ## GitHub tracking
 
@@ -619,7 +638,7 @@ with attribute collection, SAML-SP.
 | 2.5 | Registration / login / account flows incl. **attribute collection** (the secondary-forms surface): render contract consumed by our own UI, server-side validation as the only authority | UX.6, 1.3, 2.2 | flows collect profile attributes per schema; validation rejections are server-side and safe | [x] |
 | 2.6 | Federation: SAML-SP login (small lib, patch vigilance) | 2.1 | IdP-initiated + SP-initiated flows; metdata exchange fixtures | [x] |
 | 2.7 | Session & authentication audit events + PII boundary (authN events never expose secrets) | 2.2 | events audited in-tx; no token material in logs/audit | [x] |
-| 2.8 | Token/JWKS security review: rotation drill, key storage, key-id handling | 2.1 | JWKS rotation exercised; no hardcoded keys in repo/docs | [ ] |
+| 2.8 | Token/JWKS security review: rotation drill, key storage, key-id handling | 2.1 | JWKS rotation exercised; no hardcoded keys in repo/docs | [x] |
 
 **Proof gate**: OIDC login round-trip with passkey + MFA by tenant policy; registration collects
 attributes per schema; SAML-SP fixture passes. **Human review gate**: OIDC OP design approved
