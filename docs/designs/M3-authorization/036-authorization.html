@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>036 — Authorization (Part 4): model, AuthZEN seam, shared decisions — Asmita design</title>
+<meta name="description" content="036 — Authorization (Part 4): model, AuthZEN seam, shared decisions" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.site-header{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+header.site-header .wrap{padding-block:var(--s-6) var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.title{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-0.02em;}
+.lede{max-width:var(--measure);color:var(--text-muted);font-size:var(--step-1);}
+.metaline{display:flex;gap:var(--s-4);flex-wrap:wrap;margin-top:var(--s-4);font-size:var(--step--1);color:var(--text-muted);}
+.metaline code{font-family:var(--font-mono);font-size:0.92em;}
+.crumbs{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-3);font-size:var(--step--1);}
+.crumbs a{text-decoration:none;border:1px solid var(--border);border-radius:999px;padding:2px 10px;background:var(--surface);}
+.actions{display:flex;gap:var(--s-2);flex-wrap:wrap;margin-top:var(--s-4);}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.btn--primary{background:var(--accent);color:var(--accent-contrast);border-color:transparent;}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.badge--danger{color:var(--danger);border-color:color-mix(in oklch,var(--danger) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.page{border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-5);margin:var(--s-5) 0;background:var(--surface);}
+.page h3{margin-top:0;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section,.page{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="doc">
+  <div class="wrap">
+    <p class="eyebrow">Asmita · design 036 <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>036 — Authorization (Part 4): model, AuthZEN seam, shared decisions</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#0-why">0. Why</a></li>
+    <li><a href="#1-scope-of-this-umbrella">1. Scope of this umbrella</a></li>
+    <li><a href="#2-inherited-constraints">2. Inherited constraints</a></li>
+    <li><a href="#3-the-authorization-model">3. The authorization model</a></li>
+    <li><a href="#4-shared-decisions-fixed-here-inherited-by-every-sub-design">4. Shared decisions (fixed here, inherited by every sub-design)</a></li>
+    <li><a href="#5-the-authzen-seam-contract-level-implementation-036b-full-adr-006-decisions-006-authzen-check-seam-md">5. The AuthZEN seam (contract level; implementation = 036b; full ADR = [006](../../decisions/006-authzen-check-seam.md))</a></li>
+    <li><a href="#6-task-sub-design-map">6. Task → sub-design map</a></li>
+    <li><a href="#7-alternatives-deferrals-evidence-research-1-3-4">7. Alternatives &amp; deferrals (evidence: research §1/§3/§4)</a></li>
+    <li><a href="#8-open-questions-cross-task-036a-s-own-8-carries-the-m3-1-specific-ones">8. Open questions (cross-task; 036a&#x27;s own §8 carries the M3.1-specific ones)</a></li>
+    <li><a href="#9-grill-record">9. Grill record</a></li>
+    <li><a href="#10-verify-record-umbrella">10. Verify record (umbrella)</a></li>
+    <li><a href="#11-manifest">11. Manifest</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+<ul>
+<li><strong>Status</strong>: <code>APPROVED</code> 2026-12-04 (user approval after2 grill rounds — self + independent <code>design-critic</code>; authorizes the <strong>M3.1 build only</strong>)</li>
+<li><strong>Part</strong>: 4 — M3 AUTHORIZATION · <strong>Design gate</strong>: "authorization doc (AuthZEN seam ADR)" (<code>MILESTONES.md</code> Part 4) — this umbrella + <a href="../../decisions/006-authzen-check-seam.md"><code>docs/decisions/006-authzen-check-seam.md</code></a></li>
+<li><strong>Tasks covered</strong>: M3.1–M3.5 (<code>3.1</code>–<code>3.5</code>) · <strong>Build order</strong>: sub-design <code>036a</code> first; <code>036b</code>–<code>036e</code> designed when each task starts</li>
+<li><strong>Evidence</strong>: <a href="../../research/2026-12-03-technical-authorization-rbac-catalog.md"><code>docs/research/2026-12-03-technical-authorization-rbac-catalog.md</code></a> (the M3 catalog/API/policy-version research) · <a href="../../research/2026-10-07-technical-iam-rearchitecture/authorization-policy-architecture.md"><code>docs/research/2026-10-07-technical-iam-rearchitecture/authorization-policy-architecture.md</code></a> (the engine/model research D007 decided on)</li>
+<li><strong>Preceding decisions</strong>: D007 (<code>007-iam-platform-architecture.md</code> §5 row, §8 Q4/Q5) — dedicated <code>authz</code> module, relational catalog behind an AuthZEN-shaped <code>Check</code>, deny-always, TTL cache behind SPI keyed incl. <code>policy_version</code>, SpiceDB/OpenFGA/OPA deferred.</li>
+<li><strong>Sub-designs</strong>: <a href="036a-permission-catalog.md"><code>036a-permission-catalog.md</code></a> (M3.1, the only build this approval covers) · later <code>036b</code> (M3.2 Check seam + PDP + cache), <code>036c</code> (M3.3 PEP), <code>036d</code> (M3.4 attribute visibility), <code>036e</code> (M3.5 decision audit)</li>
+<li><strong>UX contracts</strong>: <code>024b-roles-permissions.md</code> (C7 — binding on M3.1), <code>025</code> §4/§4.1/§4b (audit vocabulary), <code>025b</code> (decision tokens, final from M3.5)</li>
+<li><strong>Research</strong>: 2026-12-03 catalog report (all accessed 2026-12-03)</li>
+</ul>
+<section id="0-why">
+<h2>0. Why</h2>
+<h3>0.1 Problem statement</h3>
+<p>Asmita can authenticate users (M2 closed) but <strong>cannot answer "may this principal perform this action on this resource?"</strong> — there is no permission catalog, no roles, no assignments, and no decision path. Every admin surface is wide open: the directory's CRUD APIs and the future console (<code>024b</code> C7) have nothing to gate on, and the platform's own posture (deny-closed PEP, rule 7) has no engine behind it. The architecture already fixed the <em>shape</em> of the answer (D007: relational catalog + AuthZEN-shaped <code>Check</code>), but Part 4's five tasks have never been designed.</p>
+<h3>0.2 Value</h3>
+<p>Part 4 turns Asmita into an <em>authorizing</em> system: an admin grants roles over a tenant-scoped permission catalog (M3.1), every decision runs through a narrow deny-closed seam (M3.2), the gateway enforces it on admin and citizen endpoints (M3.3), sensitive attributes render only per policy (M3.4), and every allow/deny is audited with its policy version (M3.5). This is the capability the Part 4 proof gate demos ("RBAC allow/deny demo; PDP-down ⇒ denied; every decision audited") and the precondition for Part 5–6 product surfaces (console C7, provisioning).</p>
+<h3>0.3 Criticality &amp; priority</h3>
+<p><strong>Critical</strong>: an authorization bug is a privilege-escalation or data-exposure bug — the blast radius is every tenant's data. Deny-closed is therefore non-negotiable (D007 Q4). <strong>Priority</strong>: M3.1 is the Depends-root of M3.2–M3.5 (row 3.1 <code>Depends: M2</code> ✓ all <code>[x]</code>), so it is the first task of Part 4; the part's design gate (this doc + ADR 006) must clear before any build. Task <strong>M3.1</strong> · <em>Depends</em> M2 (<code>[x]</code>) → <em>Done when</em>: <strong>roles assignable; CRUD audited; catalog tenant-scoped</strong>.</p>
+<p><strong>Priority &amp; scope check</strong> (AGENTS §0.4): M3.1 is a <strong>product/domain capability</strong> (the privilege model itself), required by the Part 4 proof gate and by the task's <em>Done when</em> → <strong>now</strong>. No infra/ops/DX content is in scope. Deferrals this umbrella records: composite roles, tenant-custom permissions, role inheritance, default-role-on-registration, <code>authz.v1.*</code> emission, check-time membership seam (→ <code>036b</code>), orphan-purge consumer (→ later), SpiceDB/OpenFGA/OPA (ADR 006).</p>
+</section>
+<section id="1-scope-of-this-umbrella">
+<h2>1. Scope of this umbrella</h2>
+<p><strong>Owns</strong> (cross-task decisions each sub-design inherits): the authorization model overview; module placement; the <code>Check</code> seam contract shape + deny-always + cache SPI contract (recorded as ADR 006, sketched §5); <code>policy_version</code> semantics; audit/event taxonomy; permission naming convention; task→sub-design map.</p>
+<p><strong>Does not own</strong>: any implementation detail — each sub-design carries its own DDL, signatures, test plan, §8 questions and §9 grill record. <code>036a</code> (M3.1) is implementation-ready and is the only build this approval covers; <code>036b</code>–<code>036e</code> are designed (and grilled) when their tasks start.</p>
+</section>
+<section id="2-inherited-constraints">
+<h2>2. Inherited constraints</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Constraint</th><th>Source</th></tr></thead><tbody><tr><td>C1</td><td><strong>Deny-always</strong>: every <code>Check</code> fails closed — timeout/down/missing context ⇒ deny. No fail-open path anywhere.</td><td>D007 §8 Q4; ADR 006 §Decision 2</td></tr><tr><td>C2</td><td><strong>TTL cache behind SPI</strong>, keyed <code>(tenant_id, principal, action, resource, policy_version)</code>, short window; cache policy swappable without core change.</td><td>D007 §8 Q5; ADR 006 §Decision 3</td></tr><tr><td>C3</td><td><strong>Module boundaries are law</strong>: <code>authz</code> never imports another module's code; cross-module = contract interfaces + events. No cross-schema FK/JOIN — directory ids referenced by <code>authz</code> are plain values.</td><td>STRUCTURE rules 1–2; research Q3/Q6</td></tr><tr><td>C4</td><td><strong>Every store carries <code>tenant_id</code> + <code>region</code></strong>; pooled Postgres + RLS (<code>FORCE</code>, <code>NOBYPASSRLS</code>); tenant context only from the verified session/token — never request input.</td><td>STRUCTURE rule 4</td></tr><tr><td>C5</td><td><strong>DB write + audit row in ONE tx</strong>; audit append-only; outbox only when a consumer exists (<code>authz.v1.*</code> reserved, not emitted — <code>012</code> §8 Q16 precedent).</td><td>STRUCTURE rule 3; research Q8</td></tr><tr><td>C6</td><td><strong>Every SQL idempotent</strong> (<code>IF NOT EXISTS</code> / <code>CREATE OR REPLACE</code> / drop-then-create for triggers); seed data is <strong>code, never a migration</strong> (<code>000003:10</code> ban).</td><td>STRUCTURE rule 8/11; research Q2</td></tr><tr><td>C7</td><td><strong>Admin API = <code>012</code> verbatim</strong>: <code>Idempotency-Key</code> on every mutation, byte-identical replay, 400/409/422 taxonomy, in-tx audit, PRG.</td><td><code>012</code> M1.5 contract</td></tr><tr><td>C8</td><td><strong>Small-libs policy</strong>: the catalog and PDP are pure Postgres — no policy-engine dependency (ADR 006).</td><td>STRUCTURE §5; ADR 006</td></tr><tr><td>C9</td><td><strong>UX contract <code>024b</code> is binding</strong>: two-level roles list/detail, read-only permission catalog with bound-to counts, user <strong>and</strong> group assignments, system roles undeletable, typed-phrase delete, PRG + idempotency + render-time RBAC.</td><td><code>024b</code> §C7 (contract caveat, binding on M3.1)</td></tr><tr><td>C10</td><td><strong>Audit vocabulary <code>025</code></strong>: every action's last segment ⇒ outcome (or <code>payload.outcome</code> explicit); writer rule binds new names; <code>role</code>/<code>permission</code>/<code>assignment</code> tokens added to §4.1 same-change.</td><td><code>025</code> §4/§4.1/§4b</td></tr></tbody></table></div>
+</section>
+<section id="3-the-authorization-model">
+<h2>3. The authorization model</h2>
+<pre><code>                    ┌─────────────────────────── cmd/asmita (composition root) ───────────────────────────┐
+                    │  wireAuthz(...)  →  authz.AdminRoutes(...)  (dev gate: DIRECTORY_TENANT_ID)        │
+                    │  seed-oidc-conformance → authz.SeedBuiltin(...)   (idempotent, M5.4 moves it)      │
+                    └────────────────────────────────────────────────────────────────────────────────────┘
+                                                     │
+   admin /console (M5.1)      M3.1 catalog (036a)    ▼         M3.2 PDP (036b)          M3.3 PEP (036c)
+  ┌──────────────────────┐   ┌────────────────────────────┐   ┌────────────────────┐   ┌──────────────────┐
+  │ /admin/v1/roles*     │──▶│ authz schema (RLS, tenant) │◀──│ Checker seam       │◀──│ gateway middleware│
+  │ /admin/v1/permissions│   │ permissions · roles ·      │   │ Check(ctx, p, a, r)│   │ admin + citizen  │
+  │  (012 CRUD contract) │   │ role_permissions ·          │   │ → Decision{Allow,  │   │ deny-closed      │
+  └──────────────────────┘   │ user/group assignments ·   │   │  Reason, PolicyV}  │   └──────────────────┘
+                             │ policy_state · idempotency │   │ + TTL cache SPI    │
+                             └────────────────────────────┘   │ (036b: registry +  │
+                                      ▲                       │  default PG PDP)   │
+                                      │ in-tx                  └────────────────────┘
+                             ┌────────┴──────────┐
+                             │ audit (authz.*)   │  M3.5 (036e): decision audit rows
+                             │ append-only       │  authz.decision.{allow,deny} + policy_version
+                             └───────────────────┘  M3.4 (036d): attribute visibility redaction</code></pre>
+<p><strong>Model in one paragraph</strong>: a tenant-scoped, platform-seeded <strong>permission catalog</strong> (<code>&lt;resource&gt;.read|write|delete</code> rows, <code>is_system</code> origin) is granted to <strong>flat roles</strong> (<code>UNIQUE(tenant_id,name)</code>, no composites v1); roles are assigned to <strong>users and groups</strong> (split tables, effective = union); <code>policy_state</code> carries a per-tenant monotonic <code>policy_version</code> bumped in the same tx as any catalog mutation. <code>Check</code> evaluates AuthZEN-shaped requests against that graph deny-closed, behind a TTL cache keyed incl. <code>policy_version</code>; the PEP enforces decisions at the gateway; every catalog mutation and every decision is audited in-tx. (Adopt/adapt/reject evidence: research §4.)</p>
+</section>
+<section id="4-shared-decisions-fixed-here-inherited-by-every-sub-design">
+<h2>4. Shared decisions (fixed here, inherited by every sub-design)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Decision</th><th>Alternative(s) considered</th><th>Rationale</th></tr></thead><tbody><tr><td>SD1</td><td><strong>Module</strong>: new <code>modules/authz</code> (own <code>go.mod</code>, schema <code>authz</code>, migrations from <code>000001</code>), wired only from <code>cmd/asmita</code>.</td><td>Put the catalog in <code>directory</code> (it already owns groups); a <code>libs/</code> package.</td><td>Rule 1/2: authorization is its own bounded context with its own store; D007's 7-module set names <code>authz</code>. Groups stay directory-owned — <code>authz</code> references ids as plain values (C3).</td></tr><tr><td>SD2</td><td><strong><code>policy_version</code></strong> = one mutable counter row per tenant (<code>authz.policy_state</code>), <code>UPDATE … SET version = version + 1 … RETURNING</code> inside the mutation tx (row lock ⇒ monotonic, race-free); <strong>no-op writes do not bump</strong> (D017 no-op precedent). History lives in append-only audit rows.</td><td>Append-only <code>policy_versions</code> rows (D010 <code>schema_versions</code> symmetry); per-action-type versions; directory-owned version.</td><td>Only the <em>number</em> matters for cache keys + M3.5 audit; a counter row is atomic in one statement; audit rows already record who/when/why — version rows would duplicate it and bloat (one row per assignment otherwise). Granularity of <em>what</em> bumps is <code>036a</code> §8 Q5.</td></tr><tr><td>SD3</td><td><strong>Events</strong>: family <code>authz.v1.*</code> <strong>reserved, not emitted</strong> (no consumer exists — <code>012</code> §8 Q16 rule). Subjects named per convention for when one does: <code>authz.v1.{role.created,role.updated,role.deleted,permission.granted,permission.revoked,assignment.added,assignment.removed}</code>.</td><td>Emit now (symmetry with directory/authn); never emit.</td><td>M1.7's rule: relay runs when a consumer exists. Emission is a small later increment (the <code>recordMutation</code> appender seam pattern). Recorded so <code>036b</code>+ don't invent different names.</td></tr><tr><td>SD4</td><td><strong>Audit</strong>: actions in the <code>authz.</code> domain, metadata-only payloads, in-tx with the mutation, <code>Actor: "admin"</code> (until PEP/session actor lands), <code>Entity: "&lt;type&gt;/&lt;id&gt;"</code>, <code>Source: "authz.&lt;sub&gt;"</code>, <code>Subject</code> omitted (audit-only rows — 035 <code>appendRotationAudit</code> precedent). <code>025</code> §4.1 gains tokens <code>role</code>, <code>permission</code>, <code>assignment</code> same-change.</td><td>Emit paired events so audit+event share <code>event_id</code> (M1.7 shape); put audit in a shared helper lib.</td><td>C5 + SD3: no event ⇒ audit-only entry; a lib now would be speculative (rule 10 at third use).</td></tr><tr><td>SD5</td><td><strong>Permission naming</strong> ≡ AuthZEN <code>action.name</code>: dotted strings <code>&lt;resource&gt;.&lt;verb&gt;</code> (<code>user.read</code>, <code>role.write</code>). Canonical style decided in <code>036a</code> §8 Q1 (singular vs plural resource) — whichever wins, <strong>the string is the action name</strong> and the seam is wire-compatible either way (ADR 006 §Decision 5).</td><td>Zitadel-style arbitrary RPC strings; coarse <code>api:*</code>.</td><td>Opaque-by-spec (AuthZEN §5.3) means no engine constrains us; resource+verb keeps the catalog legible and <code>024b</code>'s Resource column meaningful.</td></tr><tr><td>SD6</td><td><strong><code>Check</code> contract shape</strong> (for <code>036b</code>): <code>Check(ctx, principal, action, resource) (Decision, error)</code> with <code>Decision{Allow bool, Reason string, PolicyVersion int64}</code>; registry + default; <strong>any error ⇒ deny at the PEP</strong> (the seam returns <code>Decision{Allow:false}</code> itself on internal failure — callers never see a distinguishable "error means deny" ambiguity).</td><td><code>(bool, error)</code> with error⇒deny at each caller; <code>Decision</code> with <code>Status enum</code>.</td><td>Keeps deny-closed <em>inside</em> the seam (C1) so every caller inherits it; superset of AuthZEN's wire <code>Decision</code> (ADR 006 §Decision 1).</td></tr><tr><td>SD7</td><td><strong>Cache SPI contract</strong> (for <code>036b</code>): <code>Get/Set</code> keyed <code>(tenant, principal, action, resource, policyVersion)</code>, TTL-bounded, default in-process; any policy bump invalidates by key-version mismatch (never by scan).</td><td>Explicit invalidation hooks; Redis default.</td><td>D007 Q5 + ADR 006 §Decision 3; version-keyed lookup makes invalidation free. A Redis-backed default can be registered later (plugin precedent: <code>plugins/cache-redis</code>).</td></tr></tbody></table></div>
+</section>
+<section id="5-the-authzen-seam-contract-level-implementation-036b-full-adr-006-decisions-006-authzen-check-seam-md">
+<h2>5. The AuthZEN seam (contract level; implementation = <code>036b</code>; full ADR = <a href="../../decisions/006-authzen-check-seam.md"><code>006</code></a>)</h2>
+<pre><code class="language-go">// modules/authz/contract/check.go — the only cross-module surface of the PDP.
+package contract
+
+type Principal struct{ Type, ID string }          // AuthZEN subject {type,id}; e.g. {"user", uuid}
+type Resource  struct{ Type, ID string }          // Type from the catalog's resource column
+
+type Decision struct {
+    Allow         bool   // false on deny AND on any internal failure (deny-always, C1)
+    Reason        string // local only — never leaves the process (not on the wire)
+    PolicyVersion int64  // the catalog version this decision was computed against (SD2)
+}
+
+type Checker interface {
+    // Check answers one AuthZEN-shaped evaluation. It NEVER returns a non-nil
+    // error for a deny; an error is reserved for caller misuse (empty args),
+    // and even then the PEP treats it as deny.
+    Check(ctx context.Context, principal Principal, action string, resource Resource) (Decision, error)
+}</code></pre>
+<ul>
+<li><strong>Registry + default</strong> (STRUCTURE rule 5): <code>contract.Register(name, factory)</code> / <code>contract.Default()</code> — the default is the relational PG PDP over <code>authz</code> (ADR 006 §Decision 2). Core never hard-codes it.</li>
+<li><strong>Cache</strong>: sits <em>inside</em> the default PDP implementation (or wraps it), behind the cache SPI (SD7) — not in front of <code>Check</code> in a way that could serve a stale decision after a version bump (key includes <code>policy_version</code>, so a bump changes the key).</li>
+<li><strong>Batch</strong> (<code>CheckBatch</code>): AuthZEN §6 batch is a future convenience; <code>036b</code> ships single <code>Check</code> only unless a caller needs it (YAGNI; the seam shape allows adding it without breaking callers).</li>
+</ul>
+</section>
+<section id="6-task-sub-design-map">
+<h2>6. Task → sub-design map</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Task</th><th>GH</th><th>Sub-design</th><th>Owns</th><th>Depends</th></tr></thead><tbody><tr><td>M3.1 permission catalog</td><td>#86</td><td><a href="036a-permission-catalog.md"><code>036a-permission-catalog.md</code></a></td><td><code>authz</code> schema, seed, CRUD APIs, audit rows, directory existence seam</td><td>M2 ✓</td></tr><tr><td>M3.2 Check seam + PDP</td><td>#87</td><td><code>036b</code> (later)</td><td><code>Checker</code> impl, registry, default PG PDP, TTL cache SPI, check-time membership reads</td><td>M3.1</td></tr><tr><td>M3.3 PEP at gateway</td><td>#88</td><td><code>036c</code> (later)</td><td>gateway middleware, admin + citizen endpoint coverage, PDP-down demo</td><td>M3.2</td></tr><tr><td>M3.4 Attribute visibility</td><td>#89</td><td><code>036d</code> (later)</td><td>redaction at read paths per <code>025</code>/D017 sensitivity classes</td><td>M3.2, M1.3</td></tr><tr><td>M3.5 Decision audit</td><td>#90</td><td><code>036e</code> (later)</td><td><code>authz.decision.{allow,deny}</code> rows w/ policy_version, retention, <code>025</code> tokens</td><td>M3.2</td></tr></tbody></table></div>
+<p><strong>Approval scope of this umbrella</strong>: approving <code>036</code> + <code>036a</code> + ADR <code>006</code> authorizes the <strong>M3.1 build only</strong>. Each later sub-design repeats this loop (self-grill → <code>design-critic</code> → user review).</p>
+</section>
+<section id="7-alternatives-deferrals-evidence-research-1-3-4">
+<h2>7. Alternatives &amp; deferrals (evidence: research §1/§3/§4)</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Alternative</th><th>Verdict</th><th>Why</th></tr></thead><tbody><tr><td>SpiceDB / OpenFGA / OPA (embed or sidecar)</td><td><strong>Deferred</strong> (ADR 006)</td><td>No sharing-graph/condition consumer exists; sidecars add a second source of truth + sync (Zitadel ADR 032 rejection); relational PDP is one engine + one store; revisit on concrete need.</td></tr><tr><td>Role hierarchy / composites (Keycloak)</td><td><strong>Deferred</strong></td><td>Keycloak-specific; Ory shows hierarchy is addable later as data; flat + group-assignment covers v1 (research Q2/Q3).</td></tr><tr><td>Tenant-custom permissions (editable catalog)</td><td><strong>Deferred</strong></td><td><code>024b</code> draws a read-only catalog; <code>is_system</code> column keeps the schema ready for custom rows later (research Q1).</td></tr><tr><td>ReBAC / relationship tuples as the primary model</td><td><strong>Deferred</strong></td><td>OWASP's prefer-ABAC/ReBAC tension is recorded (ADR 006 evidence) — answered by deny-closed scoping + an attribute-capable seam, not by adopting a graph engine now.</td></tr><tr><td>Default-role-on-registration (D017 key)</td><td><strong>Deferred</strong> (<code>036a</code> §8 Q3)</td><td>No consumer until registration wires it; the key registers only if the user opts in now.</td></tr><tr><td><code>authz.v1.*</code> emission</td><td><strong>Reserved, not emitted</strong> (SD3)</td><td>No consumer (M1.7 rule).</td></tr><tr><td>Check-time group-membership seam</td><td><strong><code>036b</code></strong></td><td>Not needed for M3.1 (assignment validates existence at write only).</td></tr><tr><td>Orphaned-assignment purge consumer</td><td><strong>Deferred</strong> (research Q6)</td><td>Validate-on-write covers v1; purge runs when an event consumer exists.</td></tr></tbody></table></div>
+</section>
+<section id="8-open-questions-cross-task-036a-s-own-8-carries-the-m3-1-specific-ones">
+<h2>8. Open questions (cross-task; <code>036a</code>'s own §8 carries the M3.1-specific ones)</h2>
+<p><strong>All 3 questions below were answered by the user on 2026-12-04</strong> (every one at its recommended option) — rows marked ✅ carry the decision.</p>
+<div class="tablewrap"><table class="data"><thead><tr><th>#</th><th>Question</th><th>Options</th><th>Recommendation</th></tr></thead><tbody><tr><td>Q-U1 ✅ <strong>(b)</strong> 2026-12-04</td><td>When does <code>policy_state</code> first exist for a tenant — seed-only, or self-healing <code>INSERT … ON CONFLICT DO NOTHING</code> on first mutation?</td><td>(a) seed-only (mutations 500 on unseeded tenants); (b) self-healing insert-then-bump in the mutation tx.</td><td><strong>User picked (b)</strong> — there is no tenant-provisioning path today (M5.4), so seed-only would 500 the first role create on any test tenant; self-healing stays one tx and is harmless when seeded.</td></tr><tr><td>Q-U2 ✅ <strong>(a)</strong> 2026-12-04</td><td>Does the gateway PEP (M3.3) evaluate citizen-facing login/consent endpoints in M3's first ship, or admin-only first?</td><td>(a) admin-only in <code>036c</code>, citizen later; (b) both in <code>036c</code>.</td><td><strong>User picked (a)</strong> — the Part 4 proof gate demos admin RBAC; citizen endpoints already have session-based gating; widening in <code>036c</code> is a scope call for that task's own grill. (Recorded now so <code>036c</code> doesn't assume.)</td></tr><tr><td>Q-U3 ✅ <strong>(b)</strong> 2026-12-04</td><td><code>025b</code> decision tokens (<code>authz.decision.allow/deny</code>) — finalize names in <code>036e</code> or now?</td><td>(a) now; (b) in <code>036e</code>.</td><td><strong>User picked (b)</strong> — the tokens render M5.1's error/audit states; naming them before the audit rows exist would be speculative. <code>025b</code> already says "final token from M3.5's design".</td></tr></tbody></table></div>
+</section>
+<section id="9-grill-record">
+<h2>9. Grill record</h2>
+<ul>
+<li><strong>Round 1 — self-grill (<code>design-grill</code>)</strong>: this umbrella's findings U1–U6 below; <code>036a</code>'s own pass produced <strong>F1–F9</strong> (all local precision fixes — no SD1–SD7 change), recorded with dispositions in <a href="036a-permission-catalog.md"><code>036a</code> §9</a>.</li>
+<li><strong>U1 (§0)</strong> — Why-first preamble present with problem/value/criticality + task/Depends/Done-when restated ✓. Scope check: product, required by part gate → now ✓.</li>
+<li><strong>U2 (split)</strong> — Split decided <em>before</em> grilling (AGENTS): umbrella <code>036</code> + <code>036a</code> + ADR <code>006</code>, mirroring <code>023</code>/<code>032</code> precedent; later sub-designs per task. The critic reviews this split, not a monolith ✓.</li>
+<li><strong>U3 (§4 SD2)</strong> — <code>policy_state</code> single-row counter vs D010 append-only: alternatives tabled with rationale; user picks in <code>036a</code> §8 Q5's umbrella-side note (SD2 records the recommendation) ✓.</li>
+<li><strong>U4 (§5)</strong> — Seam sketch is contract-level only; implementation deferred to <code>036b</code> (no premature detail) but the <em>shape</em> (deny-inside-seam, version in Decision) is fixed so <code>036b</code> can't drift ✓.</li>
+<li><strong>U5 (§3)</strong> — Diagram shows ownership boundaries (cmd wires, authz owns schema, directory ids are plain values, audit in-tx) ✓.</li>
+<li><strong>U6 (§8)</strong> — Three cross-task questions carried with recommendations; M3.1-specific questions live in <code>036a</code> §8 (no duplication) ✓.</li>
+<li><strong>Round 2 — independent <code>design-critic</code> (2026-12-04)</strong>: <strong>VERDICT: APPROVED WITH CHANGES</strong> — 0 BLOCKER · 2 MAJOR · 6 MINOR · 2 NIT, <strong>all in-scope <code>036a</code> doc corrections</strong>; no finding touched SD1–SD7, ADR 006, or this umbrella's structure. Findings F1–F10 (canonical-JSON hash semantics; <code>resource_type</code>/<code>resource_id</code> mandatory on all seven audit payloads; four <code>012</code> §3.9 → §3.5 re-cites; I14's non-existent wiring-test precedent; U10's DB-backed proofs moved to I17; <code>New(table)</code> signature + validation; achievable handler order for the assignment seam; <code>Location</code> header dropped; <code>contract/</code> shell deferred; §5 HTML-row wording → ad-hoc <code>html-artifact</code> skill (F10's <em>"script missing"</em> premise was later corrected — <code>.tmp/regen.py</code> exists; see <code>036a</code> §9)) were <strong>all applied</strong>, with dispositions recorded in <a href="036a-permission-catalog.md"><code>036a</code> §9</a>. The critic also re-verified all round-1 F1–F9 applications, probed P1–P6 (P4 FAIL → now passes post-fix), and spot-checked 14 evidence claims against the repo. The split is now grilled twice (self + independent) per AGENTS, and <strong>all 10 split-wide §8 questions (7 in <code>036a</code> + 3 here) were answered by the user on 2026-12-04, every one at its recommended option</strong>.</li>
+</ul>
+</section>
+<section id="10-verify-record-umbrella">
+<h2>10. Verify record (umbrella)</h2>
+<p>Design-only: no build. Verification of this doc = the two grill rounds (§9) + user approval recorded in §8/§11. The M3.1 build's verify record lives in <code>036a</code> §10 (<code>make check</code> + <code>make test-integration</code></p>
+<ul>
+<li>Done-when proof: roles assignable, CRUD audited, catalog tenant-scoped).</li>
+</ul>
+</section>
+<section id="11-manifest">
+<h2>11. Manifest</h2>
+<div class="tablewrap"><table class="data"><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody><tr><td>Design</td><td><code>036</code> (this) + <code>036a</code> + <a href="../../decisions/006-authzen-check-seam.md"><code>docs/decisions/006</code></a></td></tr><tr><td>Tasks</td><td>M3.1 (GH #86) — build authorized by this approval; M3.2–M3.5 each get their own sub-design</td></tr><tr><td>Evidence</td><td>research <code>2026-12-03-technical-authorization-rbac-catalog.md</code>; ADR 006 evidence list</td></tr><tr><td>Contract impact</td><td>new <code>authz</code> schema (7 tables, <code>036a</code> §3.2); audit tokens <code>authz.*</code> + <code>025</code> §4.1 additions; <code>authz.v1.*</code> reserved (SD3); one new <code>directory/contract</code> seam (<code>036a</code> §3.8); gateway routes <code>/admin/v1/roles*</code>, <code>/admin/v1/permissions</code></td></tr><tr><td>Decisions recorded</td><td>SD1–SD7 (§4), deferrals (§7), Q-U1–Q-U3 (§8)</td></tr><tr><td>Status</td><td><code>APPROVED</code> 2026-12-04 by the user (after 2 grill rounds + all §8 answered) — authorizes the M3.1 build only</td></tr></tbody></table></div>
+</section>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita · design 036 · generated 2026-12-05</span>
+    <span>Markdown source of truth: <code>docs/designs/M3-authorization/036-authorization.html</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
+})();
+</script>
+</body>
+</html>
+
