@@ -483,6 +483,22 @@
 > Carry-forwards unchanged (`authn.login.identifier_label` → M5.1; `031` §11.6
 > `app_metadata` index). ~~keystore "one active key" `016` §13 #17 before M2.8~~ **discharged
 > by `035`/M2.8** (invariant A).
+> **M3.1 `[x]` 2026-12-05** — permission catalog built (design `036`/`036a` + ADR `006`;
+> design commit `d0a71d4`, build commit `d0ed0f1`): `modules/authz` (migration `000001` —
+> RLS FORCE ×7 + `GRANT USAGE` + tenant-inclusive composite FK — one-tx write + `policy_version`
+> bump + metadata-only audit, data-only seed of 25 builtin permissions + `tenant-admin` +
+> `policy_state` v1, 12 admin routes), `libs/idempotency` (D-idem store moved from
+> `directory/internal/idempotencystore`, hash still canonical-JSON), directory
+> `contract.PrincipalReader` seam (`internal/principals`), `cmd` `wireAuthz` (deny-closed on
+> `DIRECTORY_TENANT_ID`) + seed hook; independent `implementation-critic` F1–F3 applied
+> (036a §11.1). Verify green (036a §10): `make check` exit 0 (0 FAILs) ·
+> `make test-integration` exit 0 (51 pkgs; one environmental E2 incident — a leftover
+> `.tmp/asmita-walk035` process was polling `authn.outbox` and stealing E2's deliver rows;
+> reproduced at HEAD with zero M3.1 changes, killed → green, not a regression) ·
+> `make docs-links` exit 0 (488 links) · **Done-when live walk ALL STEPS OK** (real binary:
+> pv trail 1→2→4→6→7, byte-identical idempotent replay + 409 reuse-diff with no bump,
+> 6 `authz.*` audit rows metadata-only/zero-PII, cross-tenant role 404 + empty list,
+> tenant B own pv=1). GH #86 closed with evidence.
 
 ## GitHub tracking
 
@@ -653,7 +669,7 @@ before Part 4 (small-libs ADR for the OIDC library).
 
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
-| 3.1 | Permission catalog: roles, permissions, assignments (relational, in Postgres), tenant-scoped; RBAC management APIs | M2 | roles assignable; CRUD audited; catalog tenant-scoped | [ ] |
+| 3.1 | Permission catalog: roles, permissions, assignments (relational, in Postgres), tenant-scoped; RBAC management APIs | M2 | roles assignable; CRUD audited; catalog tenant-scoped | [x] |
 | 3.2 | Check seam: narrow `Check(ctx, principal, action, resource)` interface + registry + default PG-backed PDP; cache w/ TTL + timeout ⇒ deny; SpiceDB/OpenFGA deferred (ADR) | 3.1 | all checks deny on timeout; cache invalidation test | [ ] |
 | 3.3 | PEP at the gateway for admin + citizen-facing endpoints; deny-closed default | 3.2 | PEP in all data paths; PDP-down ⇒ denied shown live | [ ] |
 | 3.4 | Attribute-level visibility: sensitive/full-control attributes render only per policy (user-editable vs admin-only vs access-impacting) | 3.2, 1.3 | unauthorized caller gets redacted/excluded attribute; authorized sees it | [ ] |
