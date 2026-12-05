@@ -1,14 +1,13 @@
 package httpapi
 
 import (
-	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 
+	"github.com/VinodAtwal/Asmita/libs/idempotency"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -24,33 +23,13 @@ const maxBodyBytes = 1 << 20
 // gateway/contract.PathVar).
 type handlerFunc func(ctx context.Context, r *http.Request, tx pgx.Tx, body []byte) (int, any, func(context.Context), error)
 
-// requestHash is SHA-256 over method \n path \n canonical-json(body); JSON key
-// order/whitespace does not change it (012 §3.5).
-func requestHash(method, path string, body []byte) string {
-	sum := sha256.Sum256([]byte(method + "\n" + path + "\n" + canonicalJSON(body)))
-	return hex.EncodeToString(sum[:])
-}
-
-func canonicalJSON(body []byte) string {
-	if len(bytes.TrimSpace(body)) == 0 {
-		return ""
-	}
-	var v any
-	if err := json.Unmarshal(body, &v); err != nil {
-		return string(body)
-	}
-	out, err := json.Marshal(v)
-	if err != nil {
-		return string(body)
-	}
-	return string(out)
-}
-
 // idempotent wraps a mutation core in the claim/replay flow (012 §3.5). It
 // reads the body once (for hashing and the handler), requires an
 // Idempotency-Key header, claims the (tenant, surface, key) row on the mutation
 // tx, and either replays the stored 2xx response or runs the core, finishes the
 // row, and commits. Any error rolls the whole tx back (no cache row survives).
+// The request hash and the key-reuse check live in libs/idempotency (D-idem) —
+// the hash compare happens inside Claim, so no caller can skip it.
 func (h *handler) idempotent(surface string, next handlerFunc) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
@@ -64,7 +43,7 @@ func (h *handler) idempotent(surface string, next handlerFunc) http.Handler {
 			writeProblem(w, http.StatusBadRequest, codeInvalidRequest, "request body is unreadable or too large")
 			return
 		}
-		hash := requestHash(r.Method, r.URL.Path, body)
+		hash := idempotency.RequestHash(r.Method, r.URL.Path, body)
 
 		tx, err := h.begin(ctx)
 		if err != nil {
@@ -73,25 +52,25 @@ func (h *handler) idempotent(surface string, next handlerFunc) http.Handler {
 		}
 		defer func() { _ = tx.Rollback(ctx) }()
 
-		stored, inserted, err := h.deps.Idem.Claim(ctx, tx, h.cfg.TenantID, h.cfg.Region, surface, key, hash)
+		replay, claimed, err := h.deps.Idem.Claim(ctx, tx, h.cfg.TenantID, h.cfg.Region, surface, key, hash)
+		if errors.Is(err, idempotency.ErrKeyReuse) {
+			writeProblem(w, http.StatusConflict, codeKeyReuse,
+				"Idempotency-Key was already used with a different request body")
+			return
+		}
 		if err != nil {
 			h.serverError(w, ctx, err)
 			return
 		}
-		if !inserted {
-			if stored.RequestHash != hash {
-				writeProblem(w, http.StatusConflict, codeKeyReuse,
-					"Idempotency-Key was already used with a different request body")
-				return
-			}
-			if stored.ResponseStatus < 200 || stored.ResponseStatus >= 300 {
+		if !claimed {
+			if replay.Status < 200 || replay.Status >= 300 {
 				h.deps.Log.Error("directory admin: cached idempotency response is not 2xx",
-					"surface", surface, "status", stored.ResponseStatus)
+					"surface", surface, "status", replay.Status)
 				writeProblem(w, http.StatusInternalServerError, codeInternal, "internal error")
 				return
 			}
 			_ = tx.Rollback(ctx)
-			writeRawJSON(w, stored.ResponseStatus, stored.ResponseBody)
+			writeRawJSON(w, replay.Status, replay.Body)
 			return
 		}
 

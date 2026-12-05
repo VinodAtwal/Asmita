@@ -222,6 +222,13 @@ filter (the tx's `app.tenant_id` is the gate; 009 §3). `system_batch` fixtures 
 
 `modules/directory/internal/idempotencystore` (new) + migration.
 
+> **Moved at M3.1** (036a D-idem, `036a` §3.6): the store code now lives in the shared lib
+> **`libs/idempotency`** — `idempotency.New("<schema>.<table>")` takes the schema-qualified table
+> (`directory.idempotency_keys` here, `authz.idempotency_keys` for the catalog) — so `modules/authz`
+> reuses the same implementation instead of copying it. Behaviour is identical (claim → finish,
+> canonical-JSON request hash below unchanged); the `directory.idempotency_keys` table and every
+> contract in this section are unchanged.
+
 `000005_admin_crud.up.sql` (verbatim, idempotent):
 
 ```sql

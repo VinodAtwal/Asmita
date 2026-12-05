@@ -18,6 +18,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	"github.com/VinodAtwal/Asmita/modules/audit"
 	"github.com/VinodAtwal/Asmita/modules/authn"
+	"github.com/VinodAtwal/Asmita/modules/authz"
 	"github.com/VinodAtwal/Asmita/modules/directory"
 	"github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
@@ -122,6 +123,9 @@ func runSeedOIDCConformance(args []string) error {
 	tenant, err := directory.NewProvisioner(pool).EnsureTenant(ctx, *slug, *region)
 	if err != nil {
 		return err
+	}
+	if err := authz.SeedBuiltin(ctx, pool, tenancy.Tenant{ID: tenant.ID, Region: tenant.Region}); err != nil {
+		return fmt.Errorf("authz seed: %w", err)
 	}
 	if err := directory.NewProvisioner(pool).EnsureSeedUser(ctx, tenant, authn.SeedSubject); err != nil {
 		return err

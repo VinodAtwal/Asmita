@@ -155,6 +155,7 @@ func main() {
 		onConfigChange := func(hookCtx context.Context, tenantID string) { res.Invalidate(hookCtx, tenantID) }
 
 		routes = append(routes, wireDirectory(log, tenantPool, systemPool, auditStore, reg, onConfigChange)...)
+		routes = append(routes, wireAuthz(log, tenantPool, auditStore)...)
 
 		authnRoutes, err := wireAuthn(ctx, log, checks, tenantPool, systemPool, envOr("TENANT_DATABASE_URL", dsn), auditStore, res.Resolve, cacheStore, authnCfg)
 		if err != nil {

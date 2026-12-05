@@ -1014,10 +1014,10 @@ answered by the user on 2026-12-04, every one at its recommended option**. Appro
 
 | Step | Command / proof | Result |
 |---|---|---|
-| build/vet/lint/unit | `make check` | *(pending)* |
-| integration + migration replay | `make test-integration` | *(pending)* |
-| docs links | `make docs-links` | *(pending)* |
-| Done-when live walk | §4 "Done-when proof" (seed → CRUD → grants → assignments → audit → cross-tenant probe → version movement) | *(pending)* |
+| build/vet/lint/unit | `make check` | **exit 0** — 0 FAILs across all modules, golangci-lint clean (2026-12-05, log `/tmp/m31-check.log`) |
+| integration + migration replay | `make test-integration` | **exit 0** — 51 pkgs, 0 FAILs (2026-12-05, log `/tmp/m31-integ2.log`); includes authz I1–I13 (`TestI12PolicyVersionOnReads`, `TestTenantReadIsolation`), cmd I14/I15, migration replay I1 (up→down→up, RLS FORCE ×7, `USAGE` grant, composite FK). **Environment incident:** the first full run failed only `TestE2LogoutDeliverOverRelay` (M2.7 relay test) — root-caused to a leftover M2.8 live-walk process (`.tmp/asmita-walk035`, started 2026-12-03) polling the shared dev DB's `authn.outbox` every 500 ms and stealing E2's deliver rows; the same failure reproduced at HEAD `d0a71d4` with **zero** M3.1 changes, and E2 passed standalone after `kill` — environmental, not an M3.1 regression (debug instrumentation fully reverted, `git status` clean) |
+| docs links | `make docs-links` | **exit 0** — 488 links (class L: 194, class C: 294), 2026-12-05 |
+| Done-when live walk | §4 "Done-when proof" (seed → CRUD → grants → assignments → audit → cross-tenant probe → version movement) — real binary on `:8099`, fresh tenants `walk31a<ts>`/`walk31b<ts>` (script `.tmp/m31-walk.log`) | **ALL STEPS OK** (2026-12-05): seed → 25 builtin permissions + `tenant-admin`, `policy_version=1` · create role **201, no `Location` header, pv 1→2** · 2 grants **204, pv 2→4** (one bump per mutation) · group+user created via directory admin API · user+group assigned **204, pv 4→6** · detail+list reads **counts 2/1/1, permission names, principal display names, pv=6 on both** · idempotent replay **byte-identical 201, no bump; same key + different values → 409, no bump** · **6 `authz.*` audit rows** (`role.create`×2, `permission.granted`×2, `assignment.added`×2), every one carries `resource_type`+`resource_id`, **zero PII-shaped keys/values** · cross-tenant probe: tenant B gets **404** on A's role, **empty** list, own `policy_version=1` (fully isolated) · pv trail `1→2→4→6→7 \| B=1` |
 
 ## 11. Manifest
 
@@ -1030,3 +1030,19 @@ answered by the user on 2026-12-04, every one at its recommended option**. Appro
 | Contract impact | §1 · 7 tables · 12 routes · 7 audit actions · 1 directory seam · 1 internal lib · 0 external deps · 0 events emitted |
 | Decisions | D-idem (§3.6) · seed data-only (§3.3) · system matrix (§3.6, **Q-S1 = b**) · naming (**Q1 = singular**, **Q10 = URL-safe ASCII**) · built-ins (**Q2 = one `tenant-admin`**) · all §8 answered 2026-12-04 |
 | Status | `APPROVED` 2026-12-04 by the user (after 2 grill rounds + all §8 answered) — build authorized |
+
+### 11.1 Build decisions (recorded at closeout, 2026-12-05)
+
+| # | Decision | Rationale |
+|---|---|---|
+| B1 | **Store mutations take the caller's `pgx.Tx`** (handler opens `tenancy.Begin`, passes the tx into `...Tx`-shaped store methods) instead of each store method opening its own tx as §3.5's prose says | Directory §3.4 precedent; **one tx still holds write + bump + audit + idempotency claim** — §3.6's atomicity is unchanged. Recorded per implementation-critic F3 (the §3.5 prose is the design's shorthand; README now cites this row) |
+| B2 | §3.4's bump `UPDATE` snippet renumbers `$3` → `$2` | The approved snippet used `$1`+`$3` with two bound args and no `$2` (typo copied from the INSERT); semantics identical |
+| B3 | Migration adds `GRANT USAGE ON SCHEMA authz TO tenant_app, system_batch;` | Not in the §3.2 DDL but required at runtime (schema-level privilege); mirrors `directory` 000001:36; proven by I1 (`has_schema_privilege`) |
+| B4 | All production store/seed SQL is schema-qualified (`authz.*`) | §3 snippets are unqualified shorthand; only the migration runner pins `search_path`; repo convention is `directory.`/`audit.` qualification |
+| B5 | `Entry.Source = "authz.catalog"` is set but **not persisted** — `audit_log` has no `source` column (source is outbox-only) | `audit.store.RecordAudit`'s column list is authoritative; tests assert actor/subject/payload |
+| B6 | Integration tests do **not** delete `audit_log` rows | D006 append-only trigger blocks DELETE even for the owner role; isolation is natural via fresh per-run tenant uuids |
+| B7 | Directory's swapped idempotency wrapper keeps the **deny-closed** error path (store failure ⇒ request fails, never bypasses the check) | Rule 9 posture; behaviour identical to the pre-move store |
+| B8 | `TestRequestHashStable` dropped with the move | Canonical-hash stability is covered by U3 (unit) + I17/I4 (byte-identical replay); the test asserted an implementation detail of the deleted package |
+| B9 | PATCH decodes into `map[string]json.RawMessage`: explicit `null` ⇒ 400, **unknown fields ignored**, `{}` ⇒ 200 no-op | §3.6's no-op contract (D017 precedent) with forward-compatible ignores; `null` is never a valid value type here |
+| B10 | Rename unique violation: pgconn `23505` ⇒ 409 `ErrConflict` | Maps the case-insensitive `lower(name)` unique index to the documented conflict code |
+| B11 | Grant/revoke with an empty role name ⇒ 400 `name is required` | Path-var validation before any lookup (no empty-string catalog query) |

@@ -9,12 +9,12 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/VinodAtwal/Asmita/libs/idempotency"
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/attributeschemastore"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/credentials"
-	"github.com/VinodAtwal/Asmita/modules/directory/internal/idempotencystore"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/identifiers"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/store"
@@ -38,7 +38,7 @@ type Deps struct {
 	Creds  *credentials.Store
 	Idents *identifiers.Store
 	Schema *attributeschemastore.Store
-	Idem   *idempotencystore.Store
+	Idem   *idempotency.Store
 	Audit  auditcontract.AuditRecorder
 	Outbox *outbox.Store
 	Log    *slog.Logger

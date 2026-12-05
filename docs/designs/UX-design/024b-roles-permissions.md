@@ -17,6 +17,16 @@ example data on `.example` (parent constraints 4/9).
 > pins the **UI-facing shape only** — the role list columns, the permission-catalog columns, the
 > assignment relation and the states/actions. `M3.1`'s design must satisfy that shape or raise a
 > finding against this doc before `M5.1` builds. No database column, type or API is invented here.
+>
+> **Resolved by `036a` (M3.1, APPROVED 2026-12-04).** The catalog design satisfies the pinned C7
+> shape (role list/detail, permission columns, assignment relation, states/actions — 12
+> `/admin/v1` routes) and raises **no finding** against this doc. Naming outcome (036a §8 Q1 = a):
+> permission names are **singular** `user.read`, so this wireframe's `users.read` cell is
+> confirmed fictional example data (parent constraint 4) — the singular form matches this doc's
+> own *Resource* column, ZITADEL's shipped convention and AuthZEN's `<resource>.<action>` (SD5).
+> The system-role rule the drawing only implies (delete disabled) is server-enforced by
+> `036a` §8 Q-S1 = b: `tenant-admin` is `is_system` — rename ✗ · delete ✗ · permission
+> grant/revoke ✗ · description ✓ · assignments ✓.
 
 ---
 

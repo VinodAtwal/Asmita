@@ -258,7 +258,8 @@ type AuditEntryView struct {
   ignored the same way (F4 — a stale cursor never errors, it lands on page 1).
 - **Filter set (v1):** Action (grouped `a-select`: Directory / Authentication / Authorization /
   Settings, plus `All actions`), Outcome (`All / Success / Failed / Denied`), Resource type
-  (`All / user / group / membership / attribute_schema / tenant` — §4's display-label→token map;
+  (`All / user / group / membership / attribute_schema / tenant / role / permission /
+  assignment` — §4's display-label→token map;
   `session`/`token` appear only once `023` fixes their tokens, and `schema`/`settings` are dropped
   because no writer emits them), Actor (`a-input search`, "contains"), Correlation ID
   (`a-input search`, exact), Time range (**presets**: `Last 24 hours / 7 days / 30 days / 90 days /
@@ -332,7 +333,7 @@ cannot produce it; it exists as the defensive branch for a URL someone edits by 
 ## 4. Audit action taxonomy (what C13 will contain — the vocabulary the filters/labels bind to)
 
 Writers today + approved upcoming vocabulary (current writers: `directory` `httpapi`,
-`authn` `opstorage`; upcoming: `023` §5.5 sessions/tokens, `M3.5` decision audit):
+`authn` `opstorage`, `authz` `httpapi` (M3.1); upcoming: `023` §5.5 sessions/tokens, `M3.5` decision audit):
 
 | Domain | Actions (raw token) | Human label | Derived outcome |
 | --- | --- | --- | --- |
@@ -347,6 +348,9 @@ Writers today + approved upcoming vocabulary (current writers: `directory` `http
 | | `authn.token.refresh_rotated` / `.policy_clamped` | Refresh token rotated / Token issued with clamped policy | Success |
 | | `authn.token.reuse_detected` | Reused token detected | **Denied** (token `detected`) |
 | | `authn.grant.revoked` / `authn.logout.delivered` / `.skipped{reason}` / `.delivery_failed` | App access revoked / Sign-out delivered / skipped / Sign-out delivery failed | Success / Success / **Failed** |
+| AuthZ (`M3.1` live) | `authz.role.create` / `authz.role.update` / `authz.role.delete` | Role created / updated / deleted | Success |
+| | `authz.permission.granted` / `authz.permission.revoked` | Permission granted / revoked | Success |
+| | `authz.assignment.added` / `authz.assignment.removed` | Role assignment added / removed | Success |
 | AuthZ (`M3.5`, upcoming) | `authz.decision.allow` / `authz.decision.deny` (final token from `M3.5`'s design) | Access allowed / Access denied | Success / **Denied** |
 
 **Rules bound by this taxonomy:** (a) the label map is *display data* — an unmapped token renders
@@ -370,6 +374,9 @@ use — critic finding 2):
 | Membership | `membership` | live (`directory`) |
 | Attribute schema | `attribute_schema` | live (`directory`) |
 | Tenant | `tenant` | live (`directory` tenant config) |
+| Role | `role` | live (`authz`, M3.1 `036a` §3.7) |
+| Permission | `permission` | live (`authz`, M3.1) |
+| Assignment | `assignment` | live (`authz`, M3.1 — `resource_id` is the **role** uuid; the principal is `principal_type`/`principal_id` metadata) |
 | Session | `session` | **hidden from the filter until `023` fixes the token** |
 | Token | `token` | **hidden until `023`** |
 
@@ -392,6 +399,7 @@ The **id** itself is `payload.resource_id`, else `audit_log.subject`, else nothi
 | `authn.login.succeeded` | `client_id`, `amr`, `aal`, `acr` — metadata, no token or identifier (M2.7 `034b` §3.1) |
 | `authn.login.failed` | `reason` (+ `attempts?`, `identifier_fp?` — a 12-hex fingerprint, allowlisted for render per §4b; `""` ⇒ the key is omitted) |
 | directory / settings actions | `resource_type` (and the id in `payload.resource_id` or `audit_log.subject`, per S1) |
+| `authz.*` catalog actions (M3.1, `036a` §3.7) | `resource_type` + `resource_id` (both mandatory — authz rows are audit-only with no `subject`) + per-action metadata: `name`, `description`, `permissions`, `old_name?`, `changed`, pre-delete counts / `role`, `permission` / `principal_type`, `principal_id` — ids, names and counts only, never PII |
 
 This table documents what is *stored*; S1's allowlist still governs what is *rendered*, so in v1
 live `authn.*` drawers show `"…": "<redacted>"` for every key — deliberate (Q3). A key starts

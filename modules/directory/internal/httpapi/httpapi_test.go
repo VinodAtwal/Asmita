@@ -11,21 +11,9 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/users"
 )
 
-func TestRequestHashStable(t *testing.T) {
-	a := requestHash("POST", "/admin/v1/users", []byte(`{"email":"a@b.c","name":"A"}`))
-	b := requestHash("POST", "/admin/v1/users", []byte(`{ "name": "A", "email": "a@b.c" }`))
-	if a != b {
-		t.Errorf("hash changed on JSON key order/whitespace: %s vs %s", a, b)
-	}
-	c := requestHash("POST", "/admin/v1/users", []byte(`{"email":"a@b.c","name":"B"}`))
-	if a == c {
-		t.Errorf("hash did not change for a different body")
-	}
-	d := requestHash("PATCH", "/admin/v1/users", []byte(`{"email":"a@b.c","name":"A"}`))
-	if a == d {
-		t.Errorf("request hash must include the method")
-	}
-}
+// The request-hash proof lives in libs/idempotency (TestRequestHashCanonical)
+// since D-idem moved the hash there; directory's call site is exercised by the
+// idempotent replay integration tests (cmd/asmita admin_integration_test).
 
 func TestRouteTable(t *testing.T) {
 	routes := AdminRoutes(Config{}, Deps{})

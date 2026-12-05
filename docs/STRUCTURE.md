@@ -24,6 +24,7 @@ Asmita/
 │   ├── audit/                 # M0.6  append-only audit trail + outbox proof  [schema: audit]
 │   ├── directory/             # M1.1  identity directory: tenancy root + users/groups/attrs/credentials [schema: directory]
 │   ├── authn/                 # M2.1  OIDC OP core: authorize/token/userinfo, keys, introspection [schema: authn]
+│   ├── authz/                 # M3.1  permission catalog: roles/permissions/assignments + RBAC admin API [schema: authz]
 │   └── <name>/                # every module has the same shape:
 │       ├── go.mod             #   module github.com/VinodAtwal/Asmita/modules/<name>
 │       ├── README.md          #   module dossier for agents (docs/templates/module-readme.md)
@@ -37,7 +38,8 @@ Asmita/
 │   ├── tenancy/               # M1.1  TenantCtx tx wrapper (SET LOCAL) + tenant_app/system_batch/tenant_lookup role pools (D008/M2.1)
 │   ├── tenantconfig/          # G1    capability/policy registry + resolver + profile bounds (D017); stdlib-only, sub-pkg profiles/ ships default/fips-140-3/gdpr-eu
 │   ├── cache/                 # G1    018 byte-oriented cache SPI seam (Get/Set/Delete/Close) + registry + default in-memory provider; stdlib-only
-│   └── ui/                    # S1b   032b render layer: `Page`/`Render` + the five 020c shells, the 46 020b `a-*` partials, 020a token/branding emission, hashed static assets + CSP/nonce helpers (all `go:embed`); router-agnostic (no chi), zero runtime deps
+│   ├── ui/                    # S1b   032b render layer: `Page`/`Render` + the five 020c shells, the 46 020b `a-*` partials, 020a token/branding emission, hashed static assets + CSP/nonce helpers (all `go:embed`); router-agnostic (no chi), zero runtime deps
+│   └── idempotency/           # M3.1  tx-based idempotency store (`Claim`/`Finish`, canonical-JSON request hash) — moved from `directory/internal/idempotencystore` (036a D-idem); imported by `directory` + `authz`
 ├── plugins/                   # provider plugins — own go.mod, carry a third-party dep, register a libs/ seam impl
 │   └── cache-redis/           # G1    018 libs/cache provider backed by go-redis (own go.mod; imported only when cmd selects it)
 ├── scripts/
@@ -98,7 +100,7 @@ Asmita/
 | HTTP routing / correlation / health / tenant resolution | `modules/gateway` |
 | Domain logic with its own schema | `modules/<name>/internal/` |
 | Interfaces/DTOs another module must consume | `modules/<name>/contract/` (zero deps) |
-| Authorization policies / Check seam | authZ module (`contract/Check` interface; D007/M3) |
+| Authorization policies / Check seam | `modules/authz` (M3.1 ships the tenant-scoped catalog + admin API; the AuthZEN-shaped `contract/Check` PDP seam arrives at M3.2 — D007/M3, ADR `006`) |
 | Wiring, lifecycle (errgroup/Supervisor), build tags | `cmd/asmita/` |
 | Reusable pure logic (envelope, registries, hashing helpers) | `libs/<name>/` |
 | DB migration | `modules/<name>/migrations/` (embedded; run at deploy, not bootstrap) |
@@ -266,6 +268,16 @@ module's `go.mod`+`go.sum` in the same change.
 > replaced MailHog (archived + unfixed stored XSS). In-repo edges: `modules/authn` →
 > `modules/directory/contract` (`IdentifierResolver`, and `UserWriter.SetPassword`, both already
 > declared in S4a) — no new seam, no new module.
+>
+> **M3.1 (`036`/`036a` permission catalog) adds no Go dependency and no env var.** The catalog,
+> admin HTTP surface, seed and audit wiring are stdlib + the already-chosen `jackc/pgx/v5`. In-repo
+> edges it records: `modules/authz` → `modules/directory/contract` (the `PrincipalReader` seam,
+> consumer-defined), `modules/authz` + `modules/directory` → `libs/idempotency` (D-idem: the store
+> moved out of `directory/internal/idempotencystore` into the shared lib — behaviour identical,
+> hash stays canonical-JSON), and `cmd/asmita` → `modules/authz` (12 admin routes + the seed hook in
+> `runSeedOIDCConformance`). The `authz` schema ships `000001_authz_catalog` (7 tables, RLS
+> ENABLE+FORCE, `GRANT USAGE` for the login roles); `DIRECTORY_TENANT_ID`/`DIRECTORY_REGION` are
+> re-used, not extended.
 
 ## 6. Conventions
 
@@ -300,7 +312,7 @@ module's `go.mod`+`go.sum` in the same change.
 | `TENANT_LOGIN_PASSWORD` | password applied to `tenant_login` by `asmita provision-logins` (M1.6, 014 Q2=C) | — (dev/CI: `tenantlogin`) |
 | `SYSTEM_LOGIN_PASSWORD` | password applied to `system_login` by `asmita provision-logins` (M1.6, 014 Q2=C) | — (dev/CI: `systemlogin`) |
 | `HTTP_ADDR` | gateway listen address | `:8080` |
-| `DIRECTORY_TENANT_ID` / `DIRECTORY_REGION` | dev/CLI tenant context stand-in until M2 (routes mount only when set — deny-closed) | — / `local` |
+| `DIRECTORY_TENANT_ID` / `DIRECTORY_REGION` | dev/CLI tenant context stand-in until M2 (routes mount only when set — deny-closed); gates **both** the directory admin API and the authz admin API (`036a` §3.9) | — / `local` |
 | `AUDIT_RELAY_POLL_MS` / `AUDIT_RELAY_BATCH` | audit relay tuning | `500` / `100` |
 | `DIRECTORY_RELAY_POLL_MS` / `DIRECTORY_RELAY_BATCH` | directory relay tuning (fall back to the audit values) | audit values |
 | `AUTHN_RELAY_POLL_MS` / `AUTHN_RELAY_BATCH` | authn outbox relay tuning (M2.7, `034a` §3.7; fall back to the audit values) | audit values |

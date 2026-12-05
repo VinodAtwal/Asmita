@@ -21,7 +21,7 @@ Each kind of knowledge has exactly **one** authoritative home. Everything else p
 | **Dependency policy** (every dep justified) | `docs/STRUCTURE.md` §5 + each `go.mod` | Small-libs policy |
 | **Conventions & env inventory** | `docs/STRUCTURE.md` §6 | |
 | **What is being built, order, status, proof gates** | `MILESTONES.md` | Tasks, parts, `[x]` status |
-| **Architecture decisions (one page each)** | `docs/decisions/NNN-<slug>.md` | ADRs 001–004 today |
+| **Architecture decisions (one page each)** | `docs/decisions/NNN-<slug>.md` | ADRs 001–006 today |
 | **Design proposals, acceptance criteria, verify records** | `docs/designs/<part>/NNN-<slug>.md` | Approved before code; §8 decisions, §10 verify |
 | **Design lifecycle & template** | `docs/designs/README.md`, `docs/designs/TEMPLATE.md` | How designs are written and approved |
 | **Module dossiers (agent-facing)** | `modules/<name>/README.md` | Template: `docs/templates/module-readme.md` |
@@ -87,7 +87,7 @@ it. Element-by-element verdict: **present · gap → created · mapped · deferr
 | `docs/index.md` | **gap → created** | this file |
 | `docs/product/` (vision, glossary, NFRs) | mapped | `README.md` (vision) · `docs/decisions/` · NFRs in `007` §5 + `MILESTONES.md` proof gates |
 | `docs/architecture/` | **gap → created** | `docs/architecture/` (5 files) |
-| `docs/decisions/` | present | `docs/decisions/NNN-*.md` (ADRs 001–004) |
+| `docs/decisions/` | present | `docs/decisions/NNN-*.md` (ADRs 001–006) |
 | `docs/designs/README.md`, `docs/designs/TEMPLATE.md` | present | design lifecycle + template |
 | `docs/templates/module-readme.md` | present | module dossier template |
 | `docs/contracts/{api,events,schemas}` | mapped (*declared, not yet created*) | `docs/openapi/<module>.yaml` is declared in `STRUCTURE.md` §3; the directory does not exist until M5.2 |

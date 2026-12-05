@@ -10,7 +10,6 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/attributeschemastore"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/credentials"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/httpapi"
-	"github.com/VinodAtwal/Asmita/modules/directory/internal/idempotencystore"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/identifiers"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/outbox"
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/store"
@@ -18,6 +17,7 @@ import (
 	"github.com/VinodAtwal/Asmita/modules/directory/internal/users"
 	gwycontract "github.com/VinodAtwal/Asmita/modules/gateway/contract"
 
+	"github.com/VinodAtwal/Asmita/libs/idempotency"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig/profiles"
 )
@@ -53,6 +53,14 @@ func AdminRoutes(cfg AdminConfig, tenantPool, systemPool *pgxpool.Pool, audit au
 	idents := identifiers.New(tenantPool)
 	schema := attributeschemastore.New(tenantPool)
 	outb := outbox.NewStore(systemPool)
+	// The idempotency store lives in libs/idempotency since its second use
+	// (036a D-idem); New validates the constant table name — an error here is
+	// impossible, and the deny-closed answer is to mount nothing.
+	idem, err := idempotency.New("directory.idempotency_keys")
+	if err != nil {
+		log.Error("directory admin disabled: idempotency store init failed", "err", err)
+		return nil
+	}
 	// The spine is ONE implementation of the user create/update sequence shared
 	// by this admin handler and contract.UserWriter (032ea D-E3).
 	spine := users.New(users.Deps{
@@ -65,7 +73,7 @@ func AdminRoutes(cfg AdminConfig, tenantPool, systemPool *pgxpool.Pool, audit au
 		Creds:          creds,
 		Idents:         idents,
 		Schema:         schema,
-		Idem:           idempotencystore.New(),
+		Idem:           idem,
 		Audit:          audit,
 		Outbox:         outb,
 		Log:            log,

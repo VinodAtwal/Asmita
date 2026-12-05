@@ -4,6 +4,7 @@ use (
 	./cmd/asmita
 	./libs/cache
 	./libs/evbus
+	./libs/idempotency
 	./libs/ids
 	./libs/spi
 	./libs/tenancy
@@ -11,6 +12,7 @@ use (
 	./libs/ui
 	./modules/audit
 	./modules/authn
+	./modules/authz
 	./modules/directory
 	./modules/gateway
 	./plugins/cache-redis

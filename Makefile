@@ -47,6 +47,7 @@ test-integration:
 	go run ./cmd/asmita migrate -schema audit -dir modules/audit/migrations up; \
 	go run ./cmd/asmita migrate -schema directory -dir modules/directory/migrations up; \
 	go run ./cmd/asmita migrate -schema authn -dir modules/authn/migrations up; \
+	go run ./cmd/asmita migrate -schema authz -dir modules/authz/migrations up; \
 	go run ./cmd/asmita provision-logins; \
 	for d in $(MODULES); do echo "==> test-integration $$d"; (cd "$$d" && go test -tags=integration -p 1 ./...) || exit 1; done
 
