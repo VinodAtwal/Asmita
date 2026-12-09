@@ -20,6 +20,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -345,6 +346,65 @@ func (s *Store) PolicyVersion(ctx context.Context, t tenancy.Tenant) (int64, err
 		return 0, fmt.Errorf("catalog: policy version: %w", err)
 	}
 	return v, nil
+}
+
+// EvalResult is the outcome of one catalog evaluation (`036b` §3.5).
+type EvalResult struct {
+	Known   bool // a permission row exists for the action (else unknown_action)
+	Granted bool // an assignment path exists (meaningless when !Known)
+}
+
+// Granted evaluates whether the tenant user holds the named permission.
+// userID must be a parsed uuid (PDP parses first); groupIDs may be empty.
+// Own tx via tenancy.Begin (`036a` §3.5 read pattern — `PolicyVersion`
+// precedent); RLS + explicit tenant_id (I6). The action name matches
+// case-insensitively via lower(name) = lower($2) — the write path's
+// predicate (resolvePermission) and the ux_permissions_tenant_name
+// expression index; an exact match would miss the index and disagree with
+// the write path.
+func (s *Store) Granted(ctx context.Context, t tenancy.Tenant, action string,
+	userID uuid.UUID, groupIDs []uuid.UUID) (EvalResult, error) {
+	tx, err := tenancy.Begin(ctx, s.pool, t)
+	if err != nil {
+		return EvalResult{}, fmt.Errorf("catalog: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var r EvalResult
+	err = tx.QueryRow(ctx, `
+WITH perm AS (
+    SELECT id
+      FROM authz.permissions
+     WHERE tenant_id = $1
+       AND lower(name) = lower($2)
+)
+SELECT EXISTS (SELECT 1 FROM perm) AS known,
+       COALESCE((
+           SELECT EXISTS (
+               SELECT 1
+                 FROM perm p
+                 JOIN authz.role_permissions rp
+                   ON rp.tenant_id    = $1
+                  AND rp.permission_id = p.id
+                WHERE EXISTS (
+                          SELECT 1 FROM authz.role_user_assignments rua
+                           WHERE rua.tenant_id = rp.tenant_id
+                             AND rua.role_id   = rp.role_id
+                             AND rua.user_id   = $3
+                      )
+                   OR EXISTS (
+                          SELECT 1 FROM authz.role_group_assignments rga
+                           WHERE rga.tenant_id = rp.tenant_id
+                             AND rga.role_id   = rp.role_id
+                             AND rga.group_id  = ANY($4::uuid[])
+                      )
+           )
+       ), false) AS granted`,
+		t.ID, action, userID, groupIDs).Scan(&r.Known, &r.Granted)
+	if err != nil {
+		return EvalResult{}, fmt.Errorf("catalog: granted: %w", err)
+	}
+	return r, nil
 }
 
 // ---------- mutations (caller's tx; §3.5) ----------

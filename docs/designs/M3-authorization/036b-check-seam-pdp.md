@@ -226,7 +226,7 @@ package contract
 // MembershipState is the check-time view of one tenant user (036b §3.4).
 type MembershipState struct {
     Active   bool     // user exists AND status = 'active'
-    GroupIDs []string // ACTIVE memberships; always empty when !Active
+    GroupIDs []string // ACTIVE memberships of LIVE groups (tombstoned groups excluded); always empty when !Active
 }
 
 type MembershipReader interface {
@@ -254,12 +254,33 @@ SELECT u.status = 'active' AS active,
          ON m.tenant_id = u.tenant_id
         AND m.user_id   = u.id
         AND m.status    = 'active'
+        AND EXISTS (SELECT 1
+                      FROM directory.groups g
+                     WHERE g.tenant_id = m.tenant_id
+                       AND g.id        = m.group_id
+                       AND g.status    = 'active')
  WHERE u.tenant_id = $1
    AND u.id        = $2
 ```
 
+- **The `groups` EXISTS is a post-build amendment (F2=a, user-answered 2026-12-09)**: group
+  delete is a soft-delete that touches only `groups.status='deleted'` — memberships stay
+  `active` (`000002:44-45` allows `active|revoked` only) and `role_group_assignments` rows
+  persist with no cross-schema cascade (`httpapi/groups.go` `DeleteGroup` ⇒
+  `UpdateGroup{Status:"deleted"}`). Without the predicate the seam hands tombstoned group ids
+  to the PDP, whose grants then survive the tombstone **unboundedly** — no `policy_version`
+  bump ever keys them out, breaking Q4's "directory-side changes stop granting ≤30s"
+  objective (the same hole B2 names for *users*, applied to groups). The predicate lives in
+  the seam (one round trip, directory owns both tables, rule 2). Alternatives: (i) seam-side
+  `status='active'` EXISTS (**chosen** — one predicate + one integration case, deny-closed,
+  group-delete semantics untouched); (ii) `DeleteGroup` revokes memberships in the same tx
+  (bigger blast radius, loses restore-with-memberships, directory M1-scope change, needs its
+  own audit/outbox consideration); (iii) accept as a known limitation (leaves a live
+  authorization-correctness gap for M3.3's PEP). Rejected: (ii) over-reach for M3.2, (iii)
+  unbounded staleness.
 - **0 rows** ⇒ unknown user ⇒ `{Active:false}` (never an error).
-- **Rows with NULL `group_id`** ⇒ active user, no groups.
+- **Rows with NULL `group_id`** ⇒ active user, no live groups (no membership matched the ON
+  predicate — none at all, or only tombstoned/revoked ones).
 - **`!Active` ⇒ `GroupIDs` must be `nil`** (contract invariant): a disabled user may retain
   active membership rows — the impl discards them when `active = false` so the PDP never
   evaluates a disabled user's groups.
@@ -553,9 +574,14 @@ func wireAuthzChecker(ctx context.Context, log *slog.Logger, tenantPool *pgxpool
             return nil, fmt.Errorf("authz check cache: register redis: %w", err)
         }
     }
+    // Clamp: max <= 0 would silently disable the Q6=a bound (memory.go only
+    // enforces max > 0) — same footgun class as the TTL clamp above (B12).
+    maxEntries := envInt("AUTHZ_CHECK_CACHE_MAX", 10000)
+    if maxEntries <= 0 { maxEntries = 10000 }
     c, err := cache.Open(ctx, provider, cache.Config{
         URL:        envOr("AUTHZ_CHECK_CACHE_URL", ""), // redis only (redis.go:27)
         DefaultTTL: ttl,
+        MaxEntries: maxEntries, // Q6=a: bound orphaned version-keys
         Log:        log,
     })
     if err != nil { return nil, fmt.Errorf("authz check cache: %w", err) }
@@ -610,6 +636,7 @@ change):
 | `AUTHZ_CHECK_CACHE_TTL` | decision-cache TTL (`envDuration`) | `30s` (Q4) |
 | `AUTHZ_CHECK_CACHE_PROVIDER` | `libs/cache` provider name for decisions | `memory` (B9) |
 | `AUTHZ_CHECK_CACHE_URL` | provider dial URL, redis only (`envOr`) | `""` (B9; ignored by memory) |
+| `AUTHZ_CHECK_CACHE_MAX` | `MaxEntries` bound on the memory provider (Q6=a); `<= 0` clamped back to the default (build critic F5) | `10000` (Q6) |
 
 ### 3.10 Defaults summary (option sets live in §8)
 
@@ -684,14 +711,17 @@ cmd-side (I12).
 | I7 | **Timeout E2E (Done-when #1)**: `Timeout=1ns` (and separately a pre-cancelled ctx) ⇒ every Check ⇒ `{false,"pdp_timeout"}`, nil error, against the *real* store |
 | I8 | Cross-tenant: permission seeded **in tenant A as well** (so `Known=true` there) while the identical role + binding + user assignment exist **only in tenant B** ⇒ tenant A's check ⇒ `{false,"no_matching_grant"}` — **not** `unknown_action`: B's role/assignment rows are invisible to A (RLS + explicit `tenant_id`); had the permission also been absent in A the reason would be `unknown_action` and the isolation proof would be weaker |
 | I9 | Unseeded tenant: version `0` path works (deny **`unknown_action`** — no permission rows exist to be `Known`, `PolicyVersion:0`, cached under `0`-keys) |
-| I10 | `cmd/asmita` wiring (`cmd/asmita/authz_integration_test.go`): **the single successful `wireAuthzChecker` call in the whole package** — the registry is process-global and a duplicate `Register` fails loudly. Structure: one test function that sets `t.Setenv("AUTHZ_CHECK_CACHE_TTL","100ms")` **at the top** (so the constructed checker carries a 100 ms TTL for I12) with two ordered subtests: (1) invalid `AUTHZ_CHECK_CACHE_PROVIDER` ⇒ wiring error (it fails at `cache.Open` **before** `Register`), then (2) valid wiring ⇒ registers `DefaultChecker`, `contract.Default()` non-nil. **No other test calls `wireAuthzChecker`.** |
+| I10 | `cmd/asmita` wiring (`cmd/asmita/authz_integration_test.go`): **the single successful `wireAuthzChecker` call in the whole package** — the registry is process-global and a duplicate `Register` fails loudly. Structure: one test function that sets `t.Setenv("AUTHZ_CHECK_CACHE_TTL","100ms")` **at the top** (so the constructed checker carries a 100 ms TTL for I12) **and `t.Setenv("AUTHZ_CHECK_TIMEOUT","2s")`** (build decision D5: the live E2E runs up to 3 tx per miss — the shipped 100 ms default is a production latency budget, not a test constraint; the env knob is the sanctioned override) with two ordered subtests: (1) invalid `AUTHZ_CHECK_CACHE_PROVIDER` ⇒ wiring error (it fails at `cache.Open` **before** `Register`), then (2) valid wiring ⇒ registers `DefaultChecker`, `contract.Default()` non-nil. **No other test calls `wireAuthzChecker`.** |
 | I11 | *(relocated — was here)* the `libs/cache` Q6=a bound is a **unit** test in `libs/cache/memory_test.go` (no PG): over-cap Sets evict expired-first and hold ≤ `MaxEntries` |
 | I12 | **Live seam E2E (cmd, real directory + real PDP)**: seeded as I10's wiring test runs first in the same file (source order) — **no second `wireAuthzChecker` call; reuses `contract.Default()`**, which I10 constructed with `AUTHZ_CHECK_CACHE_TTL=100ms`. Seed directory user + group + active membership + authz permission/role/`role_group_assignments` ⇒ wired `contract.Default().Check` ⇒ `{true,"granted"}` through the **real** `MembershipReader` (catches a nil/mis-wired `Members`); then `UPDATE directory.users SET status='disabled'` ⇒ allow persists <TTL then `{false,"unknown_principal"}` (real disable → deny composition) |
 
 `modules/directory/internal/memberships/membership_integration_test.go` (real SQL, no fake):
-active user + 2 active + 1 revoked membership ⇒ `{true, [2 ids]}`; disabled user ⇒
-`{false, []}` (contract invariant: `GroupIDs` empty when `!Active`); unknown id ⇒
-`{false, []}`; cross-tenant user ⇒ `{false, []}` (RLS); empty tenant id ⇒ `{false, []}`.
+active user + 2 active + 1 revoked membership ⇒ `{true, [2 ids]}`; **tombstoned group
+(`groups.status='deleted'`) with a still-active membership ⇒ its id excluded from
+`GroupIDs`** (F2=a amendment, §3.4 — explicit subtest + the `[g1,g2]` want-list); disabled
+user ⇒ `{false, []}` (contract invariant: `GroupIDs` empty when `!Active`); unknown id ⇒
+`{false, []}`; cross-tenant user ⇒ `{false, []}` (RLS, with an own-tenant control proving
+the row exists); empty tenant id ⇒ `{false, []}`.
 
 **Done-when mapping**: #1 ⇒ **U8/U9 + I7** (all steps + E2E) · #2 ⇒ **U13/U14 + I4**
 (unit + E2E, no-TTL-wait proof).
@@ -736,6 +766,7 @@ Depends: **M3.1 ✓** (`036a` build closed). Blocks: **M3.3 (#88)**, **M3.4 (#89
 | **Q5** | Cache allow, deny, or both? | (a) **both** under version-locked keys; (b) allow-only. | **(a)** — research §3 synthesis: a stale *deny* is fail-closed anyway; allow-only re-queries on every denied request (deny-heavy traffic ⇒ PG amplification). Errors/timeouts stay uncached either way. |
 | **Q6** | Cache bound — `libs/cache` memory provider has **no janitor** (lazy expiry on access only), and version-keyed keys are *never re-read* after a bump ⇒ orphaned entries accumulate until restart (research §3 sizing gap). | (a) add optional `MaxEntries` + expired-first eviction on `Set` to `libs/cache` memory (default `0` = current unbounded ⇒ confres/authn unaffected; `AUTHZ_CHECK_CACHE_MAX`, default `10000`); (b) TTL-only + document the boundless assumption (OPA ships an LRU; Zitadel ships *no* cross-request cache); (c) authz-local bounded map bypassing `libs/cache` (violates SD7's single cache seam). | **(a)** — fixes the orphan leak for *every* memory-cache consumer with ~15 additive lines and a default that changes no existing behaviour; (b) leaks per bump × principal; (c) forks the seam. |
 | **Q7** | Membership seam shape? | (a) **new sealed `directory/contract.MembershipReader`** with one `State(ctx,tenantID,userID) → {Active, GroupIDs}` round trip; (b) widen `PrincipalReader` with a groups method; (c) authz reads `directory` tables directly. | **(a)** — rule 2 + Cedar "membership is the IdP's" + `036a` §3.8 consumer-defined-seam precedent; check-path needs Active+groups atomically (B2) which the display-oriented `PrincipalReader` does not model; (c) is forbidden. |
+| **Q8** | *(post-build, critic F2)* A soft-deleted group keeps granting: `DeleteGroup` only sets `groups.status='deleted'` (`httpapi/groups.go`), memberships stay `active`, and the §3.4 seam SQL never consults `directory.groups` ⇒ tombstoned groups' grants survive **unboundedly** (no version bump keys them out — breaks Q4's ≤30s objective). The build reproduced the approved SQL verbatim, so the fix changes the design. | (a) **seam SQL adds a `directory.groups ... status='active'` EXISTS** + one integration case; (b) `DeleteGroup` revokes memberships in the same tx (directory-side write change); (c) accept as a known limitation until M3.3. | **(a)** — one predicate in the one place that reads memberships for authz (rule 2, same schema), deny-closed, group-delete semantics untouched; (b) over-reach for M3.2 (blast radius, loses restore-with-memberships, own audit/outbox); (c) leaves a live authorization-correctness gap for the PEP to enforce. **Answered by the user 2026-12-09 = (a)**; §3.4/§4 amended accordingly. |
 
 **Answered by the user 2026-12-08 — Q1–Q7 all = (a)** (ctx helpers · `100ms` · in-module
 singleflight · `30s` TTL · both outcomes cached · `MaxEntries` bound · sealed
@@ -752,6 +783,26 @@ B9 provider env · B10 real `AuditRecorder` in deps · B11 cmd registers the fac
 (`spi.Register` main.go:226 precedent; no `RegisterPGChecker` wrapper) · B12 env clamp
 (`timeout <= 0` / `ttl <= 0` ⇒ defaults — TTL `0` would never expire in the memory provider,
 voiding Q4's bound).
+
+**Post-build implementation-critic (independent `implementation-critic`, 2026-12-09) —
+verdict APPROVED WITH CHANGES; dispositions:**
+
+- **F2 → Q8 (user-answered, option (a))**: the tombstoned-group grant hole above — §3.4/§4
+  amended, seam SQL + integration case built.
+- **F1 (applied)**: the `unknown_principal` deny was cached via `deny(...)` with
+  `PolicyVersion: 0`, so the §3.6 read gate (`d.PolicyVersion == version`) dropped it on
+  every re-read for tenants at version ≥1 — a written-but-dead entry (2 tx per re-check, no
+  singleflight dedupe, bound occupied). Fixed: the cached deny now carries the key's
+  `version`; regression added to U5 (two identical inactive-principal checks ⇒
+  `Members.State` called once).
+- **F5 (applied)**: `AUTHZ_CHECK_CACHE_MAX <= 0` silently disabled the Q6=a bound (memory
+  provider only enforces `max > 0`) — clamped back to `10000` in `wireAuthzChecker`, same
+  footgun class as B12.
+- **F6 (applied)**: `ReasonUnsupportedPrinc` → `ReasonUnsupportedPrincipal` (naming).
+- **F4 (accepted, not a defect)**: I5/I12's 100 ms TTL windows are timing-sensitive by
+  construction (the §4 spec fixes `100ms` literally); realistic cost is milliseconds, so the
+  tests stand as written rather than widening the window and deviating from §4.
+- **F3 (docs)**: the §5 same-change docs + §10 verify record — tracked at close.
 
 ## 9. Grill record
 
@@ -911,9 +962,41 @@ new. §8 Q1–Q7 remain the user's decision.
 
 ## 10. Verify record (build)
 
-_pending — commands + exit status recorded here at close: `make check` ·
-`make test-integration` · `make docs-links` · Done-when proofs (U8/I7 timeout-deny,
-U13/I4 cache-invalidation)._
+Recorded **2026-12-09**, after the implementation-critic round (F1/F5/F6 applied, F2=a
+amendment built, F4 accepted) — logs `.tmp/m32-{check,integration}.log`:
+
+| Command | Result |
+|---|---|
+| `make check` (build + vet + lint + boundary + unit, all modules) | **exit 0** — 0 `FAIL` lines, golangci-lint **0 issues**, gofmt clean |
+| `make test-integration` (`-tags=integration`, real Postgres per MILESTONES env) | **exit 0** — **55 pkgs `ok`**, 0 `FAIL` |
+| `make docs-links` | **exit 0** — 490 links checked (class L: 194, class C: 296) |
+
+**Done-when #1 — all checks deny on timeout** (named runs, all PASS):
+
+- **U8** `TestCheckTimeoutEveryStep` — every step (version read / `Members.State` /
+  `Granted` / flight wait) denies `pdp_timeout`.
+- **U9** `TestCheckPreCancelledContextDeniesWithoutStoreCall` — pre-cancelled parent ⇒
+  deny, zero DB calls.
+- **I7** `TestTimeoutAgainstRealStore` — subtests `1ns deadline` + `pre-cancelled parent`
+  ⇒ `{false,"pdp_timeout"}`, nil error, against the **real** store.
+
+**Done-when #2 — cache invalidation** (named runs, all PASS):
+
+- **U13** `TestVersionBumpInvalidatesCache` — version bump ⇒ re-evaluates, new
+  `PolicyVersion`, no TTL wait. **U14** `TestTTLExpiryReEvaluates` — TTL backstop.
+- **I4** `TestVersionBumpInvalidatesLiveCache` — live: warm allow → `store.UnassignUser`
+  (in-tx `policy_state` bump) → **immediate** deny, no TTL sleep.
+- **I5** `TestDirectoryStalenessBoundedByTTL` — directory-side flip (no version bump) stops
+  granting < 100 ms.
+
+**Live composition (`cmd/asmita`, real directory → real seam → real PDP)**: **I10**
+`TestWireAuthzCheckerRegistersDefault` (invalid provider fails before register; valid wiring
+registers `DefaultChecker`) · **I12** `TestCheckerLiveSeamE2E` (0.20 s, seeded rows +
+`contract.Default()` reuse) — both PASS.
+
+Unit suites green across `libs/tenancy`, `libs/cache`, `modules/authz/contract`,
+`modules/authz/internal/{pdp,catalog,httpapi}`, `modules/directory` (membership guards +
+seam integration incl. the F2=a tombstoned-group case), `cmd/asmita`.
 
 ## 11. Manifest
 
@@ -921,8 +1004,21 @@ U13/I4 cache-invalidation)._
   **Migrations**: none ·
   **New external deps**: none (`libs/cache` is in-repo; x/sync only if Q3=b) ·
   **New env**: `AUTHZ_CHECK_TIMEOUT`, `AUTHZ_CHECK_CACHE_TTL`, `AUTHZ_CHECK_CACHE_PROVIDER`,
-  `AUTHZ_CHECK_CACHE_URL`
-  (+ `AUTHZ_CHECK_CACHE_MAX` if Q6=a) · **Events**: none (SD3) · **Audit rows**: none (M3.5).
+  `AUTHZ_CHECK_CACHE_URL`, `AUTHZ_CHECK_CACHE_MAX` (all five shipped) · **Events**: none (SD3) ·
+  **Audit rows**: none (M3.5).
 - **Tests**: U1–U21 (U21 in `contract/registry_test.go`) + tenancy/membership units ·
   I1–I12 + membership integration · Done-when mapped (§4).
+- **Build decisions (recorded, not user questions)**: D1 registry **lookup** failure NOT
+  memoised — only factory results are (a later `Register` must still make `Default()` work) ·
+  D2 `newMemory(defaultTTL, maxEntries)` signature change (`cache_test.go` caller updated to
+  `newMemory(time.Minute, 0)`) · D3 evict-before-insert in the memory provider so the
+  incoming key survives the Q6=a bound · D4 the pdp integration fixture uses a local
+  `nopAudit` implementing `auditcontract.AuditRecorder` (one method) instead of importing
+  `modules/audit` root (F3 boundary rule) · D5 I10 also sets
+  `AUTHZ_CHECK_TIMEOUT=2s` for test determinism over the 100 ms prod default (§4 I10) · D6
+  I10's pools + cache are intentionally unclosed (I12 reuses `contract.Default()`) and the
+  unit-test fakes live in untagged `pdp_test.go`, shared by the integration file (same
+  package) · post-build critic **F1/F5/F6 applied, F4 accepted** (§8).
+- Note: `libs/cache/memory_test.go` is **created** (§3.1 lists it under Modified — the file
+  did not exist at design time; I11 requires it).
 - **Status**: `APPROVED` 2026-12-08 by the user (after 2 grill rounds + all §8 answered at recommended options) — **M3.2 build authorized**.

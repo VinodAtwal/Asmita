@@ -33,6 +33,11 @@ type Cache interface {
 type Config struct {
 	URL        string
 	DefaultTTL time.Duration
+	// MaxEntries bounds the built-in memory provider (0 = unbounded, the
+	// default). Over the bound, Set evicts expired entries first, then any
+	// remaining entries, so the map never grows past the bound. Redis ignores
+	// it (server-side eviction owns that bound).
+	MaxEntries int
 	Log        *slog.Logger
 }
 
@@ -71,7 +76,7 @@ func Open(ctx context.Context, name string, cfg Config) (Cache, error) {
 		name = DefaultName
 	}
 	if name == DefaultName {
-		return newMemory(cfg.DefaultTTL), nil
+		return newMemory(cfg.DefaultTTL, cfg.MaxEntries), nil
 	}
 	mu.RLock()
 	p, ok := registry[name]

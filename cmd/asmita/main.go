@@ -152,6 +152,13 @@ func main() {
 		}
 		res, cacheStore := wireConfRes(ctx, log, tenantPool, reg)
 		defer func() { _ = cacheStore.Close() }()
+
+		chkCache, err := wireAuthzChecker(ctx, log, tenantPool, auditStore)
+		if err != nil {
+			log.Error("authz checker wiring failed", "err", err)
+			os.Exit(1)
+		}
+		defer func() { _ = chkCache.Close() }()
 		onConfigChange := func(hookCtx context.Context, tenantID string) { res.Invalidate(hookCtx, tenantID) }
 
 		routes = append(routes, wireDirectory(log, tenantPool, systemPool, auditStore, reg, onConfigChange)...)

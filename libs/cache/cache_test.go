@@ -82,7 +82,7 @@ func TestOpenUnknownProvider(t *testing.T) {
 }
 
 func TestRegisterDuplicate(t *testing.T) {
-	p := func(context.Context, Config) (Cache, error) { return newMemory(time.Minute), nil }
+	p := func(context.Context, Config) (Cache, error) { return newMemory(time.Minute, 0), nil }
 	if err := Register("dup-test", p); err != nil {
 		t.Fatalf("Register: %v", err)
 	}

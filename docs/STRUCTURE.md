@@ -100,7 +100,7 @@ Asmita/
 | HTTP routing / correlation / health / tenant resolution | `modules/gateway` |
 | Domain logic with its own schema | `modules/<name>/internal/` |
 | Interfaces/DTOs another module must consume | `modules/<name>/contract/` (zero deps) |
-| Authorization policies / Check seam | `modules/authz` (M3.1 ships the tenant-scoped catalog + admin API; the AuthZEN-shaped `contract/Check` PDP seam arrives at M3.2 — D007/M3, ADR `006`) |
+| Authorization policies / Check seam | `modules/authz` (M3.1 ships the tenant-scoped catalog + admin API; M3.2 ships the AuthZEN-shaped `contract/Check` seam + default PG PDP + version-keyed decision cache — D007/M3, ADR `006`, design `036b`) |
 | Wiring, lifecycle (errgroup/Supervisor), build tags | `cmd/asmita/` |
 | Reusable pure logic (envelope, registries, hashing helpers) | `libs/<name>/` |
 | DB migration | `modules/<name>/migrations/` (embedded; run at deploy, not bootstrap) |
@@ -278,6 +278,14 @@ module's `go.mod`+`go.sum` in the same change.
 > `runSeedOIDCConformance`). The `authz` schema ships `000001_authz_catalog` (7 tables, RLS
 > ENABLE+FORCE, `GRANT USAGE` for the login roles); `DIRECTORY_TENANT_ID`/`DIRECTORY_REGION` are
 > re-used, not extended.
+>
+> **M3.2 (`036b` check seam + default PG PDP) adds no Go dependency** (the singleflight is in-module,
+> Q3=a). Edges it records: `modules/authz` → `libs/cache` (version-keyed decision cache — provider from
+> `AUTHZ_CHECK_CACHE_PROVIDER`; Q6=a adds the `MaxEntries` field + expired-first eviction to the
+> memory provider), `modules/authz` → `libs/tenancy` (tenant-from-ctx, rule 4), and the widened
+> `modules/authz` → `modules/directory/contract` edge (now `PrincipalReader` **+** the new sealed
+> `MembershipReader`, both consumer-defined). `cmd/asmita` wires `NewPGChecker` and the five
+> `AUTHZ_CHECK_*` env vars (Environment variables table).
 
 ## 6. Conventions
 
@@ -332,6 +340,11 @@ module's `go.mod`+`go.sum` in the same change.
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | M2.5 (032eb §8.1): optional SMTP AUTH credentials; `SMTP_PASSWORD` is a **secret, env-only** (rule 7) | — |
 | `SMTP_TIMEOUT` | M2.5 (032eb §8.1): per-send dial/deadline budget (Go duration) | `5s` |
 | `SMTP_PORT` / `MAILPIT_UI_PORT` | dev-only host ports for the compose Mailpit service (032eb); always started by `make dev` (§9 Q4) | `1025` / `8025` |
+| `AUTHZ_CHECK_TIMEOUT` | M3.2 (036b §3.9): per-check deadline of the `Check` seam; `<= 0` clamped back to the default | `100ms` |
+| `AUTHZ_CHECK_CACHE_TTL` | M3.2 (036b): decision-cache TTL; `<= 0` clamped (a `0` TTL never expires in the memory provider) | `30s` |
+| `AUTHZ_CHECK_CACHE_PROVIDER` | M3.2 (036b B9): `libs/cache` provider for decisions (`memory` per-process / `redis` shared; `redis` is self-registered by the check-cache wiring) | `memory` |
+| `AUTHZ_CHECK_CACHE_URL` | M3.2 (036b): provider dial URL, redis only; ignored by `memory` | `""` |
+| `AUTHZ_CHECK_CACHE_MAX` | M3.2 (036b Q6=a): `MaxEntries` bound on the memory provider (orphaned version-keys); `<= 0` clamped back to the default (build critic F5) | `10000` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP exporter target (no-op stub otherwise) | — |
 
 ## 7. Checklists
