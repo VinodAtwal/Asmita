@@ -499,6 +499,21 @@
 > pv trail 1→2→4→6→7, byte-identical idempotent replay + 409 reuse-diff with no bump,
 > 6 `authz.*` audit rows metadata-only/zero-PII, cross-tenant role 404 + empty list,
 > tenant B own pv=1). GH #86 closed with evidence.
+> **M3.2 `[x]` 2026-12-09** — Check seam + default PG PDP built (design `036b`, APPROVED
+> 2026-12-08; build commit `ab77f5a`): `libs/tenancy` ctx helpers, `authz/contract`
+> (`Principal`/`Resource`/`Decision`/`Checker` + named factory registry,
+> `DefaultChecker="postgres"`), `internal/pdp` (deny-closed — `AUTHZ_CHECK_TIMEOUT` at every
+> step, version-keyed decision cache allow+deny over `libs/cache` with Q6=a `MaxEntries`,
+> in-module singleflight), `catalog.Store.Granted` eval, sealed
+> `directory/contract.MembershipReader` (`internal/memberships`, one round trip,
+> **tombstoned groups excluded**), `cmd/asmita` `wireAuthzChecker` (+5 `AUTHZ_CHECK_*` env
+> rows, TTL/timeout/max clamps). Independent `implementation-critic` **APPROVED WITH CHANGES**
+> → F1/F5/F6 applied, **F2 → user Q8 = (a)** (seam SQL excludes deleted groups) applied,
+> F4 accepted, F3 docs (`036b` §8/§11). Verify green (`036b` §10): `make check` exit 0
+> (0 lint issues) · `make test-integration` exit 0 (55 pkgs, 0 FAIL) · `make docs-links`
+> exit 0 (490 links) · **Done-when**: U8/U9 + I7 timeout-deny PASS · U13/U14 + I4/I5
+> cache-invalidation PASS · I10/I12 live seam PASS. **GH #87 closed with evidence.**
+> Unblocks M3.3–M3.5 (#88–#90).
 
 ## GitHub tracking
 
@@ -670,7 +685,7 @@ before Part 4 (small-libs ADR for the OIDC library).
 | # | Task | Depends | Done when | Status |
 |---|------|---------|-----------|--------|
 | 3.1 | Permission catalog: roles, permissions, assignments (relational, in Postgres), tenant-scoped; RBAC management APIs | M2 | roles assignable; CRUD audited; catalog tenant-scoped | [x] |
-| 3.2 | Check seam: narrow `Check(ctx, principal, action, resource)` interface + registry + default PG-backed PDP; cache w/ TTL + timeout ⇒ deny; SpiceDB/OpenFGA deferred (ADR) | 3.1 | all checks deny on timeout; cache invalidation test | [ ] |
+| 3.2 | Check seam: narrow `Check(ctx, principal, action, resource)` interface + registry + default PG-backed PDP; cache w/ TTL + timeout ⇒ deny; SpiceDB/OpenFGA deferred (ADR) | 3.1 | all checks deny on timeout; cache invalidation test | [x] |
 | 3.3 | PEP at the gateway for admin + citizen-facing endpoints; deny-closed default | 3.2 | PEP in all data paths; PDP-down ⇒ denied shown live | [ ] |
 | 3.4 | Attribute-level visibility: sensitive/full-control attributes render only per policy (user-editable vs admin-only vs access-impacting) | 3.2, 1.3 | unauthorized caller gets redacted/excluded attribute; authorized sees it | [ ] |
 | 3.5 | Decision audit: every allow/deny logged with principal, resource, action, policy version | 3.2 | audit shows allow/deny w/ policy version; replay safe | [ ] |
