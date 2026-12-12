@@ -1,0 +1,1842 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>036c — Gateway PEP (M3.3) — Asmita design</title>
+<meta name="description" content="036c — M3.3 gateway PEP: route classification, session principal resolver, deny-closed Check at the edge, authz-grant bootstrap CLI, demo through the PEP" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+.kicker{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.verdict--ok{border-left-color:var(--ok);}
+.verdict p{max-width:none;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link,.toc-toggle{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="doc">
+  <div class="wrap">
+    <p class="eyebrow">Asmita · design 036c <span class="badge badge--ok">Status: APPROVED 2026-12-10</span> <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>036c — Gateway PEP (M3.3)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#s0">0. Why</a></li>
+    <li><a href="#s1">1. Scope</a></li>
+    <li><a href="#s2">2. Inherited constraints (fixed by 036/036a/036b; not re-litigated here)</a></li>
+    <li><a href="#s3">3. Design</a></li>
+    <li><a href="#s4">4. Test plan (enumerated — every assertion)</a></li>
+    <li><a href="#s5">5. Same-change docs</a></li>
+    <li><a href="#s6">6. Rollback</a></li>
+    <li><a href="#s7">7. Dependencies &amp; sequencing</a></li>
+    <li><a href="#s8">8. Open questions (one at a time in review; each carries its recommendation)</a></li>
+    <li><a href="#s9">9. Grill record</a></li>
+    <li><a href="#s10">10. Verify record (build)</a></li>
+    <li><a href="#s11">11. Manifest</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+<h1>036c — Gateway PEP (M3.3)</h1>
+<ul>
+<li><strong>Status</strong>: <code>DRAFT</code> — both grill rounds complete (§9: Round 1 self-grill APPROVED WITH
+CHANGES, 11 findings F1–F11 applied · Round 2 independent <code>design-critic</code> APPROVED WITH
+CHANGES, 9 findings C1–C9 applied; gate met — two consecutive rounds, nothing unapplied);
+<strong>user review pending</strong> (§8 Q1–Q9, one at a time) — only the user flips <code>APPROVED</code></li>
+<li><strong>Task</strong>: M3.3 (<code>MILESTONES.md</code> row 3.3, GH #88) — <em>Depends</em>: M3.2 ✓ (<code>036b</code>
+<code>APPROVED</code> + <code>[x]</code>) → <em>Done when</em>: <strong>PEP in all data paths; PDP-down ⇒ denied shown live</strong></li>
+<li><strong>Umbrella</strong>: <a href="036-authorization.md"><code>036-authorization.md</code></a> (SD1–SD7; <strong>Q-U2(a)</strong>, user
+2026-12-04: <code>036c</code> is <strong>admin-only</strong>) · <strong>ADR</strong>: <a href="../../decisions/006-authzen-check-seam.md"><code>006-authzen-check-seam.md</code></a></li>
+<li><strong>Research</strong>: <a href="../../research/2026-12-09-technical-gateway-pep.md"><code>2026-12-09-technical-gateway-pep.md</code></a>
+(+ 5 axis notes under <code>docs/research/2026-12-09-technical-gateway-pep/</code>) — this design&#39;s
+evidence (D1–D8 synthesis, §11)</li>
+<li><strong>Sub-design of</strong>: <code>036</code> (split decided before grilling, per AGENTS — the critic reviews this
+doc, not a monolith)</li>
+</ul>
+<h2 id="s0"><span class="num">0.</span> Why</h2>
+<h3>0.1 Problem statement</h3>
+<p>M3.2 shipped the <code>Check</code> seam and its deny-always PG PDP, but <strong>nothing calls it</strong>. The
+<code>/admin/v1/*</code> surface — 31 routes across <code>directory</code> (19) and <code>authz</code> (12) — is served to
+<em>any</em> caller who can reach the port: no principal is resolved, no permission is checked, no
+session is consulted. A curl with no credentials can create users and roles today. The
+Part 4 proof gate — <em>&quot;PEP in all data paths; PDP-down ⇒ denied shown live&quot;</em> — is therefore
+undemonstrable, and the umbrella&#39;s SD5 (gateway enforcement) has no implementation. The
+check path exists (M3.2) but the enforcement point at the HTTP edge does not.</p>
+<h3>0.2 Value</h3>
+<p><code>036c</code> makes the gateway the PEP: every non-exempt route becomes
+<em>deny-unless-an-authenticated-principal-holds-this-route&#39;s-catalog-action</em>, evaluated
+through M3.2&#39;s <code>Check</code> seam with a fail-closed posture (no principal ⇒ 401; deny, PDP
+error, PDP timeout, missing checker ⇒ 403 — never 503, never fail-open). It is the <strong>first
+production caller</strong> of <code>Check</code>, of the registry&#39;s <code>Default()</code>, and of <code>tenancy.WithTenant</code>
+(the tenant context <code>036b</code> §3.3 explicitly reserved for the PEP). It retires the Part 4
+proof gate and makes the M3.1 catalog + M3.2 PDP mean something at request time.</p>
+<h3>0.3 Criticality &amp; priority</h3>
+<p><strong>Critical, and a security defect if wrong</strong>: a PEP that fails open (or a route that
+silently escapes classification) turns a private admin API into an open one — unauthenticated
+user/role/tenant-config mutation with in-tx audit trails written by an anonymous caller.
+Priority &amp; scope check (AGENTS §): <strong>class = product</strong> (an authorization-enforcement
+capability the part&#39;s proof gate requires — not infra/DX); <strong>required by M3.3&#39;s <em>Done when</em></strong>
+(&quot;PEP in all data paths; PDP-down ⇒ denied shown live&quot;) ⇒ <strong>now</strong>; blast radius is real
+<em>now</em> (the routes are live on every dev/test boot); no later milestone owns the gateway PEP
+(M3.4 = attribute visibility, M3.5 = decision audit — both <em>consume</em> enforcement, neither
+builds it); no overlap. Decision: <strong>now</strong> — this design.</p>
+<hr>
+<h2 id="s1"><span class="num">1.</span> Scope</h2>
+<p><strong>In (M3.3)</strong>:</p>
+<ol>
+<li><code>gateway/contract</code> route <strong>classification</strong>: <code>Route.Permission</code> + <code>Route.Exempt</code> with a
+deny-closed rule (unclassified or ambiguous ⇒ deny) + a chi-walk <strong>coverage test</strong> that
+fails the build when any route is unclassified, misclassified, or uses a permission
+outside the <code>036a</code> vocabulary.</li>
+<li>The <strong>PEP</strong> in <code>modules/gateway</code>: a per-route wrapper in <code>NewRouter</code> that resolves a
+principal, seeds the tenant context, calls <code>Check</code> inside a budget, and answers
+401/403 (RFC 9457 problem bodies) — deny-closed at every step.</li>
+<li>The <strong>principal seam</strong>: consumer-defined <code>PrincipalResolver</code> in <code>gateway/contract</code> +
+the authn implementation over the existing verified session cookie (<code>033</code>) + cmd wiring.</li>
+<li><strong>Deny semantics</strong>: 401 (no verified principal) vs 403 (deny / PDP failure / missing
+checker), problem+json bodies, <code>WWW-Authenticate</code> on 401 — no 5xx, no fail-open.</li>
+<li><strong>First-admin bootstrap</strong>: an idempotent, audited CLI (<code>asmita authz-grant</code>) so a
+deployment can grant <code>tenant-admin</code> out-of-band (Q1 recommendation) — required by the
+demo and by every &quot;granted ⇒ 200&quot; test.</li>
+<li><strong><code>scripts/demo.sh</code> update</strong>: the M1.5 traced proof gains authz+authn migration, tenant
+seed, A6 registration (session cookie), the grant, and cookie-carrying admin calls —
+<code>make demo</code> must stay green <em>through</em> the PEP.</li>
+<li>Tests: unit (classification matrix, gate branches, adapter) + integration (real
+resolver + real checker + real session: 401/403/200, PDP-down branches, cross-tenant
+isolation, coverage walk).</li>
+</ol>
+<p><strong>Out (deferred, recorded in §7)</strong>: decision audit rows + <code>Decision.Reason</code> on the wire
+(M3.5/<code>036e</code> owns <code>authz.decision.*</code>; <code>036c</code> logs denies via slog only) · principal-on-ctx +
+the real mutation <code>Actor</code> (M3.5 — Q8) · attribute-level visibility (M3.4/<code>036d</code>) · citizen/
+self-service RBAC (Q-U2(a): admin-only; the flows surface is ownership-scoped) · mTLS/DPoP
+principal carriers (M6) · instance-level (resource-ID) authorization (v1 is action-only,
+<code>036b</code> B5) · bearer-token principal carrier (no admin API token exists — future public API).</p>
+<p><strong>No migration</strong>: no schema, no data change (rule 8 N/A — nothing to write).</p>
+<h2 id="s2"><span class="num">2.</span> Inherited constraints (fixed by <code>036</code>/<code>036a</code>/<code>036b</code>; not re-litigated here)</h2>
+<div class="tablewrap"><table class="data">
+<thead>
+<tr>
+<th>#</th>
+<th>Constraint</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>I1</td>
+<td><code>Check(ctx, principal, action, resource) (Decision, error)</code>; deny-always inside the seam; <code>Reason</code>/<code>PolicyVersion</code> are <strong>local</strong> (never on the wire)</td>
+<td><code>036</code> §5, ADR 006 D1/D2, <code>036b</code> §2 I1</td>
+</tr>
+<tr>
+<td>I2</td>
+<td>Action vocabulary = the 25 <code>036a</code> builtin permissions; <code>Resource.Type</code> = the permission&#39;s resource class; v1 evaluation action-only (<code>Resource.ID = &quot;&quot;</code>)</td>
+<td><code>036a</code> §3.3, <code>036b</code> B5</td>
+</tr>
+<tr>
+<td>I3</td>
+<td><strong>Admin-only</strong>: <code>036c</code> gates the <code>/admin/v1</code> surface; self-service stays ownership-scoped; widening = a future task when a citizen API exists</td>
+<td><code>036</code> Q-U2(a), user 2026-12-04</td>
+</tr>
+<tr>
+<td>I4</td>
+<td>Tenant context only from a <strong>verified source, never request input</strong>; the PEP is the reserved first production caller of <code>tenancy.WithTenant</code></td>
+<td>rule 4, <code>036b</code> §3.3</td>
+</tr>
+<tr>
+<td>I5</td>
+<td>SPI seams = narrow interface + registry + default; the PEP consumes <code>Checker</code> through <code>authz/contract</code> only; cross-module edges are contract packages only</td>
+<td>rule 5, <code>scripts/check-boundaries.sh</code></td>
+</tr>
+<tr>
+<td>I6</td>
+<td>Deny-closed: down/timeout/absent ⇒ deny (no fail-open path anywhere)</td>
+<td>rule 7, ADR 006 D2</td>
+</tr>
+<tr>
+<td>I7</td>
+<td>Small-libs: stdlib-first; <strong>no new dependency</strong> in this design</td>
+<td>rule 6</td>
+</tr>
+<tr>
+<td>I8</td>
+<td>Audit append-only; mutation audits keep actor <code>&quot;admin&quot;</code> until the PEP/session actor lands (<strong>M3.5</strong>, Q8)</td>
+<td><code>036a</code> §3.7, <code>036b</code> I4</td>
+</tr>
+<tr>
+<td>I9</td>
+<td>RFC 9457 <code>application/problem+json</code> is the house error envelope (module-owned copy per D-idem)</td>
+<td>research D5, <code>012</code> §3.6, <code>036a</code> §3.6</td>
+</tr>
+<tr>
+<td>I10</td>
+<td>Session cookie = the verified browser carrier (<code>033</code> D2/D4); <code>Resolver.Resolve</code> ⇒ <code>(nil, nil)</code> = no live session, <code>(nil, err)</code> = store fault — callers deny on either</td>
+<td><code>033</code>, <code>session/resolver.go:30-34</code></td>
+</tr>
+</tbody></table></div>
+<hr>
+<h2 id="s3"><span class="num">3.</span> Design</h2>
+<h3>3.1 Package layout (files created / modified)</h3>
+<p><strong>Created</strong>:</p>
+<div class="tablewrap"><table class="data">
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>modules/gateway/contract/pep.go</code></td>
+<td><code>Principal</code>, <code>PrincipalResolver</code> (§3.5)</td>
+</tr>
+<tr>
+<td><code>modules/gateway/pep.go</code></td>
+<td><code>PEPConfig</code> (exported) + unexported <code>pep</code> type: <code>newPEP</code>/<code>wrap</code>/<code>gate</code>/<code>deny</code>/<code>denyHandler</code>/<code>denyReason</code> + the <code>problem</code> struct (§3.6–3.7)</td>
+</tr>
+<tr>
+<td><code>modules/authn/pep.go</code></td>
+<td><code>NewPrincipalResolver(cfg, deps)</code> + <code>principalResolver</code> adapter (§3.5)</td>
+</tr>
+<tr>
+<td><code>cmd/asmita/authz_grant.go</code></td>
+<td><code>runAuthzGrant</code> — the <code>authz-grant</code> CLI (§3.9)</td>
+</tr>
+<tr>
+<td><code>modules/gateway/pep_test.go</code></td>
+<td>U1–U12</td>
+</tr>
+<tr>
+<td><code>modules/authn/pep_test.go</code></td>
+<td>U13–U16 (adapter, fake session resolver)</td>
+</tr>
+<tr>
+<td><code>cmd/asmita/pep_test_support_test.go</code></td>
+<td>shared test doubles: <code>testPEP</code> (fixed principal + allow-all checker), <code>allowAllChecker</code>, <code>fixedPrincipalResolver</code></td>
+</tr>
+<tr>
+<td><code>cmd/asmita/pep_integration_test.go</code></td>
+<td>I1–I12 (real resolver + real checker + real session + coverage walk)</td>
+</tr>
+<tr>
+<td><code>docs/designs/M3-authorization/036c-gateway-pep.md</code> + <code>.html</code></td>
+<td>this doc + HTML companion (ad-hoc, <code>html-artifact</code>)</td>
+</tr>
+</tbody></table></div>
+<p><strong>Modified</strong>:</p>
+<div class="tablewrap"><table class="data">
+<thead>
+<tr>
+<th>File</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>modules/gateway/contract/route.go</code></td>
+<td>add <code>Permission string</code>, <code>Exempt bool</code> (§3.3)</td>
+</tr>
+<tr>
+<td><code>modules/gateway/gateway.go</code></td>
+<td><code>NewRouter(log, checks, pep *PEPConfig, routes ...)</code> — wrap every route (§3.6, Q6)</td>
+</tr>
+<tr>
+<td><code>modules/gateway/gateway_test.go</code></td>
+<td>3 call sites + probe routes gain <code>Exempt: true</code></td>
+</tr>
+<tr>
+<td><code>modules/authn/internal/mount/mount.go</code></td>
+<td>the 2 wildcard routes gain <code>Exempt: true</code> (§3.4)</td>
+</tr>
+<tr>
+<td><code>cmd/asmita/ui.go</code></td>
+<td>the 2 asset routes gain <code>Exempt: true</code> (§3.4)</td>
+</tr>
+<tr>
+<td><code>modules/directory/internal/httpapi/router.go</code></td>
+<td><code>mut</code>/<code>read</code> helpers take a <code>permission</code> arg; 19 routes classified (§3.4)</td>
+</tr>
+<tr>
+<td><code>modules/authz/internal/httpapi/router.go</code></td>
+<td>same helper change; 12 routes classified (§3.4)</td>
+</tr>
+<tr>
+<td><code>modules/authz/admin.go</code></td>
+<td>new exported <code>EnsureUserAssignment</code> (§3.9)</td>
+</tr>
+<tr>
+<td><code>modules/authz/seed.go</code></td>
+<td>new root alias <code>BuiltinPermissions = catalog.BuiltinPermissions</code> (§3.8)</td>
+</tr>
+<tr>
+<td><code>modules/authz/internal/catalog/store.go</code></td>
+<td>comment correction at <code>recordMutation</code> (<code>:894</code>): the session actor lands <strong>M3.5/<code>036e</code></strong>, not M3.3/<code>036c</code> (Q8)</td>
+</tr>
+<tr>
+<td><code>cmd/asmita/authn.go</code></td>
+<td><code>wireAuthn</code> returns <code>([]contract.Route, contract.PrincipalResolver, error)</code> (gateway contract is imported as <code>contract</code> in this file, <code>authn.go:23</code>); builds the resolver from the same <code>cfg</code> + <code>Deps</code> it hands <code>OPRoutes</code> when <code>cfg != nil</code>; <strong>and</strong> <code>runSeedOIDCConformance</code> prints <code>tenant_id=&lt;uuid&gt;</code> to <strong>stderr</strong> after <code>EnsureTenant</code> (demo parse; stderr keeps <code>scripts/oidc-conformance.sh</code>&#39;s stdout contract untouched — verified: the seed call at <code>:98</code> captures nothing)</td>
+</tr>
+<tr>
+<td><code>cmd/asmita/main.go</code></td>
+<td><code>authz-grant</code> dispatch; <code>wireAuthn</code> call site; PEP build block (§3.10); <code>NewRouter</code> call site</td>
+</tr>
+<tr>
+<td><code>cmd/asmita/authz.go</code></td>
+<td><code>wireAuthz</code> log line (<code>:33</code>): &quot;authz admin API enabled (dev-only until M3.3 PEP)&quot; → <strong>&quot;authz admin API enabled (RBAC-enforced by the gateway PEP)&quot;</strong></td>
+</tr>
+<tr>
+<td><code>cmd/asmita/*_test.go</code></td>
+<td><code>NewRouter</code> call sites: <code>authn_integration_test.go:309</code>, <code>admin_integration_test.go:116</code>, <code>ui_test.go:93</code>, <code>confres_integration_test.go:216</code>, <code>tenantconfig_integration_test.go:101</code> — pass <code>testPEP(...)</code> (Q6 signature)</td>
+</tr>
+<tr>
+<td><code>scripts/demo.sh</code></td>
+<td>full flow update (§3.9)</td>
+</tr>
+</tbody></table></div>
+<h3>3.2 D1 — Where enforcement lives</h3>
+<ul>
+<li><strong>(a) — RECOMMENDED: per-route wrapper inside <code>NewRouter</code>.</strong> Every <code>Route</code> is mounted as
+<code>r.Method(rt.Method, rt.Path, p.wrap(rt))</code>. Rationale: <code>NewRouter</code> is the single choke
+point every route already passes through (9 call sites, 1 production) — enforcement is
+<em>structural</em>: a route cannot be mounted unwrapped, and classification sits next to the
+declaration. No per-request pattern lookup, no second table.</li>
+<li>(b) <code>r.Use(pepMiddleware)</code> + chi <code>RouteContext.RoutePattern()</code> → a pattern→classification
+map elsewhere: the map duplicates the route table (drift risk), the middleware must
+special-case health/anything registered directly, and a forgotten <code>Use</code> fails open.
+Rejected.</li>
+<li>(c) External PEP/sidecar (Envoy-style): rejected — second process, no access to the
+verified session cookie, ops burden; the research (D1) concluded an in-process gateway
+&quot;behaves as the PEP&quot; for a modular monolith (own deployment unit).</li>
+</ul>
+<h3>3.3 D2 — Route classification</h3>
+<ul>
+<li><p><strong>(a) — RECOMMENDED: additive fields on <code>gateway/contract.Route</code></strong> (consumer-declared,
+next to the handler):</p>
+<pre><code class="language-go">type Route struct {
+    Method  string
+    Path    string
+    Handler http.Handler
+    // Permission is the catalog action gating this route (e.g. &quot;user.write&quot;;
+    // §3.4). Empty with Exempt=false ⇒ unclassified ⇒ the PEP denies (403).
+    Permission string
+    // Exempt declares a route the PEP does not RBAC-gate (§3.4 exempt list).
+    // Permission and Exempt are mutually exclusive: both set ⇒ deny (ambiguous
+    // classification, 036c D2).
+    Exempt bool
+}
+</code></pre>
+</li>
+<li><p>(b) Central <code>cmd</code> table (method+path → permission): drifts from declarations, cmd must
+know every module&#39;s routes. Rejected.</p>
+</li>
+<li><p>(c) <code>Class</code> enum (<code>Gated|Exempt</code>) + separate permission: two fields anyway, more state.
+Rejected.</p>
+</li>
+</ul>
+<p><strong>Enforcement rules</strong> (in <code>wrap</code>, order fixed):</p>
+<ol>
+<li><code>Permission != &quot;&quot; &amp;&amp; Exempt</code> ⇒ <strong>403</strong> (<code>code=ambiguous_route</code>) — a route that claims
+both is a bug, and the bug fails closed.</li>
+<li><code>Exempt</code> ⇒ serve the handler untouched.</li>
+<li><code>Permission == &quot;&quot;</code> (unclassified) ⇒ <strong>403</strong> (<code>code=unclassified_route</code>) — the deny-closed
+default that makes rule coverage <em>structural</em>, not aspirational.</li>
+<li>PEP config absent (<code>pep == nil</code> ⇒ <code>cfg == nil</code>) ⇒ <strong>403</strong> (<code>code=pep_unavailable</code>) for
+every gated route; exempt routes still serve (they are declared exempt regardless).</li>
+<li>Otherwise ⇒ the gate (§3.6).</li>
+</ol>
+<p>The three health routes are registered <em>inside</em> <code>NewRouter</code> (not via <code>Route</code>) and never
+enter <code>wrap</code> — they are exempt by construction and enumerated in the coverage test (§3.8).</p>
+<h3>3.4 D3 — Route → permission map (the classification contract)</h3>
+<p><strong>Gated — directory (19)</strong> (<code>internal/httpapi/router.go</code>; <code>mut</code>/<code>read</code> helpers gain a
+<code>permission string</code> parameter):</p>
+<div class="tablewrap"><table class="data">
+<thead>
+<tr>
+<th>Route</th>
+<th>Permission</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>POST /admin/v1/users</code></td>
+<td><code>user.write</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/v1/users</code></td>
+<td><code>user.read</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/v1/users/{id}</code></td>
+<td><code>user.read</code></td>
+</tr>
+<tr>
+<td><code>PATCH /admin/v1/users/{id}</code></td>
+<td><code>user.write</code></td>
+</tr>
+<tr>
+<td><code>DELETE /admin/v1/users/{id}</code></td>
+<td><code>user.delete</code></td>
+</tr>
+<tr>
+<td><code>POST /admin/v1/groups</code></td>
+<td><code>group.write</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/v1/groups</code></td>
+<td><code>group.read</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/v1/groups/{id}</code></td>
+<td><code>group.read</code></td>
+</tr>
+<tr>
+<td><code>PATCH /admin/v1/groups/{id}</code></td>
+<td><code>group.write</code></td>
+</tr>
+<tr>
+<td><code>DELETE /admin/v1/groups/{id}</code></td>
+<td><code>group.delete</code></td>
+</tr>
+<tr>
+<td><code>POST /admin/v1/groups/{id}/members</code></td>
+<td><code>group.write</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/v1/groups/{id}/members</code></td>
+<td><code>group.read</code></td>
+</tr>
+<tr>
+<td><code>DELETE /admin/v1/groups/{id}/members/{userID}</code></td>
+<td><code>group.write</code></td>
+</tr>
+<tr>
+<td><code>POST /admin/v1/attribute-schema</code></td>
+<td><code>attribute_schema.write</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/v1/attribute-schema</code></td>
+<td><code>attribute_schema.read</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/v1/attribute-schema/{version}</code></td>
+<td><code>attribute_schema.read</code></td>
+</tr>
+<tr>
+<td><code>PUT /admin/v1/tenant-config</code></td>
+<td><code>tenant_config.write</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/v1/tenant-config</code></td>
+<td><code>tenant_config.read</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/v1/tenant-config/export</code></td>
+<td><code>tenant_config.read</code></td>
+</tr>
+</tbody></table></div>
+<p>Judgment calls: membership mutation is a <strong>group</strong> mutation (<code>group.write</code>, not
+<code>user.write</code>); <code>DELETE /users/{id}</code> is deactivation ⇒ <code>user.delete</code> (the catalog&#39;s own
+copy, <code>036a</code> §3.3); export is a read of config ⇒ <code>tenant_config.read</code>.</p>
+<p><strong>Gated — authz (12)</strong> (<code>internal/httpapi/router.go</code>):</p>
+<div class="tablewrap"><table class="data">
+<thead>
+<tr>
+<th>Route</th>
+<th>Permission</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /admin/v1/roles</code></td>
+<td><code>role.read</code></td>
+</tr>
+<tr>
+<td><code>POST /admin/v1/roles</code></td>
+<td><code>role.write</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/v1/roles/{role}</code></td>
+<td><code>role.read</code></td>
+</tr>
+<tr>
+<td><code>PATCH /admin/v1/roles/{role}</code></td>
+<td><code>role.write</code></td>
+</tr>
+<tr>
+<td><code>DELETE /admin/v1/roles/{role}</code></td>
+<td><code>role.delete</code></td>
+</tr>
+<tr>
+<td><code>POST /admin/v1/roles/{role}/permissions</code></td>
+<td><code>role.write</code> (<strong>Q5</strong>)</td>
+</tr>
+<tr>
+<td><code>DELETE /admin/v1/roles/{role}/permissions/{name}</code></td>
+<td><code>role.write</code> (<strong>Q5</strong>)</td>
+</tr>
+<tr>
+<td><code>POST /admin/v1/roles/{role}/users</code></td>
+<td><code>role.write</code></td>
+</tr>
+<tr>
+<td><code>DELETE /admin/v1/roles/{role}/users/{userID}</code></td>
+<td><code>role.write</code></td>
+</tr>
+<tr>
+<td><code>POST /admin/v1/roles/{role}/groups</code></td>
+<td><code>role.write</code></td>
+</tr>
+<tr>
+<td><code>DELETE /admin/v1/roles/{role}/groups/{groupID}</code></td>
+<td><code>role.write</code></td>
+</tr>
+<tr>
+<td><code>GET /admin/v1/permissions</code></td>
+<td><code>permission.read</code></td>
+</tr>
+</tbody></table></div>
+<p><strong>Exempt (exactly this set — the coverage test asserts set equality):</strong></p>
+<div class="tablewrap"><table class="data">
+<thead>
+<tr>
+<th>Route</th>
+<th>Why exempt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /healthz</code>, <code>GET /readyz</code>, <code>GET /health/details</code></td>
+<td>ops probes registered inside <code>NewRouter</code> (<code>D004</code> §2.7): monitoring must reach them without identity. <code>D004</code> Q4&#39;s &quot;production must gate <code>/health/details</code>&quot; is an <strong>ops-layer</strong> question (network), not RBAC — carried in §7</td>
+</tr>
+<tr>
+<td>`GET</td>
+<td>HEAD /assets/*`</td>
+</tr>
+<tr>
+<td>`GET</td>
+<td>POST /t/{tenant}/*<code>(path mode, the test default) or</code>GET</td>
+</tr>
+</tbody></table></div>
+<p>Everything else that ever registers — including M5&#39;s audit-viewer and console routes —
+must classify or the build fails the coverage test.</p>
+<h3>3.5 D4 — The principal source</h3>
+<ul>
+<li><strong>(a) — RECOMMENDED: the verified session cookie (<code>033</code>) behind a consumer-defined
+seam.</strong> The session is the only browser-grade verified identity that exists today; its
+store is already tenant-scoped and its <code>Resolver</code> already encodes the live/ended/expired
+contract (I10). Zero new credential types, zero new secret material.</li>
+<li>(b) Bearer access tokens: the OP mints them, but no token is audience-bound to
+<code>/admin/v1</code>, introspection would be needed per request, and no public API exists to
+consume them — future public-API work, not this task. Rejected now.</li>
+<li>(c) mTLS client certificates / (d) static API keys: no ingress or key infrastructure
+exists (mTLS = M6; keys = new secret surface). Rejected.</li>
+</ul>
+<p><strong>The seam</strong> (rules-digest rule 5 — the <em>gateway</em> is the consumer, so the interface lives
+in <code>gateway/contract</code>; <code>authn</code> implements it, <code>cmd</code> wires it — boundary-legal, only
+<code>/contract/</code> packages cross modules):</p>
+<pre><code class="language-go">// modules/gateway/contract/pep.go
+package contract
+
+import &quot;net/http&quot;
+
+// Principal is the verified identity the PEP authorizes (036c §3.5).
+// v1 carries the subject only: the session id IS the session cookie value
+// (resolver.go:36-43 → GetFresh(id)) — a live credential that must never be
+// copied into logs or audit payloads. If M3.5&#39;s decision audit needs the sid,
+// it widens this struct in its own design (rule 10: second use).
+type Principal struct {
+    Subject string // directory user id — the catalog&#39;s principal id
+}
+
+// PrincipalResolver turns a request&#39;s verified carrier into a Principal.
+// Contract (deny-closed):
+//   - (nil, nil) ⇒ no live principal      ⇒ the PEP answers 401
+//   - (nil, err) ⇒ resolution fault       ⇒ the PEP answers 401 (logged; never fail-open)
+//   - (p, nil)   ⇒ authenticated principal ⇒ the PEP proceeds to Check
+type PrincipalResolver interface {
+    ResolvePrincipal(r *http.Request) (*Principal, error)
+}
+</code></pre>
+<p><strong>The authn implementation</strong> — <code>modules/authn/pep.go</code> (new file; root package, so it may
+use <code>internal/session</code>, <code>internal/issuer</code>, <code>internal/outbox</code>):</p>
+<pre><code class="language-go">// NewPrincipalResolver returns the gateway PEP&#39;s session-carrier seam (036c §3.5).
+// It seeds the authn-internal context the session store reads (issuer tenant +
+// tenantconfig Effective — mount does the same per request), resolves the cookie,
+// and maps the live session to a gateway principal. Deny-closed: missing deps ⇒
+// error ⇒ cmd leaves PEPConfig.Resolver nil ⇒ every gated route 401.
+func NewPrincipalResolver(cfg Config, deps Deps) (gwycontract.PrincipalResolver, error) {
+    if deps.TenantPool == nil || deps.SystemPool == nil || deps.Audit == nil || deps.Log == nil {
+        return nil, errors.New(&quot;authn: principal resolver needs TenantPool, SystemPool, Audit and Log&quot;)
+    }
+    // Same store construction as OPRoutes (authn.go:156): a second *stateless*
+    // instance over the same pools (StartSessionMaintenance precedent, :517).
+    sessions := session.New(deps.TenantPool, deps.Audit, nil, nil, outbox.NewStore(deps.SystemPool))
+    return &amp;principalResolver{
+        resolver: session.NewResolver(sessions, deps.Log, !cfg.Insecure), // D2 wiring shape
+        eff:      deps.ResolveEffective, // optional; nil ⇒ store TTL fallbacks
+        log:      deps.Log,
+    }, nil
+}
+
+type principalResolver struct {
+    // resolver is the narrow local seam (unit-test double; *session.Resolver
+    // satisfies it in production).
+    resolver interface {
+        Resolve(r *http.Request) (*session.Session, error)
+    }
+    eff func(ctx context.Context, tenantID string) (tenantconfig.Effective, bool)
+    log *slog.Logger
+}
+
+func (a *principalResolver) ResolvePrincipal(r *http.Request) (*gwycontract.Principal, error) {
+    t, ok := tenancy.TenantFrom(r.Context()) // the PEP seeded it (§3.6 step 1)
+    if !ok {
+        return nil, nil // no tenant ⇒ no principal ⇒ 401
+    }
+    // The session store reads issuer.TenantFromContext (authn-internal) and
+    // tenantconfig.EffectiveFromContext for policy TTLs. The slug argument is &quot;&quot;
+    // deliberately: the session read path consults only TenantFromContext — the
+    // slug is read solely by the OIDC/SAML/WebAuthn issuer-URL builders.
+    ctx := issuer.WithTenant(r.Context(), t, &quot;&quot;)
+    if a.eff != nil {
+        if eff, ok := a.eff(ctx, t.ID); ok {
+            ctx = tenantconfig.WithEffective(ctx, eff)
+        }
+    }
+    sess, err := a.resolver.Resolve(r.WithContext(ctx))
+    if err != nil {
+        return nil, err // store fault ⇒ 401 (logged by the PEP)
+    }
+    if sess == nil {
+        return nil, nil // no/ended/expired/idle session ⇒ 401
+    }
+    return &amp;gwycontract.Principal{Subject: sess.Subject}, nil
+}
+</code></pre>
+<p><strong>Cookie-name/path mechanics (verified):</strong> the resolver reads the primary name per D2 and
+falls back to the sibling (<code>session/resolver.go:36-39</code>), so the path-mode plain-name cookie
+is found even though the PEP context carries no path prefix. The <strong>path-mode <code>Path=/t/{slug}</code>
+cookie is not sent by browsers to <code>/admin/v1</code></strong> — fail-closed (401), never a bypass; scripts
+attach the cookie header explicitly (§3.9), and browser delivery for the future console is
+an M5.1 item (Q9).</p>
+<p><strong>Adapter construction options</strong> (sub-decision of D4):</p>
+<ul>
+<li><strong>(a) — RECOMMENDED: separate <code>authn.NewPrincipalResolver(cfg, deps)</code></strong> called from
+<code>wireAuthn</code>. A second stateless store instance over the same pools (precedent:
+<code>StartSessionMaintenance</code> builds its own <code>session.New</code>), zero churn to <code>OPRoutes</code>&#39; 3-value
+return, one caller.</li>
+<li>(b) <code>OPRoutes</code> returns the resolver as a 4th value: breaks every <code>OPRoutes</code> caller
+(main + several cmd tests) for one extra value. Rejected.</li>
+</ul>
+<h3>3.6 D5 — The gate (exact flow)</h3>
+<p><strong>NewRouter signature (Q6):</strong></p>
+<pre><code class="language-go">// modules/gateway/gateway.go
+func NewRouter(log *slog.Logger, checks *contract.Registry, pepCfg *PEPConfig, routes ...contract.Route) http.Handler {
+    start := time.Now()
+    r := chi.NewRouter()
+    r.Use(middleware.Correlation(log)) // outer: request_id exists for PEP logs
+    p := newPEP(pepCfg, log)           // never nil; cfg may be nil (deny for gated)
+    for _, rt := range routes {
+        r.Method(rt.Method, rt.Path, p.wrap(rt)) // D1(a): wrap at registration
+    }
+    // health routes unchanged: registered directly, exempt by construction
+    ...
+}
+</code></pre>
+<p><strong>PEPConfig + construction:</strong></p>
+<pre><code class="language-go">// modules/gateway/pep.go
+const defaultPEPTimeout = 200 * time.Millisecond // outer budget &gt; PDP&#39;s 100ms default (research D6/Envoy precedent)
+
+// PEPConfig is what cmd builds and passes to NewRouter. A nil *PEPConfig is
+// legal and fail-closed: every non-exempt route denies (pep_unavailable).
+type PEPConfig struct {
+    Resolver contract.PrincipalResolver // nil ⇒ gated routes 401 (authn disabled)
+    Checker  authzcontract.Checker       // nil ⇒ gated routes 403 (pdp_failure)
+    Tenant   tenancy.Tenant              // the admin tenant — DIRECTORY_TENANT_ID/REGION (verified env, never request input)
+    Timeout  time.Duration               // &lt;=0 ⇒ defaultPEPTimeout
+    Log      *slog.Logger                // nil ⇒ slog.Default()
+}
+</code></pre>
+<ul>
+<li><code>modules/gateway</code> gains two edges: <code>modules/authz/contract</code> (the <code>Checker</code> seam — its own
+consumer-side contract import, boundary-legal per <code>check-boundaries.sh</code>: <em>modules may
+import another module only via its contract package</em>) and <code>libs/tenancy</code>. Both are
+inventoried in <code>STRUCTURE.md</code> §5 same-change (I5/rule 6).</li>
+<li><strong>Checker acquisition (D5a):</strong> <em>construction-time snapshot</em> — cmd calls
+<code>authzcontract.Default()</code> once while building <code>PEPConfig</code> (the checker is registered by
+<code>wireAuthzChecker</code> at <code>main.go:156</code>, before <code>NewRouter</code> at <code>:184</code>); a <code>Default()</code> error
+⇒ <code>Checker = nil</code> + startup <code>Error</code> log. <em>Alternative rejected:</em> calling <code>Default()</code>
+per request (mutex per request, nondeterministic mid-run re-registration).</li>
+</ul>
+<p><strong><code>wrap</code> (D2 rules):</strong></p>
+<pre><code class="language-go">func (p *pep) wrap(rt contract.Route) http.Handler {
+    switch {
+    case rt.Permission != &quot;&quot; &amp;&amp; rt.Exempt:
+        return p.denyHandler(http.StatusForbidden, &quot;ambiguous_route&quot;)
+    case rt.Exempt:
+        return rt.Handler
+    case rt.Permission == &quot;&quot;:
+        return p.denyHandler(http.StatusForbidden, &quot;unclassified_route&quot;)
+    case p.cfg == nil:
+        return p.denyHandler(http.StatusForbidden, &quot;pep_unavailable&quot;)
+    default:
+        return p.gate(rt)
+    }
+}
+
+// denyHandler serves a fixed classification deny (§3.7 body, no detail) and
+// logs it — a misclassified route in production must be visible in slog.
+func (p *pep) denyHandler(status int, code string) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        p.log.Warn(&quot;pep: deny&quot;, &quot;code&quot;, code, &quot;method&quot;, r.Method, &quot;path&quot;, r.URL.Path,
+            &quot;request_id&quot;, contract.RequestID(r.Context()))
+        p.deny(w, status, code)
+    })
+}
+
+// deny writes the house problem body (§3.7): about:blank + http.StatusText
+// title + a code from the CLOSED set {unauthenticated, access_denied,
+// unclassified_route, ambiguous_route, pep_unavailable} — NO detail (Q4(a)):
+// deny reasons and required permissions stay in slog, never on the wire.
+func (p *pep) deny(w http.ResponseWriter, status int, code string) {
+    w.Header().Set(&quot;Content-Type&quot;, &quot;application/problem+json&quot;)
+    if status == http.StatusUnauthorized {
+        w.Header().Set(&quot;WWW-Authenticate&quot;, `Bearer realm=&quot;asmita&quot;`)
+    }
+    w.WriteHeader(status)
+    _ = json.NewEncoder(w).Encode(problem{
+        Type: &quot;about:blank&quot;, Title: http.StatusText(status), Status: status, Code: code,
+    })
+}
+</code></pre>
+<p><strong><code>gate</code> (the request path):</strong></p>
+<pre><code class="language-go">func (p *pep) gate(rt contract.Route) http.Handler {
+    return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+        // 1. Tenant context — the PEP is the FIRST production caller of
+        //    tenancy.WithTenant (036b §3.3 reserved it; I4: the env pair is the
+        //    verified source, never request input).
+        ctx := tenancy.WithTenant(r.Context(), p.cfg.Tenant)
+        r = r.WithContext(ctx)
+
+        // 2. Principal from the verified carrier (§3.5).
+        if p.cfg.Resolver == nil { // authn disabled — logged once at construction
+            p.log.Warn(&quot;pep: deny (no principal resolver)&quot;, &quot;request_id&quot;, contract.RequestID(ctx), &quot;method&quot;, r.Method, &quot;path&quot;, r.URL.Path)
+            p.deny(w, http.StatusUnauthorized, &quot;unauthenticated&quot;)
+            return
+        }
+        principal, err := p.cfg.Resolver.ResolvePrincipal(r)
+        if err != nil {
+            p.log.Warn(&quot;pep: principal resolution failed&quot;, &quot;request_id&quot;, contract.RequestID(ctx), &quot;method&quot;, r.Method, &quot;path&quot;, r.URL.Path, &quot;err&quot;, err)
+            p.deny(w, http.StatusUnauthorized, &quot;unauthenticated&quot;)
+            return
+        }
+        if principal == nil {
+            p.deny(w, http.StatusUnauthorized, &quot;unauthenticated&quot;)
+            return
+        }
+
+        // 3. Check inside the PEP budget (outer belt over the PDP&#39;s own timeout).
+        if p.cfg.Checker == nil { // no checker registered — logged once at construction
+            p.log.Warn(&quot;pep: deny (checker unavailable)&quot;, &quot;request_id&quot;, contract.RequestID(ctx), &quot;permission&quot;, rt.Permission, &quot;subject&quot;, principal.Subject)
+            p.deny(w, http.StatusForbidden, &quot;access_denied&quot;)
+            return
+        }
+        cctx, cancel := context.WithTimeout(ctx, p.timeout())
+        defer cancel()
+        d, cerr := p.cfg.Checker.Check(cctx,
+            authzcontract.Principal{Type: &quot;user&quot;, ID: principal.Subject},
+            rt.Permission,
+            authzcontract.Resource{Type: resourceType(rt.Permission)}) // ID = &quot;&quot; (I2, action-only v1)
+        if cerr != nil || !d.Allow {
+            // Local-only fields (I1): slog carries them; the wire body does not.
+            p.log.Warn(&quot;pep: deny&quot;,
+                &quot;request_id&quot;, contract.RequestID(ctx), &quot;method&quot;, r.Method, &quot;path&quot;, r.URL.Path,
+                &quot;permission&quot;, rt.Permission, &quot;subject&quot;, principal.Subject,
+                &quot;reason&quot;, denyReason(cerr, d), &quot;policy_version&quot;, d.PolicyVersion,
+                &quot;pdp_failure&quot;, cerr != nil)
+            p.deny(w, http.StatusForbidden, &quot;access_denied&quot;)
+            return
+        }
+
+        // 4. Allow: no log line (noise); handler runs with the tenant ctx.
+        rt.Handler.ServeHTTP(w, r)
+    })
+}
+
+// resourceType is the permission&#39;s resource class — the name before its final
+// dot (&quot;user.write&quot; ⇒ &quot;user&quot;; the 036a §3.3 resource column). No dot ⇒ the
+// whole name (defensive; the §3.8 vocabulary test forbids dot-less actions).
+func resourceType(permission string) string {
+    if i := strings.LastIndex(permission, &quot;.&quot;); i &gt; 0 {
+        return permission[:i]
+    }
+    return permission
+}
+
+// denyReason is the slog-only (never on the wire) reason label for a deny:
+// a checker error/timeout outranks the decision, else the decision itself.
+func denyReason(cerr error, d authzcontract.Decision) string {
+    if cerr != nil {
+        return &quot;pdp_error&quot;
+    }
+    return &quot;not_permitted&quot;
+}
+</code></pre>
+<p>Ordering rationale: classification deny (cheap, no I/O) → tenant ctx → principal → check.
+The idempotency claim lives <em>inside</em> <code>Route.Handler</code>, so a denied request never claims an
+<code>Idempotency-Key</code> (no side effects on deny). Correlation middleware is outer, so every PEP
+log line carries <code>request_id</code>.</p>
+<h3>3.7 D6 — Deny semantics (subject to Q2/Q4)</h3>
+<ul>
+<li><p><strong>401</strong> — no verified principal: absent cookie, dead session, resolver fault, resolver
+unwired. Body + <code>WWW-Authenticate: Bearer realm=&quot;asmita&quot;</code> (RFC 9110 requires a challenge
+on 401; <code>Bearer</code> never triggers a browser basic-auth popup).</p>
+</li>
+<li><p><strong>403</strong> — authenticated but not permitted, <strong>and</strong> every PDP failure (deny decision,
+checker error, checker timeout via <code>Check</code> returning deny-always, missing checker) plus
+the classification denies (<code>unclassified_route</code>, <code>ambiguous_route</code>, <code>pep_unavailable</code>).
+Never 5xx — an internal failure must not be distinguishable as such, and never 503
+(research D5).</p>
+</li>
+<li><p><strong>Body</strong> (house <code>Problem</code> shape, gateway-owned copy per D-idem — I9), no <code>detail</code> by
+default (Q4):</p>
+<pre><code class="language-json">{&quot;type&quot;:&quot;about:blank&quot;,&quot;title&quot;:&quot;Unauthorized&quot;,&quot;status&quot;:401,&quot;code&quot;:&quot;unauthenticated&quot;}
+{&quot;type&quot;:&quot;about:blank&quot;,&quot;title&quot;:&quot;Forbidden&quot;,&quot;status&quot;:403,&quot;code&quot;:&quot;access_denied&quot;}
+</code></pre>
+<p>The struct (gateway-owned copy of the house <code>Problem</code> — D-idem; no <code>detail</code>/
+<code>errors</code> fields exist because §3.7 never emits them):</p>
+<pre><code class="language-go">type problem struct {
+    Type   string `json:&quot;type&quot;`   // always &quot;about:blank&quot;
+    Title  string `json:&quot;title&quot;`  // http.StatusText(status)
+    Status int    `json:&quot;status&quot;`
+    Code   string `json:&quot;code&quot;`   // one of the five closed codes below
+}
+</code></pre>
+<p><code>Content-Type: application/problem+json</code>. <strong>Closed</strong> gateway code set (exactly five):
+<code>unauthenticated</code>, <code>access_denied</code> (gate denies) + <code>unclassified_route</code>,
+<code>ambiguous_route</code>, <code>pep_unavailable</code> (classification denies — all at 403). No <code>detail</code>
+field is ever emitted (Q4(a)); the deny reason, required permission and PDP failure flag
+live only in the slog line (I1: the body is byte-checked for their absence).</p>
+</li>
+</ul>
+<blockquote>
+<p><strong>Recon note (correcting the axis-note draft):</strong> research D5 sketched
+<code>urn:asmita:problem:*</code> types. The house envelope used by <code>/admin/v1</code> today (<code>012</code> §3.6,
+<code>036a</code> §3.6) is <code>about:blank</code> + a closed <code>code</code> set that clients already parse — Q4
+recommends staying with the house shape.</p>
+</blockquote>
+<h3>3.8 D7 — The coverage test (the &quot;all data paths&quot; proof)</h3>
+<p><strong>Approach options:</strong> (a) <strong>RECOMMENDED — chi-walk integration test</strong>: build the
+<em>production</em> route table exactly as <code>main</code> does (directory + authz + authn + ui + health),
+type-assert the <code>NewRouter</code> result to <code>chi.Router</code>, enumerate <code>router.Routes()</code>, and assert
+set equality against the classification contract. (b) Registration-time panic/assert inside
+<code>NewRouter</code>: can&#39;t see the <em>whole</em> table (routes arrive incrementally) and mixes test
+policy into prod code. (c) Lint/AST rule: can&#39;t see runtime wiring (cmd assembles routes).
+A build that grows a route without classification fails (a) — that is the Done-when&#39;s
+&quot;all data paths&quot; made mechanical.</p>
+<p><strong>Assertions (I11 in §4):</strong></p>
+<ol>
+<li>Every (method, pattern) ∈ (gated 31-row table ∪ exact exempt set of §3.4) — set equality
+both directions (no extra, none missing).</li>
+<li>Every gated row&#39;s <code>Permission</code> equals the §3.4 table (a swapped permission fails even
+when still in the vocabulary).</li>
+<li>Every table permission ∈ <code>authz.BuiltinPermissions</code> (new root alias in
+<code>modules/authz/seed.go</code>: <code>var BuiltinPermissions = catalog.BuiltinPermissions</code> — also
+the M5 console&#39;s copy source).</li>
+<li>Dynamic walk: every gated row, no cookie, dummy path params ⇒ <strong>401</strong> (if the PEP were
+missing the walk would see 200/400/404 — anything but 401 fails); exempt rows reachable
+without a principal (<code>/healthz</code> ⇒ 200).</li>
+<li>Health rows present in the walk as exempt (they never enter <code>wrap</code>).</li>
+</ol>
+<p>Mode note: the exempt wildcard is mode-dependent (<code>/t/{tenant}/*</code> in path mode — the test
+default; <code>/*</code> in host mode). The test asserts the path-mode patterns; host mode is the same
+two registrations with a different pattern (recorded, not separately walked). If chi&#39;s
+<code>Routes()</code> reports a synthesized <code>HEAD</code> variant for a registered <code>GET</code>, fold it onto its
+<code>GET</code> sibling before the set comparison — <code>HEAD /assets/*</code> is a <em>real</em> registration (exempt
+set) and must not be folded.</p>
+<h3>3.9 D8 — First-admin bootstrap + the demo</h3>
+<p><strong>The chicken-and-egg:</strong> the first admin&#39;s session must be created <em>outside</em> the admin API
+(registration, <code>032ea</code> A6, auto-sign-in), but the <strong>grant</strong> must come from a privileged
+out-of-band path — self-registration must never grant privileges (deny-closed).</p>
+<p><strong>Grant-mechanism options:</strong></p>
+<ul>
+<li><strong>(a) — RECOMMENDED: new CLI <code>asmita authz-grant</code>.</strong> Narrow, explicit, local-privileged
+(needs <code>DATABASE_URL</code>), idempotent, audited through the <em>same store path</em> as the API.
+Precedent: the <code>provision-logins</code> / <code>rotate-signing-key</code> / <code>saml-sp-key</code> CLI family
+(<code>main.go:45-76</code>).</li>
+<li>(b) <code>AUTHZ_BOOTSTRAP_SUBJECTS</code> env read at seed: the subject must pre-exist, changing an
+admin means a restart, env sprawl (rule 7). Rejected.</li>
+<li>(c) SQL/psql fixture: crosses module ownership (rule 2 — cmd/psql writing
+<code>authz.role_user_assignments</code> directly), skips the audit + <code>policy_version</code> bump.
+Rejected.</li>
+</ul>
+<p><strong>CLI contract:</strong></p>
+<pre><code>usage: asmita authz-grant -tenant &lt;uuid&gt; (-email &lt;identifier&gt; | -subject &lt;uuid&gt;)
+                          [-role tenant-admin] [-region local]
+</code></pre>
+<ul>
+<li><p><code>cmd/asmita/authz_grant.go</code>: <code>flag.NewFlagSet(&quot;authz-grant&quot;, flag.ExitOnError)</code> (the
+<code>runSeedOIDCConformance</code> pattern); dispatch block in <code>main.go</code> after <code>saml-sp-key</code>
+(<code>:70-76</code>), before <code>addr := ...</code>.</p>
+</li>
+<li><p>Requires <code>DATABASE_URL</code> (error otherwise, <code>admin-prove</code> pattern <code>:332-335</code>).</p>
+</li>
+<li><p><code>-email</code> resolves through
+<code>directory.NewIdentifierResolver(tenantPool).ResolveSubject(ctx, tenantID, ident)</code>
+(<code>directory/contract/identifiers.go:15</code> — cmd-level construction is boundary-legal; the
+same seam <code>wireAuthn</code> already uses at <code>authn.go:66</code>); <code>ErrUserNotFound</code> ⇒ exit 1 with a
+clear message. <code>-subject</code> takes a raw uuid (tests).</p>
+</li>
+<li><p>Calls the new exported root function (the API&#39;s store path, minus HTTP idempotency —
+the CLI is not an HTTP surface):</p>
+<pre><code class="language-go">// modules/authz/admin.go
+// EnsureUserAssignment grants role to subject in ONE transaction with the
+// policy_version bump and metadata-only audit — the same store path
+// POST /admin/v1/roles/{role}/users takes (036c §3.9). Idempotent for the
+// caller: an already-present assignment commits nothing and returns nil
+// (no second bump, no error).
+func EnsureUserAssignment(ctx context.Context, cfg AdminConfig, deps AdminDeps, role, subject string) error
+</code></pre>
+<p>Semantics (implementation-ready): <code>tenancy.Begin(ctx, deps.TenantPool, tenant)</code> (the
+handler&#39;s own begin — <code>AdminDeps.TenantPool</code>, <code>admin.go:28</code>; <code>handler.go:60</code>) →
+existence/active validation through <code>deps.Principals.Users</code> (the F7 seam rule —
+unknown/inactive ⇒ error, never an orphan) → <code>catalog.NewStore(deps.TenantPool, deps.Audit, deps.Log).AssignUser(ctx, tx, tenant, role, subject)</code>: the <code>INSERT … ON CONFLICT DO NOTHING</code> (<code>store.go:735-738</code>), <code>RowsAffected()==0</code> ⇒ <code>ErrConflict</code> returned
+<strong>before</strong> any bump (<code>store.go:742-744</code>), else <code>bumpPolicyVersion(ActionAssignmentAdded)</code></p>
+<ul>
+<li>metadata-only <code>recordMutation</code> <strong>inside that tx</strong> (<code>store.go:745-756</code>) → on
+<code>ErrConflict</code> (already assigned): commit the unchanged tx and return nil → else commit.
+Audit actor stays <code>&quot;admin&quot;</code> (I8/Q8). Prints
+<code>role=&lt;role&gt; subject=&lt;subject&gt; tenant=&lt;tenantID&gt;</code> on success — identical on first run
+and idempotent re-run (no distinguishable output, P2).</li>
+</ul>
+<p>The CLI&#39;s exact deps (mirrors <code>wireAuthz</code>, <code>authz.go:34-39</code>): <code>AdminConfig{TenantID: &lt;flag&gt;, Region: &lt;flag, default &quot;local&quot;&gt;}</code>; <code>AdminDeps{TenantPool: tenancy.NewTenantPool (ctx, os.Getenv(&quot;DATABASE_URL&quot;)) (the env-fallback pattern every pool uses — works for both the </code>tenantlogin<code> role and the dev superuser DSN), Audit: audit.NewStore(pool), Log: log, Principals: directory.NewPrincipalReader(pool)}</code>.</p>
+</li>
+</ul>
+<p><strong><code>scripts/demo.sh</code> rewrite</strong> (keeps the M1.5 proof: create → byte-identical replay → GET →
+<code>admin-prove</code> lineage, now <em>through</em> the PEP):</p>
+<ol>
+<li><strong>Migrate</strong> four schemas: <code>audit</code>, <code>directory</code>, <code>authz</code> (new — the PDP reads it),
+<code>authn</code> (new — sessions) — same <code>go run ./cmd/asmita migrate -schema … -dir … up</code> lines.</li>
+<li><strong>Authn env</strong> (test keys, fixed — no <code>openssl</code> dependency):
+<code>AUTHN_ISSUER_BASE=http://$ADDR</code>, <code>AUTHN_TOKEN_CRYPTO_KEY</code> /
+<code>AUTHN_SIGNING_KEY_MASTER</code> = base64 of a fixed 32-byte literal (mirrors the test
+harness&#39;s key setup). Issuer mode stays the default <strong>path</strong> mode.</li>
+<li><strong>Seed</strong> tenant + authz catalog + signing key:
+<code>DATABASE_URL=$DSN … go run ./cmd/asmita seed-oidc-conformance -tenant $SLUG -region $REGION</code>
+— already runs <code>EnsureTenant</code> (idempotent by slug) + <code>authz.SeedBuiltin</code> +
+<code>EnsureSeedUser</code> + <code>authn.Seed</code> (<code>authn.go:92-134</code>); <strong>gained line</strong>: after
+<code>EnsureTenant</code>, <code>fmt.Fprintf(os.Stderr, &quot;tenant_id=%s\n&quot;, tenant.ID)</code> — demo captures
+<code>2&gt;&amp;1</code> and greps <code>tenant_id=</code> (stdout contract of <code>oidc-conformance.sh</code> untouched;
+build check in §3.1).</li>
+<li><strong>Start the gateway</strong> with <code>DIRECTORY_TENANT_ID=$TENANT_ID</code> (the <strong>uuid</strong>, not the slug —
+the PDP/RLS/catalog all key on it), <code>DIRECTORY_REGION</code>, the authn env, <code>DATABASE_URL</code>
+(pools fall back to it: <code>envOr(&quot;TENANT_DATABASE_URL&quot;, dsn)</code> etc., <code>main.go:115/122</code>,
+<code>authn.go:33</code>).</li>
+<li><strong>Register the demo admin</strong> (A6 auto-sign-in, <code>032ea</code> §8 Q6=A — one POST, session cookie
+minted at <code>register.go:340/407</code>):
+<code>EMAIL=&quot;demo-$(date +%s)@example.com&quot;</code> (bound here — step 6 consumes <code>$EMAIL</code>;
+unique per run, fresh-user path so the duplicate-response path is never relied on),
+then
+<code>curl -sS -D $HDRS -o /dev/null -H &quot;Origin: http://$ADDR&quot; --data-urlencode email=&quot;$EMAIL&quot; --data-urlencode name=&quot;Demo Admin&quot; --data-urlencode method=password --data-urlencode password=&#39;Demo-pass123!&#39; --data-urlencode confirm=&#39;Demo-pass123!&#39; http://$ADDR/t/$SLUG/register</code>
+— fields mirror the test <code>regForm</code> (<code>register_integration_test.go:61-74</code>);
+no attribute schema on a fresh <code>EnsureTenant</code> tenant ⇒ A7 skips
+(<code>register.go:87-88</code>), path mode ⇒ A8 skips.
+Extract <code>Set-Cookie: asmita_session=…</code> from <code>$HDRS</code> into <code>COOKIE</code>.</li>
+<li><strong>Grant</strong>: <code>DATABASE_URL=$DSN &quot;$BIN&quot; authz-grant -tenant &quot;$TENANT_ID&quot; -email &quot;$EMAIL&quot;</code>.</li>
+<li><strong>Admin calls with an explicit cookie header</strong> (the path-mode cookie has
+<code>Path=/t/{slug}</code> — a cookie <em>jar</em> would not send it to <code>/admin/v1</code>, so the demo passes
+<code>-H &quot;Cookie: asmita_session=$COOKIE&quot;</code> on the create, the byte-identical replay, and the
+GET — <code>demo.sh:41-43, 53-54, 63</code>). Idempotency keys, bodies, <code>cmp</code>, <code>admin-prove</code> and
+the log-grep tail are unchanged.</li>
+</ol>
+<h3>3.10 cmd wiring (exact)</h3>
+<pre><code class="language-go">// cmd/asmita/main.go — ONLY pepCfg is hoisted: it must be declared next to
+// `var routes` (main.go:105), BEFORE the `if dsn := os.Getenv(&quot;DATABASE_URL&quot;);
+// dsn != &quot;&quot;` block (:106), because NewRouter consumes it at :184 — outside the
+// block. principalResolver does NOT get an outer declaration: it is introduced
+// inside the block by wireAuthn&#39;s short declaration (an outer-scope var would
+// be shadowed by `:=`, silently leaving pepCfg.Resolver nil — see below).
+var routes []contract.Route           // existing line 105
+var pepCfg *gateway.PEPConfig         // nil ⇒ fail-closed: gated routes 403 pep_unavailable
+
+// inside the dsn block — replacing main.go:167 (wireAuthn gains a middle return):
+        authnRoutes, principalResolver, err := wireAuthn(ctx, log, checks, tenantPool,
+            systemPool, envOr(&quot;TENANT_DATABASE_URL&quot;, dsn), auditStore, res.Resolve,
+            cacheStore, authnCfg)
+        if err != nil {
+            log.Error(&quot;authn wiring failed&quot;, &quot;err&quot;, err)
+            os.Exit(1)
+        }
+        routes = append(routes, authnRoutes...)
+        // ... StartSessionMaintenance as today (:173-175) ...
+
+// still inside the dsn block — after wireAuthn, before the block closes (:176).
+// (DIRECTORY_TENANT_ID gates wireAuthz/wireDirectory the same way.)
+        if tenantID := os.Getenv(&quot;DIRECTORY_TENANT_ID&quot;); tenantID != &quot;&quot; {
+            pepCfg = &amp;gateway.PEPConfig{
+                Resolver: principalResolver, // nil when authn disabled ⇒ gated routes 401
+                Tenant:   tenancy.Tenant{ID: tenantID, Region: envOr(&quot;DIRECTORY_REGION&quot;, &quot;local&quot;)},
+                Timeout:  envDuration(&quot;AUTHZ_PEP_TIMEOUT&quot;, 200*time.Millisecond),
+                Log:      log,
+            }
+            if chk, err := authzcontract.Default(); err != nil {
+                log.Error(&quot;pep: no checker registered; non-exempt routes deny (pdp_failure)&quot;, &quot;err&quot;, err)
+            } else {
+                pepCfg.Checker = chk
+            }
+            if principalResolver == nil {
+                log.Error(&quot;pep: authn disabled; non-exempt routes deny (401)&quot;)
+            }
+        }
+
+// :184 (outside the block) — unchanged line, new argument:
+        Handler: gateway.NewRouter(log, checks, pepCfg, routes...),
+</code></pre>
+<ul>
+<li><code>wireAuthn</code> (<code>cmd/asmita/authn.go:28</code>) grows a middle return:
+<code>([]contract.Route, contract.PrincipalResolver, error)</code> (gateway contract is this
+file&#39;s <code>contract</code> import, <code>authn.go:23</code> — no alias change) — when <code>cfg != nil</code> it also
+calls <code>authn.NewPrincipalResolver(*cfg, deps)</code> with the <strong>same <code>deps</code> literal</strong> it hands
+<code>OPRoutes</code> (hoist the literal to a local <code>deps := authn.Deps{…}</code> so both calls share it);
+a construction error is returned (main logs + exits — fail-closed at boot). When
+<code>authn.Enabled()</code> is false: the existing early return at <code>authn.go:29-32</code> becomes
+<code>(nil, nil, nil)</code>.</li>
+<li><code>main.go</code> gains the import <code>authzcontract &quot;github.com/VinodAtwal/Asmita/modules/authz/contract&quot;</code>
+(main.go has no authz-contract import today — verified) for the <code>Default()</code> snapshot;
+<code>gateway</code>, <code>tenancy</code>, <code>time</code> are already imported.</li>
+<li>Ordering guarantee: <code>wireAuthzChecker</code> (<code>:156</code>) registers <code>DefaultChecker</code> <strong>before</strong> the
+<code>Default()</code> snapshot; <code>wireAuthn</code> (<code>:167</code>) provides the resolver before the PEP block.</li>
+<li>No bypass env exists anywhere (research D7): there is no &quot;PEP off&quot; switch — the only
+fail-open-looking knob (<code>DIRECTORY_TENANT_ID</code> unset) removes the admin routes entirely
+(<code>wireAuthz</code> returns nil, <code>wireDirectory</code> likewise), so there is nothing to bypass.</li>
+</ul>
+<h3>3.11 Configuration summary</h3>
+<div class="tablewrap"><table class="data">
+<thead>
+<tr>
+<th>Env</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>AUTHZ_PEP_TIMEOUT</code></td>
+<td><code>200ms</code></td>
+<td>the PEP&#39;s outer <code>Check</code> budget (<code>envDuration</code>; <code>&lt;=0</code> ⇒ default — the <code>wireAuthzChecker</code> clamp pattern). Deliberately <strong>&gt;</strong> the PDP&#39;s <code>AUTHZ_CHECK_TIMEOUT</code> (100ms) so the PDP&#39;s own deny-on-timeout normally fires first; the PEP budget is the outer belt for a wedged checker</td>
+</tr>
+<tr>
+<td><em>(no other new env)</em></td>
+<td>—</td>
+<td>no disable/bypass knob (research D7); <code>DIRECTORY_TENANT_ID</code> gates <em>routes</em>, not the PEP</td>
+</tr>
+</tbody></table></div>
+<p>Existing knobs the PEP inherits: <code>AUTHZ_CHECK_TIMEOUT</code> / <code>AUTHZ_CHECK_CACHE_*</code> (M3.2),
+<code>DIRECTORY_TENANT_ID</code> / <code>DIRECTORY_REGION</code> (the PEP tenant), <code>AUTHN_INSECURE</code> (cookie name
+only), <code>AUTHN_ISSUER_MODE</code> (cookie path — §3.5).</p>
+<h3>3.12 Extensibility record (design-for-extensibility filter, §0b)</h3>
+<ul>
+<li><strong>Seam 1 — <code>gateway/contract.PrincipalResolver</code></strong> (interface + shipped default): the
+default (and only) implementation is authn&#39;s session-cookie adapter (§3.5). <strong>No registry
+today, explicitly sealed for now:</strong> there is exactly one implementer and one consumer
+(rule 10 — extract at second use); the second carrier (bearer token for the M5.2 public
+API, mTLS at M6) arrives with its own design and may either be wired directly the same
+way or promote the seam to a <code>libs/spi</code>-style registry then. The interface itself is the
+extension surface — an org with an external IdP front-door can inject a resolver without
+touching gateway code.</li>
+<li><strong>Seam 2 — <code>authzcontract.Checker</code></strong> (existing): interface + named-factory registry +
+<code>DefaultChecker=&quot;postgres&quot;</code> default (M3.2/<code>036b</code>); the PEP is a pure consumer through
+the contract. SpiceDB/OpenFGA-style alternatives remain a registry entry, not a PEP
+change.</li>
+<li><strong>Sealed (not seams, with reason):</strong> route classification is <em>data</em> on <code>Route</code> (an
+organization extends by declaring a permission on its route — the coverage test forces
+the declaration — not by swapping the gate); the deny code set is closed (five codes,
+stable client contract); the gate&#39;s placement inside <code>NewRouter</code> is deliberate — a
+pluggable &quot;PEP implementation&quot; would create a second place to forget enforcement
+(fail-open), which is the exact defect D1(a) closes.</li>
+<li><strong>Swappable libs:</strong> none new (stdlib + existing chi/pgx/tenantconfig; rule 6).</li>
+<li><strong>Contract stability:</strong> no event subjects, no OpenAPI change; <code>contract.Principal</code> is a
+consumer-owned interface — widening it (e.g. <code>SessionID</code> for M3.5&#39;s decision audit) is a
+deliberate, reviewed change, not a silent one.</li>
+</ul>
+<hr>
+<h2 id="s4"><span class="num">4.</span> Test plan (enumerated — every assertion)</h2>
+<h3>Unit — <code>modules/gateway/pep_test.go</code></h3>
+<ul>
+<li><strong>U1 classification matrix</strong> (table-driven, canned handler records invocation):
+exempt ⇒ handler served; <code>Permission</code> set ⇒ gate invoked (deny with no resolver — proves
+wrapping); neither ⇒ 403 <code>unclassified_route</code>, handler not served; both ⇒ 403
+<code>ambiguous_route</code>, handler not served; <code>pepCfg == nil</code> + gated ⇒ 403 <code>pep_unavailable</code>;
+<code>pepCfg == nil</code> + exempt ⇒ served.</li>
+<li><strong>U2 no principal</strong> (resolver <code>(nil, nil)</code>) ⇒ 401; body byte-equals the Q4-default
+problem JSON; <code>Content-Type: application/problem+json</code>;
+<code>WWW-Authenticate: Bearer realm=&quot;asmita&quot;</code>; handler not invoked.</li>
+<li><strong>U3 resolver fault</strong> (resolver <code>(nil, err)</code>) ⇒ 401 + one <code>Warn</code> line containing
+<code>principal resolution failed</code> and <code>request_id</code>; never fail-open.</li>
+<li><strong>U4 checker nil</strong> ⇒ 403 <code>access_denied</code> + <code>checker unavailable</code> warn; handler not
+invoked; no panic.</li>
+<li><strong>U5 checker error</strong> ⇒ 403 + <code>pdp_failure=true</code> + <code>err</code> in the log line.</li>
+<li><strong>U6 checker deny</strong> (<code>Allow=false, Reason=&quot;…&quot;, PolicyVersion=7</code>) ⇒ 403; log contains
+<code>reason</code>, <code>policy_version=7</code>, <code>permission</code>, <code>subject</code>; <strong>response body contains none of
+reason/permission/subject</strong> (byte assert — I1).</li>
+<li><strong>U7 allow</strong> ⇒ handler invoked with a ctx where <code>tenancy.TenantFrom</code> = <code>PEPConfig.Tenant</code>
+(the first-production-caller proof, I4).</li>
+<li><strong>U8 PEP timeout</strong> ⇒ blocking fake checker + <code>Timeout=5ms</code> ⇒ 403 within ~budget (elapsed
+assert), handler not invoked.</li>
+<li><strong>U9 problem shape</strong>: <code>type/title/status/code</code> exact for both 401 and 403; no <code>detail</code>
+key present.</li>
+<li><strong>U10 <code>resourceType</code></strong>: <code>user.write</code>→<code>user</code>, <code>attribute_schema.read</code>→<code>attribute_schema</code>,
+<code>nodot</code>→<code>nodot</code>.</li>
+<li><strong>U11 classification denies never reach the resolver</strong> (resolver spy: unclassified route
+⇒ zero resolver calls).</li>
+<li><strong>U12 status split both directions</strong>: principal present + deny ⇒ 403; principal absent ⇒
+401 (never one code for both).</li>
+</ul>
+<h3>Unit — <code>modules/authn/pep_test.go</code> (fake <code>resolver</code> seam)</h3>
+<ul>
+<li><strong>U13</strong> no <code>tenancy</code> tenant on the request ctx ⇒ <code>(nil, nil)</code> (deny upstream).</li>
+<li><strong>U14</strong> live session ⇒ <code>Principal{Subject: sess.Subject}</code> mapped exactly — and the
+session id is <strong>not</strong> copied into the struct (§3.5: it is the cookie value, a live
+credential).</li>
+<li><strong>U15</strong> no cookie / dead session ⇒ <code>(nil, nil)</code>; store fault ⇒ <code>(nil, err)</code> propagated.</li>
+<li><strong>U16</strong> ctx seeding: the fake captures its request ctx and asserts
+<code>issuer.TenantFromContext</code> returns the PEP tenant (ok) and, when <code>eff</code> is supplied,
+<code>tenantconfig.EffectiveFromContext</code> is present; <code>eff</code> nil ⇒ adapter still works (store
+TTL fallback).</li>
+</ul>
+<h3>Unit — CLI (<code>cmd/asmita</code>)</h3>
+<ul>
+<li><strong>U17</strong> <code>runAuthzGrant</code> argument validation: missing <code>-tenant</code> / both-or-neither of
+<code>-email</code>/<code>-subject</code> / missing <code>DATABASE_URL</code> ⇒ usage error, exit path, no DB touch.</li>
+</ul>
+<h3>Integration — <code>cmd/asmita/pep_integration_test.go</code></h3>
+<p><strong>Environment (exact — no improvisation):</strong> a new <code>oidcEnvOpts.pep bool</code> field on the
+shared <code>newOIDCEnvOpts</code> env. When <code>o.pep</code> is set, the env does, in order (all inside
+<code>newOIDCEnvOpts</code>, before the <code>gateway.NewRouter</code> call at <code>authn_integration_test.go:309</code>):</p>
+<ol>
+<li><p><code>t.Setenv(&quot;DIRECTORY_TENANT_ID&quot;, tnt.ID)</code> so <code>wireAuthz(...)</code> (which reads the env,
+<code>authz.go:27</code>) returns its 12 routes; append them to <code>routes</code> alongside the existing
+<code>directory.AdminRoutes</code> append (<code>:302-308</code>).</p>
+</li>
+<li><p><code>authz.SeedBuiltin(ctx, sys, tenancy.Tenant{ID: tnt.ID, Region: tnt.Region})</code> — the
+25 permissions + <code>tenant-admin</code> role + <code>policy_state</code> v1 (idempotent).</p>
+</li>
+<li><p>Build the <strong>real</strong> checker <strong>directly</strong> — <code>checker, err := authz.NewPGChecker( authz.CheckerConfig{Timeout: envDuration(&quot;AUTHZ_CHECK_TIMEOUT&quot;, 100*time.Millisecond), CacheTTL: 30*time.Second}, authz.CheckerDeps{TenantPool: tenantPool, Audit: audit.NewStore(owner), Log: testLog(), Members: directory.NewMembershipReader (tenantPool), Cache: &lt;fresh </code>libs/cache<code> memory instance&gt;})</code> — the exact
+<code>wireAuthzChecker</code> construction at <code>authz.go:84-90</code> <strong>without touching the named-factory
+registry</strong>. This is deliberate (Round 2, C1): <code>036b</code> §4 I10 pins &quot;no other test calls
+<code>wireAuthzChecker</code>&quot; (single successful <code>Register</code>, <code>authz_integration_test.go:150</code>) and
+its <code>AUTHZ_CHECK_CACHE_TTL=100ms</code> vs default-30s pairing is <code>-shuffle</code>-order-sensitive;
+building the checker here keeps that invariant intact (no <code>036b</code> amendment) and pins an
+explicit <code>CacheTTL</code> so I10&#39;s cache-invalidation proof cannot be perturbed by this file.
+<code>authzcontract.Default()</code> is therefore <strong>not</strong> consulted by the test env; the production
+<code>Default()</code> snapshot path (§3.10) is covered by its own <code>036b</code>/registry tests plus the §10
+live walk.</p>
+</li>
+<li><p>Build the <strong>real</strong> resolver: <code>authn.NewPrincipalResolver(cfg, deps)</code> with the same <code>cfg</code></p>
+<ul>
+<li><code>deps</code> locals the env already hands <code>OPRoutes</code> (<code>:263-298</code>).</li>
+</ul>
+</li>
+<li><p>Build the PEP: <code>&amp;gateway.PEPConfig{Resolver: realResolver, Checker: checker, Tenant: tenancy.Tenant{ID: tnt.ID, Region: tnt.Region}, Log: testLog()}</code> and pass it to
+<code>NewRouter</code> instead of the default.</p>
+</li>
+<li><p><strong>After</strong> the router exists: register the admin session — one A6 POST through the built
+router (<code>POST /t/{slug}/register</code>, <code>Origin: http://it.test</code>, the <code>regForm</code> fields +
+<code>regCookie</code> helper from <code>register_integration_test.go:61-74</code>, unique email), capture the
+session cookie; resolve the subject via <code>directory.NewIdentifierResolver(tenantPool). ResolveSubject(ctx, tnt.ID, email)</code>; then <code>authz.EnsureUserAssignment(ctx, AdminConfig {TenantID: tnt.ID, Region: tnt.Region}, AdminDeps{TenantPool: tenantPool, Audit: audit.NewStore(owner), Log: testLog(), Principals: directory.NewPrincipalReader (tenantPool)}, &quot;tenant-admin&quot;, subject)</code>. Store the cookie on the returned env
+(<code>oidcEnv.adminCookie</code> — new field; helper <code>e.adminHeaders()</code> returns
+<code>http.Header{&quot;Cookie&quot;: …, &quot;Content-Type&quot;: …, &quot;Idempotency-Key&quot;: …}</code>).</p>
+</li>
+<li><p><strong>Fixture routes (I7/I8 only):</strong> the env accepts <code>oidcEnvOpts.extraRoutes []contract.Route</code>; they are appended to <code>routes</code> (after step 1&#39;s appends) before
+<code>NewRouter</code>, so a test can inject an <em>unclassified</em> route and a <em>both-fields</em> route into
+the production router without touching shared code. The pep env passes
+<code>extraRoutes: []contract.Route{{Method: &quot;GET&quot;, Path: &quot;/it/unclassified&quot;, Handler: …}, {Method: &quot;GET&quot;, Path: &quot;/it/both&quot;, Permission: &quot;user.read&quot;, Exempt: true, Handler: …}}</code>;
+every other env leaves the field nil.</p>
+</li>
+</ol>
+<p>Every <strong>other</strong> env (default <code>o.pep == false</code>) passes <code>testPEP(tnt)</code> to <code>NewRouter</code> —
+test-only doubles (fixed principal + allow-all <code>authzcontract.Checker</code>) from
+<code>pep_test_support_test.go</code>; they exist so the 31 classified routes stay callable in
+register/confres/tenantconfig/admin/pii-canary tests without seeding roles. The doubles
+are never shipped and never assert enforcement; enforcement is proven only by this file&#39;s
+I1–I12 and by the gateway/authn unit tests.</p>
+<ul>
+<li><strong>I1 no cookie</strong> ⇒ <code>GET /admin/v1/users</code> ⇒ 401 problem+json; body contains no user data;
+(contrast: the same request pre-PEP returned 200 — the walk <em>is</em> the regression proof).</li>
+<li><strong>I2 session without a role</strong> ⇒ 403 <code>access_denied</code>; log carries the PDP&#39;s deny reason.</li>
+<li><strong>I3 <code>tenant-admin</code> session</strong> ⇒ 200 + expected body (the allow path through the real
+catalog).</li>
+<li><strong>I4 PDP-down branches, each with a valid session, each asserting handler-not-reached:</strong>
+(a) <code>PEPConfig.Checker = nil</code> ⇒ 403 + <code>checker unavailable</code>;
+(b) erroring fake checker ⇒ 403 + <code>pdp_failure</code>;
+(c) <strong>real</strong> <code>authz.NewPGChecker</code> with <code>Timeout: 1ns</code> ⇒ real PDP timeout ⇒ 403 (the
+deny-always path <code>036b</code> I7 proven through the HTTP stack).</li>
+<li><strong>I5 cross-tenant isolation</strong>: session minted under tenant B, presented to tenant A&#39;s
+admin API ⇒ 401 (the session row is invisible under tenant A&#39;s ctx — rule 4 proof).</li>
+<li><strong>I6 exempt routes without a principal</strong>: <code>GET /healthz</code> ⇒ 200; a static asset path ⇒
+not 401/403 (404 acceptable when the file is absent).</li>
+<li><strong>I7 unclassified route</strong> (constructed in-test) ⇒ 403 even with a valid admin session.</li>
+<li><strong>I8 both-fields route</strong> ⇒ 403 even with a valid admin session.</li>
+<li><strong>I9 bootstrap</strong>: <code>EnsureUserAssignment</code> run twice ⇒ second run nil, <code>policy_version</code>
+bumped exactly once, audit row metadata-only (<code>action</code>, role/subject ids — no PII
+payload); then the granted session&#39;s request ⇒ 200 (I3&#39;s setup asserted standalone);
+CLI <code>-email</code> resolution path exercised through <code>runAuthzGrant</code>.</li>
+<li><strong>I10 idempotency under PEP</strong>: <code>POST /admin/v1/users</code> ×2 same <code>Idempotency-Key</code> with the
+admin session ⇒ byte-identical replay preserved <strong>and</strong> a denied (no-session) POST with
+the same key ⇒ 401 with <strong>no</strong> <code>directory.idempotency_keys</code> row (deny claims nothing).</li>
+<li><strong>I11 coverage walk</strong> (§3.8 assertions 1–5): production route table built as <code>main</code>
+builds it; <code>srv.(chi.Router).Routes()</code> set equality vs (31-row gated table ∪ exact
+exempt set); table ⇄ <code>authz.BuiltinPermissions</code> membership; dynamic 401 walk over every
+gated row (dummy params); <code>/healthz</code> 200.</li>
+<li><strong>I12 PDP-down, real store (Q3 recommendation, CI branch)</strong>: build a <strong>real</strong>
+<code>authz.NewPGChecker(authz.CheckerConfig{Timeout: time.Nanosecond, CacheTTL: 0}, authz.CheckerDeps{TenantPool: tenantPool, Audit: audit.NewStore(owner), Log: testLog(), Members: directory.NewMembershipReader(tenantPool), Cache: &lt;fresh memory cache&gt;})</code>
+directly — the exact <code>wireAuthzChecker</code> construction at <code>authz.go:84-90</code>, minus the
+registry (bypasses the once-per-binary registration race), inject it
+into a <code>PEPConfig</code> with the real admin session ⇒ <code>POST /admin/v1/users</code> ⇒ <strong>403</strong> — the
+deny-always timeout path proven through the HTTP stack. The <em>env-knob</em> variant
+(<code>AUTHZ_CHECK_TIMEOUT=1ns</code> against a running binary) is the manual live walk in §10.</li>
+</ul>
+<h3>Existing tests updated (D7 impact — enumerated)</h3>
+<p><code>modules/gateway/gateway_test.go</code> (3 <code>NewRouter</code> sites + probe routes gain <code>Exempt: true</code>)
+· <code>cmd/asmita/authn_integration_test.go:309</code> (env passes <code>testPEP</code>) ·
+<code>admin_integration_test.go:116</code>, <code>ui_test.go:93</code>, <code>confres_integration_test.go:216</code>,
+<code>tenantconfig_integration_test.go:101</code> (pass <code>testPEP</code> or <code>nil</code> when only exempt routes are
+mounted) · <code>main.go</code> call sites · any test constructing <code>contract.Route</code> literals directly
+(gain <code>Exempt: true</code> where they are fixtures). Module tests that call handlers directly
+(bypassing the router) are unaffected — the PEP is a router-level concern.</p>
+<h2 id="s5"><span class="num">5.</span> Same-change docs</h2>
+<ol>
+<li><code>modules/gateway/README.md</code> — the &quot;no auth enforcement&quot; non-goal becomes the PEP
+description; <code>NewRouter</code> signature (both places, <code>:14</code>/<code>:45</code>); route classification
+contract + exempt table pointer.</li>
+<li><code>modules/authn/README.md</code> — new <code>NewPrincipalResolver</code> seam (exposed surface list).</li>
+<li><code>modules/authz/README.md</code> — <code>EnsureUserAssignment</code>, <code>BuiltinPermissions</code> export, the
+<code>authz-grant</code> CLI.</li>
+<li><code>cmd/asmita/README.md</code> — CLI list + <code>AUTHZ_PEP_TIMEOUT</code> + PEP wiring note.</li>
+<li><code>docs/STRUCTURE.md</code> §5 — dependency inventory: <code>modules/gateway</code> → <code>modules/authz/contract</code><ul>
+<li><code>libs/tenancy</code> (contract edges, justified: the PEP is the <code>Checker</code> consumer);
+<strong>§6 <code>### Environment variables</code> table</strong> — env row <code>AUTHZ_PEP_TIMEOUT</code>. (The CLI list
+lives in <code>cmd/asmita/README.md</code> — item 4 — not in STRUCTURE; STRUCTURE has no CLI list.)</li>
+</ul>
+</li>
+<li><code>docs/designs/M3-authorization/036-authorization.md</code> — §6 SD row for <code>036c</code> updated at
+close (build commit, with the §10 record).</li>
+<li><code>modules/authz/internal/catalog/store.go:894</code> comment — actor lands M3.5/<code>036e</code> (Q8).</li>
+<li><code>MILESTONES.md</code> row 3.3 tick — <strong>separate <code>MILESTONES:</code> commit</strong> referencing the build
+hash (user directive).</li>
+<li>HTML companion <code>036c-gateway-pep.html</code> (ad-hoc, <code>html-artifact</code>) — presented with this
+doc; <code>make docs-links</code> must stay green.</li>
+</ol>
+<h2 id="s6"><span class="num">6.</span> Rollback</h2>
+<p>Pure code revert — no migration, no schema, no data written by the PEP itself (audit rows
+created by <code>authz-grant</code> are ordinary assignment rows; with the PEP reverted they are inert
+grant data, harmless and re-usable). <code>git revert</code> of the build commit restores the open
+admin API (the pre-M3.3 posture), the old <code>NewRouter</code> signature, and the old <code>demo.sh</code>.
+Env addition (<code>AUTHZ_PEP_TIMEOUT</code>) is ignored by reverted code. No feature flag exists to
+flip — the design deliberately has none (D7).</p>
+<h2 id="s7"><span class="num">7.</span> Dependencies &amp; sequencing</h2>
+<ul>
+<li><strong>Depends</strong>: M3.2 ✓ (<code>036b</code> <code>APPROVED</code> + <code>[x]</code> — the <code>Check</code> seam, PDP, cache,
+<code>AUTHZ_CHECK_*</code>); <code>036a</code> catalog (permissions, <code>tenant-admin</code>, <code>policy_state</code>).</li>
+<li><strong>Consumes</strong>: <code>033</code> session cookie/resolver (carrier), <code>032ea</code> A6 auto-sign-in (demo
+session), <code>012</code> idempotency contract (unchanged, runs inside the gate), G1 confres
+(<code>ResolveEffective</code> for session TTL policy).</li>
+<li><strong>Unblocks</strong>: the Part 4 proof gate (M3.3 <em>Done when</em>); M3.4 (<code>036d</code>) and M3.5 (<code>036e</code>)
+both consume enforcement — M3.5 additionally needs the principal (Q8(a): it lands the
+ctx key + actor then).</li>
+<li><strong>Carry-forwards (recorded, not done)</strong>:<ol>
+<li><strong>Path-mode cookie delivery</strong> — a browser&#39;s <code>Path=/t/{slug}</code> session cookie never
+reaches <code>/admin/v1</code>; fail-closed 401 today; the M5.1 console must solve delivery
+(same-path API, <code>Path=/</code> variant, or host mode) — Q9.</li>
+<li><strong><code>D004</code> Q4</strong> — production gating of <code>/health/details</code> is an ops-layer question
+(network), not RBAC; untouched here.</li>
+<li><strong>Mutation <code>Actor</code></strong> — stays <code>&quot;admin&quot;</code> until the principal lands with M3.5 (Q8);
+<code>store.go:894</code> comment corrected same-change.</li>
+<li><strong>Citizen/self-service RBAC</strong> — Q-U2(a): admin-only; a future task when a citizen API
+exists (the flows surface stays ownership-scoped).</li>
+<li><strong>Bearer/mTLS principal carriers</strong> — reserved by the seam shape (any
+<code>PrincipalResolver</code> implementation), built when the public API (M5.2) / mTLS ingress
+(M6) exists.</li>
+<li><strong>Admin-API re-mount</strong> — <code>019</code> §8 Q2 (2026-10-16) originally co-assigned the move of
+the admin API to <code>/t/{tenant}/admin/v1/*</code> (re-mount + remove root registration +
+test/script surface-string updates) to <code>M3.3</code>. <strong>Not in this design's approved scope</strong>
+(Q-U2 = admin-only PEP over the root registration; no namespace move was grilled or
+approved) — M3.3 delivers the deny-closed PEP gate (019 §5.2 item (b)) at the root
+paths only. <strong>Deferred to <code>M5.1</code>/<code>M5.2</code></strong>, recorded in <code>019</code> §5.2 + §8 Q2 same-change
+(implementation critic F2, 2026-12-13) so the milestone record and <code>019</code> agree.</li>
+</ol>
+</li>
+</ul>
+<h2 id="s8"><span class="num">8.</span> Open questions (one at a time in review; each carries its recommendation)</h2>
+<blockquote>
+<p><strong>Decisions (user review, 2026-12-10): Q1=A · Q2=A · Q3=A · Q4=A · Q5=A · Q6=A ·
+Q7=A · Q8=A · Q9=A</strong> — every question answered at its recommended option; no
+resulting changes beyond what the options already specify (the §9 Round-2 fixes and the
+carry-forwards in §7 stand as written). Recorded here per AGENTS (git-tracked so the
+answers survive the session).</p>
+</blockquote>
+<p><strong>Q1 — How is the first admin granted?</strong> ✅ <strong>decided: (a)</strong>
+(a) <strong>RECOMMENDED — <code>asmita authz-grant</code> CLI</strong> (§3.9): narrow, idempotent, audited through
+the store path, precedent-backed. (b) <code>AUTHZ_BOOTSTRAP_SUBJECTS</code> env at seed — restart to
+change, subject must pre-exist. (c) SQL fixture — crosses module ownership, no audit/bump.</p>
+<p><strong>Q2 — Deny status split?</strong>
+(a) <strong>RECOMMENDED — 401 for &quot;no verified principal&quot; (absent/dead/faulted session), 403 for
+&quot;denied or PDP failure&quot;</strong>, with <code>WWW-Authenticate: Bearer realm=&quot;asmita&quot;</code> on 401: matches
+RFC 9110 semantics, tells a client whether to authenticate vs re-authorize, never 5xx.
+(b) 403 for everything — simpler client logic but conflates the two, and drops the RFC&#39;s
+401 challenge. (c) 401 for everything — misclassifies authenticated deny; browsers/clients
+may loop on re-auth.</p>
+<p><strong>Q3 — How is &quot;PDP-down ⇒ denied shown live&quot; demonstrated?</strong>
+(a) <strong>RECOMMENDED — <code>AUTHZ_CHECK_TIMEOUT=1ns</code></strong>: zero new code, exercises the <em>real</em> PDP
+deny-on-timeout path end-to-end (CI assertion I12 + a live walk against a running binary).
+(b) a new <code>AUTHZ_CHECK_UNAVAILABLE=1</code> env that skips checker registration — exercises the
+nil-checker branch but adds a prod knob whose only purpose is testing. (c) stop Postgres —
+hits the <em>resolver</em> branch (401), which is a different failure than PDP-down and
+invalidates the session path too. (All three branches are covered deterministically in I4
+regardless of the live-demo choice.)</p>
+<p><strong>Q4 — Deny body shape?</strong>
+(a) <strong>RECOMMENDED — house <code>Problem</code> shape</strong> (<code>about:blank</code> + closed code set
+<code>unauthenticated</code>/<code>access_denied</code>), <strong>no <code>detail</code></strong> (nothing to leak; reason stays local per
+I1): consistent with what <code>/admin/v1</code> clients already parse. (b) <code>urn:asmita:problem:*</code>
+types (research D5 draft) — more RFC-idiomatic <code>type</code>, but a second envelope dialect on the
+same surface. (c) include a static <code>detail</code> (&quot;a valid session with the required permission
+is absent&quot;) — friendlier, still non-revealing. (d) <code>detail</code> naming the required
+permission — best console UX, but discloses policy shape to any authenticated low-priv
+caller; rejected.</p>
+<p><strong>Q5 — Which action gates the grant/revoke-permission routes?</strong>
+(a) <strong>RECOMMENDED — <code>role.write</code></strong>: granting a permission <em>is</em> a role mutation; no catalog
+change. (b) new <code>permission.write</code> builtin — semantically finer, but changes the <code>036a</code>
+25-row seed, its shape test, and the console copy (<code>024b</code>) — a catalog task, not a PEP
+task.</p>
+<p><strong>Q6 — <code>NewRouter</code> signature?</strong>
+(a) <strong>RECOMMENDED — fixed <code>pep *PEPConfig</code> parameter</strong> before the variadic routes:
+enforcement sits <em>inside</em> the choke point (a route cannot be mounted unwrapped); breaking,
+but all 9 call sites are in-repo and updated in the same change (nil is legal and
+fail-closed). (b) <code>gateway.ApplyPEP(cfg, routes) []Route</code> helper in cmd — no signature
+break, but a future caller can forget it (fails <em>open</em> — the exact defect this design
+closes). (c) functional options — churn for one parameter.</p>
+<p><strong>Q7 — What does &quot;PEP in all data paths&quot; cover?</strong>
+(a) <strong>RECOMMENDED — the <code>/admin/v1</code> surface is the RBAC data path</strong> (Q-U2(a)); every other
+route is <em>explicitly</em> classified exempt with a written reason (§3.4) and locked by the
+coverage test — &quot;all data paths&quot; = &quot;no route escapes classification&quot;, which is exactly what
+I11 enforces. (b) also gate the authn/self-service surface with RBAC — wrong model:
+citizen flows are ownership-scoped and have no role assignments (would break login,
+registration, account).</p>
+<p><strong>Q8 — Does <code>036c</code> land principal-on-ctx + the real mutation <code>Actor</code>?</strong>
+(a) <strong>RECOMMENDED — defer to M3.5</strong> (no speculative ctx key; M3.5 defines the key shape it
+needs for <code>authz.decision.*</code> anyway and flips <code>recordMutation</code>&#39;s actor then; same-change
+comment correction). (b) land both now — grows <code>036c</code> into the audit task and risks
+re-defining the key when M3.5 designs decision rows.</p>
+<p><strong>Q9 — Path-mode session delivery to <code>/admin/v1</code> (browser)?</strong>
+(a) <strong>RECOMMENDED — document + defer to M5.1</strong>: the demo/tests attach the cookie header
+explicitly (server-side verification is path-agnostic), a browser in path mode fails closed
+(401), and the console&#39;s delivery mechanism (API under <code>/t/{slug}</code>, a <code>Path=/</code> cookie
+variant, or host mode) is an M5.1 console decision with its own security review (033 D2
+matrix). (b) mint a second <code>Path=/</code> session cookie now — widens cookie exposure to every
+path and preempts the M5.1 review; rejected as out of scope.</p>
+<h2 id="s9"><span class="num">9.</span> Grill record</h2>
+<h3>Round 1 — self-grill (<code>design-grill</code>), 2026-12-10</h3>
+<p><strong>Priority &amp; scope</strong> (run before drafting): class = <strong>product</strong> (authorization-enforcement
+capability the proof gate requires) → required by M3.3 <em>Done when</em> → <strong>now</strong>; blast radius
+real now (admin routes live on every boot); no later milestone owns the gateway PEP →
+decision <strong>now</strong> (recorded in §0.3).</p>
+<p><strong>Restatement</strong>: goal — make the gateway the deny-closed PEP for <code>/admin/v1</code> (classify
+every route, resolve the session principal, seed tenant ctx, <code>Check</code> inside a budget,
+answer 401/403) + bootstrap CLI + demo through the PEP. Non-goals — decision audit,
+principal-on-ctx/actor, attribute visibility, citizen RBAC, bearer/mTLS carriers.
+Contract impact: events none · openapi none · db none (no migration).
+Extension surface: <code>gateway/contract.PrincipalResolver</code> (interface + session default,
+registry sealed until second carrier) and the existing <code>authzcontract.Checker</code> registry
+(§3.12).</p>
+<p><strong>Grill answers 1–17</strong> (compact): <strong>1</strong> simplest = classification + wrap + gate + wiring;
+CLI/demo needed for the allow-path proof and the demo gate — nothing deletable without
+losing the <em>Done when</em>. <strong>2</strong> alternatives given for every decision (D1 a/b/c, D2 a/b/c,
+D4 a/b/c/d + adapter a/b, D5a, D6, D7 a/b/c, D8 a/b/c, Q1–Q9). <strong>3</strong> 10×: admin traffic is
+low-QPS; per-request cost = cookie parse + one indexed session read (touch throttled 60 s)</p>
+<ul>
+<li>one cached/singleflight <code>Check</code>; the coverage walk is O(31 routes) — no hot path. <strong>4</strong>
+no event subject, no OpenAPI (M5.2 owns), no envelope change. <strong>5</strong> nothing immutable
+touched: <code>EnsureUserAssignment</code> only appends audit rows; actor stays <code>&quot;admin&quot;</code>. <strong>6</strong> no
+new rows (the existing assignment INSERT carries <code>tenant_id,region</code>, <code>store.go:736</code>). <strong>7</strong>
+PEP = the <code>NewRouter</code> wrap/gate (§3.6); PDP = M3.2&#39;s PG checker; deny-closed on every
+branch: no resolver / resolver fault / nil checker / checker error / checker timeout /
+unclassified / ambiguous / pep-unavailable — all 401/403, never 5xx. <strong>8</strong> no new secrets;
+<code>AUTHZ_PEP_TIMEOUT</code> env-only; no cookie/session-id in any log or body (F7). <strong>9</strong> gateway
+touches no DB itself; the authn adapter and authz checker each use their own module&#39;s
+store behind contracts; boundary = <code>modules/&lt;a&gt;</code> → <code>modules/&lt;b&gt;/contract</code> only
+(<code>check-boundaries.sh:77</code>) — gateway → <code>authz/contract</code> + <code>tenancy</code> legal. <strong>10</strong> no PEP
+writes; <code>EnsureUserAssignment</code> = one tx (insert+bump+audit), no outbox — exactly mirrors
+the API path (authz emits no events). <strong>11</strong> no new <code>go.mod</code>; layout holds. <strong>12</strong> seams +
+defaults + sealing recorded in §3.12 (§0b filter). <strong>13</strong> zero new dependencies. <strong>14</strong>
+minimal diff: two module routers gain one field per route; the bulk is tests (required by
+§4). <strong>15</strong> verify = §10 (<code>make check</code>/<code>make test-integration</code>/<code>make docs-links</code> + I11
+coverage walk + I12/live PDP-down 403 + <code>make demo</code>); rollback = §6 pure revert. <strong>16</strong>
+serves M3.3 row 3.3, <em>Depends</em> M3.2 ✓ → <em>Done when</em> &quot;PEP in all data paths; PDP-down ⇒
+denied shown live&quot; — both sentences map to I11 and I12/live. <strong>17</strong> extensiveness: after
+the F1–F8 fixes below, no remaining guess — every signature, file, wiring line, env step
+and assertion is pinned (see dispositions).</li>
+</ul>
+<p><strong>Failure-mode probes</strong>: <strong>P1</strong> pass — no SQL in the PEP; <code>EnsureUserAssignment</code> runs only
+inside <code>tenancy.Begin</code> (fixed <code>deps.Pool</code>→<code>deps.TenantPool</code>, F6). <strong>P2</strong> pass — deny
+bodies are uniform per status (no reason field), 401 for every no-principal branch
+(incl. store fault), CLI output identical on first and idempotent run. <strong>P3</strong> pass — no new
+exported sentinels; every infra path resolves to deny; F7 removed the session-id credential
+from log lines. <strong>P4</strong> fail → fixed: F1 (pepCfg scope/shadowing), F2 (env construction),
+F3 (deny signature), F6 (AdminDeps field), F8 (checker construction), F10 (dead/duplicate
+doc rows); after fixes every new member has ≥1 caller (<code>SessionID</code> removed for having
+none). <strong>P5</strong> pass — no shared validation/normalizer touched. <strong>P6</strong> pass — stale artefacts
+enumerated and corrected same-change: <code>store.go:894</code> actor comment (→ M3.5, §5.7), gateway
+README &quot;no auth enforcement&quot; non-goal (§5.1), the §3.1 duplicate row (F10).</p>
+<p><strong>Findings — 11 (0 BLOCKER, 4 MAJOR, 5 MINOR, 2 NIT), all applied before Round 2:</strong></p>
+<div class="tablewrap"><table class="data">
+<thead>
+<tr>
+<th>#</th>
+<th>Sev</th>
+<th>Finding (evidence)</th>
+<th>Disposition</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>F1</td>
+<td>MAJOR</td>
+<td><code>pepCfg</code> declared <em>inside</em> the <code>dsn</code> block (closes <code>main.go:176</code>) but consumed by <code>NewRouter</code> at <code>:184</code> outside it — compile error / structural guess. Worse: hoisting <em>both</em> vars invites Go&#39;s <code>:=</code> outer-scope shadowing (an inner redeclare would silently leave <code>pepCfg.Resolver</code> nil = permanent 401)</td>
+<td><strong>Applied</strong> — §3.10 rewritten: only <code>pepCfg</code> hoisted next to <code>var routes</code> (<code>:105</code>); <code>principalResolver</code> stays block-local via <code>wireAuthn</code>&#39;s short declaration; shadowing hazard documented in the snippet comment</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>MAJOR</td>
+<td>pep-integration environment specified as &quot;the shared env <strong>plus</strong>…&quot; — the how (which option, what order, where the session comes from) was an implementer guess</td>
+<td><strong>Applied</strong> — §4 now enumerates the exact <code>oidcEnvOpts.pep</code> steps 1–6 (env set, <code>wireAuthz</code> append, <code>SeedBuiltin</code>, once-per-binary checker, real resolver, A6 + <code>EnsureUserAssignment</code>, <code>adminCookie</code> helper) and pins <code>testPEP</code> as the default for all other envs</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>MAJOR</td>
+<td><code>deny(...)</code> snippets passed human strings (&quot;authentication is required&quot;) that read as <code>detail</code> — contradicting Q4(a) <em>no detail</em>; <code>problem</code> struct referenced but never defined</td>
+<td><strong>Applied</strong> — §3.6/§3.7: <code>deny(w, status, code)</code> + <code>denyHandler(status, code)</code> (strings moved to slog), <code>problem</code> struct defined, closed set pinned at five codes</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>MAJOR (security)</td>
+<td>PEP warn line logged <code>session_id</code> — but the session id <strong>is</strong> the cookie value (<code>resolver.go:36-43</code> → <code>GetFresh(id)</code>): logging a live session credential (034b log-scrub discipline); it also left <code>Principal.SessionID</code> as the struct&#39;s only caller (P4)</td>
+<td><strong>Applied</strong> — <code>SessionID</code> removed from <code>contract.Principal</code> (§3.5, with the credential rationale + rule-10 note), removed from the gate log, U14 updated, §7 carry-forward: M3.5 may widen the struct in its own design</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>MINOR</td>
+<td><code>main.go</code> has no <code>authzcontract</code> import today — the §3.10 snippet would not compile as written</td>
+<td><strong>Applied</strong> — import noted in §3.10 bullets</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>MINOR</td>
+<td><code>EnsureUserAssignment</code> semantics cited <code>deps.Pool</code> (field is <code>TenantPool</code>, <code>admin.go:28</code>), omitted the CLI&#39;s exact deps (<code>NewTenantPool</code>/<code>audit.NewStore</code>/<code>NewPrincipalReader</code> per <code>authz.go:34-39</code>), and hand-waved the conflict path</td>
+<td><strong>Applied</strong> — §3.9 corrected with <code>store.go:735-744</code> mechanics (ON CONFLICT DO NOTHING → <code>RowsAffected==0</code> ⇒ <code>ErrConflict</code> <em>before</em> bump) + full CLI deps + P2 note (identical output on rerun)</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>MINOR</td>
+<td><code>wireAuthn</code> return type quoted as <code>gwycontract.PrincipalResolver</code> in a file that imports gateway contract as <code>contract</code> (<code>authn.go:23</code>)</td>
+<td><strong>Applied</strong> — §3.1/§3.10 corrected to <code>contract.PrincipalResolver</code></td>
+</tr>
+<tr>
+<td>F8</td>
+<td>MINOR</td>
+<td>I12 routed the real-PDP timeout through <code>wireAuthzChecker</code> + env — races the once-per-binary registry the same file also depends on</td>
+<td><strong>Applied</strong> — I12 constructs <code>authz.NewPGChecker</code> directly (exact <code>authz.go:84-90</code> deps, field names verified); the env-knob live walk stays §10</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>MINOR</td>
+<td>§0b extensibility filter not recorded in the doc (seam/default/contract/when-not-to-seam)</td>
+<td><strong>Applied</strong> — new §3.12</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>NIT</td>
+<td>§3.1 listed <code>cmd/asmita/authn.go</code> twice (wireAuthn row + <code>runSeedOIDCConformance</code> row)</td>
+<td><strong>Applied</strong> — merged into one row (stderr print verified safe: <code>oidc-conformance.sh:98</code> captures nothing)</td>
+</tr>
+<tr>
+<td>F11</td>
+<td>NIT</td>
+<td>chi may report HEAD variants during the coverage walk; I11 had no fold rule</td>
+<td><strong>Applied</strong> — noted as a build-time fold rule in §3.8/§11 (HEAD on <code>/assets/*</code> is a real registration; synthesized HEAD-on-GET folds onto its GET sibling)</td>
+</tr>
+</tbody></table></div>
+<p><strong>Verdict Round 1: APPROVED WITH CHANGES — all 11 findings applied above; changed parts
+re-checked (F1 §3.10, F3 §3.6/§3.7, F4 §3.5, F6 §3.9, F2/F8 §4) and the re-check surfaced
+nothing new.</strong></p>
+<h3>Round 2 — independent <code>design-critic</code> (subagent <code>ses_da1911284ffezGbWZs7rzNOzDY</code>), 2026-12-10</h3>
+<p><strong>Verdict: APPROVED WITH CHANGES</strong> — 9 findings (0 BLOCKER · 1 MAJOR · 3 MINOR · 5 NIT);
+probes P1/P2/P3/P5 pass; P4/P6 failed as filed. All applied:</p>
+<div class="tablewrap"><table class="data">
+<thead>
+<tr>
+<th>#</th>
+<th>Sev</th>
+<th>Finding (evidence)</th>
+<th>Disposition</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>C1</td>
+<td>MAJOR</td>
+<td>The pep env&#39;s <code>sync.Once</code> + <code>wireAuthzChecker</code> call contradicts <code>036b:714</code> &quot;No other test calls <code>wireAuthzChecker</code>&quot; + <code>authz_integration_test.go:150</code> &quot;SINGLE successful call&quot;; duplicate <code>Register</code> errors, and TTL pairing (100 ms vs default 30 s) is <code>-shuffle</code>-order-dependent</td>
+<td><strong>Applied</strong> — §4 step 3 rewritten: the env builds its checker <strong>directly</strong> via <code>authz.NewPGChecker</code> (exact <code>authz.go:84-90</code> deps, explicit <code>CacheTTL</code>) — registry untouched, no <code>036b</code> amendment, shuffle hazard stated, <code>Default()</code> production path covered by <code>036b</code>&#39;s own tests + the §10 live walk</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>MINOR</td>
+<td>I7/I8 fixture routes had no specified injection path into the env&#39;s router</td>
+<td><strong>Applied</strong> — §4 new step 7: <code>oidcEnvOpts.extraRoutes []contract.Route</code> appended before <code>NewRouter</code>, with the exact two fixture routes named</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>MINOR</td>
+<td><code>denyReason(cerr, d)</code> called (<code>:502</code>) but defined nowhere</td>
+<td><strong>Applied</strong> — defined in §3.6 (<code>pdp_error</code> / <code>not_permitted</code>, slog-only) + added to the §3.1 inventory row</td>
+</tr>
+<tr>
+<td>C4</td>
+<td>MINOR</td>
+<td>§5 item 5 pointed at a STRUCTURE &quot;CLI row&quot; that does not exist and mislocated the env table (it is <code>### Environment variables</code> under §6, <code>STRUCTURE.md:312</code>)</td>
+<td><strong>Applied</strong> — §5 item 5 split: dep edges → §5, env row → §6 table, CLI list → <code>cmd/asmita/README.md</code> (item 4)</td>
+</tr>
+<tr>
+<td>C5</td>
+<td>NIT</td>
+<td><code>authz.go:33</code> log-line update instruction gave no replacement string</td>
+<td><strong>Applied</strong> — pinned: old string + exact new string &quot;authz admin API enabled (RBAC-enforced by the gateway PEP)&quot;</td>
+</tr>
+<tr>
+<td>C6</td>
+<td>NIT</td>
+<td>&quot;8 call sites&quot; — actual is 9 (main + 8 test sites)</td>
+<td><strong>Applied</strong> — both occurrences (<code>§3.2 D1(a)</code>, <code>Q6</code>) now read &quot;9 call sites, 1 production&quot;</td>
+</tr>
+<tr>
+<td>C7</td>
+<td>NIT</td>
+<td><code>noPrincipalResolver</code> double had no enumerated consumer</td>
+<td><strong>Applied</strong> — dropped from the §3.1 doubles list (<code>testPEP</code> = fixed principal + allow-all covers every env)</td>
+</tr>
+<tr>
+<td>C8</td>
+<td>NIT</td>
+<td>demo <code>$EMAIL</code> consumed at step 6 but never bound</td>
+<td><strong>Applied</strong> — step 5 pins <code>EMAIL=&quot;demo-$(date +%s)@example.com&quot;</code> + concrete <code>name</code>/<code>method</code>/<code>password</code>/<code>confirm</code> values in the curl</td>
+</tr>
+<tr>
+<td>C9</td>
+<td>NIT</td>
+<td>manifest anchors clipped (<code>cookie.go:25-39</code> missed <code>siblingName</code> at <code>:45-52</code>; <code>register…:56-70</code> missed <code>regCookie</code> ending <code>:74</code>)</td>
+<td><strong>Applied</strong> — widened to <code>cookie.go:19-52</code> and <code>register_integration_test.go:61-74</code> (both §9 manifest + demo step 5)</td>
+</tr>
+</tbody></table></div>
+<p><strong>Targeted re-grill of changed parts (§4 env steps, §3.6 <code>denyReason</code>, §5 docs list,
+§3.1 inventory, §3.9 demo)</strong>: the re-check surfaced nothing new — C1&#39;s direct-construction
+choice keeps <code>036b</code> closed (no cross-doc amendment), every C-finding&#39;s fix is internally
+consistent with Round 1&#39;s applied set (F8&#39;s I12 already used the same direct-construction
+pattern; C1 now extends it to the env).</p>
+<p><strong>Gate met (two consecutive rounds with no unapplied findings): doc is ready for user
+review.</strong></p>
+<h2 id="s10"><span class="num">10.</span> Verify record (build)</h2>
+<p><strong>Verified 2026-12-12</strong> (all exit statuses captured):</p>
+<table>
+<thead><tr><th>Command</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td><code>make check</code></td><td><strong>exit 0</strong> — gofmt clean (after <code>gofmt -w</code> on <code>cmd/asmita/pep_integration_test.go</code> + <code>modules/authn/pep.go</code>), lint, boundary, all unit suites green</td></tr>
+<tr><td><code>make test-integration</code></td><td><strong>exit 0</strong> — 55 packages <code>ok</code>, <strong>0 <code>FAIL</code></strong> (<code>cmd/asmita</code> 137.679s incl. the PEP suite)</td></tr>
+<tr><td><code>make docs-links</code></td><td><strong>exit 0</strong> — 492 links (class L: 194, class C: 298); also runs inside <code>make check</code></td></tr>
+</tbody>
+</table>
+<p><strong>I1–I12 all PASS</strong> (<code>cmd/asmita/pep_integration_test.go</code>; names mirror §4's plan):
+<code>TestPEPGatewayEnforcement</code> — <strong>I1 no principal</strong> ⇒ 401 problem+json, no user data ·
+<strong>I2 session without a role</strong> ⇒ 403 <code>access_denied</code>, log carries the PDP deny reason ·
+<strong>I3 tenant-admin session</strong> ⇒ 200 allow path through the real catalog · <strong>I4 PDP-down
+branches</strong> (nil checker ⇒ 403 <code>checker unavailable</code> · erroring fake ⇒ 403 <code>pdp_failure</code> ·
+real <code>NewPGChecker</code> <code>Timeout: 1ns</code> ⇒ 403; handler-not-reached each time) · <strong>I5
+cross-tenant session</strong> ⇒ 401 (session invisible under tenant A's ctx — rule 4) · <strong>I6
+exempt without a principal</strong> ⇒ <code>/healthz</code> 200 + asset path not 401/403 · <strong>I7 unclassified
+route</strong> ⇒ 403 with a valid session · <strong>I8 both-fields route</strong> ⇒ 403 with a valid session ·
+<strong>I9 bootstrap idempotent + CLI</strong> (<code>EnsureUserAssignment</code> twice ⇒ one bump, metadata-only
+audit; <code>-email</code> path through <code>runAuthzGrant</code>) · <strong>I10 idempotency under PEP</strong>
+(byte-identical replay kept; denied POST claims no <code>idempotency_keys</code> row);
+<code>TestPEPCoverageWalk</code> — <strong>I11</strong> chi route-set equality ⇄ (31-row gated table ∪ exact
+exempt set), table ⇄ <code>authz.BuiltinPermissions</code> membership, dynamic 401 walk over every
+gated row, <code>/healthz</code> 200; <code>TestPEPPDPTimeoutHTTP</code> — <strong>I12</strong> real 1ns checker ⇒ 403
+<code>access_denied</code> through the HTTP stack, 0 rows written.
+(Unit <code>U3 resolver fault</code> ⇒ <strong>401</strong> + one <code>Warn</code> line — §3.7/§4 U3, proven in
+<code>modules/authn/pep_test.go</code>, not an I-case.)</p>
+<p><strong>Live walks (Done-when, real binary + real Postgres, 2026-12-12):</strong></p>
+<ol>
+<li><code>make demo</code> green <strong>through the PEP</strong> — migrate ×4 → seed (<code>tenant_id=01a1eaa5-…</code>) →
+gateway up → A6 registration (<code>303</code> + <code>asmita_session</code> cookie) → <code>authz-grant</code>
+(<code>role=tenant-admin subject=… tenant=…</code>) → <code>POST /admin/v1/users</code> <code>201</code> → byte-identical
+replay → <code>GET /admin/v1/users/{id}</code> <code>200</code> → <code>admin-prove</code> OK
+(<code>users=1 audit_user_create=1 idempotency_rows=…</code>) → log tail.</li>
+<li><strong>No session</strong> ⇒ <code>HTTP 401</code>, <code>Content-Type: application/problem+json</code>,
+<code>{"type":"about:blank","title":"Unauthorized","status":401,"code":"unauthenticated"}</code>.</li>
+<li><strong>Granted session</strong> ⇒ <code>HTTP 200</code> with <code>{"items":[…]}</code>.</li>
+<li><strong>PDP-down shown live</strong> — <code>AUTHZ_CHECK_TIMEOUT=1ns</code> server + valid session ⇒
+<code>HTTP 403</code>, <code>application/problem+json</code>,
+<code>{"type":"about:blank","title":"Forbidden","status":403,"code":"access_denied"}</code>;
+POST body <code>timeout-user@…</code> written <strong>0</strong> times (grep count 0).</li>
+</ol>
+<h2 id="s11"><span class="num">11.</span> Manifest</h2>
+<ul>
+<li><strong>Research inputs</strong>: <code>docs/research/2026-12-09-technical-gateway-pep.md</code> (synthesis D1–D8:
+D1 in-process PEP · D2 permission-on-route + coverage test · D3 admin-only · D4 session
+carrier seam · D5 401/403 RFC 9457, never 503 · D6 explicit exempt list · D7 no bypass env
+· D8 CI failing-checker + live PDP-store-down 403) + 5 axis notes (placement, principal
+carriers, deny semantics, bootstrap, test strategy) in
+<code>docs/research/2026-12-09-technical-gateway-pep/</code>.</li>
+<li><strong>Recon evidence (file:line anchors used above)</strong>: <code>gateway.go:29-57</code> (NewRouter,
+health), <code>contract/route.go</code> (Route), <code>directory/internal/httpapi/router.go:12-41</code>
+(19 routes), <code>authz/internal/httpapi/router.go:12-36</code> (12 routes),
+<code>authz/internal/catalog/seed.go:33-58</code> (25 permissions), <code>store.go:706-759</code>
+(assign+bump+audit in one tx), <code>handler.go:60,73-140</code> (tenancy.Begin + idempotent flow),
+<code>session/resolver.go:30-55</code> (Resolve contract), <code>session/cookie.go:19-52</code>
+(mode-aware names + sibling fallback), <code>session/store.go:213+</code>
+(<code>issuer.TenantFromContext</code> only), <code>mount.go:68,109-115,144-145</code> (tenant seeding, flows
+prefixes, wildcard routes), <code>authn.go:28,80-137,145,156</code> (wireAuthn, Deps, OPRoutes
+store), <code>authz.go:26-97</code> (wireAuthz/wireAuthzChecker), <code>main.go:31-76,106-184,327-372</code>
+(CLI dispatch, wiring order, admin-prove), <code>confres/resolver.go</code> (ResolveEffective),
+<code>directory/contract/identifiers.go:15</code> (ResolveSubject), <code>register_integration_test.go:61-74</code>
+(a6/regForm/regCookie), <code>register.go:87-88,340,407</code> (A6 session at registration, A7 skip),
+<code>scripts/demo.sh:1-69</code>, <code>scripts/check-boundaries.sh:66-78</code> (contract-only cross-module
+imports), <code>problems.go:14-37</code> (house Problem shape), <code>libs/ui/assets.go:14</code>
+(<code>MountPath = &quot;/assets&quot;</code>).</li>
+<li><strong>Decisions log (build-time additions land in §11 as they are made)</strong>: D1 (a) placement ·
+D2 (a) route fields + deny-closed rules · D4 (a) session carrier + (a) separate adapter ·
+D5a construction-time checker snapshot · D7 (a) chi-walk coverage test · D8 (a)
+<code>authz-grant</code> CLI · Q1–Q9 answered <strong>A</strong> at review (2026-12-10, §8).</li>
+</ul>
+<h3>Build-time decisions &amp; deviations (recorded 2026-12-12)</h3>
+<p>Implementation-faithful choices that differ in letter (not in intent) from §3, plus test/demo
+construction decisions — all enumerated so the diff review finds no silent improvisation:</p>
+<p><strong>Production code</strong></p>
+<ol>
+<li><code>authn/pep.go</code> <code>principalResolver</code> dropped the design's unused <code>log</code> parameter/field (no log
+site uses it; a dead field is a lint finding).</li>
+<li><code>EnsureUserAssignment</code> uses plain <code>errors.New</code> validation strings (flag/lookup misuse) — no
+sentinel-error package needed for two static messages.</li>
+<li><code>denyReason</code> returns <code>d.Reason</code> when non-empty, else <code>not_permitted</code> — so a PDP that omits
+its reason still produces a non-empty logged reason (never an empty string in the deny log).</li>
+<li>Gate deny log appends <code>"err", cerr</code> <strong>conditionally</strong> (only when the checker returned an
+error) — U5 asserts the field is absent on a clean deny, present on a fault.</li>
+<li>Resolver-fault log/message text = <code>"pep: principal resolution failed"</code> (U3 asserts it).</li>
+<li><code>authz-grant</code>: diagnostics/audit JSON go to <strong>stderr</strong>, stdout carries exactly one line
+<code>role=… subject=… tenant=…</code> (machine-readable; <code>make demo</code> greps stdout).</li>
+<li><code>runAuthzGrant</code> pool = <code>tenancy.NewTenantPool(ctx, envOr("TENANT_DATABASE_URL", dsn))</code>
+(honours the split-DSN deployment; falls back to <code>DATABASE_URL</code> in dev).</li>
+<li>Test PEP env sets <strong>both</strong> <code>DIRECTORY_TENANT_ID</code> and <code>DIRECTORY_REGION</code> (= the fixture
+tenant's <code>Region</code> = <code>"r1"</code>): <code>wireAuthz</code> defaults region <code>"local"</code> via <code>envOr</code>, and a
+region mismatch would break the RLS GUCs on the very first query.</li>
+<li>PEP construction in tests passes <code>Log: logFor(o)</code> rather than the design's literal
+<code>testLog()</code> — identical when <code>logOut</code> is nil; I2/I4 log assertions capture through the same
+buffer.</li>
+<li>Test <code>e.routes</code> stays clean (fixture-only extras go to a served-router <strong>copy</strong>) — I11's
+chi set-equality must compare the production route set, not the harness extras.</li>
+<li>Test PEP env appends <code>uiRoutes()</code> — <code>main.go</code> mounts <code>uiRoutes()</code> unconditionally, so I6/I11
+need the exempt <code>/assets/*</code> routes present for a faithful walk.</li>
+</ol>
+<p><strong><code>scripts/demo.sh</code> (§3.9)</strong></p>
+<ol start="12">
+<li>The design's sample password <code>Demo-pass123!</code> is <strong>13 chars</strong> and 422s against the default
+policy (15/64 + deny-list, <code>passwordpolicy.Default</code>) → shipped <code>Demo-pass12345!</code> (15 chars,
+not on the deny-list).</li>
+<li>Old single knob <code>DIRECTORY_TENANT_ID</code> (= slug) split: <strong><code>DIRECTORY_TENANT_SLUG</code></strong> (default
+<code>acme</code>, seeds the tenant) + <code>DIRECTORY_TENANT_ID</code> now carries the seeded <strong>uuid</strong> (the
+PDP/RLS/admin routes key on the uuid, never the slug); <code>DIRECTORY_REGION</code> (default <code>local</code>)
+stays the region override for both seed and gateway.</li>
+<li><code>authz-grant</code> in the demo passes explicit <code>-region "$REGION"</code> (the flag defaults to
+<code>local</code>, which matches the default <code>REGION</code>; explicit keeps an overridden region correct).</li>
+<li>Fixed base64 32-byte test keys
+(<code>AUTHN_TOKEN_CRYPTO_KEY=MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=</code>,
+<code>AUTHN_SIGNING_KEY_MASTER=REVNTy1ERU1PLURFTU8tREVNTy1ERU1PLURFTU8tREU=</code>) + <code>AUTHN_INSECURE=1</code>
+(http issuer in dev) — exported so both <code>seed-oidc-conformance</code> and the gateway inherit them.</li>
+</ol>
+<p><strong>Tests</strong></p>
+<ol start="16">
+<li>C1: the test checker is built <strong>directly</strong> via <code>authz.NewPGChecker</code> (single return, no
+error) — never through <code>wireAuthzChecker</code>/the registry (construction-time snapshot D5a
+makes registry order irrelevant), and <code>cache.Open(ctx, DefaultName, cfg)</code> returns a
+<strong>fresh</strong> memory instance per call (no shared-cache bleed between subtests).</li>
+<li><code>gofmt -w</code> applied to <code>cmd/asmita/pep_integration_test.go</code> + <code>modules/authn/pep.go</code>
+(caught by <code>make check</code>'s fmt gate before the green run).</li>
+</ol>
+<h3>Implementation-critic round (2026-12-13, after build; generator ≠ evaluator)</h3>
+<p>Independent <code>implementation-critic</code> subagent reviewed the full diff cold (best practices +
+integration/merge). <strong>Verdict: APPROVED WITH CHANGES</strong> — no blocker, no missing-from-design
+code, no extra-beyond-design code; 7 findings, all in-scope, applied:</p>
+<table>
+<thead><tr><th>#</th><th>Sev</th><th>Finding</th><th>Disposition</th></tr></thead>
+<tbody>
+<tr><td>F1</td><td>MAJOR</td><td>§10's I1–I12 parenthetical named subtests that do not exist (and mis-stated the resolver fault as 403 — it is <strong>401</strong>, U3/§3.7)</td><td><strong>Applied</strong> — §10 rewritten to the real subtest names (mirroring §4), resolver-fault 401 noted as a unit case; HTML mirrored</td></tr>
+<tr><td>F2</td><td>MAJOR</td><td><code>019</code> §8 Q2 co-assigns the admin-API re-mount to M3.3; <code>036c</code> neither builds nor records it</td><td><strong>Applied as deferral</strong> — new §7 carry-forward 6 + <code>019</code> §5.2/§8 Q2 narrowing notes: M3.3 ships the deny-closed PEP (item (b)) at the root paths; the re-mount (a)+(c) → <code>M5.1</code>/<code>M5.2</code>, (d) → <code>M5.2</code> OpenAPI. (Building the re-mount would be a design change — not done.)</td></tr>
+<tr><td>F3</td><td>minor</td><td><code>main.go:318</code> stale log "dev-only until M2"</td><td><strong>Applied</strong> — reworded to the PEP-gated posture</td></tr>
+<tr><td>F4</td><td>minor</td><td><code>authn/pep.go</code> comment claimed a nil-Resolver failure path that is actually a boot exit</td><td><strong>Applied</strong> — comment now states: missing deps ⇒ <code>wireAuthn</code> error ⇒ <code>os.Exit(1)</code>; nil Resolver only when authn disabled</td></tr>
+<tr><td>F5</td><td>minor</td><td><code>security/threat-model.md</code> T2 "partial — PEP wiring is M3.3" + T5 "not built — M3.2/M3.5" stale</td><td><strong>Applied</strong> — T2 ⇒ mitigated (M3.3), T5 ⇒ mitigated (M3.2 seam + M3.3 HTTP proof; decision audit M3.5)</td></tr>
+<tr><td>F6</td><td>minor</td><td><code>EnsureUserAssignment</code> nil-deps panic risk (no fail-fast like <code>NewPrincipalResolver</code>)</td><td><strong>Applied</strong> — guard + new unit test <code>TestEnsureUserAssignmentValidatesBeforeTouchingDeps</code> (<code>modules/authz/admin_test.go</code>)</td></tr>
+<tr><td>F7</td><td>minor (close-step)</td><td><code>036</code> §6 SD row + <code>MILESTONES</code> row 3.3 said "admin + citizen" (contradicts Q-U2(a))</td><td><strong>Applied</strong> — <code>036</code> §6 row rewritten admin-only with the approved <code>036c</code> link; <code>MILESTONES</code> wording corrected <strong>with the tick</strong> (separate <code>MILESTONES:</code> commit)</td></tr>
+</tbody>
+</table>
+<p><strong>Re-verify after corrections (2026-12-13):</strong> <code>make check</code> <strong>exit 0</strong> ·
+<code>make test-integration</code> <strong>exit 0</strong> (55 pkgs, 0 <code>FAIL</code>; <code>cmd/asmita</code> 89.948s) ·
+<code>make docs-links</code> <strong>exit 0</strong> (492 links).</p>
+
+
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita · design 036c · verified 2026-12-13 (§10 verify record, §11 build log + implementation-critic round)</span>
+    <span>Markdown source of truth: <code>docs/designs/M3-authorization/036c-gateway-pep.md</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
+})();
+</script>
+</body>
+</html>
