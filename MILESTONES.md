@@ -514,6 +514,25 @@
 > exit 0 (490 links) · **Done-when**: U8/U9 + I7 timeout-deny PASS · U13/U14 + I4/I5
 > cache-invalidation PASS · I10/I12 live seam PASS. **GH #87 closed with evidence.**
 > Unblocks M3.3–M3.5 (#88–#90).
+> **M3.3 `[x]` 2026-12-13** — deny-closed gateway PEP built (design `036c`, APPROVED
+> 2026-12-10; commits `fc5866a` design+research · `df4d94f` build): `gateway.NewRouter(log,
+> checks, pepCfg, routes...)` wraps **every** route at registration (D1a), additive
+> `Route.Permission`/`Exempt` classification (D2a — both ⇒ `ambiguous_route`, neither ⇒
+> `unclassified_route`, nil PEP ⇒ `pep_unavailable`), gate order classify → `tenancy.WithTenant`
+> → principal → `authz/contract.Check` under `AUTHZ_PEP_TIMEOUT` (200ms), 401 `unauthenticated`
+> (+`WWW-Authenticate`) vs 403 `access_denied`, problem body = type/title/status/code only,
+> never 5xx/fail-open; `authn.NewPrincipalResolver` session seam; `authz.EnsureUserAssignment`
+> (one tx, idempotent) + `BuiltinPermissions`; `asmita authz-grant` first-admin CLI (Q1=A);
+> 19 directory + 12 authz routes classified, exempt = health×3 + `/assets/*` + `/t/{tenant}/*`;
+> unit U1–U17 + integration **I1–I12** incl. chi coverage walk + PDP-down 403 + idempotency
+> under PEP. Independent `implementation-critic` **APPROVED WITH CHANGES** → all 7 findings
+> applied (F1 §10 test names/401 · **F2 `019` §8 Q2 re-mount narrowed to M5.1/M5.2** · F3–F5
+> docs/comments/threat-model · F6 nil-deps guard + test · F7 admin-only row wording). Verify
+> green (`036c` §10): `make check` exit 0 · `make test-integration` exit 0 (55 pkgs, 0 FAIL) ·
+> `make docs-links` exit 0 (492 links) · **Done-when live walks**: `make demo` green through the
+> PEP (re-run post-critic) · no session ⇒ 401 problem+json · granted ⇒ 200 ·
+> `AUTHZ_CHECK_TIMEOUT=1ns` ⇒ **403** `access_denied`, 0 rows written. **GH #88 closed with
+> evidence.** Unblocks M3.4/M3.5 (#89/#90).
 
 ## GitHub tracking
 
@@ -686,7 +705,7 @@ before Part 4 (small-libs ADR for the OIDC library).
 |---|------|---------|-----------|--------|
 | 3.1 | Permission catalog: roles, permissions, assignments (relational, in Postgres), tenant-scoped; RBAC management APIs | M2 | roles assignable; CRUD audited; catalog tenant-scoped | [x] |
 | 3.2 | Check seam: narrow `Check(ctx, principal, action, resource)` interface + registry + default PG-backed PDP; cache w/ TTL + timeout ⇒ deny; SpiceDB/OpenFGA deferred (ADR) | 3.1 | all checks deny on timeout; cache invalidation test | [x] |
-| 3.3 | PEP at the gateway for admin + citizen-facing endpoints; deny-closed default | 3.2 | PEP in all data paths; PDP-down ⇒ denied shown live | [ ] |
+| 3.3 | PEP at the gateway for **admin** endpoints (Q-U2(a) — admin-only; no citizen API exists); deny-closed default | 3.2 | PEP in all data paths; PDP-down ⇒ denied shown live | [x] |
 | 3.4 | Attribute-level visibility: sensitive/full-control attributes render only per policy (user-editable vs admin-only vs access-impacting) | 3.2, 1.3 | unauthorized caller gets redacted/excluded attribute; authorized sees it | [ ] |
 | 3.5 | Decision audit: every allow/deny logged with principal, resource, action, policy version | 3.2 | audit shows allow/deny w/ policy version; replay safe | [ ] |
 
