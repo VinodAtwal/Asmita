@@ -91,7 +91,7 @@ this approval covers; `036b`–`036e` are designed (and grilled) when their task
    admin /console (M5.1)      M3.1 catalog (036a)    ▼         M3.2 PDP (036b)          M3.3 PEP (036c)
   ┌──────────────────────┐   ┌────────────────────────────┐   ┌────────────────────┐   ┌──────────────────┐
   │ /admin/v1/roles*     │──▶│ authz schema (RLS, tenant) │◀──│ Checker seam       │◀──│ gateway middleware│
-  │ /admin/v1/permissions│   │ permissions · roles ·      │   │ Check(ctx, p, a, r)│   │ admin + citizen  │
+  │ /admin/v1/permissions│   │ permissions · roles ·      │   │ Check(ctx, p, a, r)│   │ admin only (Q-U2)│
   │  (012 CRUD contract) │   │ role_permissions ·          │   │ → Decision{Allow,  │   │ deny-closed      │
   └──────────────────────┘   │ user/group assignments ·   │   │  Reason, PolicyV}  │   └──────────────────┘
                              │ policy_state · idempotency │   │ + TTL cache SPI    │
@@ -162,7 +162,7 @@ type Checker interface {
 |---|---|---|---|---|
 | M3.1 permission catalog | #86 | [`036a-permission-catalog.md`](036a-permission-catalog.md) | `authz` schema, seed, CRUD APIs, audit rows, directory existence seam | M2 ✓ |
 | M3.2 Check seam + PDP | #87 | [`036b-check-seam-pdp.md`](036b-check-seam-pdp.md) (APPROVED 2026-12-08) | `Checker` impl, registry, default PG PDP, TTL cache SPI, check-time membership reads | M3.1 ✓ |
-| M3.3 PEP at gateway | #88 | `036c` (later) | gateway middleware, admin + citizen endpoint coverage, PDP-down demo | M3.2 |
+| M3.3 PEP at gateway | #88 | [`036c-gateway-pep.md`](036c-gateway-pep.md) (APPROVED 2026-12-10) | gateway PEP over **admin-only** endpoints (Q-U2(a) — no citizen API exists yet), classification contract + exempt list, principal seam, `authz-grant` bootstrap CLI, PDP-down demo | M3.2 ✓ |
 | M3.4 Attribute visibility | #89 | `036d` (later) | redaction at read paths per `025`/D017 sensitivity classes | M3.2, M1.3 |
 | M3.5 Decision audit | #90 | `036e` (later) | `authz.decision.{allow,deny}` rows w/ policy_version, retention, `025` tokens | M3.2 |
 

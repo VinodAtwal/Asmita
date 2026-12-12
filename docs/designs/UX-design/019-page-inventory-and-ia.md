@@ -119,7 +119,8 @@ No contract/interface/DDL text applies to UX.0; the *contract it defines* is the
   → **`UX.1`** (it is a component/shell concern). UX.0 *recommends* it (§4 D3) and fixes the route
   shape that assumes it, but does not adopt the dependency here.
 - **Re-mounting the admin API under `/t/{tenant}/admin/v1/*`** (§8 Q2 decision) — the *move* is owned
-  by `M5.1`/`M5.2`/`M3.3`; UX.0 records the decision, the deny-closed tenant rule, and the
+  by `M5.1`/`M5.2` (M3.3 narrowed 2026-12-13 at its close: PEP gate only, re-mount → §5.2 note);
+  UX.0 records the decision, the deny-closed tenant rule, and the
   impact on the existing root mount (tests/demo/main.go surface string — **not** the import-graph
   boundary test).
 - **i18n, email/SMS templates, marketing pages** — deferred.
@@ -469,6 +470,14 @@ and scripts that reference the old path — `cmd/asmita/admin_integration_test.g
 test (`scripts/check-boundaries.sh`) is an import-graph guard and does *not* reference routes — it
 needs no change.** UX.0 records the decision and the constraint; the move itself is not built here.
 
+> **Ownership narrowed 2026-12-13 (M3.3 close, `036c` implementation critic F2):** M3.3 delivered
+> only **(b)** — the deny-closed gateway PEP over the **root** `/admin/v1/*` registration
+> (`036c`, APPROVED scope = Q-U2 admin-only, no namespace move). The **re-mount (a)** — moving the
+> handlers under `/t/{tenant}/admin/v1/*`, removing the root registration, and the test/script
+> surface-string updates (c) — is **deferred to `M5.1`/`M5.2`** (with (d) at `M5.2` OpenAPI). M3.3
+> is no longer a co-owner of the move; recorded here so the milestone record and this decision
+> agree.
+
 #### 5.3 Navigation & shells
 
 - **Console nav (D4, recommended):** Dashboard · Users · Groups · Roles & permissions · Attribute
@@ -527,7 +536,8 @@ operator shell **E4** (`M5.5`, data from `M5.4`) — no longer API/CLI-only.
 
 #### 5.5 Cross-task findings
 
-1. **Admin-API namespace — DECIDED §8 Q2 (2026-10-16), owner `M5.1`/`M5.2`/`M3.3`:** the OIDC/auth
+1. **Admin-API namespace — DECIDED §8 Q2 (2026-10-16), owner `M5.1`/`M5.2` (M3.3 narrowed at its
+   close 2026-12-13 — PEP gate only, re-mount deferred; §5.2 note):** the OIDC/auth
    surface is `/t/{tenant}/*` but the admin API is still root `/admin/v1/*` with a dev-only
    `DIRECTORY_TENANT_ID` stand-in (`router.go:21-39`). **Decision: move the admin API under
    `/t/{tenant}/admin/v1/*`** so it mirrors the UI prefix, **with a deny-closed tenant rule** — the
@@ -629,7 +639,7 @@ If a tenant's custom CSS fails sanitization it is rejected with a clear error (n
 | # | Question | Recommended answer | User decision |
 | --- | --- | --- | --- |
 | 1 | Route namespace: single tenant-prefixed `/t/{tenant}/{auth,account,admin}` (D1-A) vs root console/account (D1-B)? | **D1-A** — it matches the path-mode issuer already chosen and gives one resolver. | **D1-A** ✅ 2026-10-16 |
-| 2 | Admin API: keep root `/admin/v1/*` (tenant from session) or move to `/t/{tenant}/admin/v1/*`? | Keep root API, tenant from verified session; **UI** is tenant-prefixed. **Constraint on `M5.1`:** console calls `/admin/v1/*` same-origin (§5.2). Owning task `M5.2`/`M3.3`. | **`/t/{tenant}/admin/v1/*`** ✅ 2026-10-16 — API mirrors the UI prefix. **Deny-closed requirement** added to §5.2: path tenant verified against session/token tenant (failure → 401/403/404, no data); query tenant still from verified `TenantCtx`. Impact (re-mount, remove root registration; update `admin_integration_test.go`/`demo.sh`/`main.go` surface string) owned by `M5.1`/`M5.2`/`M3.3`. |
+| 2 | Admin API: keep root `/admin/v1/*` (tenant from session) or move to `/t/{tenant}/admin/v1/*`? | Keep root API, tenant from verified session; **UI** is tenant-prefixed. **Constraint on `M5.1`:** console calls `/admin/v1/*` same-origin (§5.2). Owning task `M5.2`/`M3.3`. | **`/t/{tenant}/admin/v1/*`** ✅ 2026-10-16 — API mirrors the UI prefix. **Deny-closed requirement** added to §5.2: path tenant verified against session/token tenant (failure → 401/403/404, no data); query tenant still from verified `TenantCtx`. Impact (re-mount, remove root registration; update `admin_integration_test.go`/`demo.sh`/`main.go` surface string) owned by `M5.1`/`M5.2`/`M3.3`. **Narrowed 2026-12-13 (M3.3 close, `036c` critic F2):** `M3.3` shipped the deny-closed PEP over the root registration only; the re-mount + root-removal + test/script updates are **`M5.1`/`M5.2`**'s (see the §5.2 ownership note). |
 | 3 | Consent screen: engine default (A5) or custom `M2.5` page? | **Custom `M2.5` page** — the engine renders no consent (`016` §7.6a/§7.10); consent is a step in our login handler, so a branded custom page is the expected integration, not an engine override. | **Custom `M2.5` page now** ✅ 2026-10-16 — consent carries tenant branding like every other auth page. Compatible with `016` §7.6a (login/interaction step we own); open work = `prompt=consent`/`prompt=none` handling, owned by `M2.5`. |
 | 4 | Console pages owned by earlier tasks (C7–C12, C14): does `M5.1` own the *UI* while the data task owns the contract? | **Yes** — `M5.1` renders; `M3.1`/`M2.8`/`M2.6`/`M2.1`/`G1` own the data/contract. | **Yes — `M5.1` owns UI** ✅ 2026-10-16 |
 | 5 | Operator/platform console (multi-tenant) in v1? | **Defer** (D5); `M5.4` stays API/CLI. | **Design operator shell now** ✅ 2026-10-16 — adds a new cross-tenant **Family E (operator/platform)** to the inventory. Follow-ups: route namespace, owning milestone/task (no task exists today — gap), operator auth model → §8 Q9–Q11. D5 decision flipped (§4). |

@@ -213,7 +213,8 @@ func newCacheProofEnvInner(t *testing.T, providerName string, inner directorycon
 		TenantID: tnt.ID, Region: tnt.Region, Registry: reg, Profiles: profiles.Lookup,
 		OnConfigChange: func(hookCtx context.Context, tenantID string) { res.Invalidate(hookCtx, tenantID) },
 	}, tenantPool, sys, auditStore, testLog())
-	srv := gateway.NewRouter(testLog(), gwycontract.NewRegistry(), append(authnRoutes, adminRoutes...)...)
+	srv := gateway.NewRouter(testLog(), gwycontract.NewRegistry(),
+		testPEP(tenancy.Tenant{ID: tnt.ID, Region: tnt.Region}), append(authnRoutes, adminRoutes...)...)
 
 	return &cacheProofEnv{srv: srv, slug: slug, tenantID: tnt.ID, reader: reader, res: res, owner: owner}
 }

@@ -891,10 +891,11 @@ func (s *Store) bumpPolicyVersion(ctx context.Context, tx pgx.Tx, t tenancy.Tena
 }
 
 // recordMutation writes the append-only audit row on the caller's tx
-// (`036a` §3.7): metadata-only payload, actor fixed "admin" until PEP/session
-// actor lands (M3.3/036c), corr/op ids from the request context. Subject is
-// omitted (audit-only, SD4) — audit_store maps Entity into the subject
-// column. No outbox in M3.1 (SD3).
+// (`036a` §3.7): metadata-only payload, actor fixed "admin" until the session
+// actor lands (M3.5/`036e` — Q8; the gateway PEP of M3.3/`036c` classifies
+// routes, it does not replace the audit actor), corr/op ids from the request
+// context. Subject is omitted (audit-only, SD4) — audit_store maps Entity into
+// the subject column. No outbox in M3.1 (SD3).
 func (s *Store) recordMutation(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, action, entity string, payload map[string]any) error {
 	body, err := json.Marshal(payload)
 	if err != nil {

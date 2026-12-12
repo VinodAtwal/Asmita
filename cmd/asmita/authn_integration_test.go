@@ -31,6 +31,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig/profiles"
 	"github.com/VinodAtwal/Asmita/modules/audit"
 	"github.com/VinodAtwal/Asmita/modules/authn"
+	"github.com/VinodAtwal/Asmita/modules/authz"
 	"github.com/VinodAtwal/Asmita/modules/directory"
 	directorycontract "github.com/VinodAtwal/Asmita/modules/directory/contract"
 	"github.com/VinodAtwal/Asmita/modules/gateway"
@@ -83,6 +84,16 @@ type oidcEnv struct {
 	// password instead of the removed fixed-seed shortcut.
 	loginIdentifier string
 	loginPassword   string
+
+	// 036c pep-env fields (nil/empty for every other env): adminCookie is the
+	// first-admin session minted by A6 during setup; adminEmail feeds the I9
+	// authz-grant CLI; routes is the clean production route table (fixture
+	// extras excluded) that I11 walks; pepCfg carries the REAL resolver +
+	// checker so I4/I12 rebuild routers with mutated checkers.
+	adminCookie *http.Cookie
+	adminEmail  string
+	routes      []gwycontract.Route
+	pepCfg      *gateway.PEPConfig
 }
 
 // The sign-in fixture the authorize helper drives (032c I3). The identifier is
@@ -122,6 +133,14 @@ type oidcEnvOpts struct {
 	// registration proofs publish a real attribute schema through the real
 	// publish path instead of hand-writing schema rows).
 	admin bool
+	// pep builds the 036c §4 enforcement env: the env pair + the 12 authz admin
+	// routes, the seeded catalog, the REAL PG checker and session resolver, and
+	// the first-admin A6 session + tenant-admin grant. Every other env keeps the
+	// testPEP doubles.
+	pep bool
+	// extraRoutes injects fixture routes (036c I7/I8) into the SERVED router
+	// only — e.routes stays the clean production table for I11's set equality.
+	extraRoutes []gwycontract.Route
 	// notifier selects the recovery notification sink (032eb §8.1): "" is the
 	// log default (never the secret); "smtp" points at smtpAddr, which the I4
 	// round-trip serves from Mailpit.
@@ -214,6 +233,15 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 			// 034a: every OPRoutes env wires the outbox appender, so each login
 			// and exchange leaves fact rows behind — clear them with the tenant.
 			`DELETE FROM authn.outbox WHERE tenant_id = $1`,
+			// 036c: the pep env seeds the authz catalog + the first-admin
+			// assignment (children first — tenant-inclusive composite FKs live
+			// INSIDE the authz schema, so directory.tenants is unaffected).
+			`DELETE FROM authz.role_user_assignments WHERE tenant_id = $1`,
+			`DELETE FROM authz.role_group_assignments WHERE tenant_id = $1`,
+			`DELETE FROM authz.role_permissions WHERE tenant_id = $1`,
+			`DELETE FROM authz.roles WHERE tenant_id = $1`,
+			`DELETE FROM authz.permissions WHERE tenant_id = $1`,
+			`DELETE FROM authz.policy_state WHERE tenant_id = $1`,
 			`DELETE FROM directory.tenant_config WHERE tenant_id = $1`,
 			`DELETE FROM directory.outbox WHERE tenant_id = $1`,
 			`DELETE FROM directory.memberships WHERE tenant_id = $1`,
@@ -225,6 +253,8 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 			// cleared explicitly or every run leaks a version.
 			`DELETE FROM directory.schema_config WHERE tenant_id = $1`,
 			`DELETE FROM directory.schema_versions WHERE tenant_id = $1`,
+			// 036c I10 claims one admin-API idempotency row (keyed by tenant).
+			`DELETE FROM directory.idempotency_keys WHERE tenant_id = $1`,
 			`DELETE FROM directory.tenants WHERE id = $1`,
 		} {
 			if _, err := sys.Exec(c, q, tnt.ID); err != nil {
@@ -306,13 +336,94 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 			TenantID: tnt.ID, Region: tnt.Region,
 		}, tenantPool, sys, audit.NewStore(owner), logFor(o))...)
 	}
-	srv := gateway.NewRouter(testLog(), gwycontract.NewRegistry(), routes...)
+	// 036c §4 steps 1–5: the enforcement env.
+	var pepCfg *gateway.PEPConfig
+	if o.pep {
+		// Step 1 — the env pair (the verified source) + the 12 authz admin
+		// routes. REGION must equal the tenant's region: wireAuthz reads it
+		// from env and its routes' RLS GUCs would otherwise mismatch.
+		t.Setenv("DIRECTORY_TENANT_ID", tnt.ID)
+		t.Setenv("DIRECTORY_REGION", tnt.Region)
+		routes = append(routes, wireAuthz(logFor(o), tenantPool, audit.NewStore(owner))...)
+		// main appends uiRoutes unconditionally — I6/I11 need the exempt
+		// asset routes present on this router.
+		routes = append(routes, uiRoutes()...)
+		// Step 2 — 25 builtin permissions + the tenant-admin role bound to
+		// them + policy_state v1 (idempotent seed).
+		if err := authz.SeedBuiltin(ctx, sys, tenancy.Tenant{ID: tnt.ID, Region: tnt.Region}); err != nil {
+			t.Fatalf("seed builtin catalog: %v", err)
+		}
+		// Step 3 — the REAL checker, built directly through the constructor
+		// (036b I10: no other test may call wireAuthzChecker). Explicit
+		// CacheTTL keeps the cache-invalidation proofs unperturbed.
+		chkCache, err := cache.Open(ctx, cache.DefaultName, cache.Config{Log: testLog()})
+		if err != nil {
+			t.Fatalf("checker cache: %v", err)
+		}
+		t.Cleanup(func() { _ = chkCache.Close() })
+		checker := authz.NewPGChecker(authz.CheckerConfig{
+			Timeout:  envDuration("AUTHZ_CHECK_TIMEOUT", 100*time.Millisecond),
+			CacheTTL: 30 * time.Second,
+		}, authz.CheckerDeps{
+			TenantPool: tenantPool, Audit: audit.NewStore(owner), Log: testLog(),
+			Members: directory.NewMembershipReader(tenantPool), Cache: chkCache,
+		})
+		// Step 4 — the REAL resolver from the same cfg+deps OPRoutes received.
+		resolver, err := authn.NewPrincipalResolver(cfg, deps)
+		if err != nil {
+			t.Fatalf("principal resolver: %v", err)
+		}
+		// Step 5 — the PEP. Log is logFor(o): byte-identical to the design's
+		// testLog() when logOut is nil, capturing when the test sets it (I2/I4
+		// assert the deny log on real output).
+		pepCfg = &gateway.PEPConfig{
+			Resolver: resolver, Checker: checker,
+			Tenant: tenancy.Tenant{ID: tnt.ID, Region: tnt.Region},
+			Log:    logFor(o),
+		}
+	}
+	// Step 7 — fixture routes reach the SERVED router only; e.routes stays the
+	// clean production table I11 walks.
+	routerRoutes := routes
+	if len(o.extraRoutes) > 0 {
+		routerRoutes = append(append([]gwycontract.Route{}, routes...), o.extraRoutes...)
+	}
+	pepArg := pepCfg
+	if pepArg == nil {
+		pepArg = testPEP(tenancy.Tenant{ID: tnt.ID, Region: tnt.Region})
+	}
+	srv := gateway.NewRouter(testLog(), gwycontract.NewRegistry(), pepArg, routerRoutes...)
 
-	return &oidcEnv{
+	e := &oidcEnv{
 		srv: srv, owner: owner, sys: sys, tenantPool: tenantPool, slug: slug, tenantID: tnt.ID,
 		region: tnt.Region, secret: secret, deliverer: deliverer,
 		loginIdentifier: itLoginIdentifier, loginPassword: itLoginPassword,
+		routes: routes, pepCfg: pepCfg,
 	}
+	if o.pep {
+		// Step 6 — the first admin: A6 mints the session OUTSIDE the admin API
+		// (§3.9); the tenant-admin grant comes from the privileged store path.
+		email := "pep-admin-" + uuid.NewString()[:8] + "@example.com"
+		rec := e.a6(regForm(email, "PEP Admin", "password", itStrongPassword))
+		if rec.Code != http.StatusSeeOther {
+			t.Fatalf("pep: A6 registration status=%d body=%s", rec.Code, rec.Body.String())
+		}
+		e.adminCookie = regCookie(t, rec)
+		e.adminEmail = email
+		subject, err := directory.NewIdentifierResolver(tenantPool).ResolveSubject(ctx, tnt.ID, email)
+		if err != nil {
+			t.Fatalf("pep: resolve admin subject: %v", err)
+		}
+		if err := authz.EnsureUserAssignment(ctx,
+			authz.AdminConfig{TenantID: tnt.ID, Region: tnt.Region},
+			authz.AdminDeps{
+				TenantPool: tenantPool, Audit: audit.NewStore(owner),
+				Log: testLog(), Principals: directory.NewPrincipalReader(tenantPool),
+			}, "tenant-admin", subject); err != nil {
+			t.Fatalf("pep: grant tenant-admin: %v", err)
+		}
+	}
+	return e
 }
 
 // logFor returns the env's logger: a capturing handler when the test asked for

@@ -89,8 +89,8 @@ func TestUISurfaceOnChiRouter(t *testing.T) {
 		}
 	})
 
-	routes := append(uiRoutes(), contract.Route{Method: http.MethodGet, Path: "/gallery", Handler: gallery})
-	h := gateway.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)), contract.NewRegistry(), routes...)
+	routes := append(uiRoutes(), contract.Route{Method: http.MethodGet, Path: "/gallery", Exempt: true, Handler: gallery})
+	h := gateway.NewRouter(slog.New(slog.NewTextHandler(io.Discard, nil)), contract.NewRegistry(), nil, routes...)
 
 	t.Run("GET /gallery is a full html document", func(t *testing.T) {
 		rec := httptest.NewRecorder()

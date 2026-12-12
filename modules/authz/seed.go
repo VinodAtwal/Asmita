@@ -33,3 +33,8 @@ func SeedBuiltin(ctx context.Context, systemPool *pgxpool.Pool, t tenancy.Tenant
 	}
 	return nil
 }
+
+// BuiltinPermissions re-exports the catalog's 25-permission vocabulary so
+// cross-module callers (cmd wiring, the 036c §3.8 coverage test) can assert
+// membership without reaching into internal/ (STRUCTURE rule 1).
+var BuiltinPermissions = catalog.BuiltinPermissions

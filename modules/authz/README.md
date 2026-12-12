@@ -51,6 +51,14 @@
   checker + cache; a lookup failure is not memoised). Root gains `CheckerConfig{Timeout,
   CacheTTL}` / `CheckerDeps{TenantPool, Audit, Log, Members, Cache}` and `NewPGChecker`
   (cmd never reaches `internal/`).
+  **M3.3 (`036c`)** adds two exports to the root surface: `EnsureUserAssignment(ctx,
+  AdminConfig, AdminDeps, role, subject) error` — one tx (role + user + assignment +
+  `policy_version` bump + `authz.assignment.added` audit), the shared store path behind both
+  `POST /admin/v1/roles/{role}/users` and the privileged `asmita authz-grant` CLI
+  (`cmd/asmita/authz_grant.go`, §3.9: idempotent bootstrap so a self-registered first admin
+  can be granted `tenant-admin` without a second operator session); and
+  `BuiltinPermissions = catalog.BuiltinPermissions` — the re-exported 25-permission
+  vocabulary (route-classification source of truth + PEP coverage test membership).
 - **Consumes** (other modules' `contract/`): `directory/contract.PrincipalReader` — batch
   `Users(ctx, tenant, ids)` for write validation (unknown principal ⇒ 404) and read display
   (absent ⇒ `missing:true`, `name:""`). **M3.2** adds `directory/contract.MembershipReader`

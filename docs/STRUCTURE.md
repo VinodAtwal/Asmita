@@ -286,6 +286,18 @@ module's `go.mod`+`go.sum` in the same change.
 > `modules/authz` → `modules/directory/contract` edge (now `PrincipalReader` **+** the new sealed
 > `MembershipReader`, both consumer-defined). `cmd/asmita` wires `NewPGChecker` and the five
 > `AUTHZ_CHECK_*` env vars (Environment variables table).
+>
+> **M3.3 (`036c` gateway PEP) adds no Go dependency** — the PEP is stdlib (`net/http`,
+> `log/slog`) + the already-chosen `chi`. Edges it records: **`modules/gateway` →
+> `modules/authz/contract`** (the PEP is the `Checker` consumer — contract-only edge: the
+> wrapper calls `Check(ctx, principal, action, resource)` and never reaches into authz)
+> and **`modules/gateway` → `libs/tenancy`** (the env-pair `Tenant` + `WithTenant`
+> request-scoping, rule 4 — tenant context comes from verified env, never request input);
+> plus `modules/authn` → `modules/gateway/contract` for the `PrincipalResolver` seam
+> (`authn.NewPrincipalResolver` implements the gateway's consumer-defined interface). One
+> new env var: `AUTHZ_PEP_TIMEOUT` (Environment variables table); `cmd/asmita` passes the
+> fixed `pepCfg` to `gateway.NewRouter` and dispatches the `authz-grant` CLI (no route
+> registration bypass — deny-closed is structural).
 
 ## 6. Conventions
 
@@ -345,6 +357,7 @@ module's `go.mod`+`go.sum` in the same change.
 | `AUTHZ_CHECK_CACHE_PROVIDER` | M3.2 (036b B9): `libs/cache` provider for decisions (`memory` per-process / `redis` shared; `redis` is self-registered by the check-cache wiring) | `memory` |
 | `AUTHZ_CHECK_CACHE_URL` | M3.2 (036b): provider dial URL, redis only; ignored by `memory` | `""` |
 | `AUTHZ_CHECK_CACHE_MAX` | M3.2 (036b Q6=a): `MaxEntries` bound on the memory provider (orphaned version-keys); `<= 0` clamped back to the default (build critic F5) | `10000` |
+| `AUTHZ_PEP_TIMEOUT` | M3.3 (036c §3.6): the gateway PEP's outer `Check` budget — deliberately **greater** than `AUTHZ_CHECK_TIMEOUT` so the PDP's deny-on-timeout fires first; `<= 0` falls back to the default (never disables the budget) | `200ms` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | OTLP exporter target (no-op stub otherwise) | — |
 
 ## 7. Checklists

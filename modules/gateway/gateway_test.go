@@ -36,7 +36,7 @@ func newRouter(t *testing.T, checkers ...contract.Checker) http.Handler {
 	for _, c := range checkers {
 		reg.Register(c)
 	}
-	return gateway.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), reg)
+	return gateway.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), reg, nil)
 }
 
 func do(t *testing.T, h http.Handler, header, path string) *httptest.ResponseRecorder {
@@ -67,8 +67,8 @@ func TestRouteMountingExposesContractIDs(t *testing.T) {
 	})
 	reg := contract.NewRegistry()
 	reg.Register(gateway.SelfCheck())
-	rtr := gateway.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), reg,
-		contract.Route{Method: http.MethodPost, Path: "/v1/demo/probe", Handler: h})
+	rtr := gateway.NewRouter(slog.New(slog.NewJSONHandler(io.Discard, nil)), reg, nil,
+		contract.Route{Method: http.MethodPost, Path: "/v1/demo/probe", Exempt: true, Handler: h})
 
 	req := httptest.NewRequest(http.MethodPost, "/v1/demo/probe", nil)
 	req.Header.Set(middleware.RequestIDHeader, "client-id-1")
@@ -120,7 +120,7 @@ func TestRequestLogCarriesUUIDv7AndCorrID(t *testing.T) {
 	var buf bytes.Buffer
 	reg := contract.NewRegistry()
 	reg.Register(gateway.SelfCheck())
-	h := gateway.NewRouter(slog.New(slog.NewJSONHandler(&buf, nil)), reg)
+	h := gateway.NewRouter(slog.New(slog.NewJSONHandler(&buf, nil)), reg, nil)
 
 	rec := do(t, h, "client-sent-id", "/healthz")
 	headerID := rec.Header().Get(middleware.RequestIDHeader)

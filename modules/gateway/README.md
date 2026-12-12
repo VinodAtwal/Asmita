@@ -6,14 +6,28 @@
 ## Role (one line)
 
 HTTP edge of the single `cmd/asmita` binary: chi router, correlation
-(`X-Request-ID`), health/readiness surface, OTel `http.request` root span, later tenant
-resolution + PEP.
+(`X-Request-ID`), health/readiness surface, OTel `http.request` root span, and the
+**deny-closed policy enforcement point (PEP)** for classified routes (M3.3).
 
 ## Responsibilities
 
-- Route registration: `gateway.NewRouter(log, registry, routes ...contract.Route)` mounts
-  registered handlers via chi's `r.Method`; health routes are built-in. Domain routes are
-  mounted by `cmd/` from M0.6 (demo probe) and M1+ on.
+- Route registration: `gateway.NewRouter(log, registry, pepCfg *PEPConfig, routes ...contract.Route)`
+  mounts every route through the PEP wrapper (`pep.go wrap`) via chi's `r.Method` — a route
+  cannot be mounted unwrapped, so classification is structural (036c D1(a)); health routes
+  are built-in and exempt. Domain routes are mounted by `cmd/` from M0.6 (demo probe) and
+  M1+ on.
+- **PEP enforcement** (036c): per request, in fixed order — classification rules →
+  `tenancy.WithTenant` (the env-pair tenant, never request input) → principal from the
+  `contract.PrincipalResolver` session carrier → `authz/contract.Checker.Check` under an
+  outer `AUTHZ_PEP_TIMEOUT` budget. Deny split: no principal ⇒ **401** `unauthenticated`
+  (+ `WWW-Authenticate: Bearer realm="asmita"`), Check deny/fault ⇒ **403** `access_denied`;
+  never 5xx, never fail-open. The RFC 9457 problem body is gateway-owned and carries only
+  `type/title/status/code` — one of five closed codes (`unauthenticated`, `access_denied`,
+  `unclassified_route`, `ambiguous_route`, `pep_unavailable`) — never reason/permission/
+  subject detail. Exempt routes (`Route.Exempt`) skip RBAC entirely; `Permission` and
+  `Exempt` both set ⇒ 403 `ambiguous_route`, neither ⇒ 403 `unclassified_route`; a nil
+  `*PEPConfig` is legal and fail-closed (gated ⇒ 403 `pep_unavailable`). Route → permission
+  map + the exact exempt set: `docs/designs/M3-authorization/036c-gateway-pep.md` §3.4.
 - Correlation middleware: validate/accept `X-Request-ID` (≤128 printable ASCII, via
   `libs/ids.Valid`) or mint UUIDv7 (via `libs/ids.New`); echo header; attach request-scoped
   `slog` logger carrying `uuidv7` + `request_id`; seed the request context with both the
@@ -30,7 +44,9 @@ resolution + PEP.
 
 ## Non-goals
 
-- No domain/data routes, no auth enforcement, no proxying, no DB, no events.
+- No domain/data routes, no proxying, no DB, no events. The PEP does not authenticate
+  credentials itself (it consumes the authn session resolver seam), does not evaluate
+  policy (it consumes the authz `Checker`), and never writes audit rows.
 
 ## Schema / DB
 
@@ -42,12 +58,18 @@ None — deliberate shape exception (no `migrations/`), per D004 §2.3.
   - `Checker` interface (`Name`, `Kind` subsystem|dependency, `Critical`, `Check`),
     `Registry` (`Register`, `Run` → `Report{Status ok|degraded|down, UptimeSeconds, Checks[]}`),
     `Result`/`CheckResult`/`Status`/`Kind` types.
-  - `gateway.NewRouter(log, registry, routes ...contract.Route) http.Handler` +
+  - `gateway.NewRouter(log, registry, pepCfg *PEPConfig, routes ...contract.Route) http.Handler` +
     `gateway.SelfCheck()` (consumed by `cmd/`).
-  - `contract.Route{Method, Path, Handler}` (variadic mount argument) and the context
+  - `gateway.PEPConfig{Resolver contract.PrincipalResolver, Checker authzcontract.Checker,
+    Tenant tenancy.Tenant, Timeout time.Duration, Log *slog.Logger}` (built by `cmd/`;
+    nil ⇒ fail-closed).
+  - `contract.Route{Method, Path, Handler, Permission, Exempt}` (variadic mount argument;
+    `Permission`/`Exempt` are the 036c classification contract), the `PrincipalResolver`
+    seam (`ResolvePrincipal(*http.Request) (Principal, error)`), and the context
     accessors `contract.RequestID(ctx)` / `contract.OpID(ctx)` (consumed by audit demo
     handler at M0.6, domain handlers at M1+).
-- **Consumes**: nothing.
+- **Consumes**: `modules/authz/contract` (`Checker`/`Principal`/`Resource`/`Decision` —
+  contract-only edge) and `libs/tenancy` (`Tenant`, `WithTenant`) for the PEP; nothing else.
 - Checkers register from `cmd/`: gateway self now; `postgres`+`nats` (M0.5), outbox lag
   (M0.7), PDP reachability (M4).
 
@@ -60,11 +82,13 @@ None.
 | Var | Default | Meaning |
 | --- | --- | --- |
 | `HTTP_ADDR` | `:8080` | listen address |
+| `AUTHZ_PEP_TIMEOUT` | `200ms` | the PEP's outer `Check` budget (envDuration; `<=0` ⇒ default). Deliberately > the PDP's `AUTHZ_CHECK_TIMEOUT` (100ms) so the PDP's deny-on-timeout fires first; the PEP budget is the outer belt for a wedged checker (036c §3.6) |
 
 ## Dependencies
 
 `go-chi/chi/v5` (D004 §2.1), `google/uuid` (wrapped by `libs/ids`), `go.opentelemetry.io/otel`
-(tracing API for the root span) — inventory: `STRUCTURE.md` §5.
+(tracing API for the root span), contract edges `modules/authz/contract` + `libs/tenancy`
+(the PEP) — inventory: `STRUCTURE.md` §5.
 
 ## Invariants
 
@@ -76,6 +100,9 @@ None.
    context was forged (documented contract caveat).
 5. Every request log line carries `uuidv7` + `request_id`; every request emits one
    `http.request` OTel span (no-op tracer unless export endpoint configured).
+6. **Deny-closed PEP**: a classified route without principal/checker/allow never reaches
+   its handler; the PEP answers 401/403 only (never 5xx) and never leaks
+   reason/permission/subject into a response body (036c §3.6/§3.7).
 
 ## Paths
 
@@ -85,4 +112,6 @@ None.
 
 M0.4 (this module), M0.5 (uuidv7+corr-id log attrs, OTel root span), M0.6 (variadic
 `contract.Route` mounting + corr-id/op-id context accessors for the demo probe),
-M1.0+ (definition routes mount here), M0.7 (outbox-lag checker joins registry).
+M1.0+ (definition routes mount here), M0.7 (outbox-lag checker joins registry),
+M3.3 (deny-closed PEP — `pep.go`, `PEPConfig`, `Route.Permission`/`Exempt`,
+`PrincipalResolver` seam; design `036c`).

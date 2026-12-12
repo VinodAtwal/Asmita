@@ -1,11 +1,15 @@
 package authz
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/VinodAtwal/Asmita/libs/idempotency"
+	"github.com/VinodAtwal/Asmita/libs/tenancy"
 	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
 	"github.com/VinodAtwal/Asmita/modules/authz/internal/catalog"
 	"github.com/VinodAtwal/Asmita/modules/authz/internal/httpapi"
@@ -52,4 +56,47 @@ func AdminRoutes(cfg AdminConfig, deps AdminDeps) []gwycontract.Route {
 			Principals: deps.Principals,
 		},
 	)
+}
+
+// EnsureUserAssignment grants role to subject in ONE transaction with the
+// policy_version bump and metadata-only audit — the same store path
+// POST /admin/v1/roles/{role}/users takes (036c §3.9). Idempotent for the
+// caller: an already-present assignment commits nothing and returns nil
+// (no second bump, no error). Audit actor stays "admin" (I8/Q8 — the real
+// session actor lands with M3.5's decision audit).
+func EnsureUserAssignment(ctx context.Context, cfg AdminConfig, deps AdminDeps, role, subject string) error {
+	if cfg.TenantID == "" {
+		return errors.New("authz: tenant is required")
+	}
+	if deps.TenantPool == nil || deps.Principals == nil || deps.Audit == nil || deps.Log == nil {
+		return errors.New("authz: assignment needs TenantPool, Principals, Audit and Log")
+	}
+	t := tenancy.Tenant{ID: cfg.TenantID, Region: cfg.Region}
+	tx, err := tenancy.Begin(ctx, deps.TenantPool, t)
+	if err != nil {
+		return fmt.Errorf("authz: begin: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	// F7 seam rule — the directory validates its own principal before authz
+	// stores one (the handler's own order, roles.go:206-212): unknown subject
+	// ⇒ error, never an orphan assignment.
+	refs, err := deps.Principals.Users(ctx, t.ID, []string{subject})
+	if err != nil {
+		return fmt.Errorf("authz: validate subject: %w", err)
+	}
+	if _, ok := refs[subject]; !ok {
+		return errors.New("authz: user not found")
+	}
+
+	store := catalog.NewStore(deps.TenantPool, deps.Audit, deps.Log)
+	if err := store.AssignUser(ctx, tx, t, role, subject); err != nil {
+		if errors.Is(err, catalog.ErrConflict) {
+			// Already assigned: commit the unchanged tx and report success —
+			// identical output on first run and re-run (P2).
+			return tx.Commit(ctx)
+		}
+		return fmt.Errorf("authz: assign: %w", err)
+	}
+	return tx.Commit(ctx)
 }

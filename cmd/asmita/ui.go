@@ -25,10 +25,12 @@ func newRegistry() (*tenantconfig.Registry, error) {
 // unconditional: hashed assets are tenant-independent and need no tenant
 // resolution, so a static-only run (no DATABASE_URL) still serves the chrome.
 // HEAD is registered explicitly — chi answers 405 to HEAD on a GET-only route.
+// Exempt (036c §3.4): there is no identity to authorize and nothing to
+// protect — tenant-independent hashed assets.
 func uiRoutes() []contract.Route {
 	h := ui.StaticHandler()
 	return []contract.Route{
-		{Method: http.MethodGet, Path: ui.MountPath + "/*", Handler: h},
-		{Method: http.MethodHead, Path: ui.MountPath + "/*", Handler: h},
+		{Method: http.MethodGet, Path: ui.MountPath + "/*", Exempt: true, Handler: h},
+		{Method: http.MethodHead, Path: ui.MountPath + "/*", Exempt: true, Handler: h},
 	}
 }

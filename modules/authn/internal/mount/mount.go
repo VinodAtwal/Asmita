@@ -133,7 +133,9 @@ func isWebAuthnPath(path, slug string) bool {
 
 // Routes returns the engine + login wildcard routes for the resolver's mode:
 // one handler per method so the login path and the engine share a single
-// registration and the dispatch stays in Handler.
+// registration and the dispatch stays in Handler. Exempt (036c §3.4): the
+// authn surface carries its own gates (PKCE, credentials, session, step-up)
+// and self-service authorization is ownership-scoped, not RBAC (Q-U2(a)).
 func (d Deps) Routes() []gwycontract.Route {
 	pattern := "/*"
 	if d.Issuer.Mode() == "path" {
@@ -141,8 +143,8 @@ func (d Deps) Routes() []gwycontract.Route {
 	}
 	h := d.Handler()
 	return []gwycontract.Route{
-		{Method: http.MethodGet, Path: pattern, Handler: h},
-		{Method: http.MethodPost, Path: pattern, Handler: h},
+		{Method: http.MethodGet, Path: pattern, Exempt: true, Handler: h},
+		{Method: http.MethodPost, Path: pattern, Exempt: true, Handler: h},
 	}
 }
 

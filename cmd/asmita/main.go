@@ -22,6 +22,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	"github.com/VinodAtwal/Asmita/modules/audit"
 	"github.com/VinodAtwal/Asmita/modules/authn"
+	authzcontract "github.com/VinodAtwal/Asmita/modules/authz/contract"
 	"github.com/VinodAtwal/Asmita/modules/directory"
 	"github.com/VinodAtwal/Asmita/modules/gateway"
 	"github.com/VinodAtwal/Asmita/modules/gateway/contract"
@@ -74,6 +75,13 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "authz-grant" {
+		if err := runAuthzGrant(os.Args[2:]); err != nil {
+			fmt.Fprintln(os.Stderr, "authz-grant:", err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	addr := envOr("HTTP_ADDR", ":8080")
 	log := newJSONLogger(os.Stdout)
@@ -103,6 +111,10 @@ func main() {
 	checks := contract.NewRegistry()
 	checks.Register(gateway.SelfCheck())
 	var routes []contract.Route
+	// pepCfg is nil until DIRECTORY_TENANT_ID configures the admin surface:
+	// nil ⇒ fail-closed — every non-exempt route denies (pep_unavailable),
+	// every exempt route still serves (036c §3.10).
+	var pepCfg *gateway.PEPConfig
 	if dsn := os.Getenv("DATABASE_URL"); dsn != "" {
 		pool, err := pgxpool.New(ctx, dsn)
 		if err != nil {
@@ -164,7 +176,7 @@ func main() {
 		routes = append(routes, wireDirectory(log, tenantPool, systemPool, auditStore, reg, onConfigChange)...)
 		routes = append(routes, wireAuthz(log, tenantPool, auditStore)...)
 
-		authnRoutes, err := wireAuthn(ctx, log, checks, tenantPool, systemPool, envOr("TENANT_DATABASE_URL", dsn), auditStore, res.Resolve, cacheStore, authnCfg)
+		authnRoutes, principalResolver, err := wireAuthn(ctx, log, checks, tenantPool, systemPool, envOr("TENANT_DATABASE_URL", dsn), auditStore, res.Resolve, cacheStore, authnCfg)
 		if err != nil {
 			log.Error("authn wiring failed", "err", err)
 			os.Exit(1)
@@ -172,6 +184,27 @@ func main() {
 		routes = append(routes, authnRoutes...)
 		if authnCfg != nil {
 			authn.StartSessionMaintenance(ctx, systemPool, auditStore, authnCfg.SessionPurgeInterval, log)
+		}
+
+		// The gateway PEP (036c §3.10) — after wireAuthzChecker (registers
+		// DefaultChecker, :156) and wireAuthn (provides the resolver), before
+		// NewRouter consumes the snapshot outside this block. No bypass knob
+		// exists: DIRECTORY_TENANT_ID gates the admin routes themselves.
+		if tenantID := os.Getenv("DIRECTORY_TENANT_ID"); tenantID != "" {
+			pepCfg = &gateway.PEPConfig{
+				Resolver: principalResolver, // nil when authn disabled ⇒ gated routes 401
+				Tenant:   tenancy.Tenant{ID: tenantID, Region: envOr("DIRECTORY_REGION", "local")},
+				Timeout:  envDuration("AUTHZ_PEP_TIMEOUT", 200*time.Millisecond),
+				Log:      log,
+			}
+			if chk, cerr := authzcontract.Default(); cerr != nil {
+				log.Error("pep: no checker registered; non-exempt routes deny (pdp_failure)", "err", cerr)
+			} else {
+				pepCfg.Checker = chk
+			}
+			if principalResolver == nil {
+				log.Error("pep: authn disabled; non-exempt routes deny (401)")
+			}
 		}
 	}
 
@@ -181,7 +214,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           gateway.NewRouter(log, checks, routes...),
+		Handler:           gateway.NewRouter(log, checks, pepCfg, routes...),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 
@@ -282,7 +315,7 @@ func wireDirectory(log *slog.Logger, tenantPool, systemPool *pgxpool.Pool, audit
 		return nil
 	}
 	region := envOr("DIRECTORY_REGION", "local")
-	log.Warn("directory admin API enabled (dev-only until M2)", "tenant_id", tenantID, "region", region)
+	log.Warn("directory admin API enabled (PEP-gated since M3.3; env tenant stand-in until the M5.1 console)", "tenant_id", tenantID, "region", region)
 	return directory.AdminRoutes(directory.AdminConfig{TenantID: tenantID, Region: region, Registry: reg, OnConfigChange: onConfigChange}, tenantPool, systemPool, auditStore, log)
 }
 

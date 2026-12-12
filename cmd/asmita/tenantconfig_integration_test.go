@@ -98,7 +98,7 @@ func newConfigEnvHook(t *testing.T, hook func(ctx context.Context, tenantID stri
 		TenantID: tid, Region: "r1", Registry: reg, Profiles: profiles.Lookup,
 		OnConfigChange: hook,
 	}, tenantPool, sys, auditStore, log)
-	srv := gateway.NewRouter(log, gwycontract.NewRegistry(), routes...)
+	srv := gateway.NewRouter(log, gwycontract.NewRegistry(), testPEP(tenancy.Tenant{ID: tid, Region: "r1"}), routes...)
 	return adminEnv{srv: srv, sys: sys, owner: owner, tid: tid}, reg
 }
 

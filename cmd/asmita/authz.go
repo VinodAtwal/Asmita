@@ -30,7 +30,7 @@ func wireAuthz(log *slog.Logger, tenantPool *pgxpool.Pool, auditStore *audit.Sto
 		return nil
 	}
 	region := envOr("DIRECTORY_REGION", "local")
-	log.Warn("authz admin API enabled (dev-only until M3.3 PEP)", "tenant_id", tenantID, "region", region)
+	log.Warn("authz admin API enabled (RBAC-enforced by the gateway PEP)", "tenant_id", tenantID, "region", region)
 	return authz.AdminRoutes(authz.AdminConfig{TenantID: tenantID, Region: region}, authz.AdminDeps{
 		TenantPool: tenantPool,
 		Audit:      auditStore,

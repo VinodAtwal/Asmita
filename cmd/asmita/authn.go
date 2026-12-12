@@ -24,22 +24,24 @@ import (
 )
 
 // wireAuthn mounts the OIDC OP when AUTHN_ISSUER_BASE is set (deny-closed
-// otherwise, mirroring wireDirectory; D016 §7.9).
-func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry, tenantPool, systemPool *pgxpool.Pool, tenantDSN string, auditStore *audit.Store, resolveEffective func(ctx context.Context, tenantID string) (tenantconfig.Effective, bool), cacheStore cache.Cache, cfg *authn.Config) ([]contract.Route, error) {
+// otherwise, mirroring wireDirectory; D016 §7.9). It also returns the gateway
+// PEP's principal resolver (036c §3.10) — built from the SAME Deps literal the
+// OP mounts with, so the PEP and the engine share one collaborator set.
+func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry, tenantPool, systemPool *pgxpool.Pool, tenantDSN string, auditStore *audit.Store, resolveEffective func(ctx context.Context, tenantID string) (tenantconfig.Effective, bool), cacheStore cache.Cache, cfg *authn.Config) ([]contract.Route, contract.PrincipalResolver, error) {
 	if cfg == nil {
 		log.Warn("authn disabled: AUTHN_ISSUER_BASE unset")
-		return nil, nil
+		return nil, nil, nil
 	}
 	lookupPool, err := tenancy.NewLookupPool(ctx, envOr("LOOKUP_DATABASE_URL", tenantDSN))
 	if err != nil {
-		return nil, fmt.Errorf("lookup pool: %w", err)
+		return nil, nil, fmt.Errorf("lookup pool: %w", err)
 	}
 	checks.Register(authn.Readiness(tenantPool, systemPool))
 	// One collaborator set for both self-service views: NewUserWriter and
 	// NewUserReader build the same stateless service, so the composition root
 	// hands them the same pools rather than two hand-rolled literals.
 	userDeps := directory.UserDeps{TenantPool: tenantPool, SystemPool: systemPool, Audit: auditStore, Log: log}
-	routes, deliverer, err := authn.OPRoutes(*cfg, authn.Deps{
+	deps := authn.Deps{
 		TenantPool:       tenantPool,
 		SystemPool:       systemPool,
 		Tenants:          directory.NewResolver(lookupPool),
@@ -64,10 +66,19 @@ func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry,
 		// A11's identifier→subject lookup (032eb): nil ⇒ recovery fails closed
 		// with a terminal 500, never a code for an unresolved subject.
 		Identifiers: directory.NewIdentifierResolver(tenantPool),
-	})
+	}
+	routes, deliverer, err := authn.OPRoutes(*cfg, deps)
 	if err != nil {
 		lookupPool.Close()
-		return nil, err
+		return nil, nil, err
+	}
+	// The PEP's session-carrier seam (036c §3.10) — the same deps literal, so
+	// the resolver and the engine read identical pools/config. A construction
+	// error fails closed at boot (main logs + exits).
+	resolver, err := authn.NewPrincipalResolver(*cfg, deps)
+	if err != nil {
+		lookupPool.Close()
+		return nil, nil, fmt.Errorf("principal resolver: %w", err)
 	}
 	// authn outbox relay (034a §3.7) — same shape as wireDirectoryRelay, but it
 	// must not precede OPRoutes: the deliverer comes from there.
@@ -83,7 +94,7 @@ func wireAuthn(ctx context.Context, log *slog.Logger, checks *contract.Registry,
 		log.Info("authn relay started", "poll", poll.String(), "batch", batch)
 		authn.NewOutboxRelay(systemPool, pub, deliverer, poll, batch, log).Run(ctx)
 	}()
-	return routes, nil
+	return routes, resolver, nil
 }
 
 // runSeedOIDCConformance implements "asmita seed-oidc-conformance": it seeds the
@@ -124,6 +135,10 @@ func runSeedOIDCConformance(args []string) error {
 	if err != nil {
 		return err
 	}
+	// 036c §3.9: the demo captures stderr (2>&1) and greps tenant_id= — the
+	// gateway needs the uuid (DIRECTORY_TENANT_ID), not the slug. stdout
+	// stays the oidc-conformance.sh contract, untouched.
+	fmt.Fprintf(os.Stderr, "tenant_id=%s\n", tenant.ID)
 	if err := authz.SeedBuiltin(ctx, pool, tenancy.Tenant{ID: tenant.ID, Region: tenant.Region}); err != nil {
 		return fmt.Errorf("authz seed: %w", err)
 	}
