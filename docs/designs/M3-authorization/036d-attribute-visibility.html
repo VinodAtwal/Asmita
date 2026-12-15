@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>036d — Attribute-level visibility (M3.4) — Asmita design</title>
+<meta name="description" content="036d — M3.4 attribute-level visibility: schema-driven admin-read projection at the directory boundary, deny-closed degradation, optional redaction audit via DecisionAuditor, paired differential proof" />
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" content="#0e1115" media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#ffffff;
+  --accent-soft:oklch(0.94 0.03 210);
+  --ok:oklch(0.60 0.13 150); --warn:oklch(0.68 0.14 70); --danger:oklch(0.58 0.18 25);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+  --step--1:clamp(0.79rem,0.77rem + 0.1vw,0.86rem);
+  --step-0:clamp(0.95rem,0.92rem + 0.15vw,1.05rem);
+  --step-1:clamp(1.14rem,1.09rem + 0.28vw,1.28rem);
+  --step-2:clamp(1.42rem,1.3rem + 0.6vw,1.8rem);
+  --step-3:clamp(1.8rem,1.55rem + 1.1vw,2.5rem);
+  --leading:1.62; --measure:70ch;
+  --s-1:0.25rem; --s-2:0.5rem; --s-3:0.75rem; --s-4:1rem; --s-5:1.5rem; --s-6:2rem; --s-7:3rem; --s-8:4rem;
+  --radius:12px; --radius-sm:7px;
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+  --ring:2px solid var(--accent);
+  --dur:160ms;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+    --text:#eef2f4; --text-muted:#9aa6b0;
+    --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+    --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1115; --surface:#151a1f; --surface-2:#1c232a; --border:#2a333c;
+  --text:#eef2f4; --text-muted:#9aa6b0;
+  --accent:oklch(0.72 0.11 210); --accent-contrast:#0b0f12; --accent-soft:oklch(0.30 0.04 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .5),0 12px 34px rgb(0 0 0 / .45);
+}
+:root[data-theme="light"]{
+  --bg:#fbfbfa; --surface:#f4f5f4; --surface-2:#eceeec; --border:#d8dbd9;
+  --text:#12161a; --text-muted:#5a6168;
+  --accent:oklch(0.58 0.11 210); --accent-contrast:#fff; --accent-soft:oklch(0.94 0.03 210);
+  --shadow:0 1px 2px rgb(0 0 0 / .05),0 10px 30px rgb(0 0 0 / .06);
+}
+*,*::before,*::after{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;}
+body{margin:0;font:var(--step-0)/var(--leading) var(--font-sans);color:var(--text);background:var(--bg);text-rendering:optimizeLegibility;}
+:where(h1,h2,h3){line-height:1.2;text-wrap:balance;}
+:where(p,li){text-wrap:pretty;}
+a{color:var(--accent);text-underline-offset:2px;}
+:where(img,svg){max-width:100%;height:auto;}
+:focus-visible{outline:var(--ring);outline-offset:2px;border-radius:var(--radius-sm);}
+.skip-link{position:absolute;left:-999px;top:0;background:var(--accent);color:var(--accent-contrast);padding:var(--s-2) var(--s-4);border-radius:0 0 var(--radius-sm) 0;z-index:50;}
+.skip-link:focus{left:0;}
+.wrap{max-width:78rem;margin-inline:auto;padding-inline:var(--s-5);}
+.badge{display:inline-flex;align-items:center;gap:var(--s-1);padding:2px 9px;border-radius:999px;font-size:var(--step--1);border:1px solid var(--border);background:var(--surface);white-space:nowrap;}
+.badge--draft{color:var(--warn);border-color:color-mix(in oklch,var(--warn) 45%,var(--border));}
+.badge--ok{color:var(--ok);border-color:color-mix(in oklch,var(--ok) 45%,var(--border));}
+.badge--accent{color:var(--accent);border-color:color-mix(in oklch,var(--accent) 45%,var(--border));}
+.layout{display:grid;grid-template-columns:1fr;gap:var(--s-6);max-width:78rem;margin-inline:auto;padding:var(--s-6) var(--s-5) var(--s-8);}
+@media (min-width:64rem){ .layout{grid-template-columns:16rem minmax(0,1fr);} }
+nav.toc{align-self:start;position:sticky;top:var(--s-5);font-size:var(--step--1);}
+nav.toc .toc-title{text-transform:uppercase;letter-spacing:.08em;font-size:0.72rem;color:var(--text-muted);margin-bottom:var(--s-2);}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;}
+nav.toc a{display:block;padding:var(--s-1) var(--s-2);border-radius:var(--radius-sm);color:var(--text-muted);text-decoration:none;border-left:2px solid transparent;}
+nav.toc a:hover{color:var(--text);background:var(--surface);}
+nav.toc a.active{color:var(--text);border-left-color:var(--accent);background:var(--surface);font-weight:600;}
+main{min-width:0;}
+section{margin-bottom:var(--s-7);scroll-margin-top:var(--s-5);}
+section>h2{font-size:var(--step-2);font-weight:650;margin:0 0 var(--s-2);letter-spacing:-0.01em;}
+section>h2 .num{color:var(--accent);font-family:var(--font-mono);font-size:0.8em;margin-right:var(--s-2);}
+h3{font-size:var(--step-1);font-weight:600;margin:var(--s-5) 0 var(--s-2);}
+h4{font-size:var(--step-0);font-weight:650;margin:var(--s-4) 0 var(--s-1);}
+p{max-width:var(--measure);}
+code,pre,.mono{font-family:var(--font-mono);}
+code{font-size:0.92em;background:var(--surface-2);padding:1px 5px;border-radius:5px;}
+pre{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:var(--s-4) var(--s-5);overflow-x:auto;font-size:0.8rem;line-height:1.55;}
+pre code{background:none;padding:0;}
+.tablewrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+table.data{width:100%;border-collapse:collapse;font-size:var(--step--1);}
+table.data th,table.data td{text-align:left;padding:var(--s-2) var(--s-3);border-bottom:1px solid var(--border);vertical-align:top;}
+table.data thead th{position:sticky;top:0;background:var(--surface-2);font-weight:600;z-index:1;}
+table.data tbody tr:nth-child(even){background:color-mix(in oklch,var(--surface) 55%,transparent);}
+td.id{font-family:var(--font-mono);font-weight:600;color:var(--accent);white-space:nowrap;}
+.callout{border-left:3px solid var(--warn);background:color-mix(in oklch,var(--warn) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.callout p{max-width:none;}
+.note{border-left:3px solid var(--accent);background:color-mix(in oklch,var(--accent) 8%,var(--surface));border-radius:0 var(--radius) var(--radius) 0;padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;}
+.note p{max-width:none;}
+.verdict{border:1px solid var(--border);border-left:4px solid var(--warn);border-radius:var(--radius);padding:var(--s-4) var(--s-5);margin:var(--s-4) 0;background:var(--surface);}
+.verdict--ok{border-left-color:var(--ok);}
+.verdict p{max-width:none;}
+.meta{font-size:var(--step--1);color:var(--text-muted);font-family:var(--font-mono);margin:0 0 var(--s-3);}
+footer.site-footer{border-top:1px solid var(--border);color:var(--text-muted);font-size:var(--step--1);}
+footer.site-footer .wrap{padding-block:var(--s-5);display:flex;justify-content:space-between;gap:var(--s-4);flex-wrap:wrap;}
+@media (prefers-reduced-motion:reduce){ html{scroll-behavior:auto;} *{transition:none!important;animation:none!important;} }
+@media print{
+  :root{--bg:#fff;--text:#000;--surface:#fff;--surface-2:#fff;--border:#bbb;--shadow:none;}
+  .actions,nav.toc,.skip-link,.toc-toggle{display:none!important;}
+  .layout{display:block;padding:0;}
+  main section{break-inside:avoid;}
+  .tablewrap{overflow:visible;}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:0.8em;color:#555;}
+}
+header.doc{border-bottom:1px solid var(--border);background:linear-gradient(0deg,transparent,color-mix(in oklch,var(--accent) 5%,transparent));}
+header.doc .wrap{padding-block:var(--s-6) var(--s-5);}
+.eyebrow{display:flex;gap:var(--s-3);align-items:center;flex-wrap:wrap;font-size:var(--step--1);color:var(--text-muted);text-transform:uppercase;letter-spacing:.08em;}
+h1{margin:var(--s-2) 0 var(--s-3);font-size:var(--step-3);font-weight:700;letter-spacing:-.02em;line-height:1.15;max-width:44ch;text-wrap:balance;}
+.sub{max-width:var(--measure);color:var(--text-muted);font-size:var(--step--1);margin:0;}
+blockquote{margin:var(--s-4) 0;padding:var(--s-3) var(--s-5);border-left:3px solid var(--accent);color:var(--text-muted);background:var(--surface);border-radius:0 var(--radius) var(--radius) 0;font-size:var(--step--1);}
+blockquote p{margin:0 0 var(--s-2);}
+blockquote p:last-child{margin-bottom:0;}
+.btn{font:inherit;font-size:var(--step--1);padding:var(--s-2) var(--s-4);border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer;}
+.btn:hover{background:var(--surface);}
+.toc-toggle{display:none;}
+@media (max-width:63.99rem){
+  nav.toc{position:static;}
+  nav.toc ol{display:none;}
+  nav.toc.open ol{display:grid;}
+  .toc-toggle{display:inline-flex;}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="doc">
+  <div class="wrap">
+    <p class="eyebrow">Asmita · design 036d <span class="badge badge--ok">Status: APPROVED — user decision 2026-12-15</span> <button type="button" class="btn toc-toggle" id="tocToggle" aria-expanded="false">Contents</button></p>
+    <h1>036d — Attribute-level visibility (M3.4)</h1>
+    <p class="sub">Derived view — the Markdown file is the source of truth.</p>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#s0">0. Why</a></li>
+    <li><a href="#s1">1. Scope</a></li>
+    <li><a href="#s2">2. Inherited constraints</a></li>
+    <li><a href="#s3">3. Design</a></li>
+    <li><a href="#s4">4. Test plan (enumerated — every assertion)</a></li>
+    <li><a href="#s5">5. Same-change docs</a></li>
+    <li><a href="#s6">6. Rollback</a></li>
+    <li><a href="#s7">7. Dependencies &amp; sequencing</a></li>
+    <li><a href="#s8">8. Open questions (one at a time in review; each carries its recommendation)</a></li>
+    <li><a href="#s9">9. Grill records</a></li>
+    <li><a href="#s10">10. Verify record (build)</a></li>
+    <li><a href="#s11">11. Build + implementation-critic record</a></li>
+  </ol>
+</nav>
+
+<main id="main">
+<h1>036d — Attribute-level visibility (M3.4)</h1>
+<ul>
+<li><strong>Status</strong>: <code>APPROVED</code> — user decision 2026-12-15. Both grill rounds complete (§9: Round 1 self-grill APPROVED WITH
+CHANGES, 1 MAJOR + 4 MINOR applied · Round 2 independent <code>design-critic</code> APPROVED WITH CHANGES,
+7 findings F1–F7 applied; gate met — two consecutive rounds, nothing unapplied);
+§8 Q1/Q2/Q4 all at recommended options, Q3 delegates to <code>036e</code> Q7</li>
+<li><strong>Task</strong>: M3.4 (<code>MILESTONES.md</code> row 3.4, GH #89) — <em>Depends</em>: M3.2 ✓ (<code>036b</code> <code>APPROVED</code> +
+<code>[x]</code>; the admin routes sit behind the M3.3/<code>036c</code> PEP ✓) · M1.3 ✓ (<code>010</code> <code>APPROVED</code> + <code>[x]</code>)
+→ <em>Done when</em>: <strong>an unauthorized caller gets the redacted/excluded attribute; the authorized
+caller sees it</strong></li>
+<li><strong>Umbrella</strong>: <a href="036-authorization.md"><code>036-authorization.md</code></a> (SD1–SD7; the M3.4 row in §6) ·
+<strong>ADR</strong>: <a href="../../decisions/006-authzen-check-seam.md"><code>006-authzen-check-seam.md</code></a></li>
+<li><strong>Research</strong>: <a href="../../research/2026-12-14-technical-attribute-visibility.md"><code>2026-12-14-technical-attribute-visibility.md</code></a>
+(this design's evidence: upstream practice, redaction semantics, enforcement-point options,
+policy-model fit, test strategy, grill questions Q1–Q11)</li>
+<li><strong>Sub-design of</strong>: <code>036</code> (split decided before grilling, per AGENTS — the critic reviews this
+doc, not a monolith)</li>
+<li><strong>Companion design</strong>: <a href="036e-decision-audit.md"><code>036e-decision-audit.md</code></a> (M3.5 — drafted in
+the same pass; §8 Q2 below consumes its seam, so the recommended build order is <code>036e</code> first
+— <code>036e</code> §8 Q7)</li>
+</ul>
+<h2 id="s0"><span class="num">0.</span> Why</h2>
+<h3>0.1 Problem statement</h3>
+<p>The attribute schema already <strong>declares</strong> per-attribute visibility — <code>010</code> defines
+<code>readable_by: self | admin | none</code> (defaulting to <code>writable_by</code>, which defaults to <code>admin</code>) as
+the read-side half of the trust split, and explicitly deferred "redaction/visibility at M3.4".
+The <strong>self-service half is enforced</strong>: <code>users.Service.Fields</code> and <code>Account</code> project stored bags
+onto <code>readable_by == self</code> (<code>readmodel.go:26-30</code>, <code>selfReadableBag</code>), and undeclared keys are
+dropped there. The <strong>admin half is not</strong>: the admin API renders both bags <strong>raw</strong> through
+<code>userDTO</code> at six sites (<code>internal/httpapi/users.go:41,79,107,191,207,217</code>) — so any caller that
+passes the object-level <code>user.read</code> gate sees <em>everything stored</em>, including attributes the
+schema marks <code>readable_by=self</code> (meant only for the subject), attributes marked <code>none</code> (meant
+for nobody), and keys the schema no longer declares. The <code>010</code> vocabulary's admin context is
+unenforced, and the M3.4 <em>Done when</em> has no implementation to test.</p>
+<h3>0.2 Value</h3>
+<ul>
+<li><strong>Completes the two-gate model</strong>: the PEP (<code>036c</code>) is gate 1 (object-level: <em>may you read
+users</em>), this design is gate 2 (field-level: <em>which attributes of this user</em>). Together they
+make "authorized sees it, unauthorized gets redacted" true at both granularities.</li>
+<li><strong>Makes the M3.4 <em>Done when</em> demonstrable</strong> — a paired differential: the same stored user,
+one attribute visible to the admin caller and not the self caller, another the exact reverse.</li>
+<li><strong>Hands M5.1 a correct console</strong> — the admin console renders the same admin API, so the
+projection lands once, at the boundary, and every future consumer inherits it.</li>
+<li><strong>Data-minimization posture</strong> (research §6): GDPR Art 5(1)(c)/Art 25 "accessibility and
+accuracy" and NIST 800-63-4's attribute-minimization are served by rendering only what the
+schema declares admin-visible — the schema becomes the single authority for read visibility
+on both sides of the fence.</li>
+</ul>
+<h3>0.3 Criticality &amp; priority</h3>
+<p><strong>High</strong> for privacy correctness. Blast radius <em>if absent</em>: every admin/API caller over-exposes
+self-only and none attributes — the exact leak <code>010</code> declared the vocabulary to prevent, and a
+compliance finding waiting to happen (research §6: field-level over-exposure is the classic
+Art 5(1)(c) violation). Blast radius <em>if wrong</em>: admins lose visibility they need, or the
+projection leaks on one path while blocking another — so the rule must be deny-closed and proven
+in both directions. <strong>Task M3.4 (GH #89)</strong> — <em>Depends</em>: M3.2 ✓, M1.3 ✓ → <em>Done when</em>:
+<strong>unauthorized caller gets redacted/excluded attribute; authorized sees it</strong>. Priority: pairs
+with M3.5 (<code>036e</code>, GH #90); recommended as the <strong>second</strong> build (<code>036e</code> §8 Q7) so its optional
+redaction audit (§8 Q2) reuses the <code>DecisionAuditor</code> seam instead of inventing a second write
+path.</p>
+<hr>
+<h2 id="s1"><span class="num">1.</span> Scope</h2>
+<p><strong>In:</strong></p>
+<ol>
+<li><strong>Admin-path projection</strong> at the directory read boundary — the six <code>userDTO</code> sites render
+only schema-declared <code>readable_by == admin</code> keys in <code>user_metadata</code>/<code>app_metadata</code>; core
+columns untouched; withheld keys omitted (§3.1–§3.4).</li>
+<li><strong>Deny-closed degradation rules</strong> — no active schema ⇒ empty bags; undeclared stored keys
+dropped; schema faults ⇒ error, never exposure (§3.3).</li>
+<li><strong>Redaction audit rows</strong> (recommended, §8 Q2) — one metadata-only <code>user.read</code> row per
+rendered user whose bags had ≥1 key withheld, via <code>036e</code>'s <code>DecisionAuditor</code> (§3.5).</li>
+<li><strong>Tests</strong> — visibility matrix, the paired differential (the <em>Done-when</em>), canaries,
+deny-closed cases, oracle/no-signal probe, write-path regression probe (§4).</li>
+</ol>
+<p><strong>Out:</strong></p>
+<ul>
+<li><strong>The self-service path</strong> — already enforced (<code>Fields</code>/<code>Account</code>/<code>selfReadableBag</code>);
+regression-tested here, not re-implemented.</li>
+<li><strong>OIDC userinfo / ID-token claims</strong> — there is <strong>nothing to redact today</strong>: <code>authn</code>'s
+<code>contract.UserInfo</code> (<code>modules/authn/contract/userclaims.go:9</code>) is
+<code>{Subject, Email, EmailVerified, Name}</code> only and <code>authn</code>'s <code>Deps.Claims</code> still serves
+<code>stubClaims</code> (<code>opstorage/storage.go:101</code>, <code>claims.go:16</code>) — no bag claims ever cross the OIDC
+boundary. The <em>whole-claim withholding</em> rule for when bags become claims is recorded, not
+built (§3.6).</li>
+<li><strong>SCIM (<code>M4.2</code>) and CSV export (<code>M5.1</code>)</strong> — no filter/sort parameters exist on any directory
+endpoint today (verified: <code>pagination(r)</code> is the only query surface), so there is no
+filter-oracle to close yet; the caller-visible-attributes rule binds when filters arrive
+(§3.6).</li>
+<li><strong>Write-path changes</strong> — none in this task; the probe test pins today's behavior only (§4 I5).
+The enforcement map, stated honestly: the <strong>self</strong> path enforces <code>writable_by</code> through the
+descriptor <code>ReadOnly</code> flag (<code>users/readmodel.go:41</code> → <code>authn/internal/flows/register.go:769-771</code>);
+the <strong>admin</strong> path enforces <strong>no</strong> <code>writable_by</code> check at all — <code>Schema.ValidateBag</code> takes no
+principal (<code>attributeschema/validate.go:30</code>) — so <code>writable_by:none</code> ("not settable by
+anyone", <code>010:187</code>) is writable by an admin today. That is a pre-existing M1.3 gap on the
+<em>write</em> path, out of scope for this read-path task; §8 Q4 decides its disposition.</li>
+<li><strong>New migration, new env, new dependency, new contract DTO</strong> — none: the response <em>shape</em>
+(<code>contract.User</code>) is unchanged; only which bag keys appear.</li>
+<li><strong>Options B and C of the research</strong> (per-field PDP checks; <code>AttributeProjector</code> SPI) — not
+built; C's seam is recorded for a future third use (§3.6).</li>
+</ul>
+<h2 id="s2"><span class="num">2.</span> Inherited constraints</h2>
+<div class="tablewrap"><table class="data">
+<thead><tr><th>#</th><th>Constraint</th><th>Source</th></tr></thead>
+<tbody>
+<tr><td class="id">C1</td><td><code>readable_by ∈ {self, admin, none}</code> (compile-enforced); defaults: <code>writable_by</code>→<code>admin</code>, <code>readable_by</code>→<code>writable_by</code>. The enum is single-valued — a context is either the subject's or the admin's, never both.</td><td><code>010</code> §3.2</td></tr>
+<tr><td class="id">C2</td><td><strong>Trust split (D-E4)</strong>: the self path never returns <code>app_metadata</code> at all (<code>AccountProfile</code> carries none) — the admin projection is the only reader of the admin bag.</td><td><code>010</code> §3.2, <code>032ea</code> D-E4</td></tr>
+<tr><td class="id">C3</td><td><strong>Self-path precedent</strong>: <code>readable_by == self</code> is already the gate for returning a descriptor/value at all (<code>readmodel.go:26-30</code>); <code>ErrNoActiveSchema</code> ⇒ empty bags (deny-closed carve-out). This design mirrors both on the admin side.</td><td><code>010</code> §3.5 F4, <code>032ea</code></td></tr>
+<tr><td class="id">C4</td><td><strong>Gate 1 already runs</strong>: every admin route classifies with a permission and passes the PEP (<code>036c</code> route table: <code>user.read</code> etc.). This design is gate 2 only — it never re-checks permissions.</td><td><code>036c</code> §3.3</td></tr>
+<tr><td class="id">C5</td><td><strong><code>025</code> audit contract</strong> (if §8 Q2(a)): metadata-only payload, S1 outcome (payload override), and the payload allowlist — <code>withheld</code> must be deliberately added there ("a key starts rendering only when it is added", <code>025</code> §4).</td><td><code>025</code> §3/§4</td></tr>
+<tr><td class="id">C6</td><td><strong><code>sensitive</code> is not a visibility gate</strong>: it marks PII for never-log/no-signal duties; <code>readable_by</code> alone decides read visibility (research §5/§10: no new class).</td><td><code>010</code> §3.2, research Q3</td></tr>
+<tr><td class="id">C7</td><td><strong>No schema/env/dep changes</strong>; <code>contract.User</code> JSON shape unchanged (keys may be absent — absence is the redaction).</td><td>rule 6</td></tr>
+<tr><td class="id">C8</td><td><strong>PII</strong>: redaction rows carry attribute <em>names</em> and the subject id only — never values.</td><td>rule 7; <code>034b</code> canary discipline</td></tr>
+</tbody></table></div>
+<hr>
+<h2 id="s3"><span class="num">3.</span> Design</h2>
+
+<h3>3.1 The projection rule (verbatim)</h3>
+<p>For each user rendered on an <strong>admin API response</strong> (list, get, and the create/update/delete
+bodies — a response must equal what a subsequent GET would return):</p>
+<ol>
+<li><code>user_metadata</code> renders <code>{k: v}</code> for keys <code>k</code> such that: <code>k</code> is <strong>declared in the tenant's
+active schema</strong>, <code>schema[k].bag == user_metadata</code>, and <code>schema[k].readable_by == admin</code>.</li>
+<li><code>app_metadata</code> renders by the same rule with <code>bag == app_metadata</code>.</li>
+<li><strong>Core columns pass through untouched</strong>: <code>id</code>, <code>email</code>, <code>name</code>, <code>status</code>, timestamps — the
+identity line is never subject to attribute visibility (OIDC's "sub always returned"
+precedent; <code>010</code> treats fixed columns as outside the bag vocabulary).</li>
+<li><strong>Withheld keys are omitted</strong> — no <code>null</code> placeholders, no <code>_set</code>/presence keys, no length or
+ordering signals that reveal a withheld name exists (research §7 oracle probes; no
+existence signals in v1 — research Q2).</li>
+<li><strong>Deny-closed degradation</strong>: no active schema ⇒ both bags render <code>{}</code> (the self-path
+carve-out, C3). A schema <strong>read or compile fault</strong> propagates as an error (HTTP 500) — the
+same way the self-path treats non-"no-schema" schema errors — so a fault withholds by
+failing, never by exposing (both branches deny-closed).</li>
+</ol>
+<p>Under §8 Q1(a) (recommended) the admin context renders <strong>only</strong> <code>readable_by == admin</code> keys;
+<code>self</code> and <code>none</code> are hidden from admins exactly as <code>admin</code>/<code>none</code> are already hidden from the
+self path — the two contexts are symmetric.</p>
+
+<h3>3.2 Where it lives — <code>modules/directory/internal/httpapi/visibility.go</code> (new file)</h3>
+<p>The projection is an <strong>HTTP-response concern at the boundary the rule governs</strong> (the admin API),
+next to <code>userDTO</code>, using deps the handler already has (<code>Schema</code>, <code>Log</code>) — no new seam, no new
+contract surface (rule 10: the <code>AttributeProjector</code> SPI is recorded in §3.6 for a third use).</p>
+<pre><code>// projection is the compiled admin-read visibility rule (036d §3.1): the
+// declared attribute names an admin API response may render, per bag.
+type projection struct {
+	userMeta map[string]struct{}
+	appMeta  map[string]struct{}
+}
+
+// adminProjection compiles the tenant's active schema ONCE per request (the
+// list endpoint must not compile per row). Returns (nil, nil) when no schema
+// has been published yet — the deny-closed empty projection (§3.1 rule 5, the
+// self-path carve-out). A read or compile fault returns (nil, err): callers
+// propagate it (500) — a fault withholds by failing, never by exposing.
+func (h *handler) adminProjection(ctx context.Context, tx pgx.Tx) (*projection, error) {
+	row, ok, err := h.deps.Schema.GetActiveTx(ctx, tx, h.cfg.TenantID)
+	if err != nil {
+		return nil, fmt.Errorf("directory: read active schema: %w", err)
+	}
+	if !ok { // no schema published — deny-closed empty bags
+		return nil, nil
+	}
+	schema, _, err := attributeschema.Compile(row.Spec, h.deps.Log)
+	if err != nil {
+		return nil, fmt.Errorf("directory: compile active schema: %w", err)
+	}
+	p := &amp;projection{
+		userMeta: make(map[string]struct{}),
+		appMeta:  make(map[string]struct{}),
+	}
+	for _, a := range schema.Attributes {
+		if a.ReadableBy != attributeschema.PrincipalAdmin {
+			continue // self / none never render on the admin path (Q1(a))
+		}
+		if a.Bag == attributeschema.BagUserMetadata {
+			p.userMeta[a.Name] = struct{}{}
+		} else {
+			p.appMeta[a.Name] = struct{}{}
+		}
+	}
+	return p, nil
+}
+
+// apply filters u's bags onto the projection and reports the withheld
+// attribute names (sorted, deduped across bags; nil when nothing was withheld
+// — that nil IS the redaction-audit trigger, §3.5). Core columns pass through.
+// A nil projection (no active schema) renders both bags empty (§3.1 rule 5).
+// An unparseable stored bag renders empty too (deny-closed) — jsonb columns
+// are valid by construction; this is belt, not branch. apply takes and returns
+// a store.UserRow VALUE: the filtered bags never flow back into any store call
+// (the idempotency wrapper stores the marshalled response bytes, not the row —
+// idempotency.go:82-87; replay :65-74).
+func (p *projection) apply(u store.UserRow) (store.UserRow, []string) {
+	var userAllowed, appAllowed map[string]struct{}
+	if p != nil {
+		userAllowed, appAllowed = p.userMeta, p.appMeta
+	}
+	withheld := map[string]struct{}{}
+	u.UserMetadata = filterBag(u.UserMetadata, userAllowed, withheld)
+	u.AppMetadata = filterBag(u.AppMetadata, appAllowed, withheld)
+	if len(withheld) == 0 {
+		return u, nil
+	}
+	names := make([]string, 0, len(withheld))
+	for n := range withheld {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return u, names
+}
+
+// renderUserDeferred is the one call every userDTO site makes (§3.3): project
+// the row for the response, then the pure DTO — and hand the redaction audit
+// back as a post-commit hook (nil when nothing was withheld or Deps.Decider is
+// nil). Mutation cores return it as handlerFunc's third result so it fires only
+// after tx.Commit succeeds (idempotency.go:91-99): a rolled-back or failed
+// mutation never leaves an orphan user.read row naming a user that was never
+// written.
+func (h *handler) renderUserDeferred(proj *projection, u store.UserRow) (contract.User, func(context.Context)) {
+	row, withheld := proj.apply(u)
+	if len(withheld) == 0 || h.deps.Decider == nil {
+		return userDTO(row), nil
+	}
+	return userDTO(row), func(ctx context.Context) { h.auditRedaction(ctx, row, withheld) }
+}
+
+// renderUser = renderUserDeferred + INLINE fire, for READ handlers (getUser,
+// listUsers): their tx never commits (defer tx.Rollback), so the audit fires
+// here, self-contained (RecordDecision opens its own connection — 036e §3.1).
+func (h *handler) renderUser(ctx context.Context, proj *projection, u store.UserRow) contract.User {
+	body, post := h.renderUserDeferred(proj, u)
+	if post != nil {
+		post(ctx)
+	}
+	return body
+}</code></pre>
+<ul>
+<li><code>filterBag(raw json.RawMessage, allowed map[string]struct{}, withheld map[string]struct{}) json.RawMessage</code>
+— unmarshal to <code>map[string]json.RawMessage</code>, record every dropped key into <code>withheld</code> (a key
+present in the bag but not in <code>allowed</code> — declared but not admin-readable, or undeclared),
+keep only allowed keys, re-marshal. <strong>Order</strong>: a Go map marshals with <strong>sorted keys</strong> (the
+<code>encoding/json</code> guarantee) — output is deterministic and byte-stable across renders, matching
+the self path's own map round-trip (<code>users/readmodel.go:232-242</code>); stored order is not
+recoverable through a map and is not claimed. Empty/nil <code>allowed</code> ⇒ <code>{}</code> (everything
+withheld); nil/empty/unparseable input ⇒ <code>{}</code> with nothing enumerable to report (a NULL
+column scans to a nil <code>json.RawMessage</code> and has no keys to report — belt; jsonb is valid by
+construction).</li>
+<li>Uses <code>attributeschema.Compile(spec, log)</code> — the exact call <code>publishSchema</code> already makes
+(<code>schema.go:26</code>); <code>GetActiveTx</code> on the request's tx keeps the read snapshot-consistent with
+the rows it projects (D008 §3).</li>
+<li>Cost: one schema read + compile <strong>per request</strong> (not per row); the list handler hoists it
+above the loop. No cache — schema publishes are rare and a cache would need invalidation
+plumbing for a sub-millisecond read (rule 6; revisit only if profiling says otherwise).</li>
+</ul>
+
+<h3>3.3 Call sites — <code>modules/directory/internal/httpapi/users.go</code> (six <code>userDTO</code> sites)</h3>
+<p>Every site loads the projection once and applies it before the DTO:</p>
+<div class="tablewrap"><table class="data">
+<thead><tr><th>Site</th><th>Handler</th><th>Change</th><th>Redaction audit fires</th></tr></thead>
+<tbody>
+<tr><td class="id"><code>:41</code></td><td><code>createUser</code></td><td><code>body, post := h.renderUserDeferred(proj, created)</code>; return <code>post</code> as the core's third result</td><td><strong>post-commit</strong></td></tr>
+<tr><td class="id"><code>:79</code></td><td><code>listUsers</code></td><td>load <code>proj</code> once before the loop; <code>h.renderUser(ctx, proj, u)</code> per row</td><td>inline</td></tr>
+<tr><td class="id"><code>:107</code></td><td><code>getUser</code></td><td><code>h.renderUser(ctx, proj, u)</code></td><td>inline</td></tr>
+<tr><td class="id"><code>:191</code></td><td><code>updateUser</code></td><td><code>renderUserDeferred</code> + <code>post</code></td><td><strong>post-commit</strong></td></tr>
+<tr><td class="id"><code>:207</code>, <code>:217</code></td><td><code>deleteUser</code> (idempotent + real)</td><td><code>renderUserDeferred</code> + <code>post</code></td><td><strong>post-commit</strong></td></tr>
+</tbody></table></div>
+<ul>
+<li>The three mutation cores currently return <code>nil</code> as their <code>handlerFunc</code> post hook (<code>users.go:41</code>
+etc. — <code>idempotency.go:24</code>); they now return the audit hook. The wrapper runs it after a
+successful commit and <strong>before</strong> the response write (<code>idempotency.go:91-100</code>), so its 100 ms
+bound adds to mutation latency — the same bounded-insert posture as the PEP (<code>036e</code> §3.4).
+A replay never reaches the core (<code>:65-74</code>) ⇒ no hook, no row (§3.5).</li>
+<li><code>proj</code> is loaded with <code>h.adminProjection(ctx, tx)</code> <strong>immediately before the response body is
+built</strong> in each handler (one load per request; the list handler hoists it above the loop).</li>
+<li><code>userDTO</code> stays a <strong>pure function</strong> (<code>support.go:129</code>) — <code>renderUser</code>/<code>renderUserDeferred</code>
+compose project → (audit) → DTO, so every DTO site is covered without changing the DTO's
+shape.</li>
+<li>On <code>adminProjection</code> error the handler returns its normal 500 (<code>h.serverError</code>/<code>err</code> return) —
+rule 5 of §3.1; on <code>(nil, nil)</code> the bags simply render <code>{}</code>.</li>
+<li>Mutation responses are included deliberately: the body of <code>POST/PUT/DELETE</code> must equal what a
+subsequent GET returns (otherwise the response itself would be the leak). Because the redacted
+DTO is what <code>idempotency.Finish</code> marshals and stores (<code>idempotency.go:82-87</code>), an idempotent
+replay returns the same stored (already-redacted) body (<code>:65-74</code>) — no bypass.</li>
+</ul>
+
+<h3>3.4 What is explicitly <em>not</em> filtered</h3>
+<ul>
+<li><strong>Self-service</strong>: <code>Fields</code>, <code>Account</code>, registration prefill, B2 profile — already project
+<code>readable_by == self</code> (C3); unchanged, regression-tested (§4 I1's other direction).</li>
+<li><strong>Fixed columns</strong> (§3.1 rule 3): <code>email</code>/<code>name</code>/<code>status</code>/<code>id</code> are bag-independent.</li>
+<li><strong>Schema/config/other DTOs</strong>: <code>attribute-schema</code>, <code>tenant-config</code>, groups, memberships carry
+no attribute bags — only <code>contract.User</code> is in scope.</li>
+</ul>
+
+<h3>3.5 Redaction audit — <code>Deps.Decider</code> (recommended, §8 Q2(a))</h3>
+<p>If Q2(a) is chosen, the directory handler gains one dependency and one fire point:</p>
+<pre><code>// Deps addition (handler.go) — same *audit.Store object as Audit; nil ⇒ skip
+// (identical contract to the PEP's Auditor, 036e §3.1).
+Decider auditcontract.DecisionAuditor</code></pre>
+<p>Fired <strong>per rendered user whose bags had ≥1 key withheld</strong>, from the hook <code>renderUserDeferred</code>
+returns (§3.2): <strong>inline</strong> for read handlers (<code>renderUser</code>), <strong>post-commit</strong> for mutation cores
+(the <code>post</code> hook, <code>idempotency.go:91-99</code>). An <strong>idempotent replay writes no row</strong> — the replay
+path returns the stored bytes without ever running the core (<code>idempotency.go:65-74</code>), so no
+user is read, rendered, or audited; the trail covers exactly the responses this handler
+produced:</p>
+<pre><code>// auditRedaction records one user.read row when anything was withheld.
+// No-op when withheld is nil or Deps.Decider is nil. Bounded insert, log and
+// continue on failure (036e §3.4 posture): evidence, never an availability lever.
+func (h *handler) auditRedaction(ctx context.Context, row store.UserRow, withheld []string) {
+	if len(withheld) == 0 || h.deps.Decider == nil {
+		return
+	}
+	actor := "admin" // ungated/test paths keep the literal
+	if p, ok := gwycontract.PrincipalFrom(ctx); ok &amp;&amp; p.Subject != "" {
+		actor = p.Subject
+	}
+	payload, err := json.Marshal(map[string]any{
+		"resource_type": "user",
+		"resource_id":   row.ID.String(),
+		"outcome":       "denied",
+		"withheld":      withheld,
+	})
+	if err != nil {
+		return // unreachable for strings/[]string — belt
+	}
+	// decisionAuditTimeout = 100ms, declared locally in httpapi (the gateway's
+	// const is unexported — directory mirrors the value, 036e §3.4).
+	actx, cancel := context.WithTimeout(ctx, decisionAuditTimeout)
+	defer cancel()
+	if err := h.deps.Decider.RecordDecision(actx, auditcontract.Entry{
+		Source: "directory.httpapi", Entity: row.ID.String(), Action: "user.read",
+		Actor: actor, CorrID: gwycontract.RequestID(ctx), OpID: gwycontract.OpID(ctx),
+		TenantID: h.cfg.TenantID, Region: h.cfg.Region, Payload: payload,
+	}); err != nil {
+		h.deps.Log.Error("directory: redaction audit failed",
+			"corr_id", gwycontract.RequestID(ctx), "err", err)
+	}
+}</code></pre>
+<div class="tablewrap"><table class="data">
+<thead><tr><th><code>Entry</code> field</th><th>Value</th></tr></thead>
+<tbody>
+<tr><td><code>Action</code></td><td><code>user.read</code> (new token — <code>025</code> §4 gains the row, §5)</td></tr>
+<tr><td><code>Entity</code> / <code>payload.resource_id</code></td><td>the user's subject id</td></tr>
+<tr><td><code>Actor</code></td><td><code>gwycontract.PrincipalFrom(ctx)</code> subject; fallback <code>"admin"</code> (ungated/test paths)</td></tr>
+<tr><td><code>Source</code></td><td><code>"directory.httpapi"</code></td></tr>
+<tr><td><code>TenantID</code>/<code>Region</code>, <code>CorrID</code>/<code>OpID</code></td><td>handler cfg / ctx (existing helpers)</td></tr>
+<tr><td><code>Payload</code></td><td><code>{"resource_type":"user","resource_id":"&lt;subject&gt;","outcome":"denied","withheld":["&lt;attr names&gt;"]}</code></td></tr>
+</tbody></table></div>
+<ul>
+<li><code>payload.outcome = "denied"</code> is the <strong>S1 override</strong> (rule 1): the row's evidence is the
+<em>withholding</em>, so it surfaces under Denied where an auditor looks for field-level denials;
+<code>withheld</code> carries names only (C8) and is added to the <code>025</code> allowlist same-change (§5).</li>
+<li>The insert is <strong>self-contained</strong> (<code>RecordDecision</code>, <code>036e</code> §3.1–§3.2) — deliberately <em>not</em>
+the tx-bound <code>AuditRecorder</code>: read handlers <code>defer tx.Rollback</code>, so committing a read tx to
+persist one audit row would be the wrong shape; mutation handlers have the <em>opposite</em>
+problem — an insert fired inside the mutation tx would survive a later rollback as an
+<strong>orphan row</strong> naming a user that was never written (e.g. a <code>Finish</code>/<code>Commit</code> failure at
+<code>idempotency.go:87-94</code> drops the response but not a pre-committed row), which is exactly why
+mutations fire from the post-commit hook instead (§3.3). This is why the build order
+recommends <code>036e</code> first (<code>036e</code> §8 Q7).</li>
+<li><strong>Production wiring</strong>: <code>modules/directory/admin.go:46</code> <code>AdminRoutes</code> gains a
+<code>decider auditcontract.DecisionAuditor</code> parameter (the package is already imported for <code>audit</code>
+— no new edge) forwarded into <code>httpapi.Deps</code>; <code>cmd/asmita</code>'s <code>wireDirectory</code> (<code>main.go:319</code>)
+passes the <strong>same <code>auditStore</code> object</strong> it already passes as <code>audit</code>. The inner
+<code>httpapi.AdminRoutes(cfg, deps)</code> signature is unchanged (<code>router.go:13</code> — the <code>Deps{}</code> literal
+in <code>httpapi_test.go:19</code> still compiles).</li>
+<li><strong>Test wiring (existing suites unchanged)</strong>: <code>admin_integration_test.go:115</code>,
+<code>confres_integration_test.go:212</code> and <code>tenantconfig_integration_test.go:97</code> pass <code>nil</code>; the
+oidc env passes <code>nil</code> unless a new <strong>additive</strong> <code>oidcEnvOpts.redactionAudit bool</code> (zero value
+= every existing caller) is set, in which case <code>newOIDCEnvOpts</code> passes <code>audit.NewStore(owner)</code>
+at <code>authn_integration_test.go:335-337</code>. Nil <code>Decider</code> ⇒ skip ⇒ <strong>zero redaction rows in every
+existing suite</strong> (§4 guard).</li>
+<li>The visibility tests build their env with <code>redactionAudit: true</code> (§4).</li>
+</ul>
+
+<h3>3.6 Recorded rules and the reserved seam (not built)</h3>
+<ol>
+<li><strong>Whole-claim withholding</strong> (research Q6): when attribute bags ever feed userinfo/ID-token
+claims, a claim is withheld <strong>whole</strong> per <code>readable_by</code> — never partially redacted (a
+half-rendered claim is both a leak vector and a spec violation). Binding the day bags become
+claims; today there are none (§1 Out).</li>
+<li><strong>M4.2 SCIM / future filters</strong> (research Q8/Q9): filter and sort may only operate over the
+<strong>caller-visible</strong> attribute set — the same projection predicate — so a filter can never
+become an existence oracle for hidden attributes. No directory endpoint accepts filter/sort
+params today (<code>pagination(r)</code> only), so nothing to change now; the rule binds with SCIM.</li>
+<li><strong>Reserved seam <code>AttributeProjector</code></strong> (research Option C): if a third consumer appears
+(SCIM mapping + console + claims all needing the same projection), the httpapi-local
+<code>projection</code> promotes to a directory <code>contract</code> seam with schema-driven and per-field-check
+implementations selectable per tenant — recorded, not built (rule 10: second use today,
+third use justifies the seam).</li>
+<li><strong><code>sensitive</code> stays a marking flag</strong> (C6): no new visibility class; its never-log/no-signal
+duties are unchanged.</li>
+<li><strong>Admin write-path <code>writable_by</code> gap</strong> (§8 Q4): on the admin path <code>writable_by</code> is not
+enforced at all (<code>Schema.ValidateBag</code> takes no principal — <code>validate.go:30</code>); the self path
+enforces it via the descriptor <code>ReadOnly</code> flag (<code>readmodel.go:41</code>). Recorded here as a
+follow-up, not built in this read-path task — disposition per §8 Q4.</li>
+</ol>
+
+<h3>3.7 Extensibility / rule-10 record</h3>
+<p>Single implementation, single consumer (the admin API), no registry, no SPI — deliberately
+minimal. The promotion path is §3.6 item 3. The projection composes with <code>036e</code>'s seam (audit)
+but introduces no cross-module edge of its own: <code>directory</code> already imports
+<code>modules/audit/contract</code> (<code>handler.go:15</code>) — <code>Deps.Decider</code> reuses it.</p>
+
+<h3>3.8 Failure modes</h3>
+<div class="tablewrap"><table class="data">
+<thead><tr><th>Case</th><th>Behavior</th></tr></thead>
+<tbody>
+<tr><td>No active schema</td><td>Both bags <code>{}</code>; core columns render (deny-closed carve-out, C3)</td></tr>
+<tr><td>Schema read/compile fault</td><td>Propagate → 500; nothing rendered (deny-closed by failure)</td></tr>
+<tr><td>Stored bag unparseable</td><td>That bag renders <code>{}</code> (belt; jsonb is valid by construction)</td></tr>
+<tr><td>Undeclared stored key (schema shrank)</td><td>Dropped (same as self-path today)</td></tr>
+<tr><td><code>Decider</code> nil</td><td>No audit row; response unaffected</td></tr>
+<tr><td><code>Decider</code> insert fails</td><td>Logged (<code>slog.Error</code>), response unaffected — evidence, not enforcement (<code>036e</code> §3.4 posture)</td></tr>
+<tr><td>Admin PATCH writes a <code>self</code>-read (or <code>none</code>) attribute</td><td>Write path unchanged — the admin path runs <strong>no</strong> <code>writable_by</code> check today (<code>Schema.ValidateBag</code> takes no principal — pre-existing M1.3 gap, §1 Out + §8 Q4); the response still redacts the attribute, and the stored value merges against the <strong>stored</strong> (unfiltered) bag</td></tr>
+</tbody></table></div>
+<hr>
+<h2 id="s4"><span class="num">4.</span> Test plan</h2>
+<p><strong>Unit — <code>modules/directory/internal/httpapi/visibility_test.go</code> (pure, no DB):</strong></p>
+<div class="tablewrap"><table class="data">
+<thead><tr><th>#</th><th>Assertion</th></tr></thead>
+<tbody>
+<tr><td class="id">T1</td><td><strong>Matrix</strong>: declare attributes for all 9 combinations of <code>readable_by ∈ {self, admin, none}</code> × <code>bag ∈ {user_metadata, app_metadata}</code> (+ defaults) → the admin projection's sets contain exactly the <code>admin</code> keys, per bag</td></tr>
+<tr><td class="id">T2</td><td><code>nil</code> projection (no schema) → both bags <code>{}</code>; core columns byte-identical (a stored NULL bag also renders <code>{}</code>, never <code>null</code> — the <code>null</code>→<code>{}</code> rendering is intentional)</td></tr>
+<tr><td class="id">T3</td><td>Undeclared stored key (schema shrank) → dropped</td></tr>
+<tr><td class="id">T4</td><td>Unparseable stored bag → <code>{}</code>, no panic</td></tr>
+<tr><td class="id">T5</td><td><strong>No signals</strong>: withheld keys absent from the marshalled DTO — no <code>null</code>, no <code>*_set</code>, no extra keys (oracle probe)</td></tr>
+<tr><td class="id">T6</td><td><code>filterBag</code> output is deterministic: kept keys <strong>sorted</strong> (Go map-marshal order), byte-stable across renders (no diff noise)</td></tr>
+</tbody></table></div>
+<p><strong>Integration — <code>cmd/asmita/visibility_integration_test.go</code> (real admin API + PEP + real
+Postgres). Env: <code>newOIDCEnvOpts(t, oidcEnvOpts{wireConfig: true, loginStub: false, admin: true,
+redactionAudit: true})</code>, modelled on <code>centreEnv</code> (<code>account_centre_integration_test.go:32-38</code>) —
+one env serves both directions of I1: the admin API (PEP = <code>testPEP</code>, principal
+<code>testPEPSubject</code>) and a real login session for the self-service check:</strong></p>
+<div class="tablewrap"><table class="data">
+<thead><tr><th>#</th><th>Assertion</th></tr></thead>
+<tbody>
+<tr><td class="id">I1</td><td><strong>Paired differential — the <em>Done when</em></strong>: publish a schema declaring <code>attr_admin</code> (<code>readable_by=admin</code>), <code>attr_self</code> (<code>self</code>), <code>attr_none</code> (<code>none</code>); store a user with all three (distinct PII canary values). Admin <code>GET /admin/v1/users/{id}</code> (holds <code>user.read</code>) → body contains <code>attr_admin</code>'s value; <strong>byte-grep proves <code>attr_self</code>/<code>attr_none</code> names and values appear nowhere</strong>. Self-service <code>Account</code> for the same user → contains <code>attr_self</code>'s value; <strong>not</strong> <code>attr_admin</code>/<code>attr_none</code>. → <em>unauthorized caller gets redacted; authorized sees it</em>, both directions</td></tr>
+<tr><td class="id">I2</td><td><strong>List</strong>: <code>GET /admin/v1/users</code> applies the rule to every row on a mixed page</td></tr>
+<tr><td class="id">I3</td><td><strong>Deny-closed</strong>: tenant with no published schema → bags <code>{}</code> on admin GET, core columns present</td></tr>
+<tr><td class="id">I4</td><td><strong>Mutation responses</strong>: <code>POST</code>/<code>PUT</code>/<code>DELETE</code> bodies redact identically to <code>GET</code> (and an idempotent replay returns the same redacted body)</td></tr>
+<tr><td class="id">I5</td><td><strong>Write-path probe (pins today's behavior)</strong>: with a schema declaring <code>w_self</code> (<code>writable_by:self</code>) and <code>w_none</code> (<code>writable_by:none</code>), an admin <code>PATCH</code> writing <strong>both</strong> succeeds (200) — the admin path has no <code>writable_by</code> check (<code>Schema.ValidateBag</code> takes no principal) — and the subsequent admin GET redacts both per §3.1 (readable_by defaults to writable_by). No behavior change in this task; the gap itself is §8 Q4</td></tr>
+<tr><td class="id">I6</td><td><strong>Redaction audit</strong> (Q2(a)) — <code>user.read</code> row-count <strong>deltas</strong> for I1's subject: create (bags with withheld keys) → <strong>+1</strong> (post-commit hook fired); admin GET → <strong>+1</strong> (inline); idempotent replay of the create → <strong>+0</strong> (§3.5); a GET of a user with nothing withheld → <strong>+0</strong>. Every row: <code>outcome</code> derives <strong>Denied</strong> (S1 override); <code>withheld</code> lists names only; <code>actor</code> = the resolved principal's subject (<code>testPEPSubject</code> — <code>pep_test_support_test.go:21</code>; the <code>"admin"</code> fallback only when no principal is on ctx); no canary values in payload</td></tr>
+<tr><td class="id">I7</td><td><strong>Existence-signal probe</strong>: comparing I1's response against a user with <em>no</em> withheld attributes shows no structural difference beyond the missing keys themselves (no nulls, no counts, no ordering tell)</td></tr>
+</tbody></table></div>
+<p><strong>Existing-suite guard</strong> (verified against the repo — the projection changes <em>behavior</em> in
+every env; the <code>Decider</code> only gates the row):</p>
+<ul>
+<li><strong>No existing test asserts attribute-bag contents on an admin GET</strong>: the only
+<code>GET /admin/v1/users*</code> assertions are <code>admin_integration_test.go:317,328,421</code> (status +
+identity fields) and <code>pep_integration_test.go:193,220,236,251,280,305,391</code> (status codes) —
+neither reads <code>user_metadata</code>/<code>app_metadata</code> from a body.</li>
+<li>The tests that write non-empty bags (<code>register_integration_test.go:156,224,245-246,430,496,
+536,605</code>, <code>account_centre_integration_test.go:108</code>, <code>admin_integration_test.go:385,390</code>,
+<code>events_integration_test.go:284</code>) never admin-GET a user afterwards (grep
+<code>MethodGet, "/admin/v1/users</code> → only the two files above); register's bag assertions read
+<strong>SQL</strong> (<code>metadataOf</code>, <code>register_integration_test.go:113-118</code>) — render-time filtering never
+touches stored rows, and outbox/event payloads are untouched for the same reason.</li>
+<li>With <code>redactionAudit</code> false in every existing env (§3.5 wiring), no existing suite gains an
+audit row either.</li>
+</ul>
+<p><strong>Migration replay</strong>: none — this design ships no migration (§1 Out).</p>
+<hr>
+<h2 id="s5"><span class="num">5.</span> Same-change docs</h2>
+<div class="tablewrap"><table class="data">
+<thead><tr><th>Doc</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td><code>modules/directory/README.md</code></td><td>Admin-path projection rule, deny-closed cases, redaction audit row (Q2(a)), <code>AdminRoutes</code> decider param</td></tr>
+<tr><td><code>docs/designs/M1-identity-directory/010-attribute-schema.md</code> §3.2</td><td>Close the "redaction/visibility at M3.4" deferral: record the admin-context semantics chosen in §8 Q1 and that the read side is now enforced on both paths; note the admin write-path <code>writable_by</code> gap + its disposition (§8 Q4)</td></tr>
+<tr><td><code>docs/designs/M3-authorization/036-authorization.md</code> §6</td><td>036d row → built</td></tr>
+<tr><td><code>docs/designs/UX-design/025-audit-and-states.md</code> §4 (+§3 allowlist)</td><td><strong>Only if Q2(a)</strong>: add the <code>user.read</code> taxonomy row (label "User read", outcome via payload override → Denied) and deliberately add <code>withheld</code> to the payload allowlist (<code>025</code> §4's own rule for new keys)</td></tr>
+<tr><td><code>security/threat-model.md</code></td><td>Field-visibility threat row (if listed) → mitigated; conditional on grep at build</td></tr>
+<tr><td><code>036d-attribute-visibility.html</code></td><td>HTML companion (ad-hoc <code>html-artifact</code>, same base name)</td></tr>
+</tbody></table></div>
+<p>No <code>docs/STRUCTURE.md</code> change: no new module edge, no new dependency, no env.</p>
+<hr>
+<h2 id="s6"><span class="num">6.</span> Rollback</h2>
+<ul>
+<li>Revert the build commit(s): the six call sites return to raw <code>userDTO</code>, the <code>Decider</code> field
+and audit fires disappear — behavior returns to today's "admin sees everything stored".</li>
+<li>No migration, no data change: stored bags were never altered (projection is render-time only).</li>
+<li>Redaction rows (Q2(a)) stay — append-only history of reads that happened.</li>
+</ul>
+<hr>
+<h2 id="s7"><span class="num">7.</span> Dependencies &amp; sequencing</h2>
+<ul>
+<li><strong>Depends</strong> (row): M3.2 ✓, M1.3 ✓. Practically also M3.3 ✓ (the PEP gates the routes) and —
+<strong>if §8 Q2(a)</strong> — <code>036e</code>'s <code>DecisionAuditor</code> + <code>WithPrincipal</code> (<code>036e</code> §3.1/§3.5).</li>
+<li><strong>Recommended second of the pair</strong> (<code>036e</code> §8 Q7): build <code>036e</code> first so the redaction audit
+reuses the self-contained seam; under Q2(b)/Q2(c) the ordering is free and the row order
+(3.4 → 3.5) can stand.</li>
+<li><strong>Unblocks</strong>: the M3.4 <em>Done when</em>; the Part 4 gate's "deny path proves data never returned"
+at field granularity; M5.1 console rendering.</li>
+</ul>
+<hr>
+<h2 id="s8"><span class="num">8.</span> Open questions</h2>
+<blockquote><p>Each carries its options and a recommendation; the user answers one at a time and the answers
+are recorded here (AGENTS: only the user approves).</p></blockquote>
+
+<h4>Q1 — What does <code>readable_by</code> mean on the <em>admin</em> path?</h4>
+<p>(the semantics question — <code>010</code> declared the vocabulary but pinned only the self-service half)</p>
+<ul>
+<li><strong>(a) RECOMMENDED — strict contexts.</strong> The admin path renders <strong>only</strong> <code>readable_by == admin</code>
+keys; <code>self</code> and <code>none</code> are hidden from admins, exactly mirroring how the self path already
+hides <code>admin</code> and <code>none</code>. Evidence: Keycloak's per-attribute view permissions hide
+user-visible attributes from administrators by design (research §2/§5 — "third-parties
+(including administrators)" cannot see them); the enum is single-valued, so <code>self</code> <em>means</em>
+"the subject's context only"; and it makes the <em>Done when</em> two-directional — <code>attr_self</code>:
+self sees it, admin doesn't; <code>attr_admin</code>: admin sees it, self doesn't. Zero new policy
+state: <code>010</code> already declares every attribute's context. Consequence stated plainly: an
+admin console user-detail page will not show <code>self</code>-read attributes (and a <code>POST</code> response
+won't echo one back) — the admin writes them through the validator but cannot read them back,
+which is the privacy model the vocabulary implies.</li>
+<li>(b) Admin sees everything except <code>none</code>. <code>readable_by</code> then only gates self-service; smaller
+behavior change (admins keep seeing user-editable profile fields), but the admin half of the
+enum collapses — the <em>Done when</em>'s "unauthorized caller" on the admin path exists only for
+<code>none</code> attributes (which <em>nobody</em> is authorized for, so the paired demo loses its authorized
+side), and <code>self</code> stops meaning "who" on one side of the fence. Research leans to (a).</li>
+</ul>
+
+<h4>Q2 — Which redaction reads get audit rows?</h4>
+<p>(Part 4 reads "every decision audited"; the <em>Done when</em> itself needs no rows)</p>
+<ul>
+<li><strong>(a) RECOMMENDED — one row per rendered user whose bags had ≥1 key withheld</strong>, via
+<code>036e</code>'s <code>DecisionAuditor</code> (§3.5): action <code>user.read</code>, <code>payload.outcome=denied</code>,
+<code>withheld:[names]</code>, actor = session subject. Volume is admin-surface reads only <em>and</em> only
+when a tenant actually declares <code>self</code>/<code>none</code> attributes — low; metadata-only (names, never
+values); it closes the field-level deny trail for the Part 4 gate and gives compliance
+evidence of who was shown what. Cost: a list page where every row withholds N attributes
+writes one row per such user (admin-driven volume, not end-user driven), and <code>025</code> gains one
+taxonomy row + one allowlist key (§5).</li>
+<li>(b) <strong>Sensitive-only</strong> — audit only when a <code>sensitive:true</code> field was withheld. Lower volume,
+but an inconsistent trail (a withheld salary marked <code>sensitive</code> is evidence while a withheld
+<code>none</code> attribute is not?) and it couples two orthogonal flags — <code>sensitive</code> is the never-log
+mark (C6), <code>readable_by</code> is the visibility gate; evidence should follow the gate.</li>
+<li>(c) <strong>None in v1</strong> — smallest scope; the <em>Done when</em> is satisfied by the differential alone.
+But field-level denials then leave no evidence at all, and reads that already happened can
+never be backfilled — the Part 4 phrase "every decision audited" reads narrower than the
+research recommends (§10: "favors auditing field denials at minimum").</li>
+</ul>
+
+<h4>Q3 — Build order</h4>
+<p>Not duplicated here: decided in <code>036e</code> §8 Q7 (recommended <code>036e</code> first when Q2(a) is chosen;
+otherwise free).</p>
+
+<h4>Q4 — The admin write path ignores <code>writable_by</code> — what do we do?</h4>
+<p>(found by the Round 2 critic; a <strong>pre-existing M1.3 gap</strong>, not introduced here — <code>010:187</code> says
+<code>none</code> = "not settable by anyone", but <code>Schema.ValidateBag</code> takes no principal, so an admin
+PATCH can write a <code>writable_by:none</code> attribute today)</p>
+<ul>
+<li><strong>(a) RECOMMENDED — record as an out-of-scope follow-up.</strong> M3.4 is the <em>read</em> path;
+write-side enforcement is a separate change with its own design + grill (it alters admin
+behavior — enforcing <code>self</code> would stop admins editing profile fields — so it needs its own
+options and user decision, not a rider on this task). Recorded in §3.6 and noted in the
+<code>010</code> §3.2 update (§5).</li>
+<li>(b) <strong>Fix it now inside <code>036d</code>.</strong> Closes the hole in the same change but smuggles a behavior
+change into a read-path task: the validator/handler needs a principal parameter and a rule
+for what <code>self</code>/<code>none</code> mean to an <em>admin</em> writer — exactly the semantics question Q1 answers
+for reads, but for writes, and ungrilled here.</li>
+<li>(c) <strong>Declare it by-design</strong> (tenant admins are unconstrained writers). Contradicts <code>010:187</code>'s
+explicit <code>none</code> semantics; would need <code>010</code> amended instead.</li>
+</ul>
+<blockquote><p><strong>Decisions (user review, 2026-12-15): Q1 = a · Q2 = a · Q3 = delegates to <code>036e</code> Q7 (= a,
+<code>036e</code> first) · Q4 = a.</strong> All at the recommended options — strict admin contexts (admin renders
+only <code>readable_by == admin</code>, the two contexts symmetric with the self path), one redaction
+audit row per rendered user with ≥1 withheld key via <code>036e</code>'s <code>DecisionAuditor</code> (§3.5 builds),
+and the admin write-path <code>writable_by</code> gap recorded as an out-of-scope follow-up (§3.6 item 5,
+noted in the <code>010</code> §3.2 update at §5).</p></blockquote>
+<hr>
+<h2 id="s9"><span class="num">9.</span> Grill records</h2>
+
+<h3>Round 1 — self-grill (<code>design-grill</code>), 2026-12-15</h3>
+<p><strong>Priority &amp; scope</strong>: product (a data-classification capability the <em>Done when</em> names — the
+unauthorized caller gets redaction) → <strong>now</strong>; required by M3.4 and the Part 4 proof gate
+("attribute-level visibility"); not infra.</p>
+<p><strong>Restatement</strong>: Goal — admin reads of users expose only attributes whose schema
+<code>readable_by</code> allows the admin context; everything else is excluded, deny-closed. Non-goal —
+no self-service paths, no OIDC claims (nothing to redact today), no writes/validation change,
+no encryption, no per-attribute RBAC (deferred). Contract impact — events: none · openapi:
+response shape is <code>contract.User</code>, unchanged (bags get <em>smaller</em>, never a new field) · db:
+none · extension surface — the already-approved <code>readable_by</code> vocabulary (<code>010</code>) and the
+already-named <code>sensitive</code> flag (<code>010:182-183</code>) are <strong>consumed</strong>, not extended.</p>
+<p><strong>Grill answers (1–17)</strong>:</p>
+<ol>
+<li>Simplest version: one projection builder + one pure filter applied at the six <code>userDTO</code>
+sites + one audit hook; deletable vs the draft: the §3.5 redaction audit (Q2 decides), the
+§3.4 explicit-exclusions and §3.6 deferred lists are documentation.</li>
+<li>Alternatives: §8 Q1 (strict vs lenient admin contexts), Q2 (audit scope) — rejected-option
+costs recorded there.</li>
+<li>10x: one schema read + compile per request, deliberately <strong>uncached</strong> (§3.2 — publishes are
+rare; a cache needs invalidation plumbing for a sub-millisecond read, rule 6); the filter is
+O(bag) map lookups. <em>(Round 1 said "memoised via <code>libs/confres</code> singleflight" — superseded
+by §3.2's no-cache decision; corrected in Round 2.)</em></li>
+<li>Contracts: no event/OpenAPI/subject change; response bags shrink — additive-safe for
+clients (§3.4).</li>
+<li>Nothing mutable changes: no schema/column writes; <code>readable_by</code> stays the write-guard
+vocabulary <code>010</code> defined.</li>
+<li>Rows carry <code>tenant_id</code> + <code>region</code> (§3.5 Entry from verified env) ✓; the projection reads
+only the tenant's own schema/rows (existing RLS) ✓.</li>
+<li>PEP = unchanged (<code>036c</code> gates the routes; the filter runs <em>inside</em> the handler after the
+allow) ✓; deny-closed: nil schema ⇒ empty bags; compile error ⇒ 500 ✓.</li>
+<li>Secrets: none; PII: withheld <strong>names</strong> only in the audit payload, never values (canary I6) ✓.</li>
+<li>No other module's DB: directory reads <code>attribute-schema</code> through the <strong>existing store seam</strong>
+<code>internal/attributeschemastore</code> (same module) — no cross-schema access ✓.</li>
+<li>No shared business tx — the filter is in-memory, read-only ✓.</li>
+<li>Layout holds: <code>internal/httpapi</code> gains a file (<code>visibility.go</code>); no new <code>go.mod</code>, no new
+contract edge (the seam <code>036e</code> adds is consumed via <code>audit/contract</code> — already an edge) ✓.</li>
+<li>SPI: not a new seam — <code>Decider</code> is <code>036e</code>'s; the projection is a plain internal type.</li>
+<li>Deps: none new (stdlib <code>sort</code>/<code>encoding/json</code>) ✓.</li>
+<li>Minimal diff: +1 file (<code>visibility.go</code>), ~6 site edits, 1 <code>Deps</code> field, <code>AdminRoutes</code> +1
+param (5 call sites: <code>main.go</code> + 4 test harnesses), 1 additive <code>oidcEnvOpts</code> flag; no
+deletions ✓.</li>
+<li>Verify: <code>make check</code> + <code>make test-integration</code> + <code>make docs-links</code> + Done-when live walk
+(§10) ✓.</li>
+<li>Serves <code>MILESTONES.md</code> row <strong>3.4</strong> (GH #89), <em>Depends</em> M3.2 ✓ / M1.3 ✓ → <em>Done when</em>
+unauthorized caller gets redacted/excluded attribute; authorized sees it ✓.</li>
+<li>Extensiveness: after the Round 1 fixes below, every function is complete — signatures,
+body sketches, and the withheld channel all spell out what the implementer writes.</li>
+</ol>
+<p><strong>Failure-mode probes</strong>:</p>
+<ul>
+<li><strong>P1 tenancy/RLS — PASS</strong>: the projection reads the schema from <code>attributeschemastore</code>
+(tenant-scoped, RLS) and filters rows already fetched under RLS; the §3.5 audit row goes to
+<code>audit_log</code> (no RLS, operator pool — <code>036e</code> P1) with tenant from verified env.</li>
+<li><strong>P2 branch-equivalence — PASS</strong>: nil-projection / error / partial-schema branches all end
+in <em>empty or smaller</em> bags, never larger; mutation responses and GETs share <code>renderUser</code>
+(§3.3), so replay bodies equal fresh GETs.</li>
+<li><strong>P3 error taxonomy — PASS</strong>: compile/lookup failure ⇒ <code>serverError</code> (opaque 500,
+<code>errors.go:99-105</code>); audit failure ⇒ log-and-continue (<code>036e</code> posture), never an HTTP change.</li>
+<li><strong>P4 call sites/tests — PASS (after fix)</strong>: the §3.2 snippet previously referenced undefined
+<code>setFor</code>/<code>bagUser</code>/<code>bagApp</code> and had <strong>no withheld channel</strong> while §3.5 claimed <code>apply</code>
+reports withheld names — fixed: <code>apply</code> returns <code>(store.UserRow, []string)</code>, <code>filterBag</code>
+takes the <code>withheld</code> map, <code>renderUser</code> wraps project→audit→DTO for all six sites (§3.3).</li>
+<li><strong>P5 read/write symmetry — PASS (after fix)</strong>: filtered bags are response-only — the
+idempotency wrapper stores the <strong>marshalled response</strong> (<code>idempotency.go:82-87</code>) and replays
+it (<code>:65-74</code>), so no store call ever receives a filtered bag; writes keep the raw bags
+(§3.3).</li>
+<li><strong>P6 reconciliation — PASS (after fixes)</strong>: <code>contract.UserInfo</code> qualifier corrected to
+<code>authn/contract</code> (<code>userclaims.go:9</code>, <code>storage.go:101</code>); §3.3 now cites the idempotency
+lines; I6 names the harness principal (<code>testPEPSubject</code>, <code>pep_test_support_test.go:21</code>).</li>
+</ul>
+<p><strong>Findings — 1 MAJOR + 4 MINOR, all applied</strong>:</p>
+<div class="tablewrap"><table class="data">
+<thead><tr><th>#</th><th>Sev</th><th>Finding (evidence)</th><th>Disposition</th></tr></thead>
+<tbody>
+<tr><td class="id">1</td><td><strong>MAJOR</strong></td><td>§3.2 <code>apply</code> snippet called undefined <code>setFor</code>/<code>bagUser</code>/<code>bagApp</code> and claimed to report withheld names with <strong>no return channel</strong>; §3.5's <code>renderUser</code> didn't exist</td><td><strong>Applied</strong> — <code>apply(u) (store.UserRow, []string)</code>, <code>filterBag(…, withheld)</code>, new <code>renderUser</code> helper, <code>auditRedaction</code> complete body, §3.3 table rewritten to <code>h.renderUser(...)</code></td></tr>
+<tr><td class="id">2</td><td>MINOR</td><td>§1/§3.4 cited <code>contract.UserInfo</code> without the <code>authn</code> package</td><td><strong>Applied</strong> — <code>authn/contract.UserInfo</code> (<code>userclaims.go:9</code>) + <code>stubClaims</code> (<code>storage.go:101</code>)</td></tr>
+<tr><td class="id">3</td><td>MINOR</td><td>§3.5's read-only invariant had no citation for the idempotency store/replay</td><td><strong>Applied</strong> — <code>idempotency.go:82-87</code> / <code>:65-74</code> in <code>apply</code> comment + §3.3</td></tr>
+<tr><td class="id">4</td><td>MINOR</td><td>I6 said "actor = the session subject" — the admin harness has no session; it resolves <code>testPEPSubject</code></td><td><strong>Applied</strong> — <code>pep_test_support_test.go:21</code> named, <code>"admin"</code> fallback explained</td></tr>
+<tr><td class="id">5</td><td>MINOR</td><td><code>filterBag</code> had no rule for unparseable JSON (deny-closed)</td><td><strong>Applied</strong> — empty bag + nothing enumerable to report</td></tr>
+</tbody></table></div>
+<p><strong>Targeted re-grill over the changed parts (Round 1b)</strong>: re-ran P4/P5/P6 against §3.2/§3.3/
+§3.5/§1 — every symbol in the snippet now exists or is defined in the snippet; the six sites
+in §3.3 match <code>grep -n "userDTO(" users.go</code> exactly; <code>UserRow</code> fields used (<code>UserMetadata</code>,
+<code>AppMetadata</code>) exist (<code>store.go:33-34</code>); no new member lacks a caller. <strong>Nothing new surfaced.</strong></p>
+<div class="verdict verdict--ok"><p><strong>Round 1 verdict: APPROVED WITH CHANGES → all 5 applied → follow-up clean.</strong></p></div>
+
+<h3>Round 2 — independent <code>design-critic</code>, 2026-12-15</h3>
+<p><strong>Scope of the pass</strong>: why-preamble, options rule, §8 openness, implementation-readiness,
+every <code>file:line</code> citation re-verified (~35 citations), encoded positions, integration with
+<code>010</code>/<code>032ea</code>/<code>025</code>/STRUCTURE, and probes P1–P6 — plus an empirical <code>json.Marshal</code> key-order
+check against the live toolchain.</p>
+<p><strong>Explicitly clean</strong> (critic's own words): why-preamble PASS · options-with-recommendations
+PASS (Q1/Q2 carry rejected-option costs; Q3 delegates) · research check PASS · milestone tie
+PASS · architecture rules PASS (no cross-module DB, no new event/DTO/dep/go.mod, append-only
+row via the existing <code>audit/contract</code> edge, deny-closed, no DDL) · extension filter §0b PASS
+(sealed with rule-10 rationale, promotion path recorded) · citation sweep ~35 citations true
+(six <code>userDTO</code> sites · <code>support.go:129/:130</code> · <code>idempotency.go:82/:87/:65-74</code> · <code>GetActiveTx</code>
+<code>store.go:201</code> · <code>Compile</code> <code>compile.go:71</code> · self-path gate + <code>ErrNoActiveSchema</code> carve-out ·
+<code>contract.User</code> <code>dto.go:12-21</code> · <code>user.read</code> in <code>036c:204-205</code> · <code>025</code> allowlist/S1 ·
+<code>testPEPSubject:21</code> · <code>pagination(r)</code> sole query surface · <code>010</code> deferral <code>:38</code>/<code>:183</code> · D-E4 ·
+<code>authn/contract.UserInfo</code> <code>userclaims.go:9</code>) <strong>except</strong> the one contradicted claim (F2).
+P1/P2/P3/P5 PASS; P4 → F4; P6 → F5.</p>
+<p><strong>Findings — 7 (0 BLOCKER, 4 MAJOR, 2 MINOR, 1 NIT); all applied</strong>:</p>
+<div class="tablewrap"><table class="data">
+<thead><tr><th>#</th><th>Sev</th><th>Finding (evidence)</th><th>Disposition</th></tr></thead>
+<tbody>
+<tr><td class="id">F1</td><td><strong>MAJOR</strong></td><td><code>filterBag</code> claimed "keep allowed keys <strong>in stored order</strong>" but marshals through a map — <code>encoding/json</code> sorts keys (verified live: <code>zebra,alpha,mike</code> → <code>alpha,mike,zebra</code>); T6 asserted the impossible</td><td><strong>Applied</strong> §3.2 — sorted, deterministic output matching the self path's map round-trip (<code>readmodel.go:232-242</code>); T6 rewritten to "deterministic, sorted, byte-stable"</td></tr>
+<tr><td class="id">F2</td><td><strong>MAJOR</strong></td><td>§1/§3.8 claimed <code>writable_by</code> "already enforced by the <code>010</code> validator" — false on the admin path: <code>Schema.ValidateBag</code> takes no principal (<code>validate.go:30</code>), zero <code>WritableBy</code> checks; <code>writable_by:none</code> is admin-writable today (self path enforces via descriptor <code>ReadOnly</code>, <code>readmodel.go:41</code> → <code>register.go:769-771</code>)</td><td><strong>Applied</strong> — §1 Out states the real enforcement map; §3.8 row + I5 rewritten to pin observed behavior; <strong>§8 Q4 added</strong> (a = record follow-up, recommended); §3.6 item 5; §5 <code>010</code> row notes the gap + disposition</td></tr>
+<tr><td class="id">F3</td><td><strong>MAJOR</strong></td><td><code>auditRedaction</code> fired inside the mutation tx window while §3.5's rationale covered only reads — a <code>Finish</code>/<code>Commit</code> failure (<code>idempotency.go:87-94</code>) drops the response but leaves an orphan <code>user.read</code> row naming a user that never existed; the correct hook already exists (<code>post</code>, <code>:91-99</code>)</td><td><strong>Applied</strong> — <code>renderUserDeferred</code> returns the audit as <code>handlerFunc</code>'s post hook (mutations fire <strong>post-commit</strong>, before the response write); <code>renderUser</code> = deferred + inline for reads; §3.3 gains a fire-timing column; §3.5 rationale amended with the orphan-row consequence</td></tr>
+<tr><td class="id">F4</td><td><strong>MAJOR</strong></td><td><code>Deps.Decider</code> injection unspecified: <code>AdminRoutes</code> (<code>admin.go:46</code>) takes <code>AuditRecorder</code>, call sites <code>main.go:319</code> + 4 test harnesses; no file in the walkthrough named the mechanism; I6 unwritable</td><td><strong>Applied</strong> §3.5 — <code>AdminRoutes</code> +1 <code>decider</code> param (same import), <code>main.go:319</code> passes <code>auditStore</code>, 3 harnesses pass <code>nil</code>, oidc env gated behind a new additive <code>oidcEnvOpts.redactionAudit</code> bool (<code>authn_integration_test.go:335-337</code>); §4 names the test file + env; grill answer 14's diff updated; §5 README row</td></tr>
+<tr><td class="id">F5</td><td>MINOR</td><td>Round-1 grill answer 3 contradicted §3.2 (claimed <code>libs/confres</code> memoisation + "no new round trip" while §3.2 says no cache; <code>GetActiveTx</code> <code>store.go:201</code> is a new per-request read)</td><td><strong>Applied</strong> — answer 3 rewritten to §3.2's no-cache decision, marked superseded</td></tr>
+<tr><td class="id">F6</td><td>MINOR</td><td>§3.5 silent on idempotent replays (no row written — replay never runs the core) — an undecided gap</td><td><strong>Applied</strong> — §3.5 states the replay case explicitly (+ I6 asserts the <strong>+0</strong> delta)</td></tr>
+<tr><td class="id">F7</td><td>NIT</td><td>NULL stored bag hits the "unparseable" belt branch for a different reason (nil <code>json.RawMessage</code> from a NULL scan) and renders <code>null</code>→<code>{}</code>; rationale wording off (behavior correct)</td><td><strong>Applied</strong> — §3.2 bullet names the NULL case; T2 notes the intentional <code>null</code>→<code>{}</code> rendering</td></tr>
+</tbody></table></div>
+<p><strong>Targeted re-grill over the changed parts (Round 2b)</strong>: re-ran P4/P6 against §3.2/§3.3/§3.5/
+§4/§8/§9 — every symbol in the restructured snippets exists (<code>handlerFunc</code> third result
+<code>idempotency.go:24</code>, <code>post(ctx)</code> <code>:97-99</code>, <code>UserRow</code> fields <code>store.go:33-34</code>); the §4 env
+claim matches <code>newOIDCEnvOpts</code>'s actual admin/PEP wiring (<code>authn_integration_test.go:332-337</code>,
+<code>pepArg = testPEP</code> <code>:391-394</code>); the guard's grep holds (only <code>pep</code>/<code>admin</code> files admin-GET
+users; register asserts via SQL <code>metadataOf</code>); Q4's citations verified (<code>validate.go:30</code>,
+<code>readmodel.go:41</code>, <code>010:187</code>). <strong>Nothing new surfaced.</strong></p>
+<div class="verdict verdict--ok"><p><strong>Round 2 verdict: APPROVED WITH CHANGES → all 7 applied → follow-up clean.</strong></p></div>
+<hr>
+<h2 id="s10"><span class="num">10.</span> Verify record</h2>
+<p><em>Pending build — filled at closeout (AGENTS: no close without proof):</em></p>
+<div class="tablewrap"><table class="data">
+<thead><tr><th>Check</th><th>Command / proof</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Build + unit + lint + boundary</td><td><code>make check</code></td><td><em>pending</em></td></tr>
+<tr><td>Integration (incl. I1–I7)</td><td><code>make test-integration</code></td><td><em>pending</em></td></tr>
+<tr><td>Doc links</td><td><code>make docs-links</code></td><td><em>pending</em></td></tr>
+<tr><td>Done-when live walk</td><td>real binary: same stored user — admin GET shows <code>attr_admin</code> only (grep-proven absent: <code>attr_self</code>, <code>attr_none</code>), self path shows <code>attr_self</code> only → <em>unauthorized redacted, authorized sees it</em> demonstrated both directions</td><td><em>pending</em></td></tr>
+</tbody></table></div>
+<hr>
+<h2 id="s11"><span class="num">11.</span> Build + implementation-critic record</h2>
+<p><em>Pending build — implementation-critic verdict (A: best practices, B: integration), findings,
+and dispositions recorded here before closeout.</em></p>
+</main>
+</div>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <span>Asmita · design 036d · APPROVED 2026-12-15 — grill rounds 1+2 complete (§9), §8 Q1/Q2/Q4 answered</span>
+    <span>Markdown source of truth: <code>docs/designs/M3-authorization/036d-attribute-visibility.md</code></span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var b=document.getElementById('tocToggle'), n=document.querySelector('nav.toc');
+  if(b&&n)b.addEventListener('click',function(){
+    var open=n.classList.toggle('open');
+    b.setAttribute('aria-expanded',open?'true':'false');
+  });
+})();
+(function(){
+  var links=[].slice.call(document.querySelectorAll('nav.toc a'));
+  var ids=links.map(function(a){return a.getAttribute('href').slice(1);});
+  var secs=ids.map(function(id){return document.getElementById(id);}).filter(Boolean);
+  if(!('IntersectionObserver' in window)||!secs.length)return;
+  var obs=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(a){a.classList.remove('active');});
+        var l=links[ids.indexOf(e.target.id)];
+        if(l)l.classList.add('active');
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  secs.forEach(function(s){obs.observe(s);});
+})();
+</script>
+</body>
+</html>
