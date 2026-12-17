@@ -163,7 +163,7 @@ type Checker interface {
 | M3.1 permission catalog | #86 | [`036a-permission-catalog.md`](036a-permission-catalog.md) | `authz` schema, seed, CRUD APIs, audit rows, directory existence seam | M2 ✓ |
 | M3.2 Check seam + PDP | #87 | [`036b-check-seam-pdp.md`](036b-check-seam-pdp.md) (APPROVED 2026-12-08) | `Checker` impl, registry, default PG PDP, TTL cache SPI, check-time membership reads | M3.1 ✓ |
 | M3.3 PEP at gateway | #88 | [`036c-gateway-pep.md`](036c-gateway-pep.md) (APPROVED 2026-12-10) | gateway PEP over **admin-only** endpoints (Q-U2(a) — no citizen API exists yet), classification contract + exempt list, principal seam, `authz-grant` bootstrap CLI, PDP-down demo | M3.2 ✓ |
-| M3.4 Attribute visibility | #89 | [`036d-attribute-visibility.md`](036d-attribute-visibility.md) (APPROVED 2026-12-15) | redaction at read paths per `025`/D017 sensitivity classes | M3.2, M1.3 |
+| M3.4 Attribute visibility | #89 | [`036d-attribute-visibility.md`](036d-attribute-visibility.md) (APPROVED 2026-12-15, **built**) | redaction at read paths per `025`/D017 sensitivity classes | M3.2, M1.3 |
 | M3.5 Decision audit | #90 | [`036e-decision-audit.md`](036e-decision-audit.md) (APPROVED 2026-12-15, **built**) | `authz.decision.{allow,deny}` rows w/ policy_version, retention, `025` tokens (Q-U3(b) finalized there) | M3.2 |
 
 **Approval scope of this umbrella**: approving `036` + `036a` + ADR `006` authorizes the **M3.1

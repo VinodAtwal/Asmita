@@ -38,7 +38,12 @@ func (h *handler) createUser(ctx context.Context, r *http.Request, tx pgx.Tx, bo
 	if err != nil {
 		return 0, nil, nil, err
 	}
-	return http.StatusCreated, userDTO(created), nil, nil
+	proj, err := h.adminProjection(ctx, tx)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	rendered, post := h.renderUserDeferred(proj, created)
+	return http.StatusCreated, rendered, post, nil
 }
 
 // mapCreateErr turns a spine failure into its HTTP problem: per-field verdicts
@@ -75,8 +80,13 @@ func (h *handler) listUsers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	items := make([]contract.User, 0, len(users))
+	proj, err := h.adminProjection(ctx, tx)
+	if err != nil {
+		h.serverError(w, ctx, err)
+		return
+	}
 	for _, u := range users {
-		items = append(items, userDTO(u))
+		items = append(items, h.renderUser(ctx, proj, u))
 	}
 	writeJSON(w, http.StatusOK, contract.ListResponse[contract.User]{Items: items, Total: total, Limit: limit, Offset: offset})
 }
@@ -104,7 +114,12 @@ func (h *handler) getUser(w http.ResponseWriter, r *http.Request) {
 		h.serverError(w, ctx, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, userDTO(u))
+	proj, err := h.adminProjection(ctx, tx)
+	if err != nil {
+		h.serverError(w, ctx, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, h.renderUser(ctx, proj, u))
 }
 
 func (h *handler) updateUser(ctx context.Context, r *http.Request, tx pgx.Tx, body []byte) (int, any, func(context.Context), error) {
@@ -188,7 +203,12 @@ func (h *handler) updateUser(ctx context.Context, r *http.Request, tx pgx.Tx, bo
 	if err := h.recordMutation(ctx, tx, "user.update", subject, "user", id.String()); err != nil {
 		return 0, nil, nil, err
 	}
-	return http.StatusOK, userDTO(updated), nil, nil
+	proj, err := h.adminProjection(ctx, tx)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	rendered, post := h.renderUserDeferred(proj, updated)
+	return http.StatusOK, rendered, post, nil
 }
 
 func (h *handler) deleteUser(ctx context.Context, r *http.Request, tx pgx.Tx, _ []byte) (int, any, func(context.Context), error) {
@@ -204,7 +224,12 @@ func (h *handler) deleteUser(ctx context.Context, r *http.Request, tx pgx.Tx, _ 
 		return 0, nil, nil, err
 	}
 	if current.Status == "deleted" {
-		return http.StatusOK, userDTO(current), nil, nil
+		proj, err := h.adminProjection(ctx, tx)
+		if err != nil {
+			return 0, nil, nil, err
+		}
+		body, post := h.renderUserDeferred(proj, current)
+		return http.StatusOK, body, post, nil
 	}
 	deleted := "deleted"
 	updated, err := h.deps.Store.UpdateUser(ctx, tx, id, store.UserPatch{Status: &deleted})
@@ -214,5 +239,10 @@ func (h *handler) deleteUser(ctx context.Context, r *http.Request, tx pgx.Tx, _ 
 	if err := h.recordMutation(ctx, tx, "user.delete", outbox.SubjectUserDeleted, "user", id.String()); err != nil {
 		return 0, nil, nil, err
 	}
-	return http.StatusOK, userDTO(updated), nil, nil
+	proj, err := h.adminProjection(ctx, tx)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	body, post := h.renderUserDeferred(proj, updated)
+	return http.StatusOK, body, post, nil
 }

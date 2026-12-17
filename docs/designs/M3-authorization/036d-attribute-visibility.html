@@ -153,7 +153,7 @@ blockquote p:last-child{margin-bottom:0;}
     <li><a href="#s7">7. Dependencies &amp; sequencing</a></li>
     <li><a href="#s8">8. Open questions (one at a time in review; each carries its recommendation)</a></li>
     <li><a href="#s9">9. Grill records</a></li>
-    <li><a href="#s10">10. Verify record (build)</a></li>
+    <li><a href="#s10">10. Verify record</a></li>
     <li><a href="#s11">11. Build + implementation-critic record</a></li>
   </ol>
 </nav>
@@ -520,7 +520,7 @@ mutations fire from the post-commit hook instead (§3.3). This is why the build 
 recommends <code>036e</code> first (<code>036e</code> §8 Q7).</li>
 <li><strong>Production wiring</strong>: <code>modules/directory/admin.go:46</code> <code>AdminRoutes</code> gains a
 <code>decider auditcontract.DecisionAuditor</code> parameter (the package is already imported for <code>audit</code>
-— no new edge) forwarded into <code>httpapi.Deps</code>; <code>cmd/asmita</code>'s <code>wireDirectory</code> (<code>main.go:319</code>)
+— no new edge) forwarded into <code>httpapi.Deps</code>; <code>cmd/asmita</code>'s <code>wireDirectory</code> (<code>main.go:320</code>)
 passes the <strong>same <code>auditStore</code> object</strong> it already passes as <code>audit</code>. The inner
 <code>httpapi.AdminRoutes(cfg, deps)</code> signature is unchanged (<code>router.go:13</code> — the <code>Deps{}</code> literal
 in <code>httpapi_test.go:19</code> still compiles).</li>
@@ -528,7 +528,7 @@ in <code>httpapi_test.go:19</code> still compiles).</li>
 <code>confres_integration_test.go:212</code> and <code>tenantconfig_integration_test.go:97</code> pass <code>nil</code>; the
 oidc env passes <code>nil</code> unless a new <strong>additive</strong> <code>oidcEnvOpts.redactionAudit bool</code> (zero value
 = every existing caller) is set, in which case <code>newOIDCEnvOpts</code> passes <code>audit.NewStore(owner)</code>
-at <code>authn_integration_test.go:335-337</code>. Nil <code>Decider</code> ⇒ skip ⇒ <strong>zero redaction rows in every
+at <code>authn_integration_test.go:340-343</code>. Nil <code>Decider</code> ⇒ skip ⇒ <strong>zero redaction rows in every
 existing suite</strong> (§4 guard).</li>
 <li>The visibility tests build their env with <code>redactionAudit: true</code> (§4).</li>
 </ul>
@@ -554,6 +554,42 @@ duties are unchanged.</li>
 enforced at all (<code>Schema.ValidateBag</code> takes no principal — <code>validate.go:30</code>); the self path
 enforces it via the descriptor <code>ReadOnly</code> flag (<code>readmodel.go:41</code>). Recorded here as a
 follow-up, not built in this read-path task — disposition per §8 Q4.</li>
+<li><strong>Reserved seam: buffered redaction-audit writer</strong> (build critic F3, user decision
+2026-12-17 — "record the design, build sync now"): the read path fires <code>auditRedaction</code>
+inline, serially, one insert per rendered row while the request's tenant connection is held
+(<code>renderUser</code> inside the <code>listUsers</code> loop; each insert bounded at
+<code>decisionAuditTimeout</code> = 100 ms). At <code>maxLimit = 200</code> a wedged
+<code>audit_log</code> insert path could add up to ~20 s to one admin list request. Accepted
+<strong>today</strong> (admin-only surface, human-driven volume, log-and-continue already bounds
+failure to evidence-not-enforcement, and a wedged <code>audit_log</code> already breaks every
+mutation path — reads join an existing dependency, they don't create one). The long-term design,
+built when a trigger fires (<strong>M5.1 console bulk views · M4.x SCIM reads · a measured list
+p99 regression</strong>):
+<ul>
+<li><strong>In-process bounded queue, not a broker.</strong> The sink is Postgres itself (the
+viewer reads <code>audit.audit_log</code>), so an external queue would deliver a row into the
+same database it came from — broker + consumer + dedupe for zero decoupling (small-libs policy).
+The queue is a bounded channel (e.g. 1024 entries) fed by <code>auditRedaction</code>
+<strong>without blocking</strong> the request.</li>
+<li><strong>Background flusher, batched writes.</strong> One goroutine drains the channel and
+issues <strong>multi-row <code>INSERT … VALUES (…),(…)</code></strong> batches on a cadence
+(e.g. every 250 ms or K rows), on its own short txs — the request path never waits on
+<code>audit_log</code>.</li>
+<li><strong>Backpressure = sync fallback, never dropped evidence.</strong> Channel full ⇒ the
+caller falls back to the current inline <code>RecordDecision</code> (100 ms-bounded,
+log-and-continue). Evidence is never silently lost; the latency bound degrades to today's worst
+case only under saturation.</li>
+<li><strong>Shutdown flush + ops signal.</strong> The flusher drains on server shutdown (the
+graceful-shutdown path already exists); expose <code>audit.redaction.flush_lag</code> (gauge)
+and <code>audit.redaction.buffered</code> (gauge) so a stalled flusher is an ops alarm, not a
+silent loss.</li>
+<li><strong>Cost accepted if built:</strong> rows land within the flush interval instead of
+before the response — I6's "row exists before the response returns" becomes a bounded poll —
+and a crash loses at most one buffer's contents (bounded, measured by the gauges above).</li>
+<li><strong>Fail-closed alternative rejected:</strong> making a failed audit insert fail the
+read (500 ⇒ no render) is deny-closed-idiomatic (rule 7) but makes <code>audit_log</code>
+availability a hard dependency for admin reads; recorded here so the option isn't rediscovered.</li>
+</ul></li>
 </ol>
 
 <h3>3.7 Extensibility / rule-10 record</h3>
@@ -572,6 +608,7 @@ but introduces no cross-module edge of its own: <code>directory</code> already i
 <tr><td>Undeclared stored key (schema shrank)</td><td>Dropped (same as self-path today)</td></tr>
 <tr><td><code>Decider</code> nil</td><td>No audit row; response unaffected</td></tr>
 <tr><td><code>Decider</code> insert fails</td><td>Logged (<code>slog.Error</code>), response unaffected — evidence, not enforcement (<code>036e</code> §3.4 posture)</td></tr>
+<tr><td><code>Decider</code> insert path wedged during a <strong>list</strong></td><td>Each row still bounded at 100 ms; worst case <code>maxLimit × 100 ms</code> (~20 s at 200) of held-connection latency with the response delayed — accepted today (admin-only, human volume, <code>audit_log</code> wedge already breaks mutations) with the buffered-writer remedy designed in §3.6 item 6</td></tr>
 <tr><td>Admin PATCH writes a <code>self</code>-read (or <code>none</code>) attribute</td><td>Write path unchanged — the admin path runs <strong>no</strong> <code>writable_by</code> check today (<code>Schema.ValidateBag</code> takes no principal — pre-existing M1.3 gap, §1 Out + §8 Q4); the response still redacts the attribute, and the stored value merges against the <strong>stored</strong> (unfiltered) bag</td></tr>
 </tbody></table></div>
 <hr>
@@ -853,25 +890,62 @@ users; register asserts via SQL <code>metadataOf</code>); Q4's citations verifie
 <div class="verdict verdict--ok"><p><strong>Round 2 verdict: APPROVED WITH CHANGES → all 7 applied → follow-up clean.</strong></p></div>
 <hr>
 <h2 id="s10"><span class="num">10.</span> Verify record</h2>
-<p><em>Pending build — filled at closeout (AGENTS: no close without proof):</em></p>
+<p><em>Filled at closeout 2026-12-17 (AGENTS: no close without proof):</em></p>
 <div class="tablewrap"><table class="data">
 <thead><tr><th>Check</th><th>Command / proof</th><th>Result</th></tr></thead>
 <tbody>
-<tr><td>Build + unit + lint + boundary</td><td><code>make check</code></td><td><em>pending</em></td></tr>
-<tr><td>Integration (incl. I1–I7)</td><td><code>make test-integration</code></td><td><em>pending</em></td></tr>
-<tr><td>Doc links</td><td><code>make docs-links</code></td><td><em>pending</em></td></tr>
-<tr><td>Done-when live walk</td><td>real binary: same stored user — admin GET shows <code>attr_admin</code> only (grep-proven absent: <code>attr_self</code>, <code>attr_none</code>), self path shows <code>attr_self</code> only → <em>unauthorized redacted, authorized sees it</em> demonstrated both directions</td><td><em>pending</em></td></tr>
+<tr><td>Build + unit + lint + boundary</td><td><code>make check</code></td><td><strong>exit 0</strong> — 50 packages <code>ok</code>, 0 <code>FAIL</code>, 0 lint issues; unit <strong>T1–T6</strong> green (<code>TestProjectionMatrix</code>, <code>TestApplyNilProjection</code>, <code>TestApplyDropsUndeclared</code>, <code>TestApplyUnparseableBag</code>, <code>TestApplyNoSignals</code>, <code>TestApplyDeterministic</code>)</td></tr>
+<tr><td>Integration (incl. I1–I7)</td><td><code>make test-integration</code></td><td><strong>exit 0</strong> — 55 packages, 0 <code>FAIL</code>; <code>TestAttributeVisibility</code> <strong>I1–I7 all PASS</strong> (I3 no-schema deny-closed → I1 paired differential → I4 mutation responses → I6 redaction audit → I2 list projection → I7 no-existence-signal → I5 <code>writable_by</code> gap pinned)</td></tr>
+<tr><td>Doc links</td><td><code>make docs-links</code></td><td><strong>exit 0</strong> — 494 links checked (class L: 194, class C: 300)</td></tr>
+<tr><td>Done-when live walk</td><td>real binary on <code>:8099</code> (<code>.tmp/walk-036d.sh</code>, output <code>.tmp/walk-036d.out</code>, <strong>exit 0</strong>): same stored user, both directions — admin <code>GET /admin/v1/users/{id}</code> shows <code>attr_admin</code> only (grep-proven absent: <code>attr_self</code>/<code>attr_none</code> <strong>names and canary values</strong>), self <code>GET /account/profile</code> after a real sign-in shows <code>attr_self</code> only (<code>attr_admin</code>/<code>attr_none</code> absent) → <strong>unauthorized redacted, authorized sees it</strong>, demonstrated both ways; create response redacted too; audit trail = 2 <code>user.read</code> rows (create + admin GET, self +0), <code>outcome=denied</code>, payload = sorted withheld <strong>names</strong> (<code>attr_none</code>,<code>attr_self</code>) with zero canary values, actor = resolved principal subject; server log 0 ERROR / 0 panic</td><td><strong>WALK OK</strong></td></tr>
 </tbody></table></div>
+<p>Post-critic corrections (§11 F1/F3) were docs-only; <code>make check</code> +
+<code>make docs-links</code> were re-run green after them (numbers above are the
+post-correction run).</p>
 <hr>
 <h2 id="s11"><span class="num">11.</span> Build + implementation-critic record</h2>
-<p><em>Pending build — implementation-critic verdict (A: best practices, B: integration), findings,
-and dispositions recorded here before closeout.</em></p>
+<p><strong>Built</strong> 2026-12-17 (uncommitted → commit <code>M3.4: …</code>):
+<code>internal/httpapi/visibility.go</code> (<code>projection</code>/<code>adminProjection</code>/<code>newProjection</code>,
+<code>filterBag</code>, <code>apply</code>, <code>renderUserDeferred</code>,
+<code>renderUser</code>, <code>auditRedaction</code>, <code>decisionAuditTimeout=100ms</code>) +
+<code>visibility_test.go</code> (T1–T6); <code>Deps.Decider</code> (<code>handler.go</code>);
+all six <code>userDTO</code> sites wrapped (<code>users.go</code>);
+<code>AdminRoutes</code> +1 <code>decider</code> param (<code>admin.go:46</code>) wired in
+<code>cmd/asmita/main.go:320</code> (<code>auditStore, auditStore</code>); 3 harnesses pass
+<code>nil</code>, oidc env gained the additive <code>oidcEnvOpts.redactionAudit</code>
+(<code>authn_integration_test.go:340-343</code>); new
+<code>cmd/asmita/visibility_integration_test.go</code> (I1–I7); §5 same-change docs (directory
+README, <code>010</code> §3.2, <code>036</code> §6, <code>025</code> §3/§4;
+<code>security/threat-model.md</code> grep-conditional satisfied — no field-visibility row
+exists, so unchanged). No migration, no env var, no new dependency, no DTO-shape change.</p>
+<p><strong>Independent <code>implementation-critic</code> (subagent, generator ≠ evaluator) —
+verdict: APPROVED WITH CHANGES</strong> (4 findings, 0 blockers; the critic independently
+re-verified that <strong>every design §4 assertion is genuinely asserted</strong> across T1–T6
+and I1–I7, that the nil-<code>Decider</code> guard leaves zero <code>user.read</code> rows in
+every pre-existing suite (grepped all <code>audit.audit_log</code> counters), that the
+idempotency wrapper can fire the post-commit hook only after a successful <code>Commit</code>
+(replay/rollback write nothing), and that the list path hoists the projection once per
+request):</p>
+<div class="tablewrap"><table class="data">
+<thead><tr><th>#</th><th>Sev</th><th>Finding (evidence)</th><th>Disposition</th></tr></thead>
+<tbody>
+<tr><td class="id">F1</td><td>minor (docs)</td><td>§3.5 wiring citations drifted from the built code: <code>main.go:319</code> → actual <code>:320</code>; <code>authn_integration_test.go:335-337</code> → actual <code>:340-343</code> (shifted by the <code>redactionAudit</code> field the design adds)</td><td><strong>Applied</strong> — both citations corrected in §3.5; §9 Round-2 records keep their pre-build line numbers as historical findings text</td></tr>
+<tr><td class="id">F2</td><td>minor (process)</td><td>§10/§11 still <code>_pending</code> at review time; critic's own env lacked <code>golangci-lint</code> (environmental, not code)</td><td><strong>Applied</strong> — §10 filled with real results from a full <code>make check</code> <strong>with lint</strong> (exit 0), <code>make test-integration</code> (I1–I7), <code>make docs-links</code>, and the live walk; this §11 record</td></tr>
+<tr><td class="id">F3</td><td>design question → <strong>user</strong></td><td>Read-path audit inserts are serial and per-row inside the held read tx (<code>visibility.go</code> <code>renderUser</code> in the <code>listUsers</code> loop), 100 ms each ⇒ up to ~20 s (200 rows) if the <code>audit_log</code> insert path wedges — design-prescribed (§3.5, Q2(a))</td><td><strong>User decision 2026-12-17: "record the buffer design, build sync now."</strong> Applied — §3.6 <strong>item 6</strong> records the full long-term design (in-process bounded queue + background multi-row batch flusher + sync-fallback backpressure + shutdown flush + <code>flush_lag</code>/<code>buffered</code> gauges; external broker rejected — the sink is the same Postgres; fail-closed alternative recorded as rejected) with explicit build triggers (M5.1 console bulk views / M4.x SCIM reads / measured p99 regression); §3.8 gains the accepted-worst-case row. No code change</td></tr>
+<tr><td class="id">F4</td><td>nit (test)</td><td>I1–I7 share <code>u1</code>/<code>u2</code>/schema state across subtests — a single subtest run in isolation fails</td><td><strong>None</strong> — acceptable as documented in the file header; consistent with the repo's state-machine integration style; no tautological assertion found</td></tr>
+</tbody></table></div>
+<p><strong>Post-critic re-verify (2026-12-17, after F1/F3 doc edits):</strong>
+<code>make check</code> exit 0 (50 pkgs, 0 lint issues) ·
+<code>make test-integration</code> exit 0 (55 pkgs, 0 <code>FAIL</code>) ·
+<code>make docs-links</code> exit 0 (494 links) · live walk re-run <strong>WALK OK</strong>
+(§10). Corrections applied; no design change beyond the §3.6 item-6 recording the user
+directed.</p>
 </main>
 </div>
 
 <footer class="site-footer">
   <div class="wrap">
-    <span>Asmita · design 036d · APPROVED 2026-12-15 — grill rounds 1+2 complete (§9), §8 Q1/Q2/Q4 answered</span>
+    <span>Asmita · design 036d · APPROVED 2026-12-15 — grill rounds 1+2 complete (§9), §8 Q1/Q2/Q4 answered · <strong>built + verified 2026-12-17</strong> (§10/§11, implementation-critic APPROVED WITH CHANGES)</span>
     <span>Markdown source of truth: <code>docs/designs/M3-authorization/036d-attribute-visibility.md</code></span>
   </div>
 </footer>

@@ -112,7 +112,7 @@ func newAdminEnv(t *testing.T) adminEnv {
 
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	auditStore := audit.NewStore(owner)
-	routes := directory.AdminRoutes(directory.AdminConfig{TenantID: tid, Region: "r1"}, tenantPool, sys, auditStore, log)
+	routes := directory.AdminRoutes(directory.AdminConfig{TenantID: tid, Region: "r1"}, tenantPool, sys, auditStore, nil, log)
 	srv := gateway.NewRouter(log, gwycontract.NewRegistry(), testPEP(tenancy.Tenant{ID: tid, Region: "r1"}), routes...)
 	return adminEnv{srv: srv, sys: sys, owner: owner, tid: tid}
 }

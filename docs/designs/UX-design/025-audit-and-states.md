@@ -166,10 +166,12 @@ a second audit query shape", which means one query shape, one reader):
 
 **Payload rendering (defense in depth).** The drawer renders payload as JSON using an
 **allowlisted key set** — `action`, `resource_type`, `resource_id`, `outcome`, `reason`,
-`policy_version`, **`session_id`** — escaped by `html/template`; any other key renders as `"…": "<redacted>"`.
+`policy_version`, **`session_id`**, **`withheld`** — escaped by `html/template`; any other key renders as `"…": "<redacted>"`.
 *(`session_id` added deliberately by `036e` C7/Q8 = b: the optional live-session id on
 `authz.decision.*` rows — a server-minted opaque id, never a credential in render, and the only
-audit payload key that is a session identifier.)*
+audit payload key that is a session identifier. `withheld` added deliberately by `036d` §5/Q2(a):
+the attribute **names** a `user.read` row redacted — names only by contract, never values, so the
+compliance screen shows exactly which fields were withheld without carrying the data itself.)*
 *Rationale:* `013` §3.5 promises metadata-only payloads, but `M2.7`/`M3.5` writers are not shipped
 yet; an allowlist keeps a future writer's stray PII from landing in a compliance screen (options:
 allowlist vs trust-the-writer vs raw-for-privileged — Q3, recommended: allowlist). **Consequence
@@ -349,6 +351,7 @@ Writers today + approved upcoming vocabulary (current writers: `directory` `http
 | Domain | Actions (raw token) | Human label | Derived outcome |
 | --- | --- | --- | --- |
 | Directory | `user.create` / `user.update` / `user.delete` | User created / updated / deleted | Success |
+| | `user.read` (M3.4, `036d` §3.5) | User read | **Denied** (payload override `outcome:"denied"` — the row's evidence is the withheld attributes; one row per rendered user that withholds ≥1 key) |
 | | `group.create` / `group.update` / `group.delete` | Group created / updated / deleted | Success |
 | | `membership.add` / `membership.revoke` | Member added / removed | Success |
 | Settings | `attribute_schema.publish` / `tenant_config.update` | Attribute schema published / Tenant settings updated | Success |
@@ -412,6 +415,7 @@ The **id** itself is `payload.resource_id`, else `audit_log.subject`, else nothi
 | directory / settings actions | `resource_type` (and the id in `payload.resource_id` or `audit_log.subject`, per S1) |
 | `authz.*` catalog actions (M3.1, `036a` §3.7) | `resource_type` + `resource_id` (both mandatory — authz rows are audit-only with no `subject`) + per-action metadata: `name`, `description`, `permissions`, `old_name?`, `changed`, pre-delete counts / `role`, `permission` / `principal_type`, `principal_id` — ids, names and counts only, never PII |
 | `authz.decision.allow` / `authz.decision.deny` (M3.5, `036e` §3.3) | `resource_type` + `resource_id` (**a permission name**, e.g. `user.write` — plain code in S1's Resource cell, never an `a-link`) + `reason` (PDP token: `granted` / `no_matching_grant` / `pdp_timeout` / …) + `policy_version?` (absent when the PDP did not read one) + `session_id?` (Q8 = b — only when the principal carries a live session id; **absent, never `""`**); `outcome` is the **column** (S1 note above), not a payload key. No principal PII, no permission descriptions, never the session cookie in any other field |
+| `user.read` (M3.4, `036d` §3.5) | `resource_type` (`user`) + `resource_id` (the user id) + `outcome` (**`denied`** — here `outcome` IS a payload key: it is the S1 override the row's outcome derives from) + `withheld` (the redacted attribute **names**, sorted — names only, never values; allowlisted for render per S1). Actor = the resolved principal's subject. Fires only when ≥1 key was withheld; a nil Decider (every suite but the visibility proofs) writes nothing |
 
 This table documents what is *stored*; S1's allowlist still governs what is *rendered*, so in v1
 live `authn.*` drawers show `"…": "<redacted>"` for every key — deliberate (Q3). A key starts

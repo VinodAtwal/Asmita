@@ -179,9 +179,10 @@ its extension meta-schema at config load, research kratos ¶1):
 - `required` (bool): enforced on **every** bag-touching write against the **merged** bag (§3.4,
   F8) — Keycloak validates "at any time when writing" (research §4). Per-context requiredness
   (Keycloak `required.roles/scopes`) is a recorded M2 extension.
-- `sensitive`: PII mark; consumption at M1.3 = write-path + never-log verbatim; redaction/
-  visibility at M3.4; erase-vs-retain feeds M6.1. **Storage unchanged — nothing encrypts at rest
-  in any surveyed IAM** (research §6/G).
+- `sensitive`: PII mark; consumption at M1.3 = write-path + never-log verbatim; **visibility
+  binding built at M3.4** (036d — see `readable_by` below: the read gate is `readable_by`, not
+  `sensitive`; the two stay orthogonal, 036d §8 Q2(b)); erase-vs-retain feeds M6.1. **Storage
+  unchanged — nothing encrypts at rest in any surveyed IAM** (research §6/G).
 - `writable_by` / `readable_by`: `self | admin | none`. Defaults: `writable_by:"admin"` (Keycloak:
   "new attributes are admin-context-only until opened" — research §2); `readable_by` defaults to
   `writable_by` (Keycloak: `edit` implies `view`). `none` = not settable by anyone (M3/4
@@ -189,6 +190,14 @@ its extension meta-schema at config load, research kratos ¶1):
   audit-readers; research §2/F12). **No tenant-level "self-service opt-in" flag exists in M1.3** —
   M2.5 decides which self-writable attributes its flows render (removes undefined F11 mechanism);
   provisioning/directory-fed fields are declared `writable_by:"admin"` from day one.
+  **M3.4 deferral closed (036d, APPROVED 2026-12-15, built):** the read side is now enforced on
+  BOTH paths — the self-service account renders `readable_by == self` only (032ea §8 Q1), and the
+  admin API renders **`readable_by == admin` only** (036d §8 Q1(a): `self`/`none` keys are hidden
+  from admins too — evidence follows the gate, not the `sensitive` flag), deny-closed to `{}`
+  with no active schema, with one metadata-only `user.read` redaction-audit row per rendered user
+  that withholds anything (036d §8 Q2(a)). **Gap recorded, not built (036d §8 Q4 = a):** the admin
+  **write** path still runs no `writable_by` check — `Schema.ValidateBag` takes no principal, so
+  `writable_by:"none"` is admin-writable today; disposition = follow-up task, pinned by 036d I5.
 - `rules`: `max_length` (**default 2048 when undeclared — Keycloak precedent, research §4**; 2048 is
   also the **hard ceiling** — declared `max_length > 2048` is rejected at compile, user Q13),
   `min_length`, `pattern` (RE2), `min`/`max` (number or ISO-8601 date), `enum`, `max_items`,

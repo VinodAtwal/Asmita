@@ -43,7 +43,7 @@ type AdminConfig struct {
 // the audit recorder writes on the caller's tx (D008 §3), and the outbox append
 // runs on the caller's tx while its store holds the system_batch pool for the
 // relay's drain (013 §3.3).
-func AdminRoutes(cfg AdminConfig, tenantPool, systemPool *pgxpool.Pool, audit auditcontract.AuditRecorder, log *slog.Logger) []gwycontract.Route {
+func AdminRoutes(cfg AdminConfig, tenantPool, systemPool *pgxpool.Pool, audit auditcontract.AuditRecorder, decider auditcontract.DecisionAuditor, log *slog.Logger) []gwycontract.Route {
 	profs := cfg.Profiles
 	if profs == nil {
 		profs = profiles.Lookup
@@ -75,6 +75,7 @@ func AdminRoutes(cfg AdminConfig, tenantPool, systemPool *pgxpool.Pool, audit au
 		Schema:         schema,
 		Idem:           idem,
 		Audit:          audit,
+		Decider:        decider,
 		Outbox:         outb,
 		Log:            log,
 		Spine:          spine,

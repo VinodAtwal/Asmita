@@ -30,6 +30,7 @@ import (
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig"
 	"github.com/VinodAtwal/Asmita/libs/tenantconfig/profiles"
 	"github.com/VinodAtwal/Asmita/modules/audit"
+	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
 	"github.com/VinodAtwal/Asmita/modules/authn"
 	"github.com/VinodAtwal/Asmita/modules/authz"
 	"github.com/VinodAtwal/Asmita/modules/directory"
@@ -133,6 +134,10 @@ type oidcEnvOpts struct {
 	// registration proofs publish a real attribute schema through the real
 	// publish path instead of hand-writing schema rows).
 	admin bool
+	// redactionAudit injects the 036d §3.5 DecisionAuditor into the directory
+	// admin routes so the visibility proofs can assert user.read rows. Zero
+	// value = every existing caller: nil Decider ⇒ skip ⇒ zero redaction rows.
+	redactionAudit bool
 	// pep builds the 036c §4 enforcement env: the env pair + the 12 authz admin
 	// routes, the seeded catalog, the REAL PG checker and session resolver, and
 	// the first-admin A6 session + tenant-admin grant. Every other env keeps the
@@ -332,9 +337,13 @@ func newOIDCEnvOpts(t *testing.T, o oidcEnvOpts) *oidcEnv {
 	if o.admin {
 		// 032ea §9: publish the attribute schema through the real admin API so
 		// the registration proofs never hand-write schema rows.
+		var decider auditcontract.DecisionAuditor // nil unless 036d §4 visibility proofs
+		if o.redactionAudit {
+			decider = audit.NewStore(owner)
+		}
 		routes = append(routes, directory.AdminRoutes(directory.AdminConfig{
 			TenantID: tnt.ID, Region: tnt.Region,
-		}, tenantPool, sys, audit.NewStore(owner), logFor(o))...)
+		}, tenantPool, sys, audit.NewStore(owner), decider, logFor(o))...)
 	}
 	// 036c §4 steps 1–5: the enforcement env.
 	var pepCfg *gateway.PEPConfig

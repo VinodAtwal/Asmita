@@ -317,7 +317,7 @@ func wireDirectory(log *slog.Logger, tenantPool, systemPool *pgxpool.Pool, audit
 	}
 	region := envOr("DIRECTORY_REGION", "local")
 	log.Warn("directory admin API enabled (PEP-gated since M3.3; env tenant stand-in until the M5.1 console)", "tenant_id", tenantID, "region", region)
-	return directory.AdminRoutes(directory.AdminConfig{TenantID: tenantID, Region: region, Registry: reg, OnConfigChange: onConfigChange}, tenantPool, systemPool, auditStore, log)
+	return directory.AdminRoutes(directory.AdminConfig{TenantID: tenantID, Region: region, Registry: reg, OnConfigChange: onConfigChange}, tenantPool, systemPool, auditStore, auditStore, log)
 }
 
 func envOr(k, dflt string) string {

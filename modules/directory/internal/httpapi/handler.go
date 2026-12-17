@@ -40,8 +40,12 @@ type Deps struct {
 	Schema *attributeschemastore.Store
 	Idem   *idempotency.Store
 	Audit  auditcontract.AuditRecorder
-	Outbox *outbox.Store
-	Log    *slog.Logger
+	// Decider is the redaction-audit seam (036d §3.5) — the same *audit.Store
+	// object as Audit, injected by the composition root; nil ⇒ skip (identical
+	// contract to the PEP's Auditor, 036e §3.1).
+	Decider auditcontract.DecisionAuditor
+	Outbox  *outbox.Store
+	Log     *slog.Logger
 
 	// Spine is the shared user create/update sequence (032ea D-E3): the admin
 	// handler and contract.UserWriter run ONE implementation so the two paths
