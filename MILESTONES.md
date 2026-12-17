@@ -533,6 +533,31 @@
 > PEP (re-run post-critic) · no session ⇒ 401 problem+json · granted ⇒ 200 ·
 > `AUTHZ_CHECK_TIMEOUT=1ns` ⇒ **403** `access_denied`, 0 rows written. **GH #88 closed with
 > evidence.** Unblocks M3.4/M3.5 (#89/#90).
+> **M3.5 `[x]` 2026-12-17** — decision audit built (design `036e`, APPROVED; commit `fb224b5`,
+> GH #90 closed with evidence): `audit/contract.DecisionAuditor` + `Store.RecordDecision`
+> (shared `insertAuditRow`/`deriveOutcome`, write-time outcome), migration `000005_audit_outcome`
+> (NOT NULL + CHECK + backfill + index), gateway `Principal.SessionID` (Q8=b) + principal ctx
+> seam, `pep.decide()` post-principal rows (100 ms bounded, log-and-continue), actor sites take
+> the mutation actor from the principal; U1–U15 + I1–I9 (allow/deny/timeout/zero-rows/replay/
+> actor/PII canary/migration down-walk); independent `implementation-critic` APPROVED WITH
+> CHANGES → 5 findings applied (`036e` §11); verify green (`036e` §10): `make check` /
+> `make test-integration` (55 pkgs) / `make docs-links` exit 0 + live walk ALL STEPS OK.
+> **M3.4 `[x]` 2026-12-17** — attribute visibility built (design `036d`, APPROVED 2026-12-15;
+> commit `9fce547`, GH #89 closed with evidence): `directory/internal/httpapi/visibility.go`
+> per-request schema-driven projection at all six `userDTO` sites (Q1=a — admin path renders
+> only `readable_by == admin`; undeclared keys dropped; unparseable/NULL/no-schema → `{}` deny-
+> closed; fault → opaque 500), `Deps.Decider` `user.read` redaction audit via `036e`'s
+> `DecisionAuditor` (Q2=a — one row per rendered user with ≥1 withheld key, payload names-only
+> `outcome:"denied"`; inline on reads, post-commit on mutations; nil Decider ⇒ zero rows
+> everywhere else), `AdminRoutes` +1 decider param; unit T1–T6 + integration I1–I7 (I1 = the
+> Done-when pair); admin write-path `writable_by` gap recorded as follow-up (Q4=a §3.6 item 5);
+> build critic F3 → user decision: buffered-writer long-term design recorded §3.6 item 6.
+> Independent `implementation-critic` APPROVED WITH CHANGES → F1–F4 dispositions applied
+> (`036d` §11); verify green (`036d` §10): `make check` / `make test-integration` (55 pkgs) /
+> `make docs-links` (494 links) exit 0 + **live walk WALK OK** — admin GET `attr_admin` only
+> vs self profile `attr_self` only, 2 `user.read` rows `outcome=denied` names-only, 0 ERROR.
+> **Part 4 rows 3.1–3.5 all `[x]`** — the Part 4 proof-gate demo (RBAC-gated release/action +
+> deny path + PDP-down + decision audit) awaits the human walkthrough.
 
 ## GitHub tracking
 
@@ -706,8 +731,8 @@ before Part 4 (small-libs ADR for the OIDC library).
 | 3.1 | Permission catalog: roles, permissions, assignments (relational, in Postgres), tenant-scoped; RBAC management APIs | M2 | roles assignable; CRUD audited; catalog tenant-scoped | [x] |
 | 3.2 | Check seam: narrow `Check(ctx, principal, action, resource)` interface + registry + default PG-backed PDP; cache w/ TTL + timeout ⇒ deny; SpiceDB/OpenFGA deferred (ADR) | 3.1 | all checks deny on timeout; cache invalidation test | [x] |
 | 3.3 | PEP at the gateway for **admin** endpoints (Q-U2(a) — admin-only; no citizen API exists); deny-closed default | 3.2 | PEP in all data paths; PDP-down ⇒ denied shown live | [x] |
-| 3.4 | Attribute-level visibility: sensitive/full-control attributes render only per policy (user-editable vs admin-only vs access-impacting) | 3.2, 1.3 | unauthorized caller gets redacted/excluded attribute; authorized sees it | [ ] |
-| 3.5 | Decision audit: every allow/deny logged with principal, resource, action, policy version | 3.2 | audit shows allow/deny w/ policy version; replay safe | [ ] |
+| 3.4 | Attribute-level visibility: sensitive/full-control attributes render only per policy (user-editable vs admin-only vs access-impacting) | 3.2, 1.3 | unauthorized caller gets redacted/excluded attribute; authorized sees it | [x] |
+| 3.5 | Decision audit: every allow/deny logged with principal, resource, action, policy version | 3.2 | audit shows allow/deny w/ policy version; replay safe | [x] |
 
 **Proof gate**: release/action decision gated by RBAC in a live demo; deny path proves data never
 returned; PDP-down ⇒ denied; every decision audited. **Human review gate**: authZ design approved
