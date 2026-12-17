@@ -298,6 +298,16 @@ module's `go.mod`+`go.sum` in the same change.
 > new env var: `AUTHZ_PEP_TIMEOUT` (Environment variables table); `cmd/asmita` passes the
 > fixed `pepCfg` to `gateway.NewRouter` and dispatches the `authz-grant` CLI (no route
 > registration bypass — deny-closed is structural).
+>
+> **M3.5 (`036e` decision audit) adds no Go dependency and no env var** — the seam is the
+> already-chosen `jackc/pgx/v5`. Edges it records: **`modules/gateway` → `modules/audit/contract`**
+> (the `DecisionAuditor` seam — contract-only edge: the PEP calls `RecordDecision(ctx, Entry)`
+> and never reaches into the audit schema; the store is injected from `cmd/asmita`, same
+> `*audit.Store` every consumer shares) and **`modules/audit` → `libs/ids`** (`RecordDecision`
+> mints the uuidv7 `EventID` when the caller leaves it empty — decision rows have no outbox
+> twin to share an id with). The gateway's `Principal` widens with an optional `SessionID`
+> (payload-only on decision rows, never logged — `036e` §8 Q8 = b); no new seam beyond the
+> two above, no migration in any schema but `audit` (`000005_audit_outcome`).
 
 ## 6. Conventions
 

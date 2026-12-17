@@ -23,4 +23,8 @@ type Entry struct {
 	TenantID string
 	Region   string
 	Payload  []byte
+	// Outcome is the optional 025 §3 S1 outcome token (success|failure|denied).
+	// Empty ⇒ the store derives it at write time (036e §3.7), so no existing
+	// writer changes; readers select audit_log.outcome directly.
+	Outcome string
 }

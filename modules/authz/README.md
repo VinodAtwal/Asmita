@@ -1,6 +1,6 @@
 # `authz` — module dossier
 
-- **Milestone tasks** (MILESTONES.md): `M3.1` (permission catalog + RBAC admin APIs) · `M3.2` (`036b`: AuthZEN `Check` seam + default PG PDP, membership seam, decision cache) · **Status**: implemented (M3.1 + M3.2); decision **audit** is M3.5 (the PEP is M3.3)
+- **Milestone tasks** (MILESTONES.md): `M3.1` (permission catalog + RBAC admin APIs) · `M3.2` (`036b`: AuthZEN `Check` seam + default PG PDP, membership seam, decision cache) · **Status**: implemented (M3.1 + M3.2); decision **audit** shipped with M3.5 (`036e` — written by the gateway PEP, not this module; the PEP is M3.3)
 - **Owner/domain**: the tenant-scoped authorization catalog — roles, permissions, role↔permission grants, role↔user/group assignments, and the `policy_state` version every decision cache keys on — plus the **Check seam** (`contract.Checker`) and its default relational PDP.
 
 > Design: `docs/designs/M3-authorization/036a-permission-catalog.md` (036a, APPROVED 2026-12-04)
@@ -22,7 +22,8 @@
   per check, a version-keyed decision cache (allow **and** deny) behind an in-module
   singleflight, the `Granted` eval read in `catalog.Store`, and deny-on-timeout /
   deny-on-every-internal-failure.
-- **Does not**: no decision **audit** rows (M3.5, the PEP that calls `Check` is M3.3); no
+- **Does not**: no decision **audit** rows (they belong to the PEP that calls `Check` —
+  `036e` M3.5, `authz.decision.{allow,deny}`); no
   events (`authz.v1.*` reserved, SD3 — no consumer exists); no OpenAPI (M5.2), no console UI
   (M5.1), no default-role-on-registration key (036a §8 Q3 deferred); no reads of another
   module's schema — principal labels resolve through `directory/contract.PrincipalReader` and
@@ -108,7 +109,10 @@ In-repo: `libs/tenancy`, `libs/idempotency` (D-idem), `libs/cache` (M3.2 decisio
 - **Name rules (Q10)**: `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$`, case-insensitive unique per tenant,
   display preserves case; `tenant-admin` reserved.
 - **Audit is metadata-only**: payload keys `{resource_type, resource_id, …}` — never principal
-  PII; `audit_log` has no `source` column (source is outbox-only).
+  PII; `audit_log` has no `source` column (source is outbox-only). The `actor` column is the
+  caller's subject from `gateway/contract.PrincipalFrom(ctx)` (the PEP seeds it after
+  principal resolution), falling back to `"admin"` only when no principal is on the context
+  (CLI/seed paths) — `036e` §3.6.
 - **Idempotency**: `libs/idempotency` over `authz.idempotency_keys`, surface
   `METHOD /path`, canonical-JSON hash; replay ⇒ byte-identical 2xx body, no `Location` header.
 - **Deny-closed wiring**: routes mount only when `DIRECTORY_TENANT_ID` is set (same env as the

@@ -98,11 +98,15 @@ func (h *handler) recordMutation(ctx context.Context, tx pgx.Tx, action, subject
 	}); err != nil {
 		return err
 	}
+	actor := "admin" // CLI, seeds, and non-gated flows keep today's behavior
+	if p, ok := gwycontract.PrincipalFrom(ctx); ok && p.Subject != "" {
+		actor = p.Subject
+	}
 	return h.deps.Audit.RecordAudit(ctx, tx, auditcontract.Entry{
 		EventID:  eventID,
 		Entity:   resourceID,
 		Action:   action,
-		Actor:    "admin",
+		Actor:    actor,
 		CorrID:   gwycontract.RequestID(ctx),
 		OpID:     gwycontract.OpID(ctx),
 		TenantID: h.cfg.TenantID,

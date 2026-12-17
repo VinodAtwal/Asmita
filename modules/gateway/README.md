@@ -6,8 +6,9 @@
 ## Role (one line)
 
 HTTP edge of the single `cmd/asmita` binary: chi router, correlation
-(`X-Request-ID`), health/readiness surface, OTel `http.request` root span, and the
-**deny-closed policy enforcement point (PEP)** for classified routes (M3.3).
+(`X-Request-ID`), health/readiness surface, OTel `http.request` root span, the
+**deny-closed policy enforcement point (PEP)** for classified routes (M3.3), and the
+**decision-audit write** those gates emit (M3.5).
 
 ## Responsibilities
 
@@ -28,6 +29,17 @@ HTTP edge of the single `cmd/asmita` binary: chi router, correlation
   `Exempt` both set ⇒ 403 `ambiguous_route`, neither ⇒ 403 `unclassified_route`; a nil
   `*PEPConfig` is legal and fail-closed (gated ⇒ 403 `pep_unavailable`). Route → permission
   map + the exact exempt set: `docs/designs/M3-authorization/036c-gateway-pep.md` §3.4.
+- **Decision audit** (036e M3.5): every `gate()` outcome **after a principal resolves** —
+  allow, Check deny, Check error, nil checker — writes one `authz.decision.{allow,deny}` row
+  through the injected `audit/contract.DecisionAuditor` (`PEPConfig.Auditor`; nil ⇒ rows
+  skipped with a construction `Warn`, never a failed request). No rows for 401s (no principal
+  to attribute), resolver faults, or classification denies (they run before principal
+  resolution) — one row per **enforcement event**, cache hits included. The insert is bounded
+  by `decisionAuditTimeout` (100ms) and a write error is logged and dropped: audit evidence
+  must never become an availability lever. Payload = `{resource_type, resource_id, reason,
+  policy_version?, session_id?}` — `session_id` only when the principal carries one (§8 Q8 =
+  b) and **never into a log line** (C8). After resolution the PEP also seeds
+  `contract.WithPrincipal` so handlers can read the subject (the mutation `Actor`, 036e §3.6).
 - Correlation middleware: validate/accept `X-Request-ID` (≤128 printable ASCII, via
   `libs/ids.Valid`) or mint UUIDv7 (via `libs/ids.New`); echo header; attach request-scoped
   `slog` logger carrying `uuidv7` + `request_id`; seed the request context with both the
@@ -46,7 +58,9 @@ HTTP edge of the single `cmd/asmita` binary: chi router, correlation
 
 - No domain/data routes, no proxying, no DB, no events. The PEP does not authenticate
   credentials itself (it consumes the authn session resolver seam), does not evaluate
-  policy (it consumes the authz `Checker`), and never writes audit rows.
+  policy (it consumes the authz `Checker`), and never writes business/audit rows for the
+  handlers — its only writes are its own decision rows, through the injected
+  `DecisionAuditor` seam (no shared tx, no schema access).
 
 ## Schema / DB
 
@@ -61,15 +75,22 @@ None — deliberate shape exception (no `migrations/`), per D004 §2.3.
   - `gateway.NewRouter(log, registry, pepCfg *PEPConfig, routes ...contract.Route) http.Handler` +
     `gateway.SelfCheck()` (consumed by `cmd/`).
   - `gateway.PEPConfig{Resolver contract.PrincipalResolver, Checker authzcontract.Checker,
-    Tenant tenancy.Tenant, Timeout time.Duration, Log *slog.Logger}` (built by `cmd/`;
-    nil ⇒ fail-closed).
+    Auditor auditcontract.DecisionAuditor, Tenant tenancy.Tenant, Timeout time.Duration,
+    Log *slog.Logger}` (built by `cmd/`; nil `Auditor` ⇒ decision rows skipped with a
+    construction `Warn`; nil cfg ⇒ fail-closed).
   - `contract.Route{Method, Path, Handler, Permission, Exempt}` (variadic mount argument;
     `Permission`/`Exempt` are the 036c classification contract), the `PrincipalResolver`
-    seam (`ResolvePrincipal(*http.Request) (Principal, error)`), and the context
+    seam (`ResolvePrincipal(*http.Request) (Principal, error)`), the widened
+    `contract.Principal{Subject, SessionID}` (optional session id, payload-only downstream —
+    never logged; `036e` §8 Q8 = b, the path the `036c` F4 comment pre-authorizes), the
+    principal context accessors `contract.WithPrincipal(ctx, p)` / `contract.PrincipalFrom(ctx)`
+    (the PEP seeds them; handlers read the mutation `Actor`), and the context
     accessors `contract.RequestID(ctx)` / `contract.OpID(ctx)` (consumed by audit demo
     handler at M0.6, domain handlers at M1+).
 - **Consumes**: `modules/authz/contract` (`Checker`/`Principal`/`Resource`/`Decision` —
-  contract-only edge) and `libs/tenancy` (`Tenant`, `WithTenant`) for the PEP; nothing else.
+  contract-only edge), `modules/audit/contract` (`DecisionAuditor` — contract-only edge:
+  `RecordDecision(ctx, Entry)`, injected from `cmd/`) and `libs/tenancy` (`Tenant`,
+  `WithTenant`) for the PEP; nothing else.
 - Checkers register from `cmd/`: gateway self now; `postgres`+`nats` (M0.5), outbox lag
   (M0.7), PDP reachability (M4).
 
@@ -87,7 +108,8 @@ None.
 ## Dependencies
 
 `go-chi/chi/v5` (D004 §2.1), `google/uuid` (wrapped by `libs/ids`), `go.opentelemetry.io/otel`
-(tracing API for the root span), contract edges `modules/authz/contract` + `libs/tenancy`
+(tracing API for the root span), contract edges `modules/authz/contract`,
+`modules/audit/contract` (the `DecisionAuditor` seam, M3.5) + `libs/tenancy`
 (the PEP) — inventory: `STRUCTURE.md` §5.
 
 ## Invariants
@@ -103,6 +125,19 @@ None.
 6. **Deny-closed PEP**: a classified route without principal/checker/allow never reaches
    its handler; the PEP answers 401/403 only (never 5xx) and never leaks
    reason/permission/subject into a response body (036c §3.6/§3.7).
+7. **One decision row per enforcement event** (M3.5 `036e`): after a principal resolves,
+   every gate outcome — allow, Check deny, Check error, nil checker — writes exactly one
+   `authz.decision.{allow,deny}` row; a Check cache hit still counts (one row per request,
+   not per PDP query). 401s, resolver faults and classification denies write none (they run
+   before principal resolution). Nil `Auditor` is the only skip, and it Warns at
+   construction.
+8. **Audit evidence never becomes an availability lever**: the insert runs under its own
+   100ms context; a failed insert is logged (correlation id, never the payload) and the
+   request proceeds to its real answer.
+9. **`session_id` is payload-only** (§8 Q8 = b): it reaches the decision row's JSON payload
+   and nothing else — never a log attribute, error string or response field. The resolver
+   copies it from the live session; a principal without one omits the key entirely
+   (absent, not `""`).
 
 ## Paths
 
@@ -114,4 +149,6 @@ M0.4 (this module), M0.5 (uuidv7+corr-id log attrs, OTel root span), M0.6 (varia
 `contract.Route` mounting + corr-id/op-id context accessors for the demo probe),
 M1.0+ (definition routes mount here), M0.7 (outbox-lag checker joins registry),
 M3.3 (deny-closed PEP — `pep.go`, `PEPConfig`, `Route.Permission`/`Exempt`,
-`PrincipalResolver` seam; design `036c`).
+`PrincipalResolver` seam; design `036c`),
+M3.5 (decision audit — `PEPConfig.Auditor`, `decide()` write, `Principal.SessionID` +
+context principal accessors; design `036e`).

@@ -233,7 +233,7 @@ isolation, coverage walk).</li>
 the real mutation <code>Actor</code> (M3.5 — Q8) · attribute-level visibility (M3.4/<code>036d</code>) · citizen/
 self-service RBAC (Q-U2(a): admin-only; the flows surface is ownership-scoped) · mTLS/DPoP
 principal carriers (M6) · instance-level (resource-ID) authorization (v1 is action-only,
-<code>036b</code> B5) · bearer-token principal carrier (no admin API token exists — future public API).</p>
+<code>036b</code> B5) · bearer-token principal carrier (no admin API token exists — future public API).\n<em>(Annotation, <code>036e</code> build 2026-12-16: of these, <strong>decision audit rows and principal-on-ctx +\nreal actor are now built</strong> (<code>036e</code>); <strong><code>Decision.Reason</code> on the wire remains deferred with no\nowner</strong> — <code>036e</code> C5 deliberately leaves it out of the gate response, recorded not dropped.\nThe rest stand as written.)</em></p>
 <p><strong>No migration</strong>: no schema, no data change (rule 8 N/A — nothing to write).</p>
 <h2 id="s2"><span class="num">2.</span> Inherited constraints (fixed by <code>036</code>/<code>036a</code>/<code>036b</code>; not re-litigated here)</h2>
 <div class="tablewrap"><table class="data">
@@ -1336,7 +1336,7 @@ lives in <code>cmd/asmita/README.md</code> — item 4 — not in STRUCTURE; STRU
 </li>
 <li><code>docs/designs/M3-authorization/036-authorization.md</code> — §6 SD row for <code>036c</code> updated at
 close (build commit, with the §10 record).</li>
-<li><code>modules/authz/internal/catalog/store.go:894</code> comment — actor lands M3.5/<code>036e</code> (Q8).</li>
+<li><code>modules/authz/internal/catalog/store.go:894</code> comment — actor lands M3.5/<code>036e</code> (Q8).\n<em>(Annotation, <code>036e</code> build 2026-12-16: <strong>done</strong> — both <code>recordMutation</code> sites now take the\nactor from <code>gateway/contract.PrincipalFrom(ctx)</code> with the <code>"admin"</code> fallback.)</em></li>
 <li><code>MILESTONES.md</code> row 3.3 tick — <strong>separate <code>MILESTONES:</code> commit</strong> referencing the build
 hash (user directive).</li>
 <li>HTML companion <code>036c-gateway-pep.html</code> (ad-hoc, <code>html-artifact</code>) — presented with this
@@ -1358,7 +1358,8 @@ session), <code>012</code> idempotency contract (unchanged, runs inside the gate
 (<code>ResolveEffective</code> for session TTL policy).</li>
 <li><strong>Unblocks</strong>: the Part 4 proof gate (M3.3 <em>Done when</em>); M3.4 (<code>036d</code>) and M3.5 (<code>036e</code>)
 both consume enforcement — M3.5 additionally needs the principal (Q8(a): it lands the
-ctx key + actor then).</li>
+ctx key + actor then). <em>(Annotation, <code>036e</code> build 2026-12-16: the ctx key
+(<code>WithPrincipal</code>/<code>PrincipalFrom</code>) + real actor <strong>landed in <code>036e</code></strong>.)</em></li>
 <li><strong>Carry-forwards (recorded, not done)</strong>:<ol>
 <li><strong>Path-mode cookie delivery</strong> — a browser&#39;s <code>Path=/t/{slug}</code> session cookie never
 reaches <code>/admin/v1</code>; fail-closed 401 today; the M5.1 console must solve delivery
@@ -1366,7 +1367,10 @@ reaches <code>/admin/v1</code>; fail-closed 401 today; the M5.1 console must sol
 <li><strong><code>D004</code> Q4</strong> — production gating of <code>/health/details</code> is an ops-layer question
 (network), not RBAC; untouched here.</li>
 <li><strong>Mutation <code>Actor</code></strong> — stays <code>&quot;admin&quot;</code> until the principal lands with M3.5 (Q8);
-<code>store.go:894</code> comment corrected same-change.</li>
+<code>store.go:894</code> comment corrected same-change.
+<em>(Annotation, <code>036e</code> build 2026-12-16: <strong>discharged</strong> — the PEP seeds
+<code>contract.WithPrincipal</code> after principal resolution and both <code>recordMutation</code> sites read
+<code>PrincipalFrom(ctx)</code>; <code>"admin"</code> survives only as the no-principal (CLI/seed) fallback.)</em></li>
 <li><strong>Citizen/self-service RBAC</strong> — Q-U2(a): admin-only; a future task when a citizen API
 exists (the flows surface stays ownership-scoped).</li>
 <li><strong>Bearer/mTLS principal carriers</strong> — reserved by the seam shape (any
@@ -1441,7 +1445,9 @@ registration, account).</p>
 (a) <strong>RECOMMENDED — defer to M3.5</strong> (no speculative ctx key; M3.5 defines the key shape it
 needs for <code>authz.decision.*</code> anyway and flips <code>recordMutation</code>&#39;s actor then; same-change
 comment correction). (b) land both now — grows <code>036c</code> into the audit task and risks
-re-defining the key when M3.5 designs decision rows.</p>
+re-defining the key when M3.5 designs decision rows.
+<em>(Annotation, <code>036e</code> build 2026-12-16: <strong>(a) executed</strong> — <code>036e</code> §3.5 landed
+<code>WithPrincipal</code>/<code>PrincipalFrom</code> and §3.6 flipped both <code>recordMutation</code> sites.)</em></p>
 <p><strong>Q9 — Path-mode session delivery to <code>/admin/v1</code> (browser)?</strong>
 (a) <strong>RECOMMENDED — document + defer to M5.1</strong>: the demo/tests attach the cookie header
 explicitly (server-side verification is path-agnostic), a browser in path mode fails closed

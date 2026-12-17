@@ -39,6 +39,18 @@ func newITestStore(t *testing.T) *Store {
 	return NewStore(pool)
 }
 
+// mintID returns a fresh EventID per call: audit_log is append-only, so a
+// fixed fixture id would collide on the second run against the same database
+// (036e build lesson — same reason the migration fixtures mint per run).
+func mintID(t *testing.T) string {
+	t.Helper()
+	id, err := ids.New()
+	if err != nil {
+		t.Fatalf("mint id: %v", err)
+	}
+	return id
+}
+
 func countRows(t *testing.T, s *Store, table, col, id string) int {
 	t.Helper()
 	var n int
@@ -243,5 +255,155 @@ func TestConcurrentRelaysNoDoubleDelivery(t *testing.T) {
 	}
 	if outbox != 0 {
 		t.Errorf("pending outbox rows=%d, want 0", outbox)
+	}
+}
+
+// TestRecordDecisionMintsAndPreserves is 036e U13 (§4): the decision path
+// mints a uuidv7 EventID when empty and honors a caller-set one; Record /
+// RecordAudit keep rejecting empty as before.
+func TestRecordDecisionMintsAndPreserves(t *testing.T) {
+	s := newITestStore(t)
+	ctx := context.Background()
+
+	// Minted when empty.
+	if err := s.RecordDecision(ctx, contract.Entry{
+		Entity: "user.read", Action: "authz.decision.allow", Actor: "u1",
+		TenantID: "t7", Region: "r7", Payload: []byte(`{"reason":"granted"}`),
+	}); err != nil {
+		t.Fatalf("RecordDecision (mint): %v", err)
+	}
+	var minted string
+	if err := s.pool.QueryRow(ctx, `
+		SELECT id FROM audit.audit_log
+		WHERE tenant_id='t7' AND action='authz.decision.allow'
+		ORDER BY occurred_at DESC LIMIT 1`).Scan(&minted); err != nil {
+		t.Fatalf("select minted: %v", err)
+	}
+	// uuidv7 shape: 36 chars, version nibble at index 14 = '7'.
+	if len(minted) != 36 || minted[14] != '7' {
+		t.Errorf("minted EventID = %q, want uuidv7", minted)
+	}
+
+	// Caller-set EventID preserved.
+	callerID := mintID(t)
+	if err := s.RecordDecision(ctx, contract.Entry{
+		EventID: callerID, Entity: "user.write", Action: "authz.decision.deny", Actor: "u1",
+		TenantID: "t7", Region: "r7", Payload: []byte(`{"reason":"no_matching_grant"}`),
+	}); err != nil {
+		t.Fatalf("RecordDecision (caller id): %v", err)
+	}
+	if n := countRows(t, s, "audit_log", "id", callerID); n != 1 {
+		t.Errorf("caller-id rows=%d, want 1", n)
+	}
+
+	// Record / RecordAudit still reject an empty EventID.
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	if err := s.Record(ctx, tx, contract.Entry{TenantID: "t7", Region: "r7"}); err == nil {
+		t.Error("Record with empty EventID: want error, got nil")
+	}
+	if err := s.RecordAudit(ctx, tx, contract.Entry{TenantID: "t7", Region: "r7"}); err == nil {
+		t.Error("RecordAudit with empty EventID: want error, got nil")
+	}
+}
+
+// TestOutcomeSetAndDerived is 036e U14 (§4): an explicit Entry.Outcome is
+// honored verbatim; an empty one derives via the same S1 rule on both the
+// RecordAudit and RecordDecision paths.
+func TestOutcomeSetAndDerived(t *testing.T) {
+	s := newITestStore(t)
+	ctx := context.Background()
+	write := func(e contract.Entry) string {
+		t.Helper()
+		if err := s.RecordDecision(ctx, e); err != nil {
+			t.Fatalf("RecordDecision: %v", err)
+		}
+		var out string
+		if err := s.pool.QueryRow(ctx,
+			`SELECT outcome FROM audit.audit_log WHERE id=$1`, e.EventID).Scan(&out); err != nil {
+			t.Fatalf("select outcome: %v", err)
+		}
+		return out
+	}
+
+	// Set → honored.
+	explicit := mintID(t)
+	if got := write(contract.Entry{
+		EventID: explicit, Entity: "user.read", Action: "authz.decision.allow", Actor: "u1",
+		TenantID: "t7", Region: "r7", Outcome: "denied", Payload: []byte(`{}`),
+	}); got != "denied" {
+		t.Errorf("explicit outcome = %q, want denied", got)
+	}
+
+	// Empty → derived, same value as the helper says for that action/payload.
+	derived := mintID(t)
+	if got := write(contract.Entry{
+		EventID: derived, Entity: "user.read", Action: "authz.decision.deny", Actor: "u1",
+		TenantID: "t7", Region: "r7", Payload: []byte(`{"reason":"no_matching_grant"}`),
+	}); got != deriveOutcome("authz.decision.deny", []byte(`{"reason":"no_matching_grant"}`)) || got != "denied" {
+		t.Errorf("derived outcome = %q, want denied", got)
+	}
+
+	// The RecordAudit path shares insertAuditRow: both explicit and derived
+	// land the same values there too (036e U14 — both paths, one helper).
+	for _, tc := range []struct {
+		name, in, want string
+	}{
+		{"explicit-via-audit", "success", "success"},
+		{"derived-via-audit", "", deriveOutcome("authz.decision.allow", []byte(`{"reason":"granted"}`))},
+	} {
+		atx, err := s.pool.Begin(ctx)
+		if err != nil {
+			t.Fatalf("%s: begin: %v", tc.name, err)
+		}
+		e := contract.Entry{
+			EventID: mintID(t),
+			Entity:  "user.read", Action: "authz.decision.allow", Actor: "u1",
+			TenantID: "t7", Region: "r7", Payload: []byte(`{"reason":"granted"}`),
+		}
+		if tc.in != "" {
+			e.Outcome = tc.in
+		}
+		if err := s.RecordAudit(ctx, atx, e); err != nil {
+			_ = atx.Rollback(ctx)
+			t.Fatalf("%s: RecordAudit: %v", tc.name, err)
+		}
+		if err := atx.Commit(ctx); err != nil {
+			t.Fatalf("%s: commit: %v", tc.name, err)
+		}
+		var got string
+		if err := s.pool.QueryRow(ctx,
+			`SELECT outcome FROM audit.audit_log WHERE id=$1`, e.EventID).Scan(&got); err != nil {
+			t.Fatalf("%s: select outcome: %v", tc.name, err)
+		}
+		if got != tc.want {
+			t.Errorf("%s outcome = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+// TestDecisionRowReplaySafe is 036e I5 (§4): a decision row is append-only —
+// UPDATE and DELETE are both rejected by audit_log_immutable.
+func TestDecisionRowReplaySafe(t *testing.T) {
+	s := newITestStore(t)
+	ctx := context.Background()
+	id := mintID(t)
+	if err := s.RecordDecision(ctx, contract.Entry{
+		EventID: id, Entity: "user.read", Action: "authz.decision.allow", Actor: "u1",
+		TenantID: "t7", Region: "r7", Payload: []byte(`{"reason":"granted"}`),
+	}); err != nil {
+		t.Fatalf("RecordDecision: %v", err)
+	}
+	for _, stmt := range []string{
+		"UPDATE audit.audit_log SET action='tampered' WHERE id=$1",
+		"UPDATE audit.audit_log SET outcome='failure' WHERE id=$1",
+		"DELETE FROM audit.audit_log WHERE id=$1",
+	} {
+		if _, err := s.pool.Exec(ctx, stmt, id); err == nil || !strings.Contains(err.Error(), "append-only") {
+			t.Errorf("%s: expected append-only rejection, got err: %v", stmt, err)
+		}
 	}
 }

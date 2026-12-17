@@ -54,8 +54,10 @@ func TestPrincipalResolverNoTenant(t *testing.T) {
 	}
 }
 
-// U14 — a live session maps to Principal{Subject} exactly; the session id
-// (the cookie value — a live credential, §3.5) is NOT copied into the struct.
+// U14 — a live session maps to Principal{Subject, SessionID} exactly. The
+// session id (the cookie value) IS copied since 036e §8 Q8 = b — the
+// widening the 036c F4 comment pre-authorizes — and reaches only the decision
+// payload downstream, never a log line (036e C8).
 func TestPrincipalResolverMapsLiveSession(t *testing.T) {
 	f := &fakeResolver{sess: &session.Session{ID: "cookie-value-is-the-id", Subject: "user-9"}}
 	a := &principalResolver{resolver: f}
@@ -66,8 +68,8 @@ func TestPrincipalResolverMapsLiveSession(t *testing.T) {
 	if p == nil {
 		t.Fatal("principal = nil, want mapped")
 	}
-	if want := (gwycontract.Principal{Subject: "user-9"}); *p != want {
-		t.Fatalf("principal = %+v, want %+v (no session id may leak in)", *p, want)
+	if want := (gwycontract.Principal{Subject: "user-9", SessionID: "cookie-value-is-the-id"}); *p != want {
+		t.Fatalf("principal = %+v, want %+v (Subject + the live SessionID)", *p, want)
 	}
 	if f.sess.ID != "cookie-value-is-the-id" {
 		t.Errorf("store session id mutated: %q", f.sess.ID)

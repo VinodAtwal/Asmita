@@ -193,6 +193,7 @@ func main() {
 		if tenantID := os.Getenv("DIRECTORY_TENANT_ID"); tenantID != "" {
 			pepCfg = &gateway.PEPConfig{
 				Resolver: principalResolver, // nil when authn disabled ⇒ gated routes 401
+				Auditor:  auditStore,        // 036e §3.8 — decision rows; same *audit.Store as every consumer
 				Tenant:   tenancy.Tenant{ID: tenantID, Region: envOr("DIRECTORY_REGION", "local")},
 				Timeout:  envDuration("AUTHZ_PEP_TIMEOUT", 200*time.Millisecond),
 				Log:      log,

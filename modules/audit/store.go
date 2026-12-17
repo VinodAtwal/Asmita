@@ -4,12 +4,17 @@ package audit
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/VinodAtwal/Asmita/libs/evbus"
+	"github.com/VinodAtwal/Asmita/libs/ids"
 	"github.com/VinodAtwal/Asmita/modules/audit/contract"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -41,13 +46,7 @@ func (s *Store) Record(ctx context.Context, tx pgx.Tx, e contract.Entry) error {
 		e.EventID, e.TenantID, e.Region, e.Subject, e.Source, e.CorrID, e.OpID, e.Payload, now); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO audit.audit_log (id, tenant_id, region, actor, action, subject, corr_id, op_id, occurred_at, payload)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-		e.EventID, e.TenantID, e.Region, e.Actor, e.Action, e.Entity, e.CorrID, e.OpID, now, e.Payload); err != nil {
-		return err
-	}
-	return nil
+	return s.insertAuditRow(ctx, tx, e)
 }
 
 // RecordAudit writes ONLY the append-only audit_log row for one fact on the
@@ -59,14 +58,76 @@ func (s *Store) RecordAudit(ctx context.Context, tx pgx.Tx, e contract.Entry) er
 	if e.EventID == "" {
 		return errors.New("audit: Entry.EventID is required")
 	}
-	now := time.Now().UTC()
-	if _, err := tx.Exec(ctx, `
-		INSERT INTO audit.audit_log (id, tenant_id, region, actor, action, subject, corr_id, op_id, occurred_at, payload)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-		e.EventID, e.TenantID, e.Region, e.Actor, e.Action, e.Entity, e.CorrID, e.OpID, now, e.Payload); err != nil {
-		return err
+	return s.insertAuditRow(ctx, tx, e)
+}
+
+// RecordDecision writes ONE audit-only decision row in its OWN transaction
+// (036e §3.2): a decision has no business write to share a tx with, so the
+// single INSERT is the whole atomic fact. EventID mints a uuidv7 when the
+// caller leaves it empty (decision rows have no outbox twin — 036e §1). The
+// ctx is the caller's budget (the PEP bounds it at 100ms, 036e §3.4): a hung
+// audit store must surface as an error to the caller, never as a wedged
+// request. It satisfies contract.DecisionAuditor.
+func (s *Store) RecordDecision(ctx context.Context, e contract.Entry) error {
+	if e.EventID == "" {
+		id, err := ids.New()
+		if err != nil {
+			return fmt.Errorf("audit: mint decision event id: %w", err)
+		}
+		e.EventID = id
 	}
-	return nil
+	return s.insertAuditRow(ctx, s.pool, e) // own connection: no caller tx exists
+}
+
+// querier is everything insertAuditRow needs: a pgx.Tx for Record/RecordAudit
+// (the caller's business tx) or *pgxpool.Pool for RecordDecision (no caller tx
+// exists — the single INSERT is the whole atomic fact).
+type querier interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+// insertAuditRow is THE audit_log INSERT — three entry paths, no drift.
+// Q4(a): derive the outcome here, once, so EVERY path populates the NOT NULL
+// column (036e §3.7).
+func (s *Store) insertAuditRow(ctx context.Context, q querier, e contract.Entry) error {
+	if e.Outcome == "" {
+		e.Outcome = deriveOutcome(e.Action, e.Payload)
+	}
+	_, err := q.Exec(ctx, `
+		INSERT INTO audit.audit_log
+			(id, tenant_id, region, actor, action, subject, corr_id, op_id, occurred_at, payload, outcome)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+		e.EventID, e.TenantID, e.Region, e.Actor, e.Action, e.Entity, e.CorrID, e.OpID,
+		time.Now().UTC(), e.Payload, e.Outcome)
+	return err
+}
+
+// deriveOutcome implements 025 §3 S1 at write time: payload override first,
+// then the action token's last segment — failure before deny, else success.
+func deriveOutcome(action string, payload []byte) string {
+	var p struct {
+		Outcome string `json:"outcome"`
+	}
+	_ = json.Unmarshal(payload, &p)
+	switch p.Outcome {
+	case "success", "failure", "denied":
+		return p.Outcome
+	}
+	last := action
+	if i := strings.LastIndex(action, "."); i >= 0 {
+		last = action[i+1:]
+	}
+	for _, t := range []string{"failed", "error", "rejected"} {
+		if strings.Contains(last, t) {
+			return "failure"
+		}
+	}
+	for _, t := range []string{"deny", "denied", "detected", "blocked"} {
+		if strings.Contains(last, t) {
+			return "denied"
+		}
+	}
+	return "success"
 }
 
 // PendingOutboxCount reports how many outbox rows are not yet published — the

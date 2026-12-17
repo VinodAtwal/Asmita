@@ -62,8 +62,9 @@ func AdminRoutes(cfg AdminConfig, deps AdminDeps) []gwycontract.Route {
 // policy_version bump and metadata-only audit — the same store path
 // POST /admin/v1/roles/{role}/users takes (036c §3.9). Idempotent for the
 // caller: an already-present assignment commits nothing and returns nil
-// (no second bump, no error). Audit actor stays "admin" (I8/Q8 — the real
-// session actor lands with M3.5's decision audit).
+// (no second bump, no error). Audit actor is "admin": this is the privileged
+// CLI/seed path, which carries no gateway principal — the request-path sites
+// take the actor from PrincipalFrom(ctx) instead (036e §3.6).
 func EnsureUserAssignment(ctx context.Context, cfg AdminConfig, deps AdminDeps, role, subject string) error {
 	if cfg.TenantID == "" {
 		return errors.New("authz: tenant is required")

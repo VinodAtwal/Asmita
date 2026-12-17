@@ -163,8 +163,8 @@ type Checker interface {
 | M3.1 permission catalog | #86 | [`036a-permission-catalog.md`](036a-permission-catalog.md) | `authz` schema, seed, CRUD APIs, audit rows, directory existence seam | M2 ✓ |
 | M3.2 Check seam + PDP | #87 | [`036b-check-seam-pdp.md`](036b-check-seam-pdp.md) (APPROVED 2026-12-08) | `Checker` impl, registry, default PG PDP, TTL cache SPI, check-time membership reads | M3.1 ✓ |
 | M3.3 PEP at gateway | #88 | [`036c-gateway-pep.md`](036c-gateway-pep.md) (APPROVED 2026-12-10) | gateway PEP over **admin-only** endpoints (Q-U2(a) — no citizen API exists yet), classification contract + exempt list, principal seam, `authz-grant` bootstrap CLI, PDP-down demo | M3.2 ✓ |
-| M3.4 Attribute visibility | #89 | `036d` (later) | redaction at read paths per `025`/D017 sensitivity classes | M3.2, M1.3 |
-| M3.5 Decision audit | #90 | `036e` (later) | `authz.decision.{allow,deny}` rows w/ policy_version, retention, `025` tokens | M3.2 |
+| M3.4 Attribute visibility | #89 | [`036d-attribute-visibility.md`](036d-attribute-visibility.md) (APPROVED 2026-12-15) | redaction at read paths per `025`/D017 sensitivity classes | M3.2, M1.3 |
+| M3.5 Decision audit | #90 | [`036e-decision-audit.md`](036e-decision-audit.md) (APPROVED 2026-12-15, **built**) | `authz.decision.{allow,deny}` rows w/ policy_version, retention, `025` tokens (Q-U3(b) finalized there) | M3.2 |
 
 **Approval scope of this umbrella**: approving `036` + `036a` + ADR `006` authorizes the **M3.1
 build only**. Each later sub-design repeats this loop (self-grill → `design-critic` → user review).
@@ -191,7 +191,7 @@ option) — rows marked ✅ carry the decision.
 |---|---|---|---|
 | Q-U1 ✅ **(b)** 2026-12-04 | When does `policy_state` first exist for a tenant — seed-only, or self-healing `INSERT … ON CONFLICT DO NOTHING` on first mutation? | (a) seed-only (mutations 500 on unseeded tenants); (b) self-healing insert-then-bump in the mutation tx. | **User picked (b)** — there is no tenant-provisioning path today (M5.4), so seed-only would 500 the first role create on any test tenant; self-healing stays one tx and is harmless when seeded. |
 | Q-U2 ✅ **(a)** 2026-12-04 | Does the gateway PEP (M3.3) evaluate citizen-facing login/consent endpoints in M3's first ship, or admin-only first? | (a) admin-only in `036c`, citizen later; (b) both in `036c`. | **User picked (a)** — the Part 4 proof gate demos admin RBAC; citizen endpoints already have session-based gating; widening in `036c` is a scope call for that task's own grill. (Recorded now so `036c` doesn't assume.) |
-| Q-U3 ✅ **(b)** 2026-12-04 | `025b` decision tokens (`authz.decision.allow/deny`) — finalize names in `036e` or now? | (a) now; (b) in `036e`. | **User picked (b)** — the tokens render M5.1's error/audit states; naming them before the audit rows exist would be speculative. `025b` already says "final token from M3.5's design". |
+| Q-U3 ✅ **(b)** 2026-12-04 | `025b` decision tokens (`authz.decision.allow/deny`) — finalize names in `036e` or now? | (a) now; (b) in `036e`. | **User picked (b)** — the tokens render M5.1's error/audit states; naming them before the audit rows exist would be speculative. `025b` already says "final token from M3.5's design". **Finalized in `036e` §3.3 (2026-12-16): the tokens are exactly `authz.decision.allow` / `authz.decision.deny`** — `025` §4/§4.2 updated in the same change. |
 
 ## 9. Grill record
 

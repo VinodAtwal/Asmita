@@ -136,7 +136,7 @@ a second audit query shape", which means one query shape, one reader):
 | **Time** | `occurred_at` | Primary cell is a **link** to the entry (`?entry=<id>`; opens the drawer — S4). Absolute UTC `2026-10-18 09:41:07 UTC` (`<time datetime>`); relative ("12 min ago") only as secondary muted text in the drawer. Sorting: newest-first default; the Time header is a `<button>` that toggles oldest-first (`?order=asc`) and back, with `aria-sort` tracking the current direction (`020b` `a-table`); the reader serves both directions (S2 `OldestFirst`) and a cursor encoded for the other direction is stale → first page (S3). |
 | **Actor** | `actor` | Raw actor id, monospace (`a-code inline`), no name resolution in v1 (no cross-module lookup — Q6). Today literal `"admin"`; later a user/service id. Never an email (PII-free rows). |
 | **Action** | `action` | Cell shows the **human label** ("User created"); the raw token (`user.create`) renders in the drawer as `a-code block`. Unknown/unmapped tokens render **verbatim** — the UI never blanks an action (forward-compat with `M2.7`/`M3.5` vocabulary, §4). |
-| **Resource** | **type**: `payload.resource_type`, else §4's action-prefix map, else *unresolved*; **id**: `payload.resource_id`, else `audit_log.subject` | `type·id` pair, e.g. `user · 0193f2…`; when the type does not resolve the cell renders `—` (a bare id with no type is not a resource — the drawer still shows the full id); id is `a-code inline` truncated with full value in the drawer. When the type resolves to a console page the principal may read (user → C3, group → C6), the id is an `a-link` (render-time RBAC; server re-checks). |
+| **Resource** | **type**: `payload.resource_type`, else §4's action-prefix map, else *unresolved*; **id**: `payload.resource_id`, else `audit_log.subject` | `type·id` pair, e.g. `user · 0193f2…`; when the type does not resolve the cell renders `—` (a bare id with no type is not a resource — the drawer still shows the full id); id is `a-code inline` truncated with full value in the drawer. When the type resolves to a console page the principal may read (user → C3, group → C6), the id is an `a-link` (render-time RBAC; server re-checks). **Amendment (`036e`):** `authz.decision.*` rows carry a **permission name** as `resource_id` (e.g. `user.write`) — an id no console page serves — so their Resource cell renders the type·id pair as **plain code, never an `a-link`** (otherwise S1's link rule would produce a dead link at `M5.1`). |
 | **Outcome** | **derived** — see the rule below | `a-badge`: `Success` (neutral), `Failed` (danger), `Denied` (danger) — **text label always present** (1.4.1; `020b` `a-badge`). |
 | **Correlation id** | `corr_id` | Compact truncated monospace (`0193f2…`) in a `Correlation` column; full value + copy-chip (`a-code copy-chip`) in the drawer, where it is also a **link** ("Show all 4 events for this request") that applies the corr-id filter. |
 
@@ -149,6 +149,13 @@ a second audit query shape", which means one query shape, one reader):
    - otherwise → **Success**.
 3. The renderer **never** invents a fourth state and never shows a blank outcome.
 
+> **M3.5 upgrade taken (`036e`, 2026-12-16 — Q2/Q4(a) of `036e`):** `audit_log.outcome` is now a
+> **NOT NULL + CHECK column** (migration `000005_audit_outcome`, backfilled, indexed by
+> `(tenant_id, outcome, occurred_at DESC)`). The reader (`AuditEntryView.Outcome`) **selects the
+> column directly**; the three-step rule above remains the **write-time** derivation every store
+> INSERT applies (`modules/audit` `insertAuditRow`/`deriveOutcome`), so rows written before the
+> column and rows written by any module agree byte-for-byte. The renderer never re-derives.
+
 *Options for how outcome is obtained* (grill answer 2):
 
 | # | Option | Cost |
@@ -159,7 +166,10 @@ a second audit query shape", which means one query shape, one reader):
 
 **Payload rendering (defense in depth).** The drawer renders payload as JSON using an
 **allowlisted key set** — `action`, `resource_type`, `resource_id`, `outcome`, `reason`,
-`policy_version` — escaped by `html/template`; any other key renders as `"…": "<redacted>"`.
+`policy_version`, **`session_id`** — escaped by `html/template`; any other key renders as `"…": "<redacted>"`.
+*(`session_id` added deliberately by `036e` C7/Q8 = b: the optional live-session id on
+`authz.decision.*` rows — a server-minted opaque id, never a credential in render, and the only
+audit payload key that is a session identifier.)*
 *Rationale:* `013` §3.5 promises metadata-only payloads, but `M2.7`/`M3.5` writers are not shipped
 yet; an allowlist keeps a future writer's stray PII from landing in a compliance screen (options:
 allowlist vs trust-the-writer vs raw-for-privileged — Q3, recommended: allowlist). **Consequence
@@ -333,7 +343,8 @@ cannot produce it; it exists as the defensive branch for a URL someone edits by 
 ## 4. Audit action taxonomy (what C13 will contain — the vocabulary the filters/labels bind to)
 
 Writers today + approved upcoming vocabulary (current writers: `directory` `httpapi`,
-`authn` `opstorage`, `authz` `httpapi` (M3.1); upcoming: `023` §5.5 sessions/tokens, `M3.5` decision audit):
+`authn` `opstorage`, `authz` `httpapi` (M3.1), **`gateway` PEP since M3.5 `036e`**; upcoming:
+`023` §5.5 sessions/tokens):
 
 | Domain | Actions (raw token) | Human label | Derived outcome |
 | --- | --- | --- | --- |
@@ -351,7 +362,7 @@ Writers today + approved upcoming vocabulary (current writers: `directory` `http
 | AuthZ (`M3.1` live) | `authz.role.create` / `authz.role.update` / `authz.role.delete` | Role created / updated / deleted | Success |
 | | `authz.permission.granted` / `authz.permission.revoked` | Permission granted / revoked | Success |
 | | `authz.assignment.added` / `authz.assignment.removed` | Role assignment added / removed | Success |
-| AuthZ (`M3.5`, upcoming) | `authz.decision.allow` / `authz.decision.deny` (final token from `M3.5`'s design) | Access allowed / Access denied | Success / **Denied** |
+| AuthZ (`M3.5` **finalized in `036e`**) | `authz.decision.allow` / `authz.decision.deny` (tokens fixed by `036e` §3.3, `036` Q-U3(b)) | Access allowed / Access denied | Success / **Denied** |
 
 **Rules bound by this taxonomy:** (a) the label map is *display data* — an unmapped token renders
 verbatim (S1); (b) **every new writer must follow `<domain>.<entity>.<event>` with a last segment
@@ -400,6 +411,7 @@ The **id** itself is `payload.resource_id`, else `audit_log.subject`, else nothi
 | `authn.login.failed` | `reason` (+ `attempts?`, `identifier_fp?` — a 12-hex fingerprint, allowlisted for render per §4b; `""` ⇒ the key is omitted) |
 | directory / settings actions | `resource_type` (and the id in `payload.resource_id` or `audit_log.subject`, per S1) |
 | `authz.*` catalog actions (M3.1, `036a` §3.7) | `resource_type` + `resource_id` (both mandatory — authz rows are audit-only with no `subject`) + per-action metadata: `name`, `description`, `permissions`, `old_name?`, `changed`, pre-delete counts / `role`, `permission` / `principal_type`, `principal_id` — ids, names and counts only, never PII |
+| `authz.decision.allow` / `authz.decision.deny` (M3.5, `036e` §3.3) | `resource_type` + `resource_id` (**a permission name**, e.g. `user.write` — plain code in S1's Resource cell, never an `a-link`) + `reason` (PDP token: `granted` / `no_matching_grant` / `pdp_timeout` / …) + `policy_version?` (absent when the PDP did not read one) + `session_id?` (Q8 = b — only when the principal carries a live session id; **absent, never `""`**); `outcome` is the **column** (S1 note above), not a payload key. No principal PII, no permission descriptions, never the session cookie in any other field |
 
 This table documents what is *stored*; S1's allowlist still governs what is *rendered*, so in v1
 live `authn.*` drawers show `"…": "<redacted>"` for every key — deliberate (Q3). A key starts

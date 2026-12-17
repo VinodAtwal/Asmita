@@ -64,5 +64,5 @@ func (a *principalResolver) ResolvePrincipal(r *http.Request) (*gwycontract.Prin
 	if sess == nil {
 		return nil, nil // no/ended/expired/idle session ⇒ 401
 	}
-	return &gwycontract.Principal{Subject: sess.Subject}, nil
+	return &gwycontract.Principal{Subject: sess.Subject, SessionID: sess.ID}, nil
 }

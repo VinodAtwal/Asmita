@@ -891,11 +891,11 @@ func (s *Store) bumpPolicyVersion(ctx context.Context, tx pgx.Tx, t tenancy.Tena
 }
 
 // recordMutation writes the append-only audit row on the caller's tx
-// (`036a` §3.7): metadata-only payload, actor fixed "admin" until the session
-// actor lands (M3.5/`036e` — Q8; the gateway PEP of M3.3/`036c` classifies
-// routes, it does not replace the audit actor), corr/op ids from the request
-// context. Subject is omitted (audit-only, SD4) — audit_store maps Entity into
-// the subject column. No outbox in M3.1 (SD3).
+// (`036a` §3.7): metadata-only payload, actor = the PEP-seeded principal when
+// the request ran through a gated route (036e §3.6 — the 036c Q8 deferral
+// landed in M3.5), else "admin" (CLI, seeds, non-gated flows), corr/op ids
+// from the request context. Subject is omitted (audit-only, SD4) —
+// audit_store maps Entity into the subject column. No outbox in M3.1 (SD3).
 func (s *Store) recordMutation(ctx context.Context, tx pgx.Tx, t tenancy.Tenant, action, entity string, payload map[string]any) error {
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -905,11 +905,15 @@ func (s *Store) recordMutation(ctx context.Context, tx pgx.Tx, t tenancy.Tenant,
 	if err != nil {
 		return fmt.Errorf("catalog: new audit event id: %w", err)
 	}
+	actor := "admin" // CLI, seeds, and non-gated flows keep today's behavior
+	if p, ok := gwycontract.PrincipalFrom(ctx); ok && p.Subject != "" {
+		actor = p.Subject
+	}
 	return s.audit.RecordAudit(ctx, tx, auditcontract.Entry{
 		EventID:  eventID,
 		Action:   action,
 		Entity:   entity,
-		Actor:    "admin",
+		Actor:    actor,
 		Source:   "authz.catalog",
 		CorrID:   gwycontract.RequestID(ctx),
 		OpID:     gwycontract.OpID(ctx),

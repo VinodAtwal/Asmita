@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/VinodAtwal/Asmita/libs/tenancy"
+	auditcontract "github.com/VinodAtwal/Asmita/modules/audit/contract"
 	authzcontract "github.com/VinodAtwal/Asmita/modules/authz/contract"
 	"github.com/VinodAtwal/Asmita/modules/gateway/contract"
 )
@@ -19,14 +20,20 @@ import (
 // checker (036c §3.6, research D6/Envoy precedent).
 const defaultPEPTimeout = 200 * time.Millisecond
 
+// decisionAuditTimeout is the outer bound for ONE decision insert (036e §3.4,
+// §8 Q3(a)): audit evidence must never become an availability or latency
+// lever (constant, precedent defaultPEPTimeout).
+const decisionAuditTimeout = 100 * time.Millisecond
+
 // PEPConfig is what cmd builds and passes to NewRouter. A nil *PEPConfig is
 // legal and fail-closed: every non-exempt route denies (pep_unavailable).
 type PEPConfig struct {
-	Resolver contract.PrincipalResolver // nil ⇒ gated routes 401 (authn disabled)
-	Checker  authzcontract.Checker      // nil ⇒ gated routes 403 (pdp_failure)
-	Tenant   tenancy.Tenant             // the admin tenant — DIRECTORY_TENANT_ID/REGION (verified env, never request input)
-	Timeout  time.Duration              // <=0 ⇒ defaultPEPTimeout
-	Log      *slog.Logger               // nil ⇒ slog.Default()
+	Resolver contract.PrincipalResolver    // nil ⇒ gated routes 401 (authn disabled)
+	Checker  authzcontract.Checker         // nil ⇒ gated routes 403 (pdp_failure)
+	Auditor  auditcontract.DecisionAuditor // nil ⇒ decision rows skipped (036e §3.1); construction Warn
+	Tenant   tenancy.Tenant                // the admin tenant — DIRECTORY_TENANT_ID/REGION (verified env, never request input)
+	Timeout  time.Duration                 // <=0 ⇒ defaultPEPTimeout
+	Log      *slog.Logger                  // nil ⇒ slog.Default()
 }
 
 // problem is the gateway-owned copy of the house RFC 9457 envelope (036c §3.7,
@@ -54,6 +61,11 @@ func newPEP(cfg *PEPConfig, fallback *slog.Logger) *pep {
 	}
 	if log == nil {
 		log = slog.Default()
+	}
+	if cfg.Auditor == nil {
+		// 036e §3.4: nil auditor = skip rows, never fail requests — the wiring
+		// proof is I1, not a startup failure (existing PEPConfig doubles stay green).
+		log.Warn("pep: no decision auditor; decision rows will be skipped")
 	}
 	return &pep{cfg: cfg, log: log}
 }
@@ -107,6 +119,49 @@ func (p *pep) deny(w http.ResponseWriter, status int, code string) {
 	})
 }
 
+// decide records one decision row (036e §3.4). It never fails the request:
+// the insert runs on a bounded ctx and a write error is logged and dropped
+// (§8 Q3(a)) — audit evidence must not become an availability lever.
+func (p *pep) decide(ctx context.Context, rt contract.Route, principal contract.Principal,
+	action, reason string, policyVersion int64) {
+	if p.cfg == nil || p.cfg.Auditor == nil {
+		return
+	}
+	payload := map[string]any{
+		"resource_type": resourceType(rt.Permission),
+		"resource_id":   rt.Permission,
+		"reason":        reason,
+	}
+	if policyVersion > 0 {
+		payload["policy_version"] = policyVersion
+	}
+	if principal.SessionID != "" { // §8 Q8 = b — payload-only, never logged (C8)
+		payload["session_id"] = principal.SessionID
+	}
+	body, err := json.Marshal(payload)
+	if err != nil { // map[string]any of strings/ints — unreachable in practice
+		p.log.Error("pep: decision payload marshal failed", "err", err)
+		return
+	}
+	actx, cancel := context.WithTimeout(ctx, decisionAuditTimeout)
+	defer cancel()
+	if err := p.cfg.Auditor.RecordDecision(actx, auditcontract.Entry{
+		Source:   "gateway.pep",
+		Entity:   rt.Permission,
+		Action:   action,
+		Actor:    principal.Subject,
+		CorrID:   contract.RequestID(ctx),
+		OpID:     contract.OpID(ctx),
+		TenantID: p.cfg.Tenant.ID,
+		Region:   p.cfg.Tenant.Region,
+		Payload:  body,
+	}); err != nil {
+		p.log.Error("pep: decision audit failed",
+			"request_id", contract.RequestID(ctx), "permission", rt.Permission,
+			"action", action, "err", err)
+	}
+}
+
 // gate is the request path (036c §3.6): tenant ctx → principal → Check.
 func (p *pep) gate(rt contract.Route) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -116,7 +171,7 @@ func (p *pep) gate(rt contract.Route) http.Handler {
 		ctx := tenancy.WithTenant(r.Context(), p.cfg.Tenant)
 		r = r.WithContext(ctx)
 
-		// 2. Principal from the verified carrier (§3.5).
+		// 2. Principal from the verified carrier (contract/pep.go).
 		if p.cfg.Resolver == nil { // authn disabled — logged once at construction
 			p.log.Warn("pep: deny (no principal resolver)", "request_id", contract.RequestID(ctx),
 				"method", r.Method, "path", r.URL.Path, "permission", rt.Permission)
@@ -134,11 +189,17 @@ func (p *pep) gate(rt contract.Route) http.Handler {
 			p.deny(w, http.StatusUnauthorized, "unauthenticated")
 			return
 		}
+		// 036e §3.5: seed the verified principal for the decision row and the
+		// handlers' mutation Actor (036c Q8(a) deferral landing here). 401
+		// paths above emit NO rows (§8 Q2(a)).
+		ctx = contract.WithPrincipal(ctx, *principal)
+		r = r.WithContext(ctx)
 
 		// 3. Check inside the PEP budget (outer belt over the PDP's own timeout).
 		if p.cfg.Checker == nil { // no checker registered — logged once at construction
 			p.log.Warn("pep: deny (checker unavailable)", "request_id", contract.RequestID(ctx),
 				"permission", rt.Permission, "subject", principal.Subject)
+			p.decide(ctx, rt, *principal, "authz.decision.deny", "pep_unavailable", 0)
 			p.deny(w, http.StatusForbidden, "access_denied")
 			return
 		}
@@ -160,11 +221,17 @@ func (p *pep) gate(rt contract.Route) http.Handler {
 				attrs = append(attrs, "err", cerr)
 			}
 			p.log.Warn("pep: deny", attrs...)
+			p.decide(ctx, rt, *principal, "authz.decision.deny", denyReason(cerr, d), d.PolicyVersion)
 			p.deny(w, http.StatusForbidden, "access_denied")
 			return
 		}
 
 		// 4. Allow: no log line (noise); handler runs with the tenant ctx.
+		allowReason := "granted"
+		if d.Reason != "" {
+			allowReason = d.Reason
+		}
+		p.decide(ctx, rt, *principal, "authz.decision.allow", allowReason, d.PolicyVersion)
 		rt.Handler.ServeHTTP(w, r)
 	})
 }

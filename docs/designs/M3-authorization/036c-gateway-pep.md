@@ -82,6 +82,10 @@ the real mutation `Actor` (M3.5 — Q8) · attribute-level visibility (M3.4/`036
 self-service RBAC (Q-U2(a): admin-only; the flows surface is ownership-scoped) · mTLS/DPoP
 principal carriers (M6) · instance-level (resource-ID) authorization (v1 is action-only,
 `036b` B5) · bearer-token principal carrier (no admin API token exists — future public API).
+*(Annotation, `036e` build 2026-12-16: of these, **decision audit rows and principal-on-ctx +
+real actor are now built** (`036e`); **`Decision.Reason` on the wire remains deferred with no
+owner** — `036e` C5 deliberately leaves it out of the gate response, recorded not dropped.
+The rest stand as written.)*
 
 **No migration**: no schema, no data change (rule 8 N/A — nothing to write).
 
@@ -985,6 +989,8 @@ mounted) · `main.go` call sites · any test constructing `contract.Route` liter
 6. `docs/designs/M3-authorization/036-authorization.md` — §6 SD row for `036c` updated at
    close (build commit, with the §10 record).
 7. `modules/authz/internal/catalog/store.go:894` comment — actor lands M3.5/`036e` (Q8).
+   *(Annotation, `036e` build 2026-12-16: **done** — both `recordMutation` sites now take the
+   actor from `gateway/contract.PrincipalFrom(ctx)` with the `"admin"` fallback.)*
 8. `MILESTONES.md` row 3.3 tick — **separate `MILESTONES:` commit** referencing the build
    hash (user directive).
 9. HTML companion `036c-gateway-pep.html` (ad-hoc, `html-artifact`) — presented with this
@@ -1008,7 +1014,8 @@ flip — the design deliberately has none (D7).
   (`ResolveEffective` for session TTL policy).
 - **Unblocks**: the Part 4 proof gate (M3.3 *Done when*); M3.4 (`036d`) and M3.5 (`036e`)
   both consume enforcement — M3.5 additionally needs the principal (Q8(a): it lands the
-  ctx key + actor then).
+  ctx key + actor then). *(Annotation, `036e` build 2026-12-16: the ctx key
+  (`WithPrincipal`/`PrincipalFrom`) + real actor **landed in `036e`**.)*
 - **Carry-forwards (recorded, not done)**:
   1. **Path-mode cookie delivery** — a browser's `Path=/t/{slug}` session cookie never
      reaches `/admin/v1`; fail-closed 401 today; the M5.1 console must solve delivery
@@ -1017,6 +1024,9 @@ flip — the design deliberately has none (D7).
      (network), not RBAC; untouched here.
   3. **Mutation `Actor`** — stays `"admin"` until the principal lands with M3.5 (Q8);
      `store.go:894` comment corrected same-change.
+     *(Annotation, `036e` build 2026-12-16: **discharged** — the PEP seeds
+     `contract.WithPrincipal` after principal resolution and both `recordMutation` sites read
+     `PrincipalFrom(ctx)`; `"admin"` survives only as the no-principal (CLI/seed) fallback.)*
   4. **Citizen/self-service RBAC** — Q-U2(a): admin-only; a future task when a citizen API
      exists (the flows surface stays ownership-scoped).
   5. **Bearer/mTLS principal carriers** — reserved by the seam shape (any
@@ -1097,6 +1107,8 @@ registration, account).
 needs for `authz.decision.*` anyway and flips `recordMutation`'s actor then; same-change
 comment correction). (b) land both now — grows `036c` into the audit task and risks
 re-defining the key when M3.5 designs decision rows.
+*(Annotation, `036e` build 2026-12-16: **(a) executed** — `036e` §3.5 landed
+`WithPrincipal`/`PrincipalFrom` and §3.6 flipped both `recordMutation` sites.)*
 
 **Q9 — Path-mode session delivery to `/admin/v1` (browser)?**
 (a) **RECOMMENDED — document + defer to M5.1**: the demo/tests attach the cookie header

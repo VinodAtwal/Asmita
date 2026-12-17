@@ -914,16 +914,38 @@ ordering. **Nothing new surfaced.**
 
 ## 10. Verify record
 
-_Pending build — filled at closeout (AGENTS: no close without proof):_
+_Build record (AGENTS: no close without proof) — 2026-12-16, **re-run post-critic 2026-12-17**
+(findings 1–4 applied; the re-run is finding 5):_
 
 | Check | Command / proof | Result |
 | --- | --- | --- |
-| Build + unit + lint + boundary | `make check` | _pending_ |
-| Integration (incl. I1–I9) | `make test-integration` | _pending_ |
-| Doc links | `make docs-links` | _pending_ |
-| Done-when live walk | real binary: granted admin request → `authz.decision.allow` row with `policy_version` visible; denied request → `authz.decision.deny` row; replay proof (I5/I6 steps) demonstrated | _pending_ |
+| Build + unit + lint + boundary | `make check` | **exit 0 (2026-12-17, post-correction)** — build + vet + golangci-lint (0 issues) + boundary test + unit tests all green, incl. `pep_decision_test.go` (U1–U10/U15), `outcome_test.go` (U11), `actor_test.go` U12 on **both** sides (authz + the new `directory/httpapi/actor_test.go`) |
+| Integration (incl. I1–I9) | `make test-integration` | **exit 0 (2026-12-17, post-correction)** — 55 packages `ok`, no `FAIL`: `TestDecisionAudit` (I1 allow · I2 deny · I3 `pdp_timeout` · I4 zero rows on 401 · I6 replay R2 · I7 real actor · I8 PII canary), audit-store U13/U14/I5 (**U14 now exercises both `RecordAudit` and `RecordDecision`**; fixture ids minted per run — `audit_log` is append-only, a fixed id collides on the second run against the same DB), `TestAuditOutcomeMigrationReplay` (I9) + the `000004` down-walk; existing audit-count suites green (nil-Auditor guard) |
+| Doc links | `make docs-links` | **exit 0** — 494 links checked (class L 194, class C 300) |
+| Done-when live walk | real binary `:8099` (`.tmp/walk-036e.sh`, log `.tmp/walk-036e-server.log`) | **ALL STEPS OK** (2026-12-16): granted admin session → `GET /admin/v1/users` **200** → exactly **1** `authz.decision.allow` row, `outcome=success`, payload `{resource_type:user, resource_id:user.read, reason:granted, policy_version:2, session_id:<live cookie>}` · ungranted session → **403** → exactly **1** `authz.decision.deny` row, `outcome=denied`, `reason=no_matching_grant`, `policy_version:2` · `POST /admin/v1/roles` **201** bumps the catalog → next allow row carries **`policy_version:3`** ⇒ version drift visible to a replay checker (I5/I6's property, demonstrated live) · payload key set exact (`policy_version,reason,resource_id,resource_type,session_id`) · **C8**: cookie A/B values and any `session_id=` attribute appear **0 times** in the server log · 0 `ERROR`/`panic` lines |
 
 ## 11. Build + implementation-critic record
 
-_Pending build — implementation-critic verdict (A: best practices, B: integration), findings,
-and dispositions recorded here before closeout._
+**Build** — 2026-12-16 (uncommitted working tree, reviewed cold): the §3 design landed as
+written (audit seam `contract/decision.go`, `RecordDecision` + shared `insertAuditRow` +
+`deriveOutcome`, migration `000005_audit_outcome`, gateway `Principal.SessionID` +
+`WithPrincipal`/`PrincipalFrom`, `pep.decide()` with the 100 ms bound, actor sites in
+`authn/pep.go` + `authz/catalog/store.go` + `directory/httpapi/support.go`, `cmd` Auditor
+wiring), tests U1–U14 + I1–I9 green, §5 docs + HTML siblings synced, §10 verify record
+filled, live walk ALL STEPS OK.
+
+**Independent `implementation-critic` (generator ≠ evaluator) — 2026-12-16: verdict
+`APPROVED WITH CHANGES`** (5 minor findings, no blockers; contract/duplication/regression/
+scope axes all clean — no outbox payload change, one `audit_log` INSERT site, no `go.mod`
+diff, nothing missing or extra vs the approved design):
+
+| # | Sev | Finding (file:line) | Disposition |
+| --- | --- | --- | --- |
+| 1 | minor | `036e-decision-audit.html` stale — still renders 4 `pending` §10 rows while the `.md` §10 is filled (§5 row 16 + AGENTS sibling-HTML rule unmet) | **Applied** — HTML regenerated from the final `.md` (§10 + §11) in the same change |
+| 2 | minor | U12 approved test says "authz **and** directory" (`036e` §4) but only `authz/internal/catalog/actor_test.go` exists; `directory/httpapi/support.go`'s identical actor switch had no unit test | **Applied** — new `modules/directory/internal/httpapi/actor_test.go` `TestRecordMutationActor` (3 cases: principal wins / no principal → `admin` / empty subject → `admin`; `stubTx.Exec` no-op + fake recorder, `outbox.NewStore(nil)` — `Append` only forwards the tx) |
+| 3 | minor | U14 comment claims "both the `RecordAudit` and `RecordDecision` paths" but the helper only exercised `RecordDecision` | **Applied** — `TestOutcomeSetAndDerived` gains a `RecordAudit` table (explicit `success` + derived-from-payload), both sharing `insertAuditRow` |
+| 4 | minor | `modules/authz/admin.go:65-66` stale forward reference — "actor stays `admin` … lands with M3.5's decision audit" although M3.5 landed the actor change (§3.6), not the decision rows | **Applied** — comment reworded present-tense: the privileged CLI/seed path carries no gateway principal ⇒ `"admin"`; request-path sites read `PrincipalFrom(ctx)` (`036e` §3.6) |
+| 5 | minor (process) | §10 was filled before the critic ran; AGENTS order is build → critic → apply → VERIFY | **Applied** — after findings 1–4, `make check` + `make test-integration` re-run and §10 refreshed with the post-correction results; this §11 records the verdict |
+
+No finding changed the approved design — all five were test/doc deliverables or comment
+fixes, so no §8 update was needed.
